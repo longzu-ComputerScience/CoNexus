@@ -1,0 +1,61 @@
+name: conexus
+
+services:
+  db:
+    image: pgvector/pgvector:0.8.0-pg16
+    environment:
+      POSTGRES_DB: conexus
+      POSTGRES_USER: conexus
+      POSTGRES_PASSWORD: ${CONEXUS_DB_PASSWORD:-conexus_dev_password}
+    ports:
+      - "127.0.0.1:${CONEXUS_DB_PORT:-5433}:5432"
+    volumes:
+      - conexus-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U conexus -d conexus"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    profiles: ["full"]
+    build: ./backend
+    env_file: .env
+    environment:
+      CONEXUS_DATABASE_URL: postgresql+psycopg://conexus:${CONEXUS_DB_PASSWORD:-conexus_dev_password}@db:5432/conexus
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["sh", "-c", "alembic upgrade head && uvicorn conexus.main:app --host 0.0.0.0 --port 8000 --proxy-headers"]
+    ports:
+      - "127.0.0.1:${CONEXUS_API_PORT:-8010}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  worker:
+    profiles: ["full"]
+    build: ./backend
+    env_file: .env
+    environment:
+      CONEXUS_DATABASE_URL: postgresql+psycopg://conexus:${CONEXUS_DB_PASSWORD:-conexus_dev_password}@db:5432/conexus
+    depends_on:
+      api:
+        condition: service_healthy
+    command: ["python", "-m", "conexus.worker"]
+
+  web:
+    profiles: ["full"]
+    build: ./frontend
+    environment:
+      CONEXUS_API_INTERNAL_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${CONEXUS_WEB_PORT:-3010}:3000"
+
+volumes:
+  conexus-db:

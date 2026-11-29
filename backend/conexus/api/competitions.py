@@ -1,0 +1,288 @@
+from __future__ import annotations
+
+from datetime import date
+from typing import Literal
+
+from fastapi import APIRouter, Depends, Query, Response
+from pydantic import BaseModel, Field, field_validator
+from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
+
+from conexus.api.deps import ROLE_RANK, current_user, optional_user, verified_user
+from conexus.competitions.views import card, counts, detail, provenance
+from conexus.db import get_db
+from conexus.errors import AppError, not_found
+from conexus.ingestion import pipeline
+from conexus.matching.build import competition_rules, person_facts
+from conexus.matching.eligibility import check_person
+from conexus.matching.recommend import recommend_competitions, recommend_teams
+from conexus.models import Competition, CompetitionInterest, Profile, Team, TeamMember, User, Watch
+from conexus.models.community import INTEREST_STATUSES
+from conexus.search.retrieval import Filters, search
+from conexus.security import rate_limit
+from conexus.services.privacy import can_view_profile, is_blocked
+from conexus.skills.profile import summarize
+from conexus.skills.taxonomy import load_taxonomy
+
+router = APIRouter(prefix="/api", tags=["competitions"])
+
+
+def get_competition(db: Session, slug: str, viewer: User | None = None) -> Competition:
+    c = db.scalar(select(Competition).where(Competition.slug == slug))
+    if c is None:
+        raise not_found("Không tìm thấy cuộc thi")
+    if c.publication_state not in ("published", "disputed"):
+        privileged = viewer is not None and (ROLE_RANK[viewer.role] >= ROLE_RANK["moderator"]
+                                             or c.managed_by_user_id == viewer.id)
+        if not privileged:
+            raise not_found("Không tìm thấy cuộc thi")
+    return c
+
+
+@router.get("/competitions")
+def list_competitions(
+    db: Session = Depends(get_db),
+    q: str | None = Query(default=None, max_length=200),
+    category: list[str] = Query(default=[]),
+    mode: list[str] = Query(default=[]),
+    city: list[str] = Query(default=[]),
+    discipline: list[str] = Query(default=[]),
+    status: Literal["active", "all", "open", "closing_soon", "upcoming", "closed", "ended"] = "active",
+    deadline_before: date | None = None,
+    team_size: int | None = Query(default=None, ge=1, le=20),
+    cross_university: bool | None = None,
+    free: bool = False,
+    recruiting: bool = False,
+    page: int = Query(default=1, ge=1, le=200),
+    page_size: int = Query(default=20, ge=1, le=50),
+):
+    f = Filters(categories=category, modes=mode, cities=city, status=status, deadline_before=deadline_before,
+                team_size=team_size, cross_university=cross_university, free=free, recruiting=recruiting,
+                disciplines=discipline)
+    hits, total, parsed = search(db, q, f, page=page, page_size=page_size)
+    teams, pool = counts(db, [h.competition.id for h in hits])
+    return {
+        "items": [{**card(h.competition, status=h.status, teams_recruiting=teams.get(h.competition.id, 0),
+                          pool_size=pool.get(h.competition.id, 0)),
+                   "matched_by": h.matched_by, "unconfirmed": h.unconfirmed} for h in hits],
+        "total": total, "page": page, "page_size": page_size,
+        "understood": parsed.chips,
+    }
+
+
+@router.get("/competitions/{slug}")
+def get_detail(slug: str, db: Session = Depends(get_db), viewer: User | None = Depends(optional_user)):
+    c = get_competition(db, slug, viewer)
+    out = detail(db, c)
+    if viewer:
+        interest = db.get(CompetitionInterest, (viewer.id, c.id))
+        watch = db.get(Watch, (viewer.id, c.id))
+        my_team = db.scalar(select(Team).join(TeamMember, TeamMember.team_id == Team.id).where(
+            TeamMember.user_id == viewer.id, TeamMember.competition_id == c.id, TeamMember.status == "active"))
+        out["me"] = {
+            "interest": {"status": interest.status, "visible_in_pool": interest.visible_in_pool,
+                         "desired_roles": interest.desired_roles, "note": interest.note} if interest else None,
+            "watching": watch is not None,
+            "team": {"id": str(my_team.id), "name": my_team.name, "slug": my_team.slug} if my_team else None,
+        }
+    return out
+
+
+@router.get("/competitions/{slug}/provenance")
+def get_provenance(slug: str, db: Session = Depends(get_db), viewer: User | None = Depends(optional_user)):
+    c = get_competition(db, slug, viewer)
+    full = viewer is not None and ROLE_RANK[viewer.role] >= ROLE_RANK["moderator"]
+    return {"fields": provenance(db, c, include_candidates=full)}
+
+
+@router.get("/competitions/{slug}/eligibility")
+def my_eligibility(slug: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    c = get_competition(db, slug, user)
+    res = check_person(competition_rules(db, c.id), person_facts(db, db.get(Profile, user.id)))
+    return res.as_json()
+
+
+@router.get("/competitions/{slug}/teams")
+def recruiting_teams(slug: str, db: Session = Depends(get_db), viewer: User | None = Depends(optional_user)):
+    c = get_competition(db, slug, viewer)
+    teams = db.scalars(select(Team).where(Team.competition_id == c.id, Team.status != "disbanded",
+                                          Team.visibility == "public").order_by(Team.created_at.desc())).all()
+    out = []
+    for t in teams:
+        n = sum(1 for m in t.members if m.status == "active")
+        out.append({"id": str(t.id), "slug": t.slug, "name": t.name, "idea": t.idea, "members": n,
+                    "max_members": t.max_members, "recruitment_open": t.recruitment_open and n < t.max_members,
+                    "open_roles": [{"title": r.title, "slots": r.slots} for r in t.roles]})
+    return {"teams": out}
+
+
+@router.get("/competitions/{slug}/pool")
+def interest_pool(slug: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """People who opted in to be found for this competition. Profiles still follow their own visibility."""
+    c = get_competition(db, slug, user)
+    tax = load_taxonomy()
+    rows = db.execute(select(CompetitionInterest, Profile).join(Profile, Profile.user_id == CompetitionInterest.user_id)
+                      .where(CompetitionInterest.competition_id == c.id, CompetitionInterest.visible_in_pool.is_(True),
+                             CompetitionInterest.status.in_(("seeking_team", "open_to_invites")))
+                      .limit(200)).all()
+    out = []
+    for interest, prof in rows:
+        if prof.user_id == user.id or is_blocked(db, user.id, prof.user_id) or not can_view_profile(db, user, prof):
+            continue
+        top = summarize(db, prof.user_id, include_hidden=False)[:6]
+        out.append({
+            "user_id": str(prof.user_id), "handle": prof.handle, "display_name": prof.display_name,
+            "major": prof.major, "study_year": prof.study_year, "status": interest.status, "note": interest.note,
+            "desired_roles": [tax.roles[r].name_vi for r in (interest.desired_roles or prof.desired_roles or [])
+                              if r in tax.roles],
+            "top_skills": [{"name": s.skill.name_vi or s.skill.name_en, "support": s.support} for s in top],
+            "student_verified": prof.student_verified_at is not None,
+        })
+    return {"people": out}
+
+
+class InterestIn(BaseModel):
+    status: str = "interested"
+    visible_in_pool: bool = False
+    desired_roles: list[str] = Field(default_factory=list, max_length=4)
+    note: str | None = Field(default=None, max_length=500)
+
+    @field_validator("status")
+    @classmethod
+    def _status(cls, v):
+        if v not in INTEREST_STATUSES:
+            raise ValueError("invalid status")
+        return v
+
+    @field_validator("desired_roles")
+    @classmethod
+    def _roles(cls, v):
+        if any(r not in load_taxonomy().roles for r in v):
+            raise ValueError("unknown role")
+        return v
+
+
+@router.put("/competitions/{slug}/interest")
+def set_interest(slug: str, body: InterestIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    c = get_competition(db, slug, user)
+    if body.visible_in_pool and user.email_verified_at is None:
+        raise AppError(403, "email_unverified", "Xác nhận email để xuất hiện trong danh sách tìm đội.")
+    visible = body.visible_in_pool and body.status in ("seeking_team", "open_to_invites")
+    db.execute(insert(CompetitionInterest).values(
+        user_id=user.id, competition_id=c.id, status=body.status, visible_in_pool=visible,
+        desired_roles=body.desired_roles, note=body.note,
+    ).on_conflict_do_update(index_elements=["user_id", "competition_id"], set_={
+        "status": body.status, "visible_in_pool": visible, "desired_roles": body.desired_roles, "note": body.note}))
+    db.commit()
+    return {"status": body.status, "visible_in_pool": visible}
+
+
+@router.delete("/competitions/{slug}/interest", status_code=204)
+def clear_interest(slug: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    c = get_competition(db, slug, user)
+    row = db.get(CompetitionInterest, (user.id, c.id))
+    if row:
+        db.delete(row)
+        db.commit()
+    return Response(status_code=204)
+
+
+class WatchIn(BaseModel):
+    notify_deadline: bool = True
+    notify_changes: bool = True
+
+
+@router.put("/competitions/{slug}/watch")
+def watch(slug: str, body: WatchIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    c = get_competition(db, slug, user)
+    db.execute(insert(Watch).values(user_id=user.id, competition_id=c.id, **body.model_dump())
+               .on_conflict_do_update(index_elements=["user_id", "competition_id"], set_=body.model_dump()))
+    db.commit()
+    return {"watching": True}
+
+
+@router.delete("/competitions/{slug}/watch", status_code=204)
+def unwatch(slug: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    c = get_competition(db, slug, user)
+    row = db.get(Watch, (user.id, c.id))
+    if row:
+        db.delete(row)
+        db.commit()
+    return Response(status_code=204)
+
+
+@router.get("/me/watchlist")
+def watchlist(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    rows = db.scalars(select(Competition).join(Watch, Watch.competition_id == Competition.id)
+                      .where(Watch.user_id == user.id).order_by(Competition.registration_deadline_on.asc().nulls_last()))
+    return {"items": [card(c) for c in rows]}
+
+
+@router.get("/me/interests")
+def my_interests(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    rows = db.execute(select(CompetitionInterest, Competition).join(
+        Competition, Competition.id == CompetitionInterest.competition_id).where(CompetitionInterest.user_id == user.id))
+    return {"items": [{**card(c), "interest": {"status": i.status, "visible_in_pool": i.visible_in_pool}}
+                      for i, c in rows]}
+
+
+@router.get("/me/recommendations")
+def my_recommendations(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    recs = recommend_competitions(db, user.id)
+    return {"items": [{**card(r["competition"], status=r["status"]), "reasons": r["reasons"],
+                       "cautions": r["cautions"], "eligibility": r["eligibility"], "best_role": r["best_role"]}
+                      for r in recs]}
+
+
+@router.get("/competitions/{slug}/recommended-teams")
+def teams_for_me(slug: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    c = get_competition(db, slug, user)
+    recs = recommend_teams(db, user.id, c)
+    return {"items": [{"team": {"id": str(r["team"].id), "slug": r["team"].slug, "name": r["team"].name,
+                                "idea": r["team"].idea, "members": r["members"], "max_members": r["team"].max_members},
+                       "role": r["role"], "reasons": r["reasons"], "team_fit": r["team_fit"],
+                       "your_preference": r["your_preference"]} for r in recs]}
+
+
+class SubmissionIn(BaseModel):
+    url: str | None = Field(default=None, max_length=1000, pattern=r"^https?://")
+    text: str | None = Field(default=None, min_length=80, max_length=20_000)
+    title: str | None = Field(default=None, max_length=300)
+
+
+@router.post("/submissions", status_code=202)
+def submit(body: SubmissionIn, user: User = Depends(verified_user), db: Session = Depends(get_db)):
+    rate_limit(db, f"submit:{user.id}", limit=15, window_s=86400)
+    if bool(body.url) == bool(body.text):
+        raise AppError(422, "invalid_submission", "Gửi một liên kết hoặc nội dung thông báo.")
+    if body.url:
+        from conexus.ingestion.fetch import BlockedByPolicy, FetchError, assert_public_url
+
+        try:
+            assert_public_url(body.url)
+        except BlockedByPolicy as exc:
+            raise AppError(422, "url_not_allowed", "Liên kết không hợp lệ hoặc không được phép.") from exc
+        except FetchError as exc:
+            raise AppError(422, "url_unreachable", "Không truy cập được liên kết.") from exc
+        doc = pipeline.submit_url(db, body.url, user.id)
+    else:
+        doc = pipeline.submit_text(db, body.text, body.title, user.id)
+    db.commit()
+    return {"id": str(doc.id), "state": doc.state}
+
+
+@router.get("/me/submissions")
+def my_submissions(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    from conexus.models import SourceDocument
+
+    rows = db.scalars(select(SourceDocument).where(SourceDocument.submitted_by == user.id)
+                      .order_by(SourceDocument.first_seen_at.desc()).limit(50))
+    out = []
+    for d in rows:
+        comp = db.get(Competition, d.competition_id) if d.competition_id else None
+        out.append({"id": str(d.id), "url": None if d.url.startswith("submission:") else d.url, "title": d.title,
+                    "state": d.state, "classification": d.classification, "error": d.error,
+                    "competition": {"slug": comp.slug, "title": comp.title, "publication_state": comp.publication_state}
+                    if comp else None, "submitted_at": d.first_seen_at.isoformat()})
+    return {"items": out}

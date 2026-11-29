@@ -1,0 +1,189 @@
+"""Hybrid competition retrieval: hard filters in SQL, then lexical (FTS), fuzzy (trigram) and dense (pgvector)
+rankings fused with Reciprocal Rank Fusion. Embedding similarity never overrides a hard constraint."""
+
+from __future__ import annotations
+
+import uuid
+from dataclasses import dataclass, field
+from datetime import date
+
+from sqlalchemy import and_, case, exists, func, literal, not_, or_, select
+from sqlalchemy.orm import Session
+
+from conexus.competitions.status import ACTIVE_STATUSES, local_now, status_sql
+from conexus.models import Competition, EligibilityRule, Institution, Team
+from conexus.search import embeddings
+from conexus.search.query import ParsedQuery, parse_query
+from conexus.text import fold
+
+RRF_K = 60
+CANDIDATES = 100
+STATUS_ORDER = {"closing_soon": 0, "open": 1, "upcoming": 2, "unknown": 3, "closed": 4, "ended": 5,
+                "postponed": 6, "cancelled": 7}
+
+
+@dataclass
+class Filters:
+    categories: list[str] = field(default_factory=list)
+    modes: list[str] = field(default_factory=list)
+    cities: list[str] = field(default_factory=list)
+    status: str = "active"  # active | all | open | closing_soon | upcoming | ended
+    deadline_before: date | None = None
+    team_size: int | None = None
+    cross_university: bool | None = None
+    free: bool = False
+    recruiting: bool = False
+    institution: str | None = None
+    disciplines: list[str] = field(default_factory=list)
+
+
+@dataclass
+class Hit:
+    competition: Competition
+    score: float
+    status: str
+    matched_by: list[str]
+    unconfirmed: list[str]
+
+
+def institutions_for_parsing(db: Session) -> list[tuple[str, str | None, list[str]]]:
+    return [(n, s, a or []) for n, s, a in db.execute(select(Institution.name, Institution.short_name,
+                                                             Institution.aliases))]
+
+
+def _merge(parsed: ParsedQuery, f: Filters) -> Filters:
+    f.modes = f.modes or parsed.modes
+    f.cities = f.cities or parsed.cities
+    f.free = f.free or parsed.free_only
+    f.institution = f.institution or parsed.institution
+    if parsed.status and f.status == "active":
+        f.status = parsed.status
+    if parsed.individual and f.team_size is None:
+        f.team_size = 1
+    return f
+
+
+def _where(db: Session, f: Filters, today: date):
+    st = status_sql(today)
+    conds = [Competition.publication_state.in_(("published", "disputed"))]
+    if f.status == "active":
+        conds.append(st.in_(ACTIVE_STATUSES + ("unknown",)))
+    elif f.status != "all":
+        conds.append(st == f.status)
+    if f.categories:
+        conds.append(Competition.categories.overlap(f.categories))
+    if f.disciplines:
+        conds.append(Competition.disciplines.overlap(f.disciplines))
+    if f.deadline_before:
+        conds.append(Competition.registration_deadline_on <= f.deadline_before)
+    if f.team_size:
+        conds.append(or_(Competition.team_max.is_(None), Competition.team_max >= f.team_size))
+        conds.append(or_(Competition.team_min.is_(None), Competition.team_min <= f.team_size))
+    if f.cross_university:
+        conds.append(Competition.cross_university != "same_institution_only")
+    if f.free:
+        conds.append(or_(Competition.fee_vnd == 0, Competition.fee_vnd.is_(None)))
+    if f.recruiting:
+        conds.append(exists().where(Team.competition_id == Competition.id, Team.recruitment_open.is_(True),
+                                    Team.status == "forming"))
+    if f.modes or f.cities:
+        loc = []
+        if f.modes:
+            loc.append(Competition.participation_mode.in_(f.modes))
+        if f.cities:
+            loc.append(Competition.venue_city.in_(f.cities))
+            if not f.modes:
+                loc.append(Competition.participation_mode == "online")
+        unknown = and_(Competition.participation_mode == "unknown", Competition.venue_city.is_(None))
+        conds.append(or_(*loc, unknown))
+    if f.institution:
+        inst = db.scalar(select(Institution).where(Institution.name == f.institution))
+        names = [f.institution]
+        # Exclude competitions whose structured rules exclude this institution or its city.
+        conds.append(not_(exists().where(
+            EligibilityRule.competition_id == Competition.id, EligibilityRule.kind == "institution_in",
+            not_(EligibilityRule.params["institutions"].contains(names)))))
+        if inst and inst.city:
+            conds.append(not_(exists().where(
+                EligibilityRule.competition_id == Competition.id, EligibilityRule.kind == "city_in",
+                not_(EligibilityRule.params["cities"].contains([inst.city])))))
+    return conds, st
+
+
+def _tsquery(terms: list[str]) -> str:
+    safe = [t for t in (fold(x).replace("'", "") for x in terms) if t and t.isalnum()]
+    return " | ".join(f"{t}:*" for t in safe[:20])
+
+
+def search(db: Session, q: str | None, filters: Filters | None = None, *, page: int = 1, page_size: int = 20,
+           method: str = "hybrid", today: date | None = None) -> tuple[list[Hit], int, ParsedQuery]:
+    today = today or local_now().date()
+    parsed = parse_query(q or "", institutions_for_parsing(db))
+    f = _merge(parsed, filters or Filters())
+    conds, st = _where(db, f, today)
+    if not parsed.terms and not parsed.categories:
+        order = case({k: literal(v) for k, v in STATUS_ORDER.items()}, value=st, else_=literal(9))
+        stmt = select(Competition, st).where(*conds).order_by(
+            order, Competition.registration_deadline_on.asc().nulls_last(), Competition.updated_at.desc())
+        total = db.scalar(select(func.count()).select_from(Competition).where(*conds))
+        rows = db.execute(stmt.offset((page - 1) * page_size).limit(page_size)).all()
+        return [Hit(c, 0.0, s, [], _unconfirmed(c, f)) for c, s in rows], total or 0, parsed
+
+    ranked: dict[uuid.UUID, dict] = {}
+
+    def add(list_name: str, ids: list[uuid.UUID]) -> None:
+        for rank, cid in enumerate(ids):
+            r = ranked.setdefault(cid, {"score": 0.0, "by": []})
+            r["score"] += 1.0 / (RRF_K + rank + 1)
+            r["by"].append(list_name)
+
+    words = parsed.expanded or parsed.terms
+    if method in ("hybrid", "hybrid_nodense", "lexical") and words:
+        tsq = func.to_tsquery("simple", _tsquery(words))
+        rank = func.ts_rank_cd(Competition.search_document, tsq, 32)
+        ids = db.scalars(select(Competition.id).where(*conds, Competition.search_document.op("@@")(tsq))
+                         .order_by(rank.desc()).limit(CANDIDATES)).all()
+        add("lexical", ids)
+    if method in ("hybrid", "hybrid_nodense", "trigram") and parsed.terms:
+        qtext = " ".join(parsed.terms)
+        title = func.lower(func.unaccent(Competition.title))
+        sim = func.word_similarity(qtext, title)
+        ids = db.scalars(select(Competition.id).where(*conds, sim > 0.3).order_by(sim.desc()).limit(CANDIDATES)).all()
+        add("fuzzy", ids)
+    if method in ("hybrid", "dense"):
+        vec = embeddings.embed_one(q or "")
+        if vec is not None:
+            dist = Competition.embedding.cosine_distance(vec)
+            ids = db.scalars(select(Competition.id).where(*conds, Competition.embedding.is_not(None), dist < 0.75)
+                             .order_by(dist).limit(CANDIDATES // 2)).all()
+            add("semantic", ids)
+    if parsed.categories and method != "dense":
+        ids = db.scalars(select(Competition.id).where(*conds, Competition.categories.overlap(parsed.categories))
+                         .limit(CANDIDATES)).all()
+        add("topic", ids)
+    if not ranked:
+        return [], 0, parsed
+    comps = {c.id: (c, s) for c, s in db.execute(select(Competition, st).where(Competition.id.in_(list(ranked))))}
+    hits = []
+    for cid, r in ranked.items():
+        c, s = comps[cid]
+        # Within equal relevance, prefer competitions that are still open.
+        bonus = 0.002 if s in ACTIVE_STATUSES else 0.0
+        hits.append(Hit(c, r["score"] + bonus, s, r["by"], _unconfirmed(c, f)))
+    hits.sort(key=lambda h: (-h.score, len(h.unconfirmed), h.competition.registration_deadline_on or date.max))
+    total = len(hits)
+    start = (page - 1) * page_size
+    return hits[start:start + page_size], total, parsed
+
+
+def _unconfirmed(c: Competition, f: Filters) -> list[str]:
+    out = []
+    if (f.modes or f.cities) and c.participation_mode == "unknown" and not c.venue_city:
+        out.append("location")
+    if f.team_size and c.team_max is None and c.team_min is None:
+        out.append("team_size")
+    if f.free and c.fee_vnd is None:
+        out.append("fee")
+    if c.registration_deadline_on is None:
+        out.append("deadline")
+    return out

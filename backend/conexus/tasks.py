@@ -1,0 +1,100 @@
+"""Job handlers outside ingestion: reminders, housekeeping, e-mail delivery, GitHub analysis."""
+
+from __future__ import annotations
+
+import logging
+import smtplib
+import uuid
+from datetime import timedelta
+from email.message import EmailMessage
+
+from sqlalchemy import delete, select, update
+from sqlalchemy.orm import Session
+
+import conexus.skills.github  # noqa: F401  (registers github.* handlers)
+from conexus import jobs
+from conexus.competitions.status import local_now
+from conexus.config import get_settings
+from conexus.db import utcnow
+from conexus.models import (
+    AuthToken,
+    Competition,
+    EmailOutbox,
+    RateLimitBucket,
+    TeamApplication,
+    UserSession,
+    Watch,
+)
+from conexus.notify import notify
+
+log = logging.getLogger(__name__)
+REMINDER_DAYS = (7, 3, 1)
+
+
+@jobs.handler("reminders.deadlines")
+def deadline_reminders(db: Session, payload: dict) -> dict:
+    today = local_now().date()
+    sent = 0
+    for days in REMINDER_DAYS:
+        target = today + timedelta(days=days)
+        rows = db.execute(
+            select(Watch.user_id, Competition).join(Competition, Competition.id == Watch.competition_id).where(
+                Watch.notify_deadline.is_(True), Competition.registration_deadline_on == target,
+                Competition.publication_state.in_(("published", "disputed")), Competition.lifecycle_flag == "none",
+            )
+        ).all()
+        for user_id, comp in rows:
+            when = comp.registration_deadline_on.strftime("%d/%m/%Y")
+            if comp.registration_deadline_time:
+                when = f"{comp.registration_deadline_time.strftime('%H:%M')} {when}"
+            sent += notify(db, user_id, kind="deadline_reminder",
+                           title=f"Còn {days} ngày: {comp.title}", body=f"Hạn đăng ký {when}.",
+                           link=f"/competitions/{comp.slug}", dedupe_key=f"deadline:{comp.id}:{days}",
+                           data={"competition_id": str(comp.id), "days": days})
+    db.commit()
+    return {"sent": sent}
+
+
+@jobs.handler("housekeeping")
+def housekeeping(db: Session, payload: dict) -> dict:
+    now = utcnow()
+    s = db.execute(delete(UserSession).where(UserSession.expires_at < now)).rowcount
+    t = db.execute(delete(AuthToken).where(AuthToken.expires_at < now - timedelta(days=7))).rowcount
+    r = db.execute(delete(RateLimitBucket).where(RateLimitBucket.window_start < now - timedelta(days=1))).rowcount
+    a = db.execute(update(TeamApplication).where(TeamApplication.status == "pending",
+                                                 TeamApplication.expires_at < now)
+                   .values(status="expired", responded_at=now)).rowcount
+    db.commit()
+    return {"sessions": s, "tokens": t, "rate_buckets": r, "expired_applications": a}
+
+
+@jobs.handler("email.send")
+def send_email(db: Session, payload: dict) -> dict:
+    mail = db.get(EmailOutbox, uuid.UUID(payload["outbox_id"]))
+    if mail is None or mail.status == "sent":
+        return {"skipped": True}
+    s = get_settings()
+    mail.attempts += 1
+    if not s.smtp_host:
+        if s.env == "production":
+            raise jobs.PermanentError("SMTP is not configured")
+        # Development: the message is logged so verification links can be followed locally.
+        log.info("DEV MAIL to=%s subject=%s\n%s", mail.to_address, mail.subject, mail.body_text)
+        mail.status, mail.sent_at = "logged", utcnow()
+        db.commit()
+        return {"logged": True}
+    msg = EmailMessage()
+    msg["From"], msg["To"], msg["Subject"] = s.smtp_from, mail.to_address, mail.subject
+    msg.set_content(mail.body_text)
+    try:
+        with smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=20) as smtp:
+            smtp.starttls()
+            if s.smtp_user:
+                smtp.login(s.smtp_user, s.smtp_password or "")
+            smtp.send_message(msg)
+    except (smtplib.SMTPException, OSError) as exc:
+        db.commit()
+        raise jobs.RetryableError(str(exc)) from exc
+    mail.status, mail.sent_at = "sent", utcnow()
+    db.commit()
+    return {"sent": True}

@@ -1,0 +1,36 @@
+# Curated competition announcements, found by manual web search on 2026-11-29 and submitted through the same
+# pipeline as community submissions (fetch -> classify -> extract -> resolve). Each URL is fetched from its
+# original site under that site's robots.txt; nothing here is stored except the URL.
+# Several competitions intentionally appear on more than one site to exercise entity resolution.
+
+# Official university notices (PDF and HTML)
+https://fit.hcmute.edu.vn/Resources/Docs/SubDomain/fit/2026/TB%20SV%20DK%20OLP%20Cap%20Truong%202026.pdf
+https://vhu.edu.vn/Resources/Docs/SubDomain/qlkh/2025-2026/Th%C3%B4ng%20b%C3%A1o/VHE_Thong%20bao%20cuoc%20thi%20doi%20moi%20sang%20tao%20cong%20nghe%20(dang%20website).pdf
+https://qlkh.vhu.edu.vn/Resources/Docs/SubDomain/qlkh/VHE_Thong%20bao%20dieu%20chinh%20va%20thay%20doi%20thoi%20gian%20cuoc%20thi%20doi%20moi%20sang%20tao%20cong%20nghe%20-%2016.4.2026.pdf
+https://vhu.edu.vn/Resources/Docs/SubDomain/HomePage/2026/THANG%205/VHU_TT%20HTDN%20_%20the%20le%20cuoc%20thi%20khoi%20nghiep%20danh%20cho%20SV%20VHE%20myH26%202605%20(1).pdf
+https://fme.hcmut.edu.vn/wp-content/uploads/2026/04/2026.04.03-Thu-moi-tham-gia-cuoc-thi-cua-IPPTech.pdf
+https://fme.hcmut.edu.vn/wp-content/uploads/2026/04/2026.04.17_105_TB-DHBK_TB-Phat-dong-trien-khai-cuoc-thi-chinh-luan-bao-ve-nen-tang-tu-tuong-cua-Dang-lan-Sau-nam-2026.signed.pdf
+https://sao.hcmute.edu.vn/Resources/Docs/SubDomain/sao/Th%C3%B4ng%20b%C3%A1o/2025-2026/KH-T%E1%BB%95%20ch%E1%BB%A9c%20cu%E1%BB%99c%20thi%20s%C3%A1ng%20t%E1%BA%A1o%20video%20clip%20ng%E1%BA%AFn%20tr%E1%BB%B1c%20tuy%E1%BA%BFn%20Ch%E1%BB%A7%20%C4%91%E1%BB%81%20HCM-UTE%20-%20S%E1%BB%91ng%20xanh%20tr%C3%AAn%20kh%C3%B4ng%20gian%20m%E1%BA%A1ng.signed%20-%20Signed%20(2).pdf
+https://crd.ctu.edu.vn/images/upload/thongbao/2026/The_le_CTU_Startup_2026signedsignedsignedsigned.pdf
+https://www.haui.edu.vn/vn/page/ts/detail/67666
+https://www.haui.edu.vn/vn/notice-en/vietnamese-student-hackaithon-2026-kicks-off-at-haui/67992
+https://www.rmit.edu.vn/students/student-news-and-events/student-events-2026/hsbc-business-case-competition-2027-rmit-saigon-south-screening
+https://phys.hcmus.edu.vn/en/tin-tuc/cuoc-thi-thiet-ke-vi-mach-cho-do-thi-thong-minh-lan-3
+
+# Organizer posts on community and news sites
+https://www.brandsvietnam.com/congdong/topic/chinh-thuc-mo-don-dang-ky-cuoc-thi-chien-binh-ai-prompt-master-challenge-2026
+https://www.brandsvietnam.com/congdong/topic/seph-2026-social-entrepreneurship-preparation-hackathon
+https://www.brandsvietnam.com/congdong/topic/rmit-hack-a-venture-2026-cuoc-thi-doi-moi-sang-tao-cong-nghe-danh-cho-sinh-vien-toan-quoc
+https://www.brandsvietnam.com/congdong/topic/hack-4-biz-vung-tin
+https://www.brandsvietnam.com/congdong/topic/chinh-thuc-mo-link-dang-ky-vong-1-re-core-from-remnants
+https://www.brandsvietnam.com/congdong/topic/datathon-2026-cuoc-thi-khoa-hoc-du-lieu-tai-vinuni-chinh-thuc-mo-don-mua-dau-tien
+https://www.brandsvietnam.com/congdong/topic/chinh-thuc-mo-don-dang-ky-cuoc-thi-myinsight-mds-datathon-challenge-2026
+https://www.brandsvietnam.com/congdong/topic/execute-solutions-for-growth-competition-esgc-2026-from-vision-to-action-chinh-thuc-mo-don-dang-ky-tham-gia
+https://www.brandsvietnam.com/congdong/topic/chinh-thuc-mo-don-dang-ky-cuoc-thi-marketing-battleground-forge-the-core
+https://thitruongtaichinhtiente.vn/chinh-thuc-mo-don-dang-ky-cuoc-thi-khoi-nghiep-cung-kawai-2026-80419.html
+https://thitruongtaichinhtiente.vn/mo-don-dang-ky-cuoc-thi-auditing-and-accounting-challenge-2026-80362.html
+https://thitruongtaichinhtiente.vn/chinh-thuc-mo-don-dang-ky-myinsight-mds-datathon-challenge-2026-80939.html
+https://vneconomy.vn/techconnect/phat-dong-cuoc-thi-asian-hackathon-for-green-future-2026.htm
+https://baovanhoa.vn/doi-song/phat-dong-cuoc-thi-asian-hackathon-for-green-future-2026-voi-tong-giai-thuong-24000-usd-217230.html
+https://lsvn.vn/phat-dong-cuoc-thi-asian-hackathon-for-green-future-2026-voi-tong-giai-thuong-24-000-usd-a171269.html
+https://www.hoasen.edu.vn/event/en/tourista-saigon-competition-where-passion-for-travel-takes-flight/

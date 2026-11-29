@@ -1,0 +1,87 @@
+"""Source adapters: list candidate document URLs from a registered source."""
+
+from __future__ import annotations
+
+import html
+import re
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from urllib.parse import urljoin
+
+import feedparser
+from lxml import etree
+from lxml import html as lxml_html
+
+from conexus.ingestion.fetch import Fetcher, normalize_url
+from conexus.models import Source
+from conexus.text import nfc, squash_ws
+
+
+@dataclass
+class Entry:
+    url: str
+    title: str | None
+    published_at: datetime | None
+
+
+def _rss(fetcher: Fetcher, source: Source) -> list[Entry]:
+    res = fetcher.get(source.config["feed_url"], delay=source.crawl_delay_s)
+    feed = feedparser.parse(res.body)
+    out = []
+    for e in feed.entries[: source.config.get("max_entries", 50)]:
+        link = e.get("link")
+        if not link:
+            continue
+        published = None
+        if e.get("published_parsed"):
+            published = datetime(*e.published_parsed[:6], tzinfo=UTC)
+        out.append(Entry(normalize_url(link), nfc(squash_ws(html.unescape(e.get("title", "")))) or None, published))
+    return out
+
+
+def _html_list(fetcher: Fetcher, source: Source) -> list[Entry]:
+    pattern = re.compile(source.config["link_pattern"])
+    out, seen = [], set()
+    for list_url in source.config["list_urls"]:
+        res = fetcher.get(list_url, delay=source.crawl_delay_s)
+        tree = lxml_html.fromstring(res.text)
+        for a in tree.xpath("//a[@href]"):
+            url = normalize_url(urljoin(res.final_url, a.get("href")))
+            if not pattern.search(url) or url in seen:
+                continue
+            seen.add(url)
+            title = nfc(squash_ws(a.text_content() or "")) or None
+            out.append(Entry(url, title if title and len(title) > 8 else None, None))
+    return out[: source.config.get("max_entries", 60)]
+
+
+def _sitemap(fetcher: Fetcher, source: Source) -> list[Entry]:
+    pattern = re.compile(source.config.get("link_pattern", "."))
+    res = fetcher.get(source.config["sitemap_url"], delay=source.crawl_delay_s)
+    root = etree.fromstring(res.body, parser=etree.XMLParser(resolve_entities=False, no_network=True))
+    ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+    out = []
+    for node in root.findall("s:url", ns):
+        loc = node.findtext("s:loc", namespaces=ns)
+        if not loc or not pattern.search(loc):
+            continue
+        lastmod = node.findtext("s:lastmod", namespaces=ns)
+        published = None
+        if lastmod:
+            try:
+                published = datetime.fromisoformat(lastmod.replace("Z", "+00:00"))
+            except ValueError:
+                published = None
+        out.append(Entry(normalize_url(loc), None, published))
+    out.sort(key=lambda e: e.published_at or datetime.min.replace(tzinfo=UTC), reverse=True)
+    return out[: source.config.get("max_entries", 60)]
+
+
+ADAPTERS = {"rss": _rss, "html_list": _html_list, "sitemap": _sitemap}
+
+
+def list_entries(fetcher: Fetcher, source: Source) -> list[Entry]:
+    fn = ADAPTERS.get(source.access_method)
+    if fn is None:
+        return []
+    return fn(fetcher, source)

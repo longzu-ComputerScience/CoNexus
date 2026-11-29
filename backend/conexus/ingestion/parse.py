@@ -1,0 +1,164 @@
+"""Turn fetched bytes into a ParsedDocument: main text, metadata, JSON-LD events and classified links."""
+
+from __future__ import annotations
+
+import io
+import json
+import re
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from urllib.parse import urljoin, urlsplit
+
+import trafilatura
+from dateutil import parser as dateparser
+from lxml import html as lxml_html
+
+from conexus.ingestion.fetch import FetchResult
+from conexus.text import fold, nfc, squash_ws
+
+MAX_TEXT_CHARS = 60_000
+
+_REG_HOSTS = ("forms.gle", "docs.google.com/forms", "typeform.com", "forms.office.com", "jotform", "tally.so",
+              "airtable.com", "eventbrite", "luma.com", "lu.ma", "devpost.com")
+_REG_WORDS = ("dang ky", "register", "registration", "apply", "sign up", "link dang ky", "form dang ky",
+              "nop ho so", "dang ki")
+_RULES_WORDS = ("the le", "rules", "quy che", "dieu le", "booklet", "guideline", "handbook", "terms")
+
+
+@dataclass
+class Link:
+    url: str
+    text: str
+
+
+@dataclass
+class ParsedDocument:
+    url: str
+    title: str | None
+    text: str
+    published_at: datetime | None
+    language: str | None
+    site_name: str | None = None
+    jsonld_events: list[dict] = field(default_factory=list)
+    registration_links: list[Link] = field(default_factory=list)
+    rules_links: list[Link] = field(default_factory=list)
+    links: list[Link] = field(default_factory=list)
+    kind: str = "html"
+
+
+def _to_dt(value) -> datetime | None:
+    if not value:
+        return None
+    try:
+        dt = dateparser.parse(str(value))
+    except (ValueError, OverflowError):
+        return None
+    if dt is None:
+        return None
+    return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
+
+
+def _jsonld_events(tree) -> list[dict]:
+    events = []
+    for node in tree.xpath('//script[@type="application/ld+json"]/text()'):
+        try:
+            data = json.loads(node)
+        except (json.JSONDecodeError, TypeError):
+            continue
+        stack = data if isinstance(data, list) else [data]
+        while stack:
+            item = stack.pop()
+            if not isinstance(item, dict):
+                continue
+            if "@graph" in item and isinstance(item["@graph"], list):
+                stack.extend(item["@graph"])
+            types = item.get("@type")
+            types = types if isinstance(types, list) else [types]
+            if any(t in ("Event", "EducationEvent", "BusinessEvent", "Hackathon") for t in types if t):
+                events.append(item)
+    return events
+
+
+def _classify_links(tree, base_url: str) -> tuple[list[Link], list[Link], list[Link]]:
+    all_links, reg, rules = [], [], []
+    seen = set()
+    for a in tree.xpath("//body//a[@href]"):
+        href = a.get("href", "").strip()
+        if not href or href.startswith(("#", "javascript:", "mailto:", "tel:")):
+            continue
+        url = urljoin(base_url, href)
+        if urlsplit(url).scheme not in ("http", "https") or url in seen:
+            continue
+        seen.add(url)
+        text = squash_ws(a.text_content() or "")[:200]
+        link = Link(url=url, text=text)
+        all_links.append(link)
+        ftext, furl = fold(text), url.lower()
+        if any(h in furl for h in _REG_HOSTS) or any(w in ftext for w in _REG_WORDS):
+            reg.append(link)
+        if furl.endswith(".pdf") or any(w in ftext for w in _RULES_WORDS):
+            rules.append(link)
+    return all_links, reg, rules
+
+
+def _guess_language(text: str) -> str:
+    sample = text[:3000]
+    vi_chars = len(re.findall(r"[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]", sample.lower()))
+    return "vi" if vi_chars > 15 else "en"
+
+
+def parse_html(res: FetchResult) -> ParsedDocument:
+    raw = res.text
+    tree = lxml_html.fromstring(raw) if raw.strip() else None
+    text = trafilatura.extract(raw, url=res.final_url, favor_recall=True, include_tables=True,
+                               include_comments=False) or ""
+    meta = trafilatura.extract_metadata(raw, default_url=res.final_url)
+    title = nfc(meta.title) if meta and meta.title else None
+    published = _to_dt(meta.date) if meta and meta.date else None
+    site_name = meta.sitename if meta else None
+    events, links, reg, rules = [], [], [], []
+    if tree is not None:
+        events = _jsonld_events(tree)
+        links, reg, rules = _classify_links(tree, res.final_url)
+        if not title:
+            t = tree.findtext(".//title")
+            title = squash_ws(t) if t else None
+    text = nfc(text)[:MAX_TEXT_CHARS]
+    return ParsedDocument(
+        url=res.url, title=title, text=text, published_at=published, language=_guess_language(text),
+        site_name=site_name, jsonld_events=events, registration_links=reg, rules_links=rules, links=links,
+    )
+
+
+def parse_pdf(res: FetchResult) -> ParsedDocument:
+    from pypdf import PdfReader
+    from pypdf.errors import PdfReadError
+
+    try:
+        reader = PdfReader(io.BytesIO(res.body))
+        if len(reader.pages) > 60:
+            raise ValueError("PDF has too many pages")
+        parts = [(page.extract_text() or "") for page in reader.pages]
+    except (PdfReadError, ValueError) as exc:
+        raise ValueError(f"cannot read PDF: {exc}") from exc
+    text = nfc("\n".join(parts))[:MAX_TEXT_CHARS]
+    meta_title = (reader.metadata.title if reader.metadata else None) or None
+    first_line = next((ln.strip() for ln in text.splitlines() if len(ln.strip()) > 10), None)
+    return ParsedDocument(url=res.url, title=meta_title or first_line, text=text, published_at=None,
+                          language=_guess_language(text), kind="pdf")
+
+
+def parse_plain_text(text: str, url: str, title: str | None = None) -> ParsedDocument:
+    text = nfc(text)[:MAX_TEXT_CHARS]
+    first_line = next((ln.strip() for ln in text.splitlines() if ln.strip()), None)
+    return ParsedDocument(url=url, title=title or first_line, text=text, published_at=None,
+                          language=_guess_language(text), kind="text")
+
+
+def parse(res: FetchResult) -> ParsedDocument:
+    ctype = res.content_type.split(";")[0].strip()
+    if ctype == "application/pdf" or res.body[:5] == b"%PDF-":
+        return parse_pdf(res)
+    if ctype == "text/plain":
+        return parse_plain_text(res.text, res.final_url)
+    return parse_html(res)

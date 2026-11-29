@@ -1,0 +1,814 @@
+"""Deterministic field extraction for Vietnamese/English competition announcements.
+
+Every extracted value carries the sentence it came from, a confidence and the rule that produced it. Values
+that cannot be found stay absent; nothing is defaulted or guessed (a date without a time keeps no time).
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from datetime import date, datetime, time
+from typing import Any
+
+from conexus.ingestion.parse import ParsedDocument
+from conexus.text import CueSet, fold, is_accented, keep_norm, nfc, squash_ws, strip_diacritics
+
+METHOD = "rules-v1"
+
+
+@dataclass
+class Extracted:
+    value: Any
+    evidence: str | None
+    confidence: float
+    method: str = METHOD
+
+
+@dataclass
+class Extraction:
+    fields: dict[str, Extracted] = field(default_factory=dict)
+    rounds: list[dict] = field(default_factory=list)
+    eligibility: list[dict] = field(default_factory=list)
+    skill_mentions: list[dict] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)
+
+    def set(self, name: str, value: Any, evidence: str | None, confidence: float, method: str = METHOD) -> None:
+        if value is None or value == [] or value == "":
+            return
+        current = self.fields.get(name)
+        if current is None or confidence > current.confidence:
+            self.fields[name] = Extracted(value, _clip(evidence), round(confidence, 2), method)
+
+    def as_json(self) -> dict:
+        return {
+            "fields": {k: {"value": _jsonable(v.value), "evidence": v.evidence, "confidence": v.confidence,
+                           "method": v.method} for k, v in self.fields.items()},
+            "rounds": [{k: _jsonable(v) for k, v in r.items()} for r in self.rounds],
+            "eligibility": self.eligibility,
+            "skill_mentions": self.skill_mentions,
+            "notes": self.notes,
+        }
+
+
+def _jsonable(v):
+    if isinstance(v, (date, datetime, time)):
+        return v.isoformat()
+    if isinstance(v, dict):
+        return {k: _jsonable(x) for k, x in v.items()}
+    if isinstance(v, list):
+        return [_jsonable(x) for x in v]
+    return v
+
+
+def _clip(s: str | None, n: int = 280) -> str | None:
+    if not s:
+        return None
+    s = squash_ws(s)
+    return s if len(s) <= n else s[: n - 1] + "…"
+
+
+# --------------------------------------------------------------------------------------------- sentences
+_SENT_SPLIT = re.compile(r"(?<=[.!?;])\s+(?=[A-ZÀ-Ỹ0-9\-•*])|\n+")
+
+
+def sentences(text: str) -> list[tuple[int, str]]:
+    out, pos = [], 0
+    for part in _SENT_SPLIT.split(text):
+        idx = text.find(part, pos)
+        if part.strip():
+            out.append((max(idx, 0), part.strip()))
+        if idx >= 0:
+            pos = idx + len(part)
+    return out
+
+
+# --------------------------------------------------------------------------------------------- dates
+_MONTHS_EN = {m: i for i, m in enumerate(
+    ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october",
+     "november", "december"], start=1)}
+_MONTHS_EN.update({k[:3]: v for k, v in list(_MONTHS_EN.items())})
+
+_D_NUM = re.compile(r"(?<!\d)(\d{1,2})\s*[/\-.]\s*(\d{1,2})(?:\s*[/\-.]\s*(\d{4}|\d{2}))?(?![\d/])")
+_D_VI = re.compile(r"ngày\s*(\d{1,2})\s*tháng\s*(\d{1,2})(?:\s*năm\s*(\d{4}))?", re.I)
+_D_ISO = re.compile(r"(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)")
+_D_EN1 = re.compile(r"\b(" + "|".join(_MONTHS_EN) + r")\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s*(\d{4})?", re.I)
+_D_EN2 = re.compile(r"\b(\d{1,2})(?:st|nd|rd|th)?\s+(" + "|".join(_MONTHS_EN) + r")\.?,?\s*(\d{4})?", re.I)
+_TIME = re.compile(r"(?<![\d/])(\d{1,2})\s*(?:h|giờ|:)\s*(\d{2})?(?:\s*(am|pm|sáng|chiều|tối))?(?![\d/])", re.I)
+
+
+_RANGE_SEP = re.compile(r"\s*(-|–|đến|den|tới|to)\s*(\d{1,2}\s*(h|:|giờ)\s*\d{0,2}\s*)?(ngày\s*)?", re.I)
+
+
+@dataclass
+class DateMention:
+    start: int
+    end: int
+    day: int
+    month: int
+    year: int | None
+    time: time | None = None
+    year_inferred: bool = False
+
+    def as_date(self) -> date | None:
+        if self.year is None:
+            return None
+        try:
+            return date(self.year, self.month, self.day)
+        except ValueError:
+            return None
+
+
+def _norm_year(y: str | None) -> int | None:
+    if not y:
+        return None
+    n = int(y)
+    return n + 2000 if n < 100 else n
+
+
+def find_dates(text: str) -> list[DateMention]:
+    found: list[DateMention] = []
+    taken: list[tuple[int, int]] = []
+
+    def add(m: re.Match, d: int, mo: int, y: int | None):
+        if not (1 <= d <= 31 and 1 <= mo <= 12):
+            return
+        if y is not None and not (2000 <= y <= 2100):
+            return
+        if any(not (m.end() <= a or m.start() >= b) for a, b in taken):
+            return
+        taken.append((m.start(), m.end()))
+        found.append(DateMention(m.start(), m.end(), d, mo, y))
+
+    for m in _D_ISO.finditer(text):
+        add(m, int(m.group(3)), int(m.group(2)), int(m.group(1)))
+    for m in _D_VI.finditer(text):
+        add(m, int(m.group(1)), int(m.group(2)), _norm_year(m.group(3)))
+    for m in _D_EN1.finditer(text):
+        add(m, int(m.group(2)), _MONTHS_EN[m.group(1).lower().rstrip(".")[:3] if len(m.group(1)) <= 4
+                                           else m.group(1).lower()], _norm_year(m.group(3)))
+    for m in _D_EN2.finditer(text):
+        add(m, int(m.group(1)), _MONTHS_EN[m.group(2).lower().rstrip(".")[:3] if len(m.group(2)) <= 4
+                                           else m.group(2).lower()], _norm_year(m.group(3)))
+    for m in _D_NUM.finditer(text):
+        # Skip things like version numbers "2.0" or scores "8/10" when no plausible date context exists.
+        if m.group(3) is None and int(m.group(2)) > 12:
+            continue
+        add(m, int(m.group(1)), int(m.group(2)), _norm_year(m.group(3)))
+    found.sort(key=lambda d: d.start)
+    # Attach times written right before or after the date ("23h59 ngày 30/11", "30/11/2026 lúc 17:00").
+    for dm in found:
+        window_before = text[max(0, dm.start - 22): dm.start]
+        window_after = text[dm.end: dm.end + 18]
+        tm = None
+        mb = list(_TIME.finditer(window_before))
+        ma = _TIME.search(window_after)
+        if mb and re.search(r"(ngày|ngay|,|-|–)\s*$", window_before[mb[-1].end():] + " ", re.I) is not None:
+            tm = mb[-1]
+        elif ma and re.match(r"\s*(lúc|vào lúc|at|,|-|–|\()?\s*$", window_after[: ma.start()], re.I):
+            tm = ma
+        if tm:
+            hh = int(tm.group(1))
+            mm = int(tm.group(2) or 0)
+            mer = (tm.group(3) or "").lower()
+            if mer in ("pm", "chiều", "tối") and hh < 12:
+                hh += 12
+            if 0 <= hh <= 23 and 0 <= mm <= 59:
+                dm.time = time(hh, mm)
+    # Ranges like "15 - 20/12/2026" or "15/11 - 20/12/2026": earlier part inherits the year.
+    for i in range(len(found) - 1):
+        a, b = found[i], found[i + 1]
+        between = text[a.end:b.start]
+        if a.year is None and b.year is not None and _RANGE_SEP.fullmatch(between):
+            a.year = b.year if (a.month, a.day) <= (b.month, b.day) else b.year - 1
+    return found
+
+
+def infer_years(mentions: list[DateMention], reference: date) -> None:
+    """Assign a year to day/month-only dates: the occurrence nearest after (reference - 60 days)."""
+    for dm in mentions:
+        if dm.year is not None:
+            continue
+        for y in (reference.year - 1, reference.year, reference.year + 1):
+            try:
+                cand = date(y, dm.month, dm.day)
+            except ValueError:
+                continue
+            if (cand - reference).days >= -60 and (cand - reference).days <= 300:
+                dm.year, dm.year_inferred = y, True
+                break
+
+
+_DEADLINE_CUES = ("han chot", "han cuoi", "han dang ky", "han dang ki", "thoi han", "deadline", "han nop",
+                  "ket thuc dang ky", "dong don", "dong cong", "den het ngay", "cham nhat", "truoc ngay",
+                  "truoc", "closes", "close on", "due", "registration ends", "het han", "dang ky den",
+                  "nhan ho so den", "nhan bai den", "nop bai truoc")
+_OPEN_CUES = ("mo don", "mo cong", "bat dau dang ky", "mo dang ky", "opens", "open on", "bat dau nhan")
+_REG_CONTEXT = ("dang ky", "dang ki", "registration", "register", "nop ho so", "ho so du thi", "mo don",
+                "thoi gian nhan bai", "nhan bai du thi", "thoi gian du thi", "thoi gian nop bai", "submission")
+_EVENT_CUES = ("chung ket", "final", "dien ra", "to chuc vao", "le trao giai", "demo day", "ngay thi",
+               "thoi gian thi", "thoi gian to chuc", "event date", "takes place", "bao ve", "trinh bay")
+_EXTEND_CUES = ("gia han", "extended", "extend", "keo dai")
+_ROUND_LINE = re.compile(r"^\s*[-•*+]?\s*((?:vòng|round|giai đoạn|phase)\s*[^\n:]{0,40}?)\s*[:\-–]\s*(.+)$",
+                         re.I | re.M)
+
+
+def _nearest_cue(prefix: str) -> str | None:
+    """Label of the cue closest to the date (deadline / open / event), within the same sentence."""
+    best, best_end = None, -1
+    for label, cues in (("deadline", _DEADLINE_CUES), ("open", _OPEN_CUES), ("event", _EVENT_CUES)):
+        for cue in cues:
+            pos = prefix.rfind(cue)
+            if pos >= 0 and pos + len(cue) > best_end:
+                best, best_end = label, pos + len(cue)
+    return best
+
+
+def extract_dates(doc: ParsedDocument, ex: Extraction, reference: date) -> None:
+    text = doc.text
+    mentions = find_dates(text)
+    infer_years(mentions, reference)
+    deadlines, opens, events = [], [], []
+    sents = sentences(text)
+
+    def sentence_start(pos: int) -> int:
+        cur = 0
+        for start, _s in sents:
+            if start <= pos:
+                cur = start
+            else:
+                break
+        return cur
+
+    def sentence_of(pos: int) -> str:
+        cur = ""
+        for start, sent_text in sents:
+            if start <= pos:
+                cur = sent_text
+            else:
+                break
+        return cur
+
+    for i, dm in enumerate(mentions):
+        d = dm.as_date()
+        if d is None:
+            continue
+        sent = sentence_of(dm.start)
+        prefix = fold(text[max(sentence_start(dm.start), dm.start - 120): dm.start])
+        conf_base = 0.65 if dm.year_inferred else 0.85
+        prev = mentions[i - 1] if i else None
+        is_range_end = prev is not None and _RANGE_SEP.fullmatch(text[prev.end:dm.start]) is not None
+        nxt = mentions[i + 1] if i + 1 < len(mentions) else None
+        is_range_start = nxt is not None and _RANGE_SEP.fullmatch(text[dm.end:nxt.start]) is not None
+        reg_ctx = any(c in prefix for c in _REG_CONTEXT)
+        cue = _nearest_cue(prefix)
+        if cue == "deadline" and not (is_range_start and reg_ctx):
+            deadlines.append((d, dm.time, sent, conf_base, any(c in fold(sent) for c in _EXTEND_CUES)))
+        elif cue != "event" and reg_ctx and is_range_end:
+            deadlines.append((d, dm.time, sent, conf_base - 0.05, False))
+        elif cue != "event" and reg_ctx and is_range_start:
+            opens.append((d, sent, conf_base - 0.05))
+        elif cue == "open":
+            opens.append((d, sent, conf_base))
+        elif cue == "event":
+            events.append((d, sent, conf_base - 0.1))
+
+    if deadlines:
+        extended = [x for x in deadlines if x[4]]
+        pool = extended or deadlines
+        # Registration deadlines win over submission deadlines when both exist.
+        reg = [x for x in pool if any(c in fold(x[2]) for c in _REG_CONTEXT)]
+        pool = reg or pool
+        d, t, sent, conf, ext = max(pool, key=lambda x: (x[0], x[3]))
+        ex.set("registration_deadline", {"date": d.isoformat(), "time": t.isoformat() if t else None},
+               sent, conf)
+        if ext:
+            ex.notes.append("deadline_extension_mentioned")
+    if opens:
+        d, sent, conf = min(opens, key=lambda x: x[0])
+        ex.set("registration_opens_on", d.isoformat(), sent, conf)
+
+    # Rounds: "Vòng sơ loại: 01/12 - 15/12/2026 (online)"
+    for m in _ROUND_LINE.finditer(text):
+        name, rest = squash_ws(m.group(1)), m.group(2)
+        ds = find_dates(rest)
+        infer_years(ds, reference)
+        dd = [x.as_date() for x in ds if x.as_date()]
+        if not dd:
+            continue
+        frest = fold(rest)
+        mode = "online" if ("online" in frest or "truc tuyen" in frest) else (
+            "offline" if ("offline" in frest or "truc tiep" in frest) else "unknown")
+        ex.rounds.append({"name": name[:120], "starts_on": min(dd), "ends_on": max(dd), "mode": mode,
+                          "evidence": _clip(m.group(0))})
+        events.append((min(dd), m.group(0), 0.6))
+        events.append((max(dd), m.group(0), 0.6))
+    if events:
+        all_days = [e[0] for e in events]
+        start = min(all_days)
+        end = max(all_days)
+        ev = max(events, key=lambda e: e[0])
+        ex.set("event_ends_on", end.isoformat(), ev[1], max(e[2] for e in events))
+        if start != end:
+            ex.set("event_starts_on", start.isoformat(), min(events, key=lambda e: e[0])[1], 0.55)
+
+
+# --------------------------------------------------------------------------------------------- numbers
+_VI_NUM = {"mot": 1, "hai": 2, "ba": 3, "bon": 4, "tu": 4, "nam": 5, "sau": 6, "bay": 7, "tam": 8, "chin": 9,
+           "muoi": 10, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6}
+_NUM = r"(\d{1,2}|mot|hai|ba|bon|nam|sau|bay|tam|chin|muoi|one|two|three|four|five|six)"
+_MEMBER = r"(?:thanh vien|nguoi|sinh vien|ban|thi sinh|members?|people|participants|persons?)"
+
+
+def fold_punct(text: str) -> str:
+    """Diacritic-free lowercase text that keeps punctuation such as '2-4'."""
+    return squash_ws(strip_diacritics(nfc(text)).lower())
+
+
+def _num(tok: str) -> int:
+    return int(tok) if tok.isdigit() else _VI_NUM[tok]
+
+
+def extract_team_size(doc: ParsedDocument, ex: Extraction) -> None:
+    for _, sent in sentences(doc.text):
+        f = fold_punct(sent)
+        lo = hi = None
+        conf = 0.8
+        m = re.search(rf"(?:tu\s+)?{_NUM}\s*(?:-|den|toi|to)\s*{_NUM}\s*{_MEMBER}", f)
+        if m and ("doi" in f or "nhom" in f or "team" in f):
+            lo, hi = _num(m.group(1)), _num(m.group(2))
+        else:
+            m1 = re.search(rf"(?:toi da|khong qua|up to|maximum of|at most|max)\s*{_NUM}\s*{_MEMBER}", f)
+            m2 = re.search(rf"(?:toi thieu|it nhat|at least|minimum of)\s*{_NUM}\s*{_MEMBER}", f)
+            m3 = re.search(rf"(?:doi|nhom|team)\s*(?:thi\s*)?(?:gom|co|bao gom|of)\s*{_NUM}\s*{_MEMBER}", f)
+            if m1 and ("doi" in f or "nhom" in f or "team" in f):
+                hi = _num(m1.group(1))
+            if m2 and ("doi" in f or "nhom" in f or "team" in f):
+                lo = _num(m2.group(1))
+            if m3 and lo is None and hi is None:
+                lo = hi = _num(m3.group(1))
+                conf = 0.7
+        if lo is None and hi is None:
+            continue
+        if ("ca nhan" in f or "individual" in f) and ("hoac" in f or " or " in f):
+            lo, conf = 1, conf - 0.05
+        if lo is not None and hi is not None and lo > hi:
+            lo, hi = hi, lo
+        if (hi or 0) > 20:
+            continue
+        ex.set("team_size", {"min": lo, "max": hi}, sent, conf)
+        return
+    f = fold(doc.text)
+    if re.search(r"thi ca nhan|du thi ca nhan|hinh thuc ca nhan|individual competition", f) and not re.search(
+            r"doi thi|theo doi|theo nhom|team", f):
+        idx = f.find("ca nhan")
+        ex.set("team_size", {"min": 1, "max": 1}, doc.text[max(0, idx - 60): idx + 60], 0.55)
+
+
+_MONEY = re.compile(
+    r"(\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?)\s*(tỷ|ty|triệu|trieu|tr\b|nghìn|ngàn|k\b|vnđ|vnd|đồng|dong|đ\b|usd|\$)",
+    re.I,
+)
+
+
+def parse_vnd(amount: str, unit: str) -> int | None:
+    unit = fold(unit)
+    if unit in ("usd", ""):
+        return None
+    a = amount
+    if unit in ("ty", "trieu", "tr", "nghin", "ngan", "k"):
+        a = a.replace(".", "").replace(",", ".") if a.count(",") == 1 and len(a.split(",")[1]) <= 2 else a.replace(",", ".")
+        try:
+            v = float(a) if a.count(".") <= 1 else float(a.replace(".", ""))
+        except ValueError:
+            return None
+        mult = {"ty": 1_000_000_000, "trieu": 1_000_000, "tr": 1_000_000, "nghin": 1_000, "ngan": 1_000, "k": 1_000}[unit]
+        return int(round(v * mult))
+    digits = re.sub(r"[^\d]", "", a)
+    return int(digits) if digits else None
+
+
+def extract_money(doc: ParsedDocument, ex: Extraction) -> None:
+    for _, sent in sentences(doc.text):
+        f = fold(sent)
+        if any(c in f for c in ("tong giai thuong", "tong gia tri giai thuong", "tong co cau giai",
+                                "total prize", "prize pool", "giai thuong len den", "tong tri gia")):
+            m = _MONEY.search(sent)
+            if m:
+                v = parse_vnd(m.group(1), m.group(2))
+                if v and v >= 1_000_000:
+                    ex.set("prize_total_vnd", v, sent, 0.8)
+                ex.set("prize_text", squash_ws(sent)[:300], sent, 0.75)
+                break
+    if "prize_text" not in ex.fields:
+        for _, sent in sentences(doc.text):
+            f = fold(sent)
+            if re.search(r"giai (nhat|dac biet)|first prize|1st prize|grand prize", f) and _MONEY.search(sent):
+                ex.set("prize_text", squash_ws(sent)[:300], sent, 0.6)
+                break
+    for _, sent in sentences(doc.text):
+        f = fold(sent)
+        if re.search(r"(mien phi|khong (thu|mat) (phi|le phi)|free of charge|khong ton phi)", f) and re.search(
+                r"(tham gia|dang ky|du thi|le phi|phi|participat|registration|entry)", f):
+            ex.set("fee_vnd", 0, sent, 0.8)
+            ex.set("fee_text", "Miễn phí", sent, 0.8)
+            break
+        if re.search(r"(le phi|phi tham gia|phi dang ky|registration fee|entry fee)", f):
+            m = _MONEY.search(sent)
+            if m:
+                v = parse_vnd(m.group(1), m.group(2))
+                if v is not None:
+                    ex.set("fee_vnd", v, sent, 0.7)
+                ex.set("fee_text", squash_ws(sent)[:200], sent, 0.65)
+                break
+
+
+# --------------------------------------------------------------------------------------------- places/mode
+CITY_PATTERNS = [
+    ("TP.HCM", r"tp\.? ?hcm|tp\.? ?ho chi minh|thanh pho ho chi minh|ho chi minh city|hcmc|sai gon|\bhcm\b"),
+    ("Hà Nội", r"\bha noi\b|\bhanoi\b"),
+    ("Đà Nẵng", r"\bda nang\b"),
+    ("Cần Thơ", r"\bcan tho\b"),
+    ("Bình Dương", r"\bbinh duong\b"),
+    ("Đồng Nai", r"\bdong nai\b"),
+    ("Huế", r"\bthua thien hue\b|\bthanh pho hue\b"),
+    ("Nha Trang", r"\bnha trang\b"),
+]
+
+
+def detect_cities(folded: str) -> list[str]:
+    return [name for name, pat in CITY_PATTERNS if re.search(pat, folded)]
+
+
+def extract_mode_location(doc: ParsedDocument, ex: Extraction) -> None:
+    online_hits, offline_hits, ev_online, ev_offline = 0, 0, None, None
+    for _, sent in sentences(doc.text):
+        f = fold(sent)
+        f_clean = re.sub(r"(dang ky|dang ki|nop ho so|register|registration|form)\s+(online|truc tuyen)", " ", f)
+        f_clean = re.sub(r"(online|truc tuyen)\s+(qua|tai)\s+(link|form|website)", " ", f_clean)
+        has_on = re.search(r"\b(online|truc tuyen|virtual|remote|qua zoom|google meet)\b", f_clean)
+        has_off = re.search(r"\b(offline|truc tiep|in person|in-person|on-site|tap trung)\b", f_clean)
+        if has_on:
+            online_hits += 1
+            ev_online = ev_online or sent
+        if has_off:
+            offline_hits += 1
+            ev_offline = ev_offline or sent
+    if online_hits and offline_hits:
+        ex.set("participation_mode", "hybrid", f"{_clip(ev_online, 140)} … {_clip(ev_offline, 140)}", 0.65)
+    elif online_hits:
+        ex.set("participation_mode", "online", ev_online, 0.6 if online_hits == 1 else 0.7)
+    elif offline_hits:
+        ex.set("participation_mode", "offline", ev_offline, 0.6 if offline_hits == 1 else 0.7)
+    for r in ex.rounds:
+        if r["mode"] != "unknown":
+            modes = {x["mode"] for x in ex.rounds if x["mode"] != "unknown"}
+            if len(modes) == 2:
+                ex.set("participation_mode", "hybrid", r["evidence"], 0.75)
+            break
+
+    # Venue: city mentioned with a venue cue.
+    for _, sent in sentences(doc.text):
+        f = fold(sent)
+        if re.search(r"(dia diem|to chuc tai|dien ra tai|venue|location|hoi truong|tai truong|tai toa nha)", f):
+            cities = detect_cities(f)
+            if cities:
+                ex.set("venue_city", cities[0], sent, 0.7)
+                venue = re.search(r"(?:địa điểm|tổ chức tại|diễn ra tại|venue|location)\s*:?\s*([^.;\n]{4,160})", sent, re.I)
+                if venue:
+                    ex.set("venue_detail", squash_ws(venue.group(1)), sent, 0.6)
+                break
+
+    f_all = fold(doc.text)
+    if re.search(r"toan quoc|ca nuoc|nationwide|tren toan quoc|cap quoc gia|national", f_all):
+        ex.set("geographic_scope", "national", _find_sentence(doc.text, ("toàn quốc", "cả nước", "quốc gia", "national")), 0.6)
+    if re.search(r"quoc te|international|global|toan cau|khu vuc chau a|asean", f_all):
+        ex.set("geographic_scope", "international", _find_sentence(doc.text, ("quốc tế", "international", "global", "toàn cầu", "ASEAN")), 0.55)
+    m = re.search(r"tren dia ban (tp\.? ?hcm|thanh pho ho chi minh|tp\.? ho chi minh|ha noi)", f_all)
+    if m and "geographic_scope" not in ex.fields:
+        ex.set("geographic_scope", "city", _find_sentence(doc.text, ("trên địa bàn",)), 0.7)
+
+
+def _find_sentence(text: str, needles: tuple[str, ...]) -> str | None:
+    for _, s in sentences(text):
+        fs = fold(s)
+        if any(fold(n) in fs for n in needles):
+            return s
+    return None
+
+
+# --------------------------------------------------------------------------------------------- eligibility
+_ELIG_HEAD = re.compile(r"(đối tượng(?: tham gia| dự thi| tham dự)?|điều kiện tham gia|eligibility|who can (?:join|apply|participate))\s*:?",
+                        re.I)
+_HEADING_LIKE = re.compile(r"^\s*([IVX]+\.|\d+\.|[A-ZĐ][A-ZÀ-Ỹ\s]{6,}:?$|#)", re.M)
+
+
+def eligibility_section(text: str) -> str | None:
+    m = _ELIG_HEAD.search(text)
+    if not m:
+        return None
+    rest = text[m.end(): m.end() + 900]
+    lines = rest.split("\n")
+    out = []
+    for i, line in enumerate(lines):
+        if i > 0 and _HEADING_LIKE.match(line) and not line.strip().startswith(("-", "•", "+", "*")):
+            break
+        out.append(line)
+        if sum(len(x) for x in out) > 600:
+            break
+    sec = squash_ws(" ".join(out))
+    return sec or None
+
+
+_YEAR_WORDS = {"nhat": 1, "1": 1, "hai": 2, "2": 2, "ba": 3, "3": 3, "tu": 4, "4": 4, "cuoi": 4, "5": 5, "nam": 5}
+
+
+def extract_eligibility(doc: ParsedDocument, ex: Extraction, institutions: list[tuple[str, list[str]]]) -> None:
+    sec = eligibility_section(doc.text)
+    scope_text = sec or ""
+    f = fold(scope_text)
+    if sec:
+        ex.set("target_participants", sec[:500], sec, 0.75)
+    else:
+        # Fall back to a sentence mentioning who may participate.
+        for _, s in sentences(doc.text):
+            fs = fold(s)
+            if re.search(r"(danh cho|ap dung cho|open to|mo rong cho)\s+(tat ca\s+)?(cac\s+)?(ban\s+)?(sinh vien|hoc sinh|students)", fs):
+                scope_text, f = s, fs
+                ex.set("target_participants", s[:500], s, 0.55)
+                break
+    if not f:
+        return
+    if re.search(r"sinh vien|students?\b|undergrad", f):
+        levels = ["undergraduate"]
+        if re.search(r"hoc vien cao hoc|nghien cuu sinh|graduate|thac si", f):
+            levels.append("graduate")
+        if re.search(r"hoc sinh thpt|hoc sinh trung hoc|high school", f):
+            levels.append("high_school")
+        ex.eligibility.append({"kind": "student_status", "params": {"levels": levels}, "raw_text": _clip(scope_text),
+                               "origin": "official"})
+    m = re.search(r"sinh vien(?: cac)? nam\s+((?:(?:nhat|hai|ba|tu|cuoi|\d)\s*(?:,|va|hoac|-|den|toi|\s)\s*)+)", f)
+    if m:
+        years = sorted({_YEAR_WORDS[t] for t in re.findall(r"nhat|hai|ba|tu|cuoi|\d", m.group(1)) if t in _YEAR_WORDS})
+        if years:
+            ex.eligibility.append({"kind": "study_year_range", "params": {"min": years[0], "max": years[-1]},
+                                   "raw_text": _clip(scope_text), "origin": "official"})
+    cities = detect_cities(f)
+    if cities and re.search(r"(tren dia ban|tai cac truong|dang hoc tap tai|khu vuc|in\s+ho chi minh|tai tp)", f):
+        ex.eligibility.append({"kind": "city_in", "params": {"cities": cities}, "raw_text": _clip(scope_text),
+                               "origin": "official"})
+    named = []
+    for name, aliases in institutions:
+        for a in [name, *aliases]:
+            fa = fold(a)
+            if len(fa) >= 3 and re.search(rf"(?<!\w){re.escape(fa)}(?!\w)", f):
+                named.append(name)
+                break
+    exclusive = re.search(r"(chi danh cho|danh rieng cho|only for|exclusively|sinh vien (cua )?truong)", f)
+    if named and exclusive and not re.search(r"(cac truong|toan quoc|all universities|cac truong dai hoc)", f):
+        ex.eligibility.append({"kind": "institution_in", "params": {"institutions": sorted(set(named))},
+                               "raw_text": _clip(scope_text), "origin": "official"})
+    full = fold(doc.text)
+    if re.search(r"(lien truong|khac truong|cac truong khac nhau|nhieu truong|from different (universities|schools)|cross-university)", full):
+        ex.set("cross_university", "allowed", _find_sentence(doc.text, ("liên trường", "khác trường", "các trường khác nhau", "different universities")), 0.7)
+    elif re.search(r"(cung (mot )?truong|cung don vi|same (university|school|institution))", full):
+        ex.set("cross_university", "same_institution_only", _find_sentence(doc.text, ("cùng trường", "cùng một trường", "cùng đơn vị", "same university")), 0.7)
+    m = re.search(r"tu\s+(\d{2})\s*(?:-|den|toi)\s*(\d{2})\s*tuoi|(?:duoi|khong qua)\s+(\d{2})\s*tuoi", f)
+    if m:
+        lo = int(m.group(1)) if m.group(1) else None
+        hi = int(m.group(2)) if m.group(2) else int(m.group(3))
+        ex.eligibility.append({"kind": "age_range", "params": {"min": lo, "max": hi}, "raw_text": _clip(scope_text),
+                               "origin": "official"})
+
+
+# --------------------------------------------------------------------------------------------- organizer/title
+_ORG_PATTERNS = [
+    re.compile(r"\b[Dd]o\s+([A-ZĐ](?:[^\n.;]|\.(?=\S)){4,120}?)\s+(?:(?:phối hợp|cùng)\s+[^\n.;]{0,80}?)?(?:tổ chức|phát động)", re.U),
+    re.compile(r"(?:đơn vị tổ chức|ban tổ chức|cơ quan tổ chức|tổ chức bởi|được tổ chức bởi|organi[sz]ed by|organi[sz]er)\s*:\s*((?:[^\n.;]|\.(?=\S)){4,140})", re.I),
+    re.compile(r"(?:được tổ chức bởi|tổ chức bởi|organi[sz]ed by)\s+((?:[^\n.;]|\.(?=\S)){4,140})", re.I),
+]
+
+
+def extract_organizer(doc: ParsedDocument, ex: Extraction) -> None:
+    for pat in _ORG_PATTERNS:
+        m = pat.search(doc.text)
+        if m:
+            org = squash_ws(m.group(1)).strip(" :-–")
+            if 4 <= len(org) <= 140 and org[0].isalpha() and not re.match(r"(sẽ|se|vào|vao|tại|tai|các|cac)\b", org, re.I):
+                ex.set("organizer_name", org, m.group(0), 0.65)
+                return
+
+
+_TITLE_SUFFIX = re.compile(r"\s+\|\s+[^|]{2,60}$")
+_REGION_TAG = re.compile(r"^\s*\[([^\]]{1,40})\]\s*")
+_QUOTES = "\"“”'‘’"
+_QUOTED_NAME = re.compile(
+    r"(cuộc thi|hội thi|giải thưởng|contest|competition|challenge|hackathon)((?:\s+[^\s" + _QUOTES + r"]+){0,4})\s*["
+    + _QUOTES + r"]{1,2}([^" + _QUOTES + r"]{3,120})[" + _QUOTES + r"]{1,2}", re.I)
+_TRAILING_ORGANIZER = re.compile(r"\s+do\s+\S.{3,160}?(?:tổ chức|phát động|organi[sz]ed)(?:\s+(?:năm\s+)?20\d{2})?\s*$",
+                                 re.I)
+_TRAILING_PAREN = re.compile(r"\s*\((?:miễn phí[^)]*|free[^)]*|[^)]*tham dự[^)]*)\)\s*$", re.I)
+REGION_SCOPES = {"toan quoc": "national", "toan cau": "international", "quoc te": "international",
+                 "chau a thai binh duong": "international", "hcm": "city", "tp hcm": "city", "hn": "regional",
+                 "ha noi": "regional", "mien nam": "regional", "mien bac": "regional"}
+_TITLE_PREFIX = re.compile(r"^\s*\[(?:thông báo|tb|news|tin tức|hot|mới)\]\s*", re.I)
+ACRONYMS = {"ai", "it", "iot", "ui", "ux", "uit", "ueh", "hcmus", "hcmut", "hcmute", "ftu", "rmit", "tdtu", "vnu",
+            "vnuhcm", "dhqg", "tphcm", "tp.hcm", "hcm", "fpt", "ict", "stem", "gdsc", "acm", "icpc", "ieee", "ceo",
+            "cntt", "ktx", "nckh", "sv", "olp", "uel", "hutech", "vlu", "iu", "hcmue", "ou", "bk", "kts", "esg",
+            "ar", "vr", "bi", "ml", "nlp", "llm", "api", "erp", "pr", "mc", "ba", "kpi", "gen", "vn", "hackathon"}
+
+
+def title_tags(raw: str | None) -> list[str]:
+    """Bracketed prefixes such as '[Toàn Quốc]' or '[HCM]' used by aggregators."""
+    tags, t = [], squash_ws(raw or "")
+    while (m := _REGION_TAG.match(t)) is not None:
+        tags.append(m.group(1))
+        t = t[m.end():]
+    return tags
+
+
+def clean_title(raw: str | None, site_name: str | None = None) -> str | None:
+    if not raw:
+        return None
+    t = squash_ws(raw)
+    if site_name and t.endswith(site_name):
+        t = t[: -len(site_name)].rstrip(" |-–—")
+    t = _TITLE_SUFFIX.sub("", t) if len(t) > 40 else t
+    t = _TITLE_PREFIX.sub("", t)
+    while (m := _REGION_TAG.match(t)) is not None and len(t) > m.end() + 8:
+        t = t[m.end():]
+    # Aggregator headlines ("Cơ hội nhận 2.000.000 VNĐ tại cuộc thi 'X'") name the competition in quotes.
+    t = _TRAILING_PAREN.sub("", t)
+    by = _TRAILING_ORGANIZER.search(t)
+    if by and by.start() > 10:
+        year = re.search(r"\b20\d{2}\b", by.group(0))
+        t = t[: by.start()].rstrip(" –-,")
+        if year and not re.search(r"\b20\d{2}\b", t):
+            t = f"{t} {year.group(0)}"
+    q = _QUOTED_NAME.search(t)
+    if q and not t.lower().startswith(q.group(1).lower()):
+        middle = q.group(2).strip()
+        t = " ".join(x for x in (q.group(1), middle, q.group(3).strip()) if x)
+        t = t[0].upper() + t[1:]
+    letters = [c for c in t if c.isalpha()]
+    if letters and sum(c.isupper() for c in letters) / len(letters) > 0.75 and len(t) > 12:
+        words = []
+        for i, w in enumerate(t.split(" ")):
+            core = re.sub(r"[^\w.]", "", w).lower()
+            if fold(core) in ACRONYMS or re.search(r"\d", w) or (len(core) <= 4 and fold(core) == core and core.isalpha()
+                                                                  and fold(core) in ACRONYMS):
+                words.append(w)
+            else:
+                lw = w.lower()
+                words.append(lw[:1].upper() + lw[1:] if i == 0 or (words and words[-1].endswith((":", "–", "-", "\""))) else lw)
+        t = " ".join(words)
+    return t[:300]
+
+
+# --------------------------------------------------------------------------------------------- categories
+_CATEGORY_CUES = {
+    "hackathon": ["hackathon", "datathon", "ideathon", "designathon", "game jam", "build challenge"],
+    "programming": ["lập trình", "coding", "code war", "olympic tin học", "icpc", "thuật toán", "codecamp",
+                    "phần mềm", "software", "ứng dụng di động", "mobile app"],
+    "ai_data": ["trí tuệ nhân tạo", "artificial intelligence", "machine learning", "học máy", "dữ liệu", "data",
+                "=AI", "khoa học dữ liệu", "big data", "chatbot", "=LLM", "AI tạo sinh"],
+    "case_study": ["giải case", "case study", "case competition", "giải quyết tình huống", "business case",
+                   "tình huống kinh doanh"],
+    "startup": ["khởi nghiệp", "startup", "đổi mới sáng tạo", "ý tưởng kinh doanh", "innovation",
+                "dự án khởi nghiệp", "pitching", "gọi vốn"],
+    "business": ["kinh doanh", "quản trị", "business", "kinh tế", "logistics", "chuỗi cung ứng", "thương mại"],
+    "marketing": ["marketing", "tiếp thị", "thương hiệu", "quảng cáo", "brand", "truyền thông marketing"],
+    "finance": ["tài chính", "chứng khoán", "đầu tư", "ngân hàng", "finance", "fintech", "kế toán", "kiểm toán"],
+    "design": ["thiết kế", "design", "poster", "logo", "ui ux", "đồ họa", "đồ hoạ", "mỹ thuật", "kiến trúc",
+               "thời trang", "minh họa", "hội họa"],
+    "research": ["nghiên cứu khoa học", "nckh", "research", "bài báo khoa học", "paper", "công trình nghiên cứu"],
+    "science": ["khoa học tự nhiên", "sinh học", "hóa học", "vật lý", "toán học", "olympic toán", "y sinh"],
+    "engineering": ["robot", "robocon", "kỹ thuật", "cơ khí", "=IoT", "điện tử", "xây dựng", "hệ thống nhúng",
+                    "drone", "năng lượng", "tự động hóa"],
+    "communication": ["truyền thông", "hùng biện", "tranh biện", "=MC", "nhiếp ảnh", "cuộc thi ảnh", "video",
+                      "phim ngắn", "cuộc thi viết", "báo chí", "content", "sáng tác", "viết truyện", "thơ",
+                      "tiếng anh"],
+    "social_impact": ["cộng đồng", "môi trường", "bền vững", "sustainability", "xã hội", "=ESG",
+                      "biến đổi khí hậu", "tình nguyện", "social impact", "đô thị xanh"],
+}
+_CATEGORY_SETS = {cat: CueSet([(c, 1.0) for c in cues]) for cat, cues in _CATEGORY_CUES.items()}
+CATEGORY_DISCIPLINES = {
+    "hackathon": ["technology"], "programming": ["technology"], "ai_data": ["ai_data", "technology"],
+    "case_study": ["business"], "startup": ["business"], "business": ["business"], "marketing": ["marketing"],
+    "finance": ["finance"], "design": ["design"], "research": ["research"], "science": ["science"],
+    "engineering": ["engineering"], "communication": ["communication"], "social_impact": ["other"],
+}
+
+
+def extract_categories(doc: ParsedDocument, ex: Extraction) -> None:
+    title, body = doc.title or "", doc.text[:15000]
+    accented = is_accented(title + " " + body[:2000])
+    kt, kb, ft, fb = keep_norm(title), keep_norm(body), fold(title), fold(body)
+    scores = {}
+    for cat, cues in _CATEGORY_SETS.items():
+        s = 3.0 * sum(n for _, _, n in cues.hits(title, kt, ft, accented))
+        s += 0.5 * sum(min(n, 4) for _, _, n in cues.hits(body, kb, fb, accented))
+        if s:
+            scores[cat] = s
+    if not scores:
+        return
+    ranked = sorted(scores.items(), key=lambda kv: -kv[1])
+    top = ranked[0][1]
+    cats = [c for c, s in ranked if s >= max(2.0, top * 0.45)][:3]
+    if cats:
+        ex.set("categories", cats, doc.title, 0.6)
+        disc = []
+        for c in cats:
+            for d in CATEGORY_DISCIPLINES[c]:
+                if d not in disc:
+                    disc.append(d)
+        ex.set("disciplines", disc, doc.title, 0.5)
+
+
+def extract_jsonld(doc: ParsedDocument, ex: Extraction) -> None:
+    for ev in doc.jsonld_events[:1]:
+        name = ev.get("name")
+        if isinstance(name, str):
+            ex.set("title", squash_ws(name), f"JSON-LD Event.name: {name}", 0.9, "jsonld")
+        for key, fname in (("startDate", "event_starts_on"), ("endDate", "event_ends_on")):
+            v = ev.get(key)
+            if isinstance(v, str) and re.match(r"\d{4}-\d{2}-\d{2}", v):
+                ex.set(fname, v[:10], f"JSON-LD Event.{key}: {v}", 0.9, "jsonld")
+        org = ev.get("organizer")
+        if isinstance(org, dict) and isinstance(org.get("name"), str):
+            ex.set("organizer_name", org["name"], f"JSON-LD Event.organizer: {org['name']}", 0.85, "jsonld")
+        mode = ev.get("eventAttendanceMode", "")
+        if isinstance(mode, str) and mode:
+            m = {"OnlineEventAttendanceMode": "online", "OfflineEventAttendanceMode": "offline",
+                 "MixedEventAttendanceMode": "hybrid"}
+            for k, v in m.items():
+                if mode.endswith(k):
+                    ex.set("participation_mode", v, f"JSON-LD Event.eventAttendanceMode: {mode}", 0.9, "jsonld")
+
+
+def extract_links(doc: ParsedDocument, ex: Extraction) -> None:
+    if not doc.registration_links:
+        # "Tham gia TẠI ĐÂY" style links: accept an off-site link with a generic anchor, at low confidence.
+        from urllib.parse import urlsplit
+
+        own = urlsplit(doc.url).hostname or ""
+        generic = [ln for ln in doc.links if fold(ln.text) in ("tai day", "here", "link", "click here", "xem tai day",
+                                                                "tham gia tai day", "truy cap tai day")
+                   and (urlsplit(ln.url).hostname or "") not in (own, "") and "facebook.com" not in ln.url]
+        if generic:
+            ex.set("registration_url", generic[-1].url, f"Liên kết “{generic[-1].text}”", 0.45)
+    if doc.registration_links:
+        best = sorted(doc.registration_links,
+                      key=lambda link: (0 if any(h in link.url for h in ("forms.gle", "docs.google.com/forms")) else 1))[0]
+        ex.set("registration_url", best.url, f"Liên kết “{best.text or best.url}”", 0.7)
+    if doc.rules_links:
+        ex.set("rules_url", doc.rules_links[0].url, f"Liên kết “{doc.rules_links[0].text or doc.rules_links[0].url}”", 0.6)
+
+
+def extract_skills(doc: ParsedDocument, ex: Extraction) -> None:
+    from conexus.skills.taxonomy import match_skills
+
+    # Only explicit requirement wording makes a skill "official"; other mentions are context, not demands.
+    req_ctx = re.compile(r"(yêu cầu|đòi hỏi|cần có|bắt buộc|requirements?|required|must have)", re.I)
+    seen = {}
+    for _, sent in sentences(doc.text[:20000]):
+        mentions = match_skills(sent)
+        if not mentions:
+            continue
+        official = bool(req_ctx.search(sent))
+        for m in mentions:
+            prev = seen.get(m.slug)
+            if prev is None or (official and not prev["official"]):
+                seen[m.slug] = {"slug": m.slug, "official": official, "evidence": _clip(sent, 200)}
+    ex.skill_mentions = list(seen.values())[:25]
+
+
+def extract_all(doc: ParsedDocument, *, reference: date, institutions: list[tuple[str, list[str]]],
+                site_name: str | None = None) -> Extraction:
+    ex = Extraction()
+    title = clean_title(doc.title, site_name or doc.site_name)
+    if title:
+        ex.set("title", title, doc.title, 0.75)
+    label = re.search(r"(?im)^\s*[-•*]?\s*(?:tên cuộc thi|competition name|tên chương trình)\s*:\s*(.{4,200})$", doc.text)
+    if label:
+        named = clean_title(label.group(1))
+        if named:
+            ex.set("title", named, label.group(0), 0.85)
+    for tag in title_tags(doc.title):
+        scope = REGION_SCOPES.get(fold(tag))
+        if scope:
+            ex.set("geographic_scope", scope, doc.title, 0.6)
+        cities = detect_cities(fold(tag))
+        if cities:
+            ex.set("venue_city", cities[0], doc.title, 0.45)
+    extract_jsonld(doc, ex)
+    extract_dates(doc, ex, reference)
+    extract_team_size(doc, ex)
+    extract_money(doc, ex)
+    extract_mode_location(doc, ex)
+    extract_eligibility(doc, ex, institutions)
+    extract_organizer(doc, ex)
+    extract_categories(doc, ex)
+    extract_links(doc, ex)
+    extract_skills(doc, ex)
+    return ex

@@ -1,0 +1,61 @@
+[project]
+name = "conexus"
+version = "0.1.0"
+description = "CoNexus API, ingestion worker and matching engine"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi>=0.115,<1",
+    "uvicorn[standard]>=0.32,<1",
+    "sqlalchemy>=2.0.36,<2.1",
+    "psycopg[binary]>=3.2,<4",
+    "alembic>=1.14,<2",
+    "pydantic>=2.9,<3",
+    "pydantic-settings>=2.6,<3",
+    "email-validator>=2.2,<3",
+    "argon2-cffi>=23.1,<26",
+    "httpx>=0.27,<1",
+    "trafilatura>=2.0,<3",
+    "lxml>=5.3,<7",
+    "feedparser>=6.0.11,<7",
+    "python-dateutil>=2.9,<3",
+    "rapidfuzz>=3.10,<4",
+    "ortools>=9.11,<10",
+    "pgvector>=0.3.6,<1",
+    "pyyaml>=6.0.2,<7",
+    "cryptography>=43,<47",
+    "pypdf>=5.1,<7",
+    "tzdata>=2024.2",
+    "python-multipart>=0.0.18,<1",
+]
+
+[project.optional-dependencies]
+embeddings = ["fastembed>=0.4,<1"]
+llm = ["anthropic>=0.40,<1"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3,<9",
+    "ruff>=0.8,<1",
+]
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["conexus"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM"]
+ignore = ["S101", "B008", "S311"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

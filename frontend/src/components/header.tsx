@@ -1,0 +1,215 @@
+"use client";
+
+import * as Menu from "@radix-ui/react-dropdown-menu";
+import clsx from "clsx";
+import { Bell, ChevronDown, LogOut, Menu as MenuIcon, Moon, Settings, Shield, Sun, Trophy, User, X } from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import useSWR from "swr";
+
+import { apiSend, fetcher } from "@/lib/api";
+import { hasRole, useMe } from "@/lib/auth";
+import { Logo } from "./brand";
+import { useToast } from "./toast";
+import { Avatar, ButtonLink } from "./ui";
+
+const NAV = [
+  { href: "/", label: "Cuộc thi", match: (p: string) => p === "/" || p.startsWith("/competitions") },
+  { href: "/me/teams", label: "Đội của tôi", match: (p: string) => p.startsWith("/me/teams") || p.startsWith("/teams") },
+  { href: "/me/skills", label: "Hồ sơ năng lực", match: (p: string) => p.startsWith("/me/skills") },
+];
+
+function useTheme() {
+  const [theme, setTheme] = useState<"light" | "dark" | null>(null);
+  useEffect(() => {
+    const attr = document.documentElement.dataset.theme as "light" | "dark" | undefined;
+    setTheme(attr ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+  }, []);
+  const toggle = () => {
+    const next = theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    try {
+      localStorage.setItem("conexus-theme", next);
+    } catch {
+      /* storage unavailable: the choice lasts for this page only */
+    }
+    setTheme(next);
+  };
+  return { theme, toggle };
+}
+
+export function Header() {
+  const { me, loggedIn, loading, mutate } = useMe();
+  const pathname = usePathname();
+  const router = useRouter();
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const { theme, toggle } = useTheme();
+  const { data: notes } = useSWR<{ unread: number }>(loggedIn ? "/api/me/notifications?unread=true&limit=1" : null, fetcher, {
+    refreshInterval: 60_000,
+  });
+
+  useEffect(() => setOpen(false), [pathname]);
+
+  async function logout() {
+    await apiSend("POST", "/api/auth/logout");
+    await mutate(undefined, { revalidate: true });
+    toast("good", "Đã đăng xuất.");
+    router.push("/");
+    router.refresh();
+  }
+
+  return (
+    <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/85">
+      <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4 sm:px-6">
+        <Link href="/" className="shrink-0 text-ink" aria-label="CoNexus — trang chủ">
+          <Logo className="h-6 w-auto" />
+        </Link>
+        <nav className="hidden items-center gap-1 md:flex" aria-label="Điều hướng chính">
+          {NAV.map((n) => (
+            <Link
+              key={n.href}
+              href={n.href}
+              aria-current={n.match(pathname) ? "page" : undefined}
+              className={clsx(
+                "rounded-md px-3 py-1.5 text-sm",
+                n.match(pathname) ? "bg-surface-2 font-medium text-ink" : "text-ink-2 hover:bg-surface-2 hover:text-ink",
+              )}
+            >
+              {n.label}
+            </Link>
+          ))}
+        </nav>
+        <div className="ml-auto flex items-center gap-1.5">
+          {loggedIn && (
+            <Link
+              href="/notifications"
+              className="relative rounded-md p-2 text-ink-2 hover:bg-surface-2 hover:text-ink"
+              aria-label={notes?.unread ? `Thông báo, ${notes.unread} chưa đọc` : "Thông báo"}
+            >
+              <Bell className="size-[18px]" />
+              {notes?.unread ? (
+                <span className="tabular absolute right-1 top-1 min-w-4 rounded-full bg-brand-strong px-1 text-center text-[10px] font-semibold leading-4 text-white">
+                  {notes.unread > 9 ? "9+" : notes.unread}
+                </span>
+              ) : null}
+            </Link>
+          )}
+          {!loading && !loggedIn && (
+            <div className="hidden items-center gap-2 sm:flex">
+              <ButtonLink href={`/login?next=${encodeURIComponent(pathname)}`} variant="ghost" size="sm">
+                Đăng nhập
+              </ButtonLink>
+              <ButtonLink href="/register" size="sm">
+                Tạo tài khoản
+              </ButtonLink>
+            </div>
+          )}
+          {loggedIn && me && (
+            <Menu.Root>
+              <Menu.Trigger className="hidden items-center gap-1.5 rounded-md py-1 pl-1 pr-2 hover:bg-surface-2 sm:flex" aria-label="Tài khoản">
+                <Avatar name={me.display_name ?? me.email} size={28} />
+                <ChevronDown className="size-3.5 text-ink-3" aria-hidden />
+              </Menu.Trigger>
+              <Menu.Portal>
+                <Menu.Content align="end" sideOffset={6} className="z-50 min-w-56 rounded-md border border-line bg-surface p-1 shadow-pop animate-in">
+                  <div className="px-2.5 py-2">
+                    <p className="text-sm font-medium text-ink">{me.display_name}</p>
+                    <p className="truncate text-[12px] text-ink-3">{me.email}</p>
+                  </div>
+                  <Menu.Separator className="my-1 h-px bg-line" />
+                  <MenuLink href={`/u/${me.handle}`} icon={User}>Hồ sơ công khai</MenuLink>
+                  <MenuLink href="/settings" icon={Settings}>Cài đặt</MenuLink>
+                  {hasRole(me, "organizer") && <MenuLink href="/organizer" icon={Trophy}>Quản lý cuộc thi</MenuLink>}
+                  {hasRole(me, "moderator") && <MenuLink href="/admin" icon={Shield}>Quản trị</MenuLink>}
+                  <Menu.Item onSelect={toggle} className="flex cursor-pointer items-center gap-2.5 rounded-sm px-2.5 py-2 text-sm text-ink-2 outline-none data-[highlighted]:bg-surface-2 data-[highlighted]:text-ink">
+                    {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+                    {theme === "dark" ? "Giao diện sáng" : "Giao diện tối"}
+                  </Menu.Item>
+                  <Menu.Separator className="my-1 h-px bg-line" />
+                  <Menu.Item onSelect={logout} className="flex cursor-pointer items-center gap-2.5 rounded-sm px-2.5 py-2 text-sm text-ink-2 outline-none data-[highlighted]:bg-surface-2 data-[highlighted]:text-ink">
+                    <LogOut className="size-4" /> Đăng xuất
+                  </Menu.Item>
+                </Menu.Content>
+              </Menu.Portal>
+            </Menu.Root>
+          )}
+          <button
+            className="rounded-md p-2 text-ink-2 hover:bg-surface-2 md:hidden"
+            aria-label={open ? "Đóng menu" : "Mở menu"}
+            aria-expanded={open}
+            onClick={() => setOpen((o) => !o)}
+          >
+            {open ? <X className="size-5" /> : <MenuIcon className="size-5" />}
+          </button>
+        </div>
+      </div>
+      {open && (
+        <nav className="border-t border-line bg-surface px-4 pb-4 pt-2 md:hidden animate-in" aria-label="Điều hướng">
+          {NAV.map((n) => (
+            <Link key={n.href} href={n.href} className={clsx("block rounded-md px-3 py-2.5 text-[15px]", n.match(pathname) ? "bg-surface-2 font-medium" : "text-ink-2")}>
+              {n.label}
+            </Link>
+          ))}
+          <div className="my-2 h-px bg-line" />
+          {loggedIn && me ? (
+            <>
+              <Link href={`/u/${me.handle}`} className="block rounded-md px-3 py-2.5 text-ink-2">Hồ sơ công khai</Link>
+              <Link href="/settings" className="block rounded-md px-3 py-2.5 text-ink-2">Cài đặt</Link>
+              {hasRole(me, "organizer") && <Link href="/organizer" className="block rounded-md px-3 py-2.5 text-ink-2">Quản lý cuộc thi</Link>}
+              {hasRole(me, "moderator") && <Link href="/admin" className="block rounded-md px-3 py-2.5 text-ink-2">Quản trị</Link>}
+              <button onClick={toggle} className="block w-full rounded-md px-3 py-2.5 text-left text-ink-2">
+                {theme === "dark" ? "Giao diện sáng" : "Giao diện tối"}
+              </button>
+              <button onClick={logout} className="block w-full rounded-md px-3 py-2.5 text-left text-ink-2">Đăng xuất</button>
+            </>
+          ) : (
+            <div className="flex gap-2 pt-1">
+              <ButtonLink href="/login" variant="secondary" className="flex-1">Đăng nhập</ButtonLink>
+              <ButtonLink href="/register" className="flex-1">Tạo tài khoản</ButtonLink>
+            </div>
+          )}
+        </nav>
+      )}
+      {loggedIn && me && !me.email_verified && <VerifyBanner />}
+    </header>
+  );
+}
+
+function MenuLink({ href, icon: Icon, children }: { href: string; icon: typeof User; children: React.ReactNode }) {
+  return (
+    <Menu.Item asChild>
+      <Link href={href} className="flex items-center gap-2.5 rounded-sm px-2.5 py-2 text-sm text-ink-2 outline-none data-[highlighted]:bg-surface-2 data-[highlighted]:text-ink">
+        <Icon className="size-4" /> {children}
+      </Link>
+    </Menu.Item>
+  );
+}
+
+function VerifyBanner() {
+  const toast = useToast();
+  const [sent, setSent] = useState(false);
+  async function resend() {
+    try {
+      const r = await apiSend<{ dev_link?: string }>("POST", "/api/auth/resend-verification");
+      setSent(true);
+      toast("good", "Đã gửi lại email xác nhận.");
+      if (r.dev_link) console.info("Liên kết xác nhận (môi trường phát triển):", r.dev_link);
+    } catch (e) {
+      toast("bad", (e as Error).message);
+    }
+  }
+  return (
+    <div className="border-t border-line bg-accent-soft">
+      <p className="mx-auto max-w-6xl px-4 py-2 text-[13px] text-ink-2 sm:px-6">
+        Xác nhận email để gửi lời mời, tham gia danh sách tìm đội và gửi thông tin cuộc thi.{" "}
+        {sent ? (
+          <span className="text-ink-3">Đã gửi — kiểm tra hộp thư của bạn.</span>
+        ) : (
+          <button onClick={resend} className="link">Gửi lại email xác nhận</button>
+        )}
+      </p>
+    </div>
+  );
+}

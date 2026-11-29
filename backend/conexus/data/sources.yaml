@@ -1,0 +1,188 @@
+# Source registry seed. Permission notes record what was checked and when; robots.txt allowing access is
+# not treated as a licence to republish content, so full text is not retained for third-party sources.
+- key: ybox-cuoc-thi
+  name: Ybox — Cuộc thi
+  homepage: https://ybox.vn/cuoc-thi
+  organization_name: Ybox.vn
+  source_type: aggregator
+  access_method: html_list
+  reliability: aggregator
+  permission: robots_allowed
+  permission_note: "robots.txt (checked 2026-11-29) disallows only /bookmarked and /histories. Terms of use not reviewed; facts + short evidence only."
+  categories: [business, marketing, design, programming, communication]
+  crawl_delay_s: 6
+  update_interval_hours: 12
+  config:
+    list_urls: [https://ybox.vn/cuoc-thi]
+    link_pattern: "ybox\\.vn/cuoc-thi/[a-z0-9-]+-[0-9a-f]{24}$"
+    max_entries: 60
+
+- key: youth-plus-cuoc-thi
+  name: Youth+ — Cuộc thi sinh viên
+  homepage: https://youth.com.vn/cuoc-thi-sinh-vien
+  organization_name: Youth+
+  source_type: aggregator
+  access_method: html_list
+  reliability: aggregator
+  permission: robots_allowed
+  permission_note: "robots.txt (checked 2026-11-29) allows /posts; account/CV/payment paths disallowed. Terms not reviewed."
+  categories: [business, design, communication]
+  crawl_delay_s: 6
+  update_interval_hours: 12
+  config:
+    list_urls: [https://youth.com.vn/cuoc-thi-sinh-vien]
+    link_pattern: "youth\\.com\\.vn/posts/[a-z0-9-]+$"
+    max_entries: 40
+
+- key: uit-ctsv
+  name: UIT — Phòng Công tác Sinh viên
+  homepage: https://ctsv.uit.edu.vn/
+  organization_name: Trường Đại học Công nghệ Thông tin - ĐHQG-HCM
+  source_type: university
+  access_method: rss
+  reliability: official
+  permission: robots_allowed
+  permission_note: "Public RSS feed; robots.txt sets Crawl-delay: 10 (respected)."
+  categories: [programming, ai_data]
+  crawl_delay_s: 10
+  update_interval_hours: 24
+  config: {feed_url: "https://ctsv.uit.edu.vn/rss.xml"}
+
+- key: ueh-uii
+  name: UEH — Institute of Innovation
+  homepage: https://uii.ueh.edu.vn/
+  organization_name: Viện Đổi mới sáng tạo UEH
+  source_type: innovation_hub
+  access_method: rss
+  reliability: official
+  permission: robots_allowed
+  permission_note: "Public WordPress RSS feed; no robots.txt (404) on 2026-11-29."
+  categories: [startup, business]
+  crawl_delay_s: 5
+  update_interval_hours: 24
+  config: {feed_url: "https://uii.ueh.edu.vn/feed/"}
+
+- key: uscihub
+  name: USciHub
+  homepage: https://uscihub.vn/
+  organization_name: USciHub
+  source_type: innovation_hub
+  access_method: rss
+  reliability: semi_official
+  permission: robots_allowed
+  permission_note: "Public RSS feed; robots.txt allows content paths."
+  categories: [startup, science]
+  crawl_delay_s: 5
+  update_interval_hours: 24
+  config: {feed_url: "https://uscihub.vn/feed/"}
+
+- key: fpt-university
+  name: Trường Đại học FPT — Tin tức
+  homepage: https://daihoc.fpt.edu.vn/
+  organization_name: Trường Đại học FPT
+  source_type: university
+  access_method: rss
+  reliability: official
+  permission: robots_allowed
+  permission_note: "Public WordPress RSS feed; robots.txt disallows only /wp-admin/."
+  categories: [programming, startup]
+  crawl_delay_s: 5
+  update_interval_hours: 24
+  config: {feed_url: "https://daihoc.fpt.edu.vn/feed/"}
+
+- key: thanhnien-giao-duc
+  name: Thanh Niên — Giáo dục
+  homepage: https://thanhnien.vn/giao-duc.htm
+  organization_name: Báo Thanh Niên
+  source_type: aggregator
+  access_method: rss
+  reliability: aggregator
+  permission: robots_allowed
+  permission_note: "Public RSS feed; robots.txt allows article paths. News content: facts + short evidence only."
+  categories: [science, programming]
+  crawl_delay_s: 5
+  update_interval_hours: 12
+  config: {feed_url: "https://thanhnien.vn/rss/giao-duc.rss", max_entries: 50}
+
+- key: vnexpress-giao-duc
+  name: VnExpress — Giáo dục
+  homepage: https://vnexpress.net/giao-duc
+  organization_name: VnExpress
+  source_type: aggregator
+  access_method: rss
+  reliability: aggregator
+  permission: robots_allowed
+  permission_note: "Public RSS feed; robots.txt allows all for generic agents."
+  categories: [science]
+  crawl_delay_s: 5
+  update_interval_hours: 12
+  config: {feed_url: "https://vnexpress.net/rss/giao-duc.rss", max_entries: 60}
+
+- key: devpost
+  name: Devpost — Hackathons
+  homepage: https://devpost.com/hackathons
+  organization_name: Devpost
+  source_type: platform
+  access_method: manual
+  reliability: aggregator
+  permission: manual_only
+  permission_note: "Terms page returned HTTP 403 to automated reads (2026-11-29) and the listing API is undocumented; add individual hackathons by URL submission until terms are confirmed."
+  categories: [hackathon]
+  status: paused
+  config: {}
+
+- key: kaggle
+  name: Kaggle — Competitions
+  homepage: https://www.kaggle.com/competitions
+  organization_name: Kaggle
+  source_type: platform
+  access_method: manual
+  reliability: aggregator
+  permission: manual_only
+  permission_note: "Terms not machine-readable (JS-rendered); official API requires a user key. Manual submission only."
+  categories: [ai_data]
+  status: paused
+  config: {}
+
+- key: facebook
+  name: Facebook pages & groups
+  homepage: https://www.facebook.com/
+  organization_name: Meta
+  source_type: community
+  access_method: manual
+  reliability: community
+  permission: prohibited
+  permission_note: "Meta Automated Data Collection Terms require express written permission (read 2026-11-29). Organizers and users may submit posts they are entitled to share."
+  categories: []
+  status: disabled
+  config: {}
+
+- key: brandsvietnam-congdong
+  name: Brands Vietnam — Cộng đồng
+  homepage: https://www.brandsvietnam.com/congdong
+  organization_name: Brands Vietnam
+  source_type: community
+  access_method: html_list
+  reliability: aggregator
+  permission: manual_only
+  permission_note: "robots.txt (checked 2026-11-29) allows topics, but topic pages answer HTTP 403 to automated clients. Not crawled; organizers can submit announcement text instead."
+  status: paused
+  categories: [marketing, business, case_study]
+  crawl_delay_s: 6
+  update_interval_hours: 12
+  config:
+    list_urls: [https://www.brandsvietnam.com/congdong]
+    link_pattern: 'brandsvietnam\.com/congdong/topic/[a-z0-9-]+$'
+    max_entries: 40
+
+# Official domains below are not crawled for listings. They are registered so that individually submitted
+# announcements (by users, organizers or the curated seed list) are attributed to the right organisation and
+# reliability level.
+- {key: vhu, name: Trường Đại học Văn Hiến, homepage: https://vhu.edu.vn/, organization_name: Trường Đại học Văn Hiến, source_type: university, access_method: manual, reliability: official, permission: robots_allowed, permission_note: "No robots.txt restrictions observed (2026-11-29).", categories: [startup], config: {}}
+- {key: hcmute, name: Trường ĐH Công nghệ Kỹ thuật TP.HCM, homepage: https://hcmute.edu.vn/, organization_name: Trường Đại học Sư phạm Kỹ thuật TP.HCM, source_type: university, access_method: manual, reliability: official, permission: robots_allowed, permission_note: "robots.txt disallows only api/admin paths (2026-11-29).", categories: [programming, engineering], config: {}}
+- {key: hcmut, name: Trường Đại học Bách khoa – ĐHQG-HCM, homepage: https://hcmut.edu.vn/, organization_name: Trường Đại học Bách khoa - ĐHQG-HCM, source_type: university, access_method: manual, reliability: official, permission: robots_allowed, permission_note: "No robots.txt restrictions observed for faculty sites (2026-11-29).", categories: [engineering], config: {}}
+- {key: hcmus, name: Trường ĐH Khoa học Tự nhiên – ĐHQG-HCM, homepage: https://hcmus.edu.vn/, organization_name: Trường Đại học Khoa học Tự nhiên - ĐHQG-HCM, source_type: university, access_method: manual, reliability: official, permission: robots_allowed, permission_note: "robots.txt sets Crawl-delay 10 (respected).", crawl_delay_s: 10, categories: [science, programming], config: {}}
+- {key: rmit-vn, name: RMIT University Vietnam, homepage: https://www.rmit.edu.vn/, organization_name: RMIT University Vietnam, source_type: university, access_method: manual, reliability: official, permission: robots_allowed, permission_note: "robots.txt disallows only search (2026-11-29).", categories: [business, hackathon], config: {}}
+- {key: haui, name: Trường Đại học Công nghiệp Hà Nội, homepage: https://www.haui.edu.vn/, organization_name: Trường Đại học Công nghiệp Hà Nội, source_type: university, access_method: manual, reliability: official, permission: unverified, permission_note: "Robots not yet reviewed; fetches still honour robots.txt at request time.", categories: [ai_data], config: {}}
+- {key: ctu, name: Trường Đại học Cần Thơ, homepage: https://crd.ctu.edu.vn/, organization_name: Trường Đại học Cần Thơ, source_type: university, access_method: manual, reliability: official, permission: unverified, permission_note: "Robots not yet reviewed; fetches still honour robots.txt at request time.", categories: [startup], config: {}}
+- {key: thitruongtaichinhtiente, name: Thị trường Tài chính Tiền tệ — Góc sinh viên, homepage: https://thitruongtaichinhtiente.vn/, organization_name: Tạp chí Thị trường Tài chính Tiền tệ, source_type: aggregator, access_method: manual, reliability: aggregator, permission: manual_only, permission_note: "robots.txt allows articles, but article pages answer HTTP 403 to automated clients (2026-11-29); text submissions only.", categories: [finance, business], config: {}}

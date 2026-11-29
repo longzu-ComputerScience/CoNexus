@@ -1,0 +1,456 @@
+# CoNexus skill taxonomy.
+# Hierarchy: area -> sub-area -> tool/practice. Aliases cover Vietnamese (with/without diacritics is handled
+# by normalisation) and common English spellings. `signals` map repository evidence to the skill:
+# packages per ecosystem, file globs and GitHub linguist language names.
+version: "2026.11"
+
+skills:
+  # ------------------------------------------------------------------ software
+  - slug: software-engineering
+    en: Software Engineering
+    vi: Kỹ thuật phần mềm
+    domain: software
+    aliases: [software development, phát triển phần mềm, lập trình, programming, coding]
+    children:
+      - slug: backend-development
+        en: Backend Development
+        vi: Phát triển backend
+        aliases: [backend, back-end, server-side, lập trình backend]
+        children:
+          - {slug: python, en: Python, kind: tool, signals: {languages: [Python]}}
+          - {slug: java, en: Java, kind: tool, signals: {languages: [Java]}}
+          - {slug: csharp, en: "C#", kind: tool, aliases: [c sharp, dotnet, .net], signals: {languages: ["C#"]}}
+          - {slug: go, en: Go, kind: tool, aliases: [golang], signals: {languages: [Go]}}
+          - {slug: php, en: PHP, kind: tool, signals: {languages: [PHP]}}
+          - {slug: nodejs, en: Node.js, kind: tool, aliases: [node, nodejs], signals: {files: ["package.json"]}}
+          - {slug: fastapi, en: FastAPI, kind: tool, signals: {packages: {pypi: [fastapi]}}}
+          - {slug: django, en: Django, kind: tool, signals: {packages: {pypi: [django, djangorestframework]}}}
+          - {slug: flask, en: Flask, kind: tool, signals: {packages: {pypi: [flask]}}}
+          - {slug: expressjs, en: Express.js, kind: tool, aliases: [express], signals: {packages: {npm: [express]}}}
+          - {slug: nestjs, en: NestJS, kind: tool, signals: {packages: {npm: ["@nestjs/core"]}}}
+          - {slug: spring-boot, en: Spring Boot, kind: tool, aliases: [spring], signals: {packages: {maven: [spring-boot-starter, spring-boot-starter-web]}}}
+          - {slug: laravel, en: Laravel, kind: tool, signals: {packages: {composer: [laravel/framework]}}}
+          - {slug: aspnet, en: ASP.NET Core, kind: tool, aliases: [asp.net]}
+          - {slug: rest-api, en: REST API Design, kind: practice, aliases: [api design, restful api, thiết kế api]}
+          - {slug: graphql, en: GraphQL, kind: tool, signals: {packages: {npm: [graphql, "@apollo/server", "@apollo/client"], pypi: [strawberry-graphql, graphene]}}}
+      - slug: frontend-development
+        en: Frontend Development
+        vi: Phát triển frontend
+        aliases: [frontend, front-end, giao diện web, web ui]
+        children:
+          - {slug: javascript, en: JavaScript, kind: tool, aliases: [js], signals: {languages: [JavaScript]}}
+          - {slug: typescript, en: TypeScript, kind: tool, aliases: [ts], signals: {languages: [TypeScript], packages: {npm: [typescript]}}}
+          - {slug: html-css, en: HTML & CSS, kind: tool, aliases: [html, css, html/css], signals: {languages: [HTML, CSS, SCSS]}}
+          - {slug: react, en: React, kind: tool, aliases: [reactjs, react.js], signals: {packages: {npm: [react]}}}
+          - {slug: nextjs, en: Next.js, kind: tool, aliases: [next, nextjs], signals: {packages: {npm: [next]}}}
+          - {slug: vue, en: Vue.js, kind: tool, aliases: [vue, vuejs, nuxt], signals: {packages: {npm: [vue, nuxt]}}}
+          - {slug: angular, en: Angular, kind: tool, signals: {packages: {npm: ["@angular/core"]}}}
+          - {slug: svelte, en: Svelte, kind: tool, aliases: [sveltekit], signals: {packages: {npm: [svelte]}}}
+          - {slug: tailwindcss, en: Tailwind CSS, kind: tool, aliases: [tailwind], signals: {packages: {npm: [tailwindcss]}}}
+          - {slug: web-accessibility, en: Web Accessibility, kind: practice, aliases: [a11y, wcag, khả năng tiếp cận]}
+      - slug: mobile-development
+        en: Mobile Development
+        vi: Phát triển ứng dụng di động
+        aliases: [mobile app, ứng dụng di động, app mobile, lập trình di động]
+        children:
+          - {slug: flutter, en: Flutter, kind: tool, signals: {languages: [Dart], files: [pubspec.yaml]}}
+          - {slug: react-native, en: React Native, kind: tool, signals: {packages: {npm: [react-native, expo]}}}
+          - {slug: android, en: Android, kind: tool, aliases: [kotlin android], signals: {languages: [Kotlin], files: [AndroidManifest.xml]}}
+          - {slug: ios, en: iOS (Swift), kind: tool, aliases: [swift, swiftui], signals: {languages: [Swift]}}
+      - slug: databases
+        en: Databases
+        vi: Cơ sở dữ liệu
+        aliases: [database, cơ sở dữ liệu, csdl, sql]
+        children:
+          - {slug: sql, en: SQL, kind: tool, signals: {languages: [PLpgSQL, TSQL, SQL]}}
+          - {slug: postgresql, en: PostgreSQL, kind: tool, aliases: [postgres], signals: {packages: {pypi: [psycopg, psycopg2, psycopg2-binary, asyncpg], npm: [pg]}}}
+          - {slug: mysql, en: MySQL, kind: tool, signals: {packages: {pypi: [pymysql, mysqlclient], npm: [mysql2, mysql]}}}
+          - {slug: mongodb, en: MongoDB, kind: tool, aliases: [mongo], signals: {packages: {pypi: [pymongo, motor], npm: [mongoose, mongodb]}}}
+          - {slug: redis, en: Redis, kind: tool, signals: {packages: {pypi: [redis], npm: [redis, ioredis]}}}
+          - {slug: orm, en: ORM & Data Modeling, kind: practice, aliases: [data modeling, prisma, sqlalchemy], signals: {packages: {pypi: [sqlalchemy], npm: [prisma, "@prisma/client", typeorm, sequelize, drizzle-orm]}}}
+      - slug: devops-cloud
+        en: DevOps & Cloud
+        vi: DevOps & điện toán đám mây
+        aliases: [devops, cloud, điện toán đám mây]
+        children:
+          - {slug: docker, en: Docker, kind: tool, aliases: [container], signals: {files: [Dockerfile, docker-compose.yml, compose.yaml]}}
+          - {slug: kubernetes, en: Kubernetes, kind: tool, aliases: [k8s], signals: {files: ["k8s/*.yaml", "helm/Chart.yaml"]}}
+          - {slug: ci-cd, en: CI/CD, kind: practice, aliases: [github actions, continuous integration], signals: {files: [".github/workflows/*", ".gitlab-ci.yml"]}}
+          - {slug: aws, en: AWS, kind: tool, aliases: [amazon web services], signals: {packages: {pypi: [boto3], npm: [aws-sdk, "@aws-sdk/client-s3"]}}}
+          - {slug: gcp, en: Google Cloud, kind: tool, aliases: [gcp, firebase], signals: {packages: {npm: [firebase, firebase-admin], pypi: [firebase-admin, google-cloud-storage]}}}
+          - {slug: linux, en: Linux & Shell, kind: tool, aliases: [bash, shell scripting], signals: {languages: [Shell]}}
+      - slug: software-testing
+        en: Software Testing
+        vi: Kiểm thử phần mềm
+        aliases: [testing, qa, kiểm thử, tester]
+        children:
+          - {slug: unit-testing, en: Automated Testing, kind: practice, aliases: [unit test, pytest, jest], signals: {packages: {pypi: [pytest], npm: [jest, vitest, mocha]}}}
+          - {slug: e2e-testing, en: End-to-end Testing, kind: practice, aliases: [playwright, selenium, cypress], signals: {packages: {npm: ["@playwright/test", cypress, selenium-webdriver], pypi: [playwright, selenium]}}}
+      - {slug: cpp, en: C/C++, kind: tool, aliases: [c++, cpp, c], signals: {languages: ["C++", C]}}
+      - {slug: algorithms, en: Algorithms & Data Structures, vi: Thuật toán & cấu trúc dữ liệu, kind: practice, aliases: [thuật toán, competitive programming, lập trình thi đấu, giải thuật, olympic tin học, icpc]}
+      - {slug: system-design, en: System Design, vi: Thiết kế hệ thống, kind: practice, aliases: [software architecture, kiến trúc phần mềm]}
+      - {slug: git, en: Git & Version Control, kind: tool, aliases: [github, version control]}
+      - slug: blockchain
+        en: Blockchain
+        vi: Chuỗi khối
+        aliases: [web3, smart contract, hợp đồng thông minh]
+        children:
+          - {slug: solidity, en: Solidity, kind: tool, signals: {languages: [Solidity], packages: {npm: [hardhat, ethers, web3]}}}
+      - slug: cybersecurity
+        en: Cybersecurity
+        vi: An toàn thông tin
+        aliases: [security, an ninh mạng, bảo mật, ctf, attt]
+        children:
+          - {slug: penetration-testing, en: Penetration Testing, kind: practice, aliases: [pentest, kiểm thử xâm nhập]}
+          - {slug: secure-coding, en: Secure Coding, kind: practice, aliases: [owasp]}
+      - slug: game-development
+        en: Game Development
+        vi: Phát triển game
+        aliases: [game dev, lập trình game]
+        children:
+          - {slug: unity, en: Unity, kind: tool, signals: {languages: [ShaderLab], files: ["ProjectSettings/ProjectVersion.txt"]}}
+          - {slug: unreal, en: Unreal Engine, kind: tool, signals: {files: ["*.uproject"]}}
+
+  # ------------------------------------------------------------------ AI & data
+  - slug: ai
+    en: Artificial Intelligence
+    vi: Trí tuệ nhân tạo
+    domain: ai_data
+    aliases: [ai, tri tue nhan tao, artificial intelligence]
+    children:
+      - slug: machine-learning
+        en: Machine Learning
+        vi: Học máy
+        aliases: [ml, machine learning, máy học]
+        signals: {packages: {pypi: [scikit-learn, xgboost, lightgbm, catboost]}}
+        children:
+          - {slug: scikit-learn, en: scikit-learn, kind: tool, aliases: [sklearn], signals: {packages: {pypi: [scikit-learn]}}}
+          - {slug: gradient-boosting, en: Gradient Boosting, kind: tool, aliases: [xgboost, lightgbm, catboost], signals: {packages: {pypi: [xgboost, lightgbm, catboost]}}}
+          - slug: deep-learning
+            en: Deep Learning
+            vi: Học sâu
+            aliases: [deep learning, neural network, mạng nơ-ron]
+            children:
+              - {slug: pytorch, en: PyTorch, kind: tool, aliases: [torch], signals: {packages: {pypi: [torch, pytorch-lightning, lightning]}}}
+              - {slug: tensorflow, en: TensorFlow, kind: tool, aliases: [keras, tf], signals: {packages: {pypi: [tensorflow, keras, tensorflow-cpu]}}}
+          - {slug: mlops, en: MLOps, kind: practice, aliases: [model deployment, mlflow], signals: {packages: {pypi: [mlflow, wandb, bentoml, onnxruntime]}}}
+      - slug: nlp
+        en: Natural Language Processing
+        vi: Xử lý ngôn ngữ tự nhiên
+        aliases: [nlp, xử lý ngôn ngữ tự nhiên, text mining]
+        signals: {packages: {pypi: [nltk, spacy, underthesea, pyvi, gensim]}}
+        children:
+          - {slug: transformers, en: Transformers & Hugging Face, kind: tool, aliases: [huggingface, hugging face, bert], signals: {packages: {pypi: [transformers, datasets, sentence-transformers]}}}
+          - {slug: llm-applications, en: LLM Applications, vi: Ứng dụng mô hình ngôn ngữ lớn, kind: practice, aliases: [llm, rag, generative ai, genai, ai tạo sinh, prompt engineering, chatbot], signals: {packages: {pypi: [langchain, llama-index, openai, anthropic], npm: [openai, "@anthropic-ai/sdk", langchain, ai]}}}
+      - slug: computer-vision
+        en: Computer Vision
+        vi: Thị giác máy tính
+        aliases: [cv, image processing, xử lý ảnh, thị giác máy tính]
+        signals: {packages: {pypi: [opencv-python, opencv-python-headless, ultralytics, torchvision, albumentations, pillow]}}
+        children:
+          - {slug: opencv, en: OpenCV, kind: tool, signals: {packages: {pypi: [opencv-python, opencv-python-headless, opencv-contrib-python]}}}
+      - {slug: reinforcement-learning, en: Reinforcement Learning, vi: Học tăng cường, aliases: [rl], signals: {packages: {pypi: [gymnasium, gym, stable-baselines3]}}}
+      - {slug: speech-processing, en: Speech Processing, vi: Xử lý tiếng nói, aliases: [asr, speech recognition, nhận dạng giọng nói], signals: {packages: {pypi: [librosa, torchaudio, openai-whisper]}}}
+  - slug: data-science
+    en: Data Science
+    vi: Khoa học dữ liệu
+    domain: ai_data
+    aliases: [data science, khoa học dữ liệu, data scientist]
+    children:
+      - slug: data-analysis
+        en: Data Analysis
+        vi: Phân tích dữ liệu
+        aliases: [data analytics, phân tích dữ liệu, data analyst]
+        signals: {packages: {pypi: [pandas, polars, numpy]}, languages: [Jupyter Notebook]}
+        children:
+          - {slug: pandas, en: pandas, kind: tool, signals: {packages: {pypi: [pandas]}}}
+          - {slug: r-language, en: R, kind: tool, aliases: [r programming, rstudio], signals: {languages: [R]}}
+          - {slug: excel, en: Excel & Spreadsheets, vi: Excel, kind: tool, aliases: [microsoft excel, google sheets, bảng tính]}
+          - {slug: spss-stata, en: SPSS / Stata, kind: tool, aliases: [spss, stata, eviews]}
+      - slug: data-visualization
+        en: Data Visualization
+        vi: Trực quan hóa dữ liệu
+        aliases: [dataviz, trực quan hóa, dashboard]
+        signals: {packages: {pypi: [matplotlib, seaborn, plotly, altair, streamlit], npm: [d3, recharts, chart.js, echarts]}}
+        children:
+          - {slug: power-bi, en: Power BI, kind: tool, aliases: [powerbi]}
+          - {slug: tableau, en: Tableau, kind: tool}
+      - {slug: data-engineering, en: Data Engineering, vi: Kỹ thuật dữ liệu, aliases: [etl, data pipeline, airflow, spark], signals: {packages: {pypi: [apache-airflow, pyspark, dbt-core, kafka-python]}}}
+      - {slug: statistics, en: Statistics, vi: Thống kê, kind: practice, aliases: [thống kê, statistical analysis, xác suất thống kê, econometrics, kinh tế lượng], signals: {packages: {pypi: [statsmodels, scipy]}}}
+      - {slug: web-scraping, en: Web Data Collection, vi: Thu thập dữ liệu web, kind: practice, aliases: [crawling, scraping], signals: {packages: {pypi: [scrapy, beautifulsoup4, trafilatura]}}}
+
+  # ------------------------------------------------------------------ engineering & science
+  - slug: engineering
+    en: Engineering
+    vi: Kỹ thuật
+    domain: engineering
+    aliases: [kỹ thuật, engineering]
+    children:
+      - slug: embedded-systems
+        en: Embedded Systems & IoT
+        vi: Hệ thống nhúng & IoT
+        aliases: [embedded, iot, internet of things, vi điều khiển, arduino, esp32, hệ thống nhúng]
+        signals: {files: [platformio.ini, "*.ino"]}
+        children:
+          - {slug: arduino, en: Arduino / ESP32, kind: tool, aliases: [esp32, esp8266], signals: {files: ["*.ino", platformio.ini]}}
+          - {slug: pcb-design, en: PCB Design, kind: tool, aliases: [altium, kicad, thiết kế mạch in]}
+      - {slug: robotics, en: Robotics, vi: Robot, aliases: [robot, ros, robocon, người máy], signals: {files: [package.xml, CMakeLists.txt]}}
+      - {slug: electronics, en: Electronics, vi: Điện tử, aliases: [điện tử, mạch điện, circuit design]}
+      - {slug: mechanical-design, en: Mechanical Design, vi: Thiết kế cơ khí, aliases: [cad, solidworks, autocad, cơ khí, thiết kế cơ khí]}
+      - {slug: civil-engineering, en: Civil & Structural Engineering, vi: Kỹ thuật xây dựng, aliases: [xây dựng, kết cấu, bim, revit]}
+      - {slug: matlab-simulink, en: MATLAB / Simulink, kind: tool, aliases: [matlab, simulink, mô phỏng], signals: {languages: [MATLAB]}}
+      - {slug: energy-environment, en: Energy & Environmental Engineering, vi: Năng lượng & môi trường, aliases: [renewable energy, năng lượng tái tạo, môi trường, environmental engineering, sustainability engineering]}
+  - slug: natural-sciences
+    en: Natural Sciences
+    vi: Khoa học tự nhiên
+    domain: science
+    aliases: [science, khoa học]
+    children:
+      - {slug: biotechnology, en: Biotechnology, vi: Công nghệ sinh học, aliases: [biotech, sinh học, công nghệ sinh học]}
+      - {slug: chemistry, en: Chemistry, vi: Hóa học, aliases: [hoá học, chemical]}
+      - {slug: bioinformatics, en: Bioinformatics, vi: Tin sinh học, aliases: [tin sinh học, computational biology], signals: {packages: {pypi: [biopython, scanpy]}}}
+      - {slug: mathematics, en: Mathematics, vi: Toán học, aliases: [toán, toán học, math, mathematical modeling, mô hình toán]}
+      - {slug: physics, en: Physics, vi: Vật lý, aliases: [vật lý, physics]}
+      - {slug: healthcare, en: Healthcare & Medicine, vi: Y tế & sức khỏe, aliases: [y khoa, y tế, medicine, dược, pharmacy, healthtech]}
+
+  # ------------------------------------------------------------------ design
+  - slug: design
+    en: Design
+    vi: Thiết kế
+    domain: design
+    aliases: [designer, thiết kế]
+    children:
+      - slug: ui-ux-design
+        en: UI/UX Design
+        vi: Thiết kế UI/UX
+        aliases: [ui/ux, ux, ui design, ux design, thiết kế giao diện, trải nghiệm người dùng, product design]
+        children:
+          - {slug: figma, en: Figma, kind: tool, aliases: [figma design]}
+          - {slug: prototyping, en: Prototyping, vi: Tạo mẫu thử, kind: practice, aliases: [wireframe, wireframing, prototype, mockup]}
+          - {slug: user-research, en: User Research, vi: Nghiên cứu người dùng, kind: practice, aliases: [usability testing, phỏng vấn người dùng, ux research]}
+          - {slug: design-systems, en: Design Systems, kind: practice, aliases: [component library, style guide]}
+      - slug: graphic-design
+        en: Graphic Design
+        vi: Thiết kế đồ họa
+        aliases: [đồ họa, đồ hoạ, graphic, thiết kế đồ hoạ]
+        children:
+          - {slug: adobe-photoshop-illustrator, en: Photoshop & Illustrator, kind: tool, aliases: [photoshop, illustrator, adobe, ai/ps]}
+          - {slug: canva, en: Canva, kind: tool}
+          - {slug: branding, en: Branding & Visual Identity, vi: Nhận diện thương hiệu, kind: practice, aliases: [brand identity, logo design, nhận diện thương hiệu]}
+          - {slug: illustration, en: Illustration, vi: Minh họa, kind: practice, aliases: [vẽ minh họa, digital painting]}
+      - slug: motion-video
+        en: Video & Motion
+        vi: Dựng phim & chuyển động
+        aliases: [video editing, dựng phim, edit video, motion graphics, quay dựng]
+        children:
+          - {slug: premiere-after-effects, en: Premiere Pro & After Effects, kind: tool, aliases: [premiere, after effects, capcut, davinci resolve]}
+      - {slug: 3d-modeling, en: 3D Modeling, vi: Dựng hình 3D, aliases: [blender, 3d, cinema 4d, dựng 3d], signals: {files: ["*.blend"]}}
+      - {slug: architecture-design, en: Architectural Design, vi: Thiết kế kiến trúc, aliases: [kiến trúc, sketchup, interior design, thiết kế nội thất]}
+      - {slug: fashion-design, en: Fashion Design, vi: Thiết kế thời trang, aliases: [thời trang]}
+
+  # ------------------------------------------------------------------ business
+  - slug: business
+    en: Business
+    vi: Kinh doanh
+    domain: business
+    aliases: [business, kinh doanh, quản trị kinh doanh]
+    children:
+      - slug: business-analysis
+        en: Business Analysis
+        vi: Phân tích kinh doanh
+        aliases: [ba, business analyst, phân tích nghiệp vụ, phân tích kinh doanh]
+        children:
+          - {slug: requirements-analysis, en: Requirements Analysis, vi: Phân tích yêu cầu, kind: practice, aliases: [user stories, đặc tả yêu cầu]}
+          - {slug: process-modeling, en: Process Modeling, kind: practice, aliases: [bpmn, quy trình nghiệp vụ]}
+      - slug: strategy
+        en: Business Strategy
+        vi: Chiến lược kinh doanh
+        aliases: [strategy, chiến lược, consulting, tư vấn chiến lược]
+        children:
+          - {slug: case-solving, en: Case Solving, vi: Giải case, kind: practice, aliases: [business case, giải quyết tình huống, case competition]}
+          - {slug: market-research, en: Market Research, vi: Nghiên cứu thị trường, kind: practice, aliases: [nghiên cứu thị trường, market analysis, phân tích thị trường]}
+          - {slug: customer-validation, en: Customer Validation, vi: Kiểm chứng khách hàng, kind: practice, aliases: [customer discovery, product-market fit, khảo sát khách hàng]}
+      - slug: entrepreneurship
+        en: Entrepreneurship
+        vi: Khởi nghiệp
+        aliases: [startup, khởi nghiệp, founder, đổi mới sáng tạo, innovation]
+        children:
+          - {slug: business-model, en: Business Model Design, vi: Mô hình kinh doanh, kind: practice, aliases: [business model canvas, lean canvas, mô hình kinh doanh]}
+          - {slug: pitching, en: Pitching, vi: Thuyết trình gọi vốn, kind: practice, aliases: [pitch deck, gọi vốn, pitch]}
+      - {slug: product-management, en: Product Management, vi: Quản lý sản phẩm, aliases: [product manager, pm, product owner, quản lý sản phẩm]}
+      - {slug: operations-supply-chain, en: Operations & Supply Chain, vi: Vận hành & chuỗi cung ứng, aliases: [logistics, supply chain, chuỗi cung ứng, logistic]}
+      - {slug: human-resources, en: Human Resources, vi: Nhân sự, aliases: [hr, nhân sự, quản trị nhân lực]}
+      - {slug: law-compliance, en: Law & Compliance, vi: Luật & tuân thủ, aliases: [luật, pháp luật, legal, tuân thủ, sở hữu trí tuệ]}
+  - slug: finance-economics
+    en: Finance & Economics
+    vi: Tài chính & kinh tế
+    domain: finance
+    aliases: [finance, tài chính, kinh tế, economics]
+    children:
+      - {slug: financial-analysis, en: Financial Analysis, vi: Phân tích tài chính, aliases: [financial modeling, mô hình tài chính, định giá, valuation, phân tích báo cáo tài chính]}
+      - {slug: accounting, en: Accounting, vi: Kế toán, aliases: [kế toán, kiểm toán, auditing]}
+      - {slug: investment, en: Investment & Trading, vi: Đầu tư, aliases: [đầu tư, chứng khoán, stock, trading, quỹ]}
+      - {slug: fintech, en: Fintech, aliases: [fintech, công nghệ tài chính, digital banking, ngân hàng số]}
+      - {slug: economics-research, en: Economics, vi: Kinh tế học, aliases: [kinh tế học, macroeconomics, microeconomics, chính sách kinh tế]}
+
+  # ------------------------------------------------------------------ marketing & communication
+  - slug: marketing
+    en: Marketing
+    vi: Marketing
+    domain: marketing
+    aliases: [marketing, tiếp thị, mkt]
+    children:
+      - {slug: digital-marketing, en: Digital Marketing, vi: Marketing số, aliases: [digital marketing, social media marketing, ads, quảng cáo, facebook ads, tiktok]}
+      - {slug: content-marketing, en: Content Creation, vi: Sáng tạo nội dung, aliases: [content, content creator, viết content, copywriting, sáng tạo nội dung]}
+      - {slug: brand-marketing, en: Brand Marketing, vi: Marketing thương hiệu, aliases: [brand, thương hiệu, brand management, imc]}
+      - {slug: seo, en: SEO, aliases: [search engine optimization, tối ưu công cụ tìm kiếm]}
+      - {slug: consumer-insight, en: Consumer Insight, vi: Thấu hiểu khách hàng, aliases: [insight, hành vi người tiêu dùng, consumer behavior]}
+      - {slug: event-planning, en: Event Planning, vi: Tổ chức sự kiện, aliases: [event, sự kiện, tổ chức sự kiện]}
+  - slug: communication
+    en: Communication
+    vi: Truyền thông
+    domain: communication
+    aliases: [truyền thông, communications, pr]
+    children:
+      - {slug: public-speaking, en: Public Speaking & Presentation, vi: Thuyết trình, kind: practice, aliases: [presentation, thuyết trình, mc, public speaking, hùng biện]}
+      - {slug: writing, en: Writing & Editing, vi: Viết & biên tập, kind: practice, aliases: [viết, biên tập, báo chí, journalism, storytelling]}
+      - {slug: english-communication, en: English Communication, vi: Tiếng Anh giao tiếp, aliases: [english, tiếng anh, ielts, toeic, ngoại ngữ]}
+      - {slug: debate, en: Debate, vi: Tranh biện, aliases: [tranh biện, debating]}
+      - {slug: public-relations, en: Public Relations, vi: Quan hệ công chúng, aliases: [pr, quan hệ công chúng]}
+      - {slug: photography, en: Photography, vi: Nhiếp ảnh, aliases: [nhiếp ảnh, chụp ảnh, photo]}
+
+  # ------------------------------------------------------------------ research & management
+  - slug: research
+    en: Research
+    vi: Nghiên cứu khoa học
+    domain: research
+    aliases: [nghiên cứu, nghiên cứu khoa học, nckh, research]
+    children:
+      - {slug: literature-review, en: Literature Review, vi: Tổng quan tài liệu, kind: practice, aliases: [tổng quan nghiên cứu]}
+      - {slug: experiment-design, en: Experimental Design, vi: Thiết kế thực nghiệm, kind: practice, aliases: [thiết kế thí nghiệm, evaluation methodology]}
+      - {slug: academic-writing, en: Academic Writing, vi: Viết bài khoa học, kind: practice, aliases: [paper writing, latex, viết báo khoa học], signals: {languages: [TeX]}}
+      - {slug: survey-research, en: Survey Research, vi: Nghiên cứu khảo sát, kind: practice, aliases: [questionnaire, bảng hỏi, khảo sát]}
+  - slug: management
+    en: Management
+    vi: Quản lý
+    domain: management
+    aliases: [quản lý, management, leadership]
+    children:
+      - {slug: project-management, en: Project Management, vi: Quản lý dự án, kind: practice, aliases: [quản lý dự án, agile, scrum, jira, trello]}
+      - {slug: leadership, en: Team Leadership, vi: Lãnh đạo nhóm, kind: practice, aliases: [leader, trưởng nhóm, lãnh đạo, teamwork]}
+
+related:
+  - [react, nextjs, 0.7]
+  - [react, react-native, 0.5]
+  - [javascript, typescript, 0.7]
+  - [nodejs, expressjs, 0.6]
+  - [nodejs, nestjs, 0.5]
+  - [python, data-analysis, 0.3]
+  - [pytorch, tensorflow, 0.6]
+  - [transformers, llm-applications, 0.6]
+  - [nlp, llm-applications, 0.6]
+  - [figma, prototyping, 0.7]
+  - [ui-ux-design, user-research, 0.6]
+  - [ui-ux-design, graphic-design, 0.4]
+  - [market-research, consumer-insight, 0.7]
+  - [market-research, customer-validation, 0.6]
+  - [business-model, financial-analysis, 0.4]
+  - [pitching, public-speaking, 0.7]
+  - [statistics, data-analysis, 0.6]
+  - [statistics, survey-research, 0.5]
+  - [data-visualization, power-bi, 0.6]
+  - [embedded-systems, electronics, 0.6]
+  - [robotics, embedded-systems, 0.5]
+  - [digital-marketing, content-marketing, 0.6]
+  - [product-management, business-analysis, 0.5]
+  - [case-solving, strategy, 0.8]
+  - [docker, ci-cd, 0.5]
+  - [postgresql, sql, 0.8]
+  - [mysql, sql, 0.8]
+
+# Role templates used for competition requirement profiles and team recruitment.
+roles:
+  - key: ml_engineer
+    en: AI/ML Engineer
+    vi: Kỹ sư AI/ML
+    skills: {machine-learning: critical, python: important, deep-learning: important, data-analysis: nice}
+  - key: data_analyst
+    en: Data Analyst
+    vi: Chuyên viên phân tích dữ liệu
+    skills: {data-analysis: critical, statistics: important, data-visualization: important, sql: nice}
+  - key: backend_engineer
+    en: Backend Engineer
+    vi: Lập trình viên backend
+    skills: {backend-development: critical, databases: important, rest-api: important, docker: nice}
+  - key: frontend_engineer
+    en: Frontend Engineer
+    vi: Lập trình viên frontend
+    skills: {frontend-development: critical, react: important, typescript: nice, ui-ux-design: nice}
+  - key: mobile_engineer
+    en: Mobile Engineer
+    vi: Lập trình viên di động
+    skills: {mobile-development: critical, rest-api: nice}
+  - key: hardware_engineer
+    en: Hardware / Embedded Engineer
+    vi: Kỹ sư phần cứng / nhúng
+    skills: {embedded-systems: critical, electronics: important, cpp: important}
+  - key: competitive_programmer
+    en: Competitive Programmer
+    vi: Lập trình thi đấu
+    skills: {algorithms: critical, cpp: important}
+  - key: security_engineer
+    en: Security Engineer
+    vi: Kỹ sư bảo mật
+    skills: {cybersecurity: critical, linux: important, penetration-testing: important}
+  - key: product_designer
+    en: Product / UI-UX Designer
+    vi: Thiết kế sản phẩm / UI-UX
+    skills: {ui-ux-design: critical, figma: important, prototyping: important, user-research: nice}
+  - key: graphic_designer
+    en: Graphic Designer
+    vi: Thiết kế đồ họa
+    skills: {graphic-design: critical, branding: important, adobe-photoshop-illustrator: nice}
+  - key: business_analyst
+    en: Business Analyst
+    vi: Phân tích kinh doanh
+    skills: {business-analysis: critical, market-research: important, financial-analysis: nice, requirements-analysis: nice}
+  - key: strategist
+    en: Business Strategist
+    vi: Chiến lược kinh doanh
+    skills: {strategy: critical, case-solving: important, market-research: important, financial-analysis: nice}
+  - key: finance_lead
+    en: Finance Lead
+    vi: Phụ trách tài chính
+    skills: {financial-analysis: critical, accounting: nice, excel: important}
+  - key: marketer
+    en: Marketing Lead
+    vi: Phụ trách marketing
+    skills: {marketing: critical, consumer-insight: important, content-marketing: important, digital-marketing: nice}
+  - key: content_creator
+    en: Content & Media
+    vi: Nội dung & truyền thông
+    skills: {content-marketing: critical, writing: important, motion-video: nice, graphic-design: nice}
+  - key: pitcher
+    en: Pitcher / Presenter
+    vi: Thuyết trình
+    skills: {public-speaking: critical, pitching: important, english-communication: nice}
+  - key: researcher
+    en: Researcher
+    vi: Nghiên cứu viên
+    skills: {research: critical, literature-review: important, experiment-design: important, academic-writing: important}
+  - key: project_lead
+    en: Project Lead
+    vi: Trưởng dự án
+    skills: {project-management: critical, leadership: important, product-management: nice}
+  - key: product_manager
+    en: Product Manager
+    vi: Quản lý sản phẩm
+    skills: {product-management: critical, user-research: important, business-model: nice}
+  - key: engineer_mech
+    en: Mechanical / Robotics Engineer
+    vi: Kỹ sư cơ khí / robot
+    skills: {mechanical-design: critical, robotics: important, matlab-simulink: nice}
+  - key: scientist
+    en: Domain Scientist
+    vi: Chuyên môn khoa học
+    skills: {natural-sciences: critical, experiment-design: important, statistics: nice}

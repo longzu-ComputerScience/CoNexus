@@ -1,0 +1,153 @@
+"""Operational commands: `python -m conexus.cli <command>`."""
+
+from __future__ import annotations
+
+import argparse
+import getpass
+import json
+import logging
+import socket
+import sys
+
+from sqlalchemy import select
+
+import conexus.ingestion.pipeline  # noqa: F401
+import conexus.tasks  # noqa: F401
+from conexus import jobs
+from conexus.db import session_factory
+from conexus.models import Competition, Source
+from conexus.seed import seed_all
+from conexus.worker import run_one
+
+
+def cmd_seed(_args) -> None:
+    with session_factory()() as db:
+        print(json.dumps(seed_all(db)))
+
+
+def cmd_sync(args) -> None:
+    with session_factory()() as db:
+        q = select(Source).where(Source.status == "active", Source.access_method != "manual")
+        if args.source:
+            q = select(Source).where(Source.key.in_(args.source))
+        n = 0
+        for src in db.scalars(q):
+            n += jobs.enqueue(db, "source.sync", {"source_id": str(src.id)}, dedupe_key=f"sync:{src.id}")
+        db.commit()
+        print(f"queued {n} source syncs")
+
+
+def cmd_run_jobs(args) -> None:
+    """Drain the queue in the foreground (setup, CI, debugging). Respects crawl delays."""
+    worker_id = f"cli:{socket.gethostname()}"
+    done = 0
+    with session_factory()() as db:
+        jobs.recover_stale(db)
+        while args.max is None or done < args.max:
+            job = jobs.claim(db, worker_id, kinds=args.kind or None)
+            if job is None:
+                break
+            run_one(db, job)
+            done += 1
+    print(f"ran {done} jobs")
+
+
+def cmd_reindex(_args) -> None:
+    from conexus.competitions.service import refresh_search
+
+    with session_factory()() as db:
+        comps = db.scalars(select(Competition)).all()
+        for c in comps:
+            refresh_search(db, c)
+        db.commit()
+        print(f"reindexed {len(comps)} competitions")
+
+
+def cmd_reprocess(args) -> None:
+    """Re-run extraction for fetched documents (e.g. after improving rules). --reset first removes everything that
+    ingestion derived (competitions created by ingestion, field history, review items). Not allowed in production."""
+    from sqlalchemy import delete, update
+
+    from conexus.config import get_settings
+    from conexus.ingestion.classify import classify
+    from conexus.models import FieldValue, ReviewItem, SourceDocument
+
+    if args.reset and get_settings().env == "production":
+        raise SystemExit("refusing to reset ingestion data in production")
+    with session_factory()() as db:
+        if args.reset:
+            db.execute(update(SourceDocument).values(competition_id=None, match_score=None, match_method=None))
+            db.execute(delete(ReviewItem).where(ReviewItem.kind.in_(
+                ("duplicate_candidate", "field_conflict", "low_confidence", "extraction_failed"))))
+            db.execute(delete(FieldValue).where(FieldValue.origin == "extracted"))
+            db.execute(delete(Competition).where(Competition.data_origin == "ingested"))
+            db.commit()
+        n = 0
+        for doc in db.scalars(select(SourceDocument).where(SourceDocument.url.not_like("submission:%"))):
+            if doc.fetched_at is None:
+                pre = classify(doc.title or "", "")
+                if pre.label in ("scholarship", "recruitment", "event", "other") and pre.score >= 4.0:
+                    doc.classification, doc.classification_score = pre.label, pre.score
+                    continue
+            n += jobs.enqueue(db, "document.process", {"document_id": str(doc.id), "reprocess": True},
+                              dedupe_key=f"doc:{doc.id}", priority=60)
+        db.commit()
+        print(f"queued {n} documents")
+
+
+def cmd_submit_seeds(args) -> None:
+    """Submit the curated seed URLs (or a given file) through the normal submission pipeline."""
+    from pathlib import Path
+
+    from conexus.ingestion.pipeline import submit_url
+
+    path = Path(args.file) if args.file else Path(__file__).parent / "data" / "seed_urls.txt"
+    urls = [ln.strip() for ln in path.read_text(encoding="utf-8").splitlines() if ln.strip() and not ln.startswith("#")]
+    with session_factory()() as db:
+        for url in urls:
+            submit_url(db, url, None)
+        db.commit()
+    print(f"submitted {len(urls)} urls")
+
+
+def cmd_create_admin(args) -> None:
+    from conexus.services.accounts import create_user
+
+    password = args.password or getpass.getpass("Password: ")
+    with session_factory()() as db:
+        user = create_user(db, email=args.email, password=password, display_name=args.name, role="admin",
+                           verified=True)
+        db.commit()
+        print(f"admin {user.email} created")
+
+
+def main(argv: list[str] | None = None) -> None:
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
+    p = argparse.ArgumentParser(prog="conexus")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("seed").set_defaults(fn=cmd_seed)
+    s = sub.add_parser("sync")
+    s.add_argument("--source", action="append")
+    s.set_defaults(fn=cmd_sync)
+    r = sub.add_parser("run-jobs")
+    r.add_argument("--max", type=int)
+    r.add_argument("--kind", action="append")
+    r.set_defaults(fn=cmd_run_jobs)
+    sub.add_parser("reindex").set_defaults(fn=cmd_reindex)
+    rp = sub.add_parser("reprocess")
+    rp.add_argument("--reset", action="store_true")
+    rp.set_defaults(fn=cmd_reprocess)
+    ss = sub.add_parser("submit-seeds")
+    ss.add_argument("--file")
+    ss.set_defaults(fn=cmd_submit_seeds)
+    a = sub.add_parser("create-admin")
+    a.add_argument("--email", required=True)
+    a.add_argument("--name", default="Admin")
+    a.add_argument("--password")
+    a.set_defaults(fn=cmd_create_admin)
+    args = p.parse_args(argv)
+    args.fn(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

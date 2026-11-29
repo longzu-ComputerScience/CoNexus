@@ -1,0 +1,33 @@
+# Higher-education institutions in Ho Chi Minh City (initial network scope).
+# student_email_domains are used only for optional student verification and must be confirmed by an
+# administrator before relying on them; institutions without a confirmed domain fall back to manual verification.
+- {name: "Trường Đại học Công nghệ Thông tin - ĐHQG-HCM", short_name: UIT, aliases: ["ĐH Công nghệ Thông tin", "Đại học Công nghệ Thông tin"], student_email_domains: [gm.uit.edu.vn]}
+- {name: "Trường Đại học Khoa học Tự nhiên - ĐHQG-HCM", short_name: HCMUS, aliases: ["ĐH Khoa học Tự nhiên", "KHTN", "Đại học Khoa học Tự nhiên"], student_email_domains: [student.hcmus.edu.vn]}
+- {name: "Trường Đại học Bách khoa - ĐHQG-HCM", short_name: HCMUT, aliases: ["ĐH Bách khoa", "Bách khoa TP.HCM", "BK", "Đại học Bách khoa"], student_email_domains: [hcmut.edu.vn]}
+- {name: "Trường Đại học Kinh tế - Luật - ĐHQG-HCM", short_name: UEL, aliases: ["ĐH Kinh tế - Luật", "Đại học Kinh tế Luật"], student_email_domains: [st.uel.edu.vn]}
+- {name: "Trường Đại học Quốc tế - ĐHQG-HCM", short_name: IU, aliases: ["ĐH Quốc tế", "HCMIU", "Đại học Quốc tế"], student_email_domains: [student.hcmiu.edu.vn]}
+- {name: "Trường Đại học Khoa học Xã hội và Nhân văn - ĐHQG-HCM", short_name: USSH, aliases: ["ĐH KHXH&NV", "Nhân văn", "HCMUSSH"], student_email_domains: []}
+- {name: "Trường Đại học Kinh tế TP.HCM", short_name: UEH, aliases: ["ĐH Kinh tế TP.HCM", "Đại học Kinh tế TP. Hồ Chí Minh"], student_email_domains: [st.ueh.edu.vn]}
+- {name: "Trường Đại học Tôn Đức Thắng", short_name: TDTU, aliases: ["ĐH Tôn Đức Thắng", "Tôn Đức Thắng"], student_email_domains: [student.tdtu.edu.vn]}
+- {name: "Trường Đại học Sư phạm Kỹ thuật TP.HCM", short_name: HCMUTE, aliases: ["ĐH Sư phạm Kỹ thuật", "SPKT"], student_email_domains: [student.hcmute.edu.vn]}
+- {name: "Trường Đại học Ngoại thương - Cơ sở II", short_name: FTU2, aliases: ["Ngoại thương cơ sở 2", "FTU", "ĐH Ngoại thương"], student_email_domains: []}
+- {name: "Trường Đại học FPT TP.HCM", short_name: FPTU, aliases: ["ĐH FPT", "FPT University", "Đại học FPT"], student_email_domains: [fpt.edu.vn]}
+- {name: "Đại học RMIT Việt Nam", short_name: RMIT, aliases: ["RMIT University Vietnam", "RMIT Việt Nam"], student_email_domains: []}
+- {name: "Trường Đại học Mở TP.HCM", short_name: OU, aliases: ["ĐH Mở TP.HCM", "HCMCOU"], student_email_domains: []}
+- {name: "Trường Đại học Công nghiệp TP.HCM", short_name: IUH, aliases: ["ĐH Công nghiệp", "Công nghiệp TP.HCM"], student_email_domains: []}
+- {name: "Trường Đại học Tài chính - Marketing", short_name: UFM, aliases: ["ĐH Tài chính Marketing", "Tài chính - Marketing"], student_email_domains: []}
+- {name: "Trường Đại học Ngân hàng TP.HCM", short_name: HUB, aliases: ["ĐH Ngân hàng", "Ngân hàng TP.HCM"], student_email_domains: []}
+- {name: "Trường Đại học Văn Lang", short_name: VLU, aliases: ["ĐH Văn Lang", "Văn Lang"], student_email_domains: []}
+- {name: "Trường Đại học Công nghệ TP.HCM", short_name: HUTECH, aliases: ["ĐH Công nghệ TP.HCM", "HUTECH University"], student_email_domains: []}
+- {name: "Trường Đại học Sư phạm TP.HCM", short_name: HCMUE, aliases: ["ĐH Sư phạm TP.HCM"], student_email_domains: []}
+- {name: "Trường Đại học Nông Lâm TP.HCM", short_name: NLU, aliases: ["ĐH Nông Lâm", "HCMUAF", "Nông Lâm"], student_email_domains: []}
+- {name: "Trường Đại học Y Dược TP.HCM", short_name: UMP, aliases: ["ĐH Y Dược", "Y Dược TP.HCM"], student_email_domains: []}
+- {name: "Trường Đại học Kiến trúc TP.HCM", short_name: UAH, aliases: ["ĐH Kiến trúc", "Kiến trúc TP.HCM"], student_email_domains: []}
+- {name: "Trường Đại học Luật TP.HCM", short_name: ULAW, aliases: ["ĐH Luật TP.HCM", "Luật TP.HCM"], student_email_domains: []}
+- {name: "Trường Đại học Sài Gòn", short_name: SGU, aliases: ["ĐH Sài Gòn"], student_email_domains: []}
+- {name: "Trường Đại học Giao thông Vận tải TP.HCM", short_name: UTH, aliases: ["ĐH Giao thông Vận tải TP.HCM", "GTVT TP.HCM"], student_email_domains: []}
+- {name: "Trường Đại học Hoa Sen", short_name: HSU, aliases: ["ĐH Hoa Sen", "Hoa Sen"], student_email_domains: []}
+- {name: "Trường Đại học Kinh tế - Tài chính TP.HCM", short_name: UEF, aliases: ["ĐH Kinh tế Tài chính"], student_email_domains: []}
+- {name: "Trường Đại học Nguyễn Tất Thành", short_name: NTTU, aliases: ["ĐH Nguyễn Tất Thành"], student_email_domains: []}
+- {name: "Trường Đại học Quốc tế Hồng Bàng", short_name: HIU, aliases: ["ĐH Hồng Bàng"], student_email_domains: []}
+- {name: "Trường Đại học Lao động - Xã hội (CSII)", short_name: ULSA2, aliases: ["ĐH Lao động Xã hội cơ sở 2"], student_email_domains: []}
