@@ -43,9 +43,47 @@ CATEGORY_WORDS = {
     "communication": ["truyen thong", "hung bien", "tranh bien"],
     "social_impact": ["moi truong", "ben vung", "cong dong"],
 }
-STOP = {"cuoc", "thi", "cho", "sinh", "vien", "danh", "co", "the", "tham", "gia", "tai", "hoac", "va", "cac", "nhung",
-        "toi", "minh", "muon", "tim", "the", "a", "an", "for", "the", "in", "at", "or", "and", "competition",
-        "competitions", "contest", "contests", "nao", "gi", "ve", "o", "duoc", "la", "mot", "voi", "can"}
+STOP = {
+    "cuoc",
+    "thi",
+    "cho",
+    "sinh",
+    "vien",
+    "danh",
+    "co",
+    "the",
+    "tham",
+    "gia",
+    "tai",
+    "hoac",
+    "va",
+    "cac",
+    "nhung",
+    "toi",
+    "minh",
+    "muon",
+    "tim",
+    "a",
+    "an",
+    "for",
+    "in",
+    "at",
+    "or",
+    "and",
+    "competition",
+    "competitions",
+    "contest",
+    "contests",
+    "nao",
+    "gi",
+    "ve",
+    "o",
+    "duoc",
+    "la",
+    "mot",
+    "voi",
+    "can",
+}
 
 
 @dataclass
@@ -95,10 +133,17 @@ def parse_query(q: str, institutions: list[tuple[str, str | None, list[str]]]) -
     if city_hn:
         pq.cities.append("Hà Nội")
     if pq.modes or pq.cities:
-        label = " hoặc ".join(filter(None, [
-            "Online" if has_online else None,
-            ("Trực tiếp" + (f" tại {', '.join(pq.cities)}" if pq.cities else "")) if has_offline or pq.cities else None,
-        ]))
+        label = " hoặc ".join(
+            filter(
+                None,
+                [
+                    "Online" if has_online else None,
+                    ("Trực tiếp" + (f" tại {', '.join(pq.cities)}" if pq.cities else ""))
+                    if has_offline or pq.cities
+                    else None,
+                ],
+            )
+        )
         pq.chips.append({"key": "location", "label": label})
     if take(r"\b(mien phi|khong mat phi|free)\b"):
         pq.free_only = True

@@ -3,6 +3,7 @@ GitHub bio. Only repositories the user explicitly selects are analysed; disconne
 
 from __future__ import annotations
 
+import contextlib
 import secrets
 import uuid
 from urllib.parse import urlencode
@@ -28,18 +29,23 @@ GITHUB_SOURCES = ("github_manifest", "github_config", "github_language", "github
 
 
 def _account(db: Session, user: User) -> ConnectedAccount | None:
-    return db.scalar(select(ConnectedAccount).where(ConnectedAccount.user_id == user.id,
-                                                    ConnectedAccount.provider == "github"))
+    return db.scalar(
+        select(ConnectedAccount).where(ConnectedAccount.user_id == user.id, ConnectedAccount.provider == "github")
+    )
 
 
 def _payload(acc: ConnectedAccount | None) -> dict:
     if acc is None:
         return {"connected": False, "oauth_available": bool(get_settings().github_oauth_client_id)}
-    return {"connected": True, "login": acc.login, "verified": acc.verified_at is not None,
-            "verification_method": acc.verification_method,
-            "verification_code": acc.verification_code if acc.verified_at is None else None,
-            "last_synced_at": acc.last_synced_at.isoformat() if acc.last_synced_at else None,
-            "oauth_available": bool(get_settings().github_oauth_client_id)}
+    return {
+        "connected": True,
+        "login": acc.login,
+        "verified": acc.verified_at is not None,
+        "verification_method": acc.verification_method,
+        "verification_code": acc.verification_code if acc.verified_at is None else None,
+        "last_synced_at": acc.last_synced_at.isoformat() if acc.last_synced_at else None,
+        "oauth_available": bool(get_settings().github_oauth_client_id),
+    }
 
 
 @router.get("/me/github")
@@ -62,12 +68,21 @@ def connect(body: ConnectIn, user: User = Depends(current_user), db: Session = D
         raise not_found("Không tìm thấy tài khoản GitHub") from exc
     except (jobs.RetryableError, httpx.HTTPError) as exc:
         raise AppError(503, "github_unavailable", "GitHub tạm thời không phản hồi.") from exc
-    taken = db.scalar(select(ConnectedAccount).where(ConnectedAccount.provider == "github",
-                                                     ConnectedAccount.external_id == str(data["id"])))
+    taken = db.scalar(
+        select(ConnectedAccount).where(
+            ConnectedAccount.provider == "github", ConnectedAccount.external_id == str(data["id"])
+        )
+    )
     if taken:
         raise conflict("github_taken", "Tài khoản GitHub này đã được kết nối với người dùng khác.")
-    acc = ConnectedAccount(user_id=user.id, provider="github", external_id=str(data["id"]), login=data["login"],
-                           verification_method="unverified", verification_code=gh.new_verification_code())
+    acc = ConnectedAccount(
+        user_id=user.id,
+        provider="github",
+        external_id=str(data["id"]),
+        login=data["login"],
+        verification_method="unverified",
+        verification_code=gh.new_verification_code(),
+    )
     db.add(acc)
     db.commit()
     return _payload(acc)
@@ -86,8 +101,9 @@ def verify(user: User = Depends(current_user), db: Session = Depends(get_db)):
     except (jobs.RetryableError, httpx.HTTPError, ValueError) as exc:
         raise AppError(503, "github_unavailable", "Không kiểm tra được hồ sơ GitHub lúc này.") from exc
     if not ok:
-        raise AppError(422, "code_not_found",
-                       f"Chưa thấy mã {acc.verification_code} trong phần Bio của hồ sơ GitHub {acc.login}.")
+        raise AppError(
+            422, "code_not_found", f"Chưa thấy mã {acc.verification_code} trong phần Bio của hồ sơ GitHub {acc.login}."
+        )
     acc.verified_at, acc.verification_method, acc.verification_code = utcnow(), "profile_token", None
     db.commit()
     return _payload(acc)
@@ -99,33 +115,45 @@ def oauth_start(request: Request, user: User = Depends(current_user)):
     if not s.github_oauth_client_id:
         raise AppError(404, "oauth_not_configured", "Đăng nhập GitHub (OAuth) chưa được cấu hình.")
     state = secrets.token_urlsafe(24)
-    url = "https://github.com/login/oauth/authorize?" + urlencode({
-        "client_id": s.github_oauth_client_id, "state": state, "allow_signup": "false",
-        "redirect_uri": f"{s.public_web_url}/api/github/oauth/callback",
-    })
+    url = "https://github.com/login/oauth/authorize?" + urlencode(
+        {
+            "client_id": s.github_oauth_client_id,
+            "state": state,
+            "allow_signup": "false",
+            "redirect_uri": f"{s.public_web_url}/api/github/oauth/callback",
+        }
+    )
     resp = RedirectResponse(url)
     resp.set_cookie("conexus_gh_state", state, max_age=600, httponly=True, samesite="lax", secure=s.cookie_secure)
     return resp
 
 
 @router.get("/github/oauth/callback")
-def oauth_callback(code: str, state: str, request: Request, user: User = Depends(current_user),
-                   db: Session = Depends(get_db)):
+def oauth_callback(
+    code: str, state: str, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)
+):
     """No scopes are requested: the token can only read public data and proves account ownership."""
     s = get_settings()
     if not s.github_oauth_client_id or request.cookies.get("conexus_gh_state") != state:
         raise AppError(400, "invalid_state", "Phiên kết nối GitHub không hợp lệ.")
-    r = httpx.post("https://github.com/login/oauth/access_token", headers={"Accept": "application/json"},
-                   data={"client_id": s.github_oauth_client_id, "client_secret": s.github_oauth_client_secret,
-                         "code": code}, timeout=15)
+    r = httpx.post(
+        "https://github.com/login/oauth/access_token",
+        headers={"Accept": "application/json"},
+        data={"client_id": s.github_oauth_client_id, "client_secret": s.github_oauth_client_secret, "code": code},
+        timeout=15,
+    )
     token = r.json().get("access_token") if r.status_code == 200 else None
     if not token:
         raise AppError(400, "oauth_failed", "GitHub không xác nhận được phiên đăng nhập.")
     me = httpx.get("https://api.github.com/user", headers={"Authorization": f"Bearer {token}"}, timeout=15).json()
     acc = _account(db, user)
-    other = db.scalar(select(ConnectedAccount).where(ConnectedAccount.provider == "github",
-                                                     ConnectedAccount.external_id == str(me["id"]),
-                                                     ConnectedAccount.user_id != user.id))
+    other = db.scalar(
+        select(ConnectedAccount).where(
+            ConnectedAccount.provider == "github",
+            ConnectedAccount.external_id == str(me["id"]),
+            ConnectedAccount.user_id != user.id,
+        )
+    )
     if other:
         raise conflict("github_taken", "Tài khoản GitHub này đã được kết nối với người dùng khác.")
     if acc is None:
@@ -153,17 +181,28 @@ def sync_repos(user: User = Depends(current_user), db: Session = Depends(get_db)
 
 
 def _repo_payload(r: GithubRepo) -> dict:
-    return {"id": str(r.id), "full_name": r.full_name, "description": r.description, "url": r.html_url,
-            "is_fork": r.is_fork, "is_archived": r.is_archived, "is_template": r.is_template,
-            "selected": r.selected, "analysis_status": r.analysis_status, "analysis_error": r.analysis_error,
-            "analyzed_at": r.analyzed_at.isoformat() if r.analyzed_at else None, "summary": r.analysis_summary,
-            "pushed_at": r.pushed_at.isoformat() if r.pushed_at else None}
+    return {
+        "id": str(r.id),
+        "full_name": r.full_name,
+        "description": r.description,
+        "url": r.html_url,
+        "is_fork": r.is_fork,
+        "is_archived": r.is_archived,
+        "is_template": r.is_template,
+        "selected": r.selected,
+        "analysis_status": r.analysis_status,
+        "analysis_error": r.analysis_error,
+        "analyzed_at": r.analyzed_at.isoformat() if r.analyzed_at else None,
+        "summary": r.analysis_summary,
+        "pushed_at": r.pushed_at.isoformat() if r.pushed_at else None,
+    }
 
 
 @router.get("/me/github/repos")
 def list_repos(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    rows = db.scalars(select(GithubRepo).where(GithubRepo.user_id == user.id)
-                      .order_by(GithubRepo.pushed_at.desc().nulls_last()))
+    rows = db.scalars(
+        select(GithubRepo).where(GithubRepo.user_id == user.id).order_by(GithubRepo.pushed_at.desc().nulls_last())
+    )
     return {"repos": [_repo_payload(r) for r in rows]}
 
 
@@ -182,8 +221,11 @@ def select_repo(repo_id: uuid.UUID, body: SelectIn, user: User = Depends(current
         jobs.enqueue(db, "github.analyze_repo", {"repo_id": str(repo.id)}, dedupe_key=f"gh:{repo.id}", priority=30)
     else:
         # Withdrawing consent removes what was derived from the repository.
-        db.execute(delete(SkillEvidence).where(SkillEvidence.user_id == user.id,
-                                               SkillEvidence.locator.startswith(f"repo:{repo.full_name}:")))
+        db.execute(
+            delete(SkillEvidence).where(
+                SkillEvidence.user_id == user.id, SkillEvidence.locator.startswith(f"repo:{repo.full_name}:")
+            )
+        )
         db.execute(delete(Project).where(Project.github_repo_id == repo.id))
         repo.analyzed_sha, repo.analysis_status, repo.analysis_summary = None, "idle", {}
     db.commit()
@@ -197,8 +239,9 @@ def reanalyze(repo_id: uuid.UUID, user: User = Depends(current_user), db: Sessio
     if repo is None or repo.user_id != user.id or not repo.selected:
         raise not_found("Không tìm thấy repository đã chọn")
     repo.analysis_status = "queued"
-    jobs.enqueue(db, "github.analyze_repo", {"repo_id": str(repo.id), "force": True}, dedupe_key=f"gh:{repo.id}",
-                 priority=30)
+    jobs.enqueue(
+        db, "github.analyze_repo", {"repo_id": str(repo.id), "force": True}, dedupe_key=f"gh:{repo.id}", priority=30
+    )
     db.commit()
     return _repo_payload(repo)
 
@@ -210,8 +253,9 @@ def disconnect(user: User = Depends(current_user), db: Session = Depends(get_db)
         return {"disconnected": True}
     if acc.access_token_encrypted and get_settings().github_oauth_client_id:
         _revoke_oauth_token(acc)
-    db.execute(delete(SkillEvidence).where(SkillEvidence.user_id == user.id,
-                                           SkillEvidence.source_type.in_(GITHUB_SOURCES)))
+    db.execute(
+        delete(SkillEvidence).where(SkillEvidence.user_id == user.id, SkillEvidence.source_type.in_(GITHUB_SOURCES))
+    )
     db.execute(delete(Project).where(Project.user_id == user.id, Project.source == "github"))
     db.execute(delete(GithubRepo).where(GithubRepo.user_id == user.id))
     db.delete(acc)
@@ -226,9 +270,12 @@ def _revoke_oauth_token(acc: ConnectedAccount) -> None:
     token = decrypt_secret(acc.access_token_encrypted) if acc.access_token_encrypted else None
     if not token:
         return
-    try:
-        httpx.request("DELETE", f"https://api.github.com/applications/{s.github_oauth_client_id}/grant",
-                      auth=(s.github_oauth_client_id, s.github_oauth_client_secret or ""),
-                      json={"access_token": token}, timeout=10)
-    except httpx.HTTPError:
-        pass  # the local copy is deleted regardless; the user can also revoke from GitHub settings
+    # The local copy is deleted regardless; the user can also revoke access from GitHub settings.
+    with contextlib.suppress(httpx.HTTPError):
+        httpx.request(
+            "DELETE",
+            f"https://api.github.com/applications/{s.github_oauth_client_id}/grant",
+            auth=(s.github_oauth_client_id, s.github_oauth_client_secret or ""),
+            json={"access_token": token},
+            timeout=10,
+        )

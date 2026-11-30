@@ -38,19 +38,29 @@ def deadline_reminders(db: Session, payload: dict) -> dict:
     for days in REMINDER_DAYS:
         target = today + timedelta(days=days)
         rows = db.execute(
-            select(Watch.user_id, Competition).join(Competition, Competition.id == Watch.competition_id).where(
-                Watch.notify_deadline.is_(True), Competition.registration_deadline_on == target,
-                Competition.publication_state.in_(("published", "disputed")), Competition.lifecycle_flag == "none",
+            select(Watch.user_id, Competition)
+            .join(Competition, Competition.id == Watch.competition_id)
+            .where(
+                Watch.notify_deadline.is_(True),
+                Competition.registration_deadline_on == target,
+                Competition.publication_state.in_(("published", "disputed")),
+                Competition.lifecycle_flag == "none",
             )
         ).all()
         for user_id, comp in rows:
             when = comp.registration_deadline_on.strftime("%d/%m/%Y")
             if comp.registration_deadline_time:
                 when = f"{comp.registration_deadline_time.strftime('%H:%M')} {when}"
-            sent += notify(db, user_id, kind="deadline_reminder",
-                           title=f"Còn {days} ngày: {comp.title}", body=f"Hạn đăng ký {when}.",
-                           link=f"/competitions/{comp.slug}", dedupe_key=f"deadline:{comp.id}:{days}",
-                           data={"competition_id": str(comp.id), "days": days})
+            sent += notify(
+                db,
+                user_id,
+                kind="deadline_reminder",
+                title=f"Còn {days} ngày: {comp.title}",
+                body=f"Hạn đăng ký {when}.",
+                link=f"/competitions/{comp.slug}",
+                dedupe_key=f"deadline:{comp.id}:{days}",
+                data={"competition_id": str(comp.id), "days": days},
+            )
     db.commit()
     return {"sent": sent}
 
@@ -61,9 +71,11 @@ def housekeeping(db: Session, payload: dict) -> dict:
     s = db.execute(delete(UserSession).where(UserSession.expires_at < now)).rowcount
     t = db.execute(delete(AuthToken).where(AuthToken.expires_at < now - timedelta(days=7))).rowcount
     r = db.execute(delete(RateLimitBucket).where(RateLimitBucket.window_start < now - timedelta(days=1))).rowcount
-    a = db.execute(update(TeamApplication).where(TeamApplication.status == "pending",
-                                                 TeamApplication.expires_at < now)
-                   .values(status="expired", responded_at=now)).rowcount
+    a = db.execute(
+        update(TeamApplication)
+        .where(TeamApplication.status == "pending", TeamApplication.expires_at < now)
+        .values(status="expired", responded_at=now)
+    ).rowcount
     db.commit()
     return {"sessions": s, "tokens": t, "rate_buckets": r, "expired_applications": a}
 

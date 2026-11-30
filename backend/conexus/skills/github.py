@@ -38,16 +38,64 @@ API = "https://api.github.com"
 RAW = "https://raw.githubusercontent.com"
 METHOD = "github-static-v1"
 
-IGNORED_DIRS = ("node_modules/", "vendor/", "dist/", "build/", ".venv/", "venv/", "third_party/", "site-packages/",
-                "bower_components/", ".next/", "out/", "target/", "Pods/", ".git/", "__pycache__/", "coverage/")
-GENERATED = ("*.min.js", "*.min.css", "*.map", "*.lock", "package-lock.json", "yarn.lock", "pnpm-lock.yaml",
-             "poetry.lock", "*.pb.go", "*_pb2.py", "*.generated.*")
-SECRET_LIKE = (".env", ".env.*", "*.pem", "*.key", "id_rsa*", "*credentials*", "*secret*", "*.p12", "*.keystore",
-               "*.sqlite", "*.db")
+IGNORED_DIRS = (
+    "node_modules/",
+    "vendor/",
+    "dist/",
+    "build/",
+    ".venv/",
+    "venv/",
+    "third_party/",
+    "site-packages/",
+    "bower_components/",
+    ".next/",
+    "out/",
+    "target/",
+    "Pods/",
+    ".git/",
+    "__pycache__/",
+    "coverage/",
+)
+GENERATED = (
+    "*.min.js",
+    "*.min.css",
+    "*.map",
+    "*.lock",
+    "package-lock.json",
+    "yarn.lock",
+    "pnpm-lock.yaml",
+    "poetry.lock",
+    "*.pb.go",
+    "*_pb2.py",
+    "*.generated.*",
+)
+SECRET_LIKE = (
+    ".env",
+    ".env.*",
+    "*.pem",
+    "*.key",
+    "id_rsa*",
+    "*credentials*",
+    "*secret*",
+    "*.p12",
+    "*.keystore",
+    "*.sqlite",
+    "*.db",
+)
 MANIFESTS = {
-    "package.json": "npm", "requirements.txt": "pypi", "pyproject.toml": "pypi", "Pipfile": "pypi",
-    "environment.yml": "pypi", "go.mod": "go", "Cargo.toml": "cargo", "pom.xml": "maven", "build.gradle": "maven",
-    "build.gradle.kts": "maven", "composer.json": "composer", "pubspec.yaml": "pub", "Gemfile": "gem",
+    "package.json": "npm",
+    "requirements.txt": "pypi",
+    "pyproject.toml": "pypi",
+    "Pipfile": "pypi",
+    "environment.yml": "pypi",
+    "go.mod": "go",
+    "Cargo.toml": "cargo",
+    "pom.xml": "maven",
+    "build.gradle": "maven",
+    "build.gradle.kts": "maven",
+    "composer.json": "composer",
+    "pubspec.yaml": "pub",
+    "Gemfile": "gem",
 }
 SOURCE_EXT = {".py": "pypi", ".js": "npm", ".jsx": "npm", ".ts": "npm", ".tsx": "npm", ".ipynb": "pypi"}
 MAX_MANIFESTS = 8
@@ -60,8 +108,11 @@ class GitHubRateLimited(jobs.RetryableError):
 
 
 def _client() -> httpx.Client:
-    headers = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
-               "User-Agent": "CoNexus-skill-analysis"}
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "CoNexus-skill-analysis",
+    }
     token = get_settings().github_token
     if token:
         headers["Authorization"] = f"Bearer {token}"
@@ -174,7 +225,8 @@ def parse_manifest(name: str, content: str) -> set[str]:
                 if m:
                     deps.add(m.group(1))
             for group in list(proj.get("optional-dependencies", {}).values()) + list(
-                    data.get("dependency-groups", {}).values()):
+                data.get("dependency-groups", {}).values()
+            ):
                 for spec in group:
                     if isinstance(spec, str) and (m := _PEP508.match(spec)):
                         deps.add(m.group(1))
@@ -209,22 +261,52 @@ def parse_manifest(name: str, content: str) -> set[str]:
 
 _PY_IMPORT = re.compile(r"^\s*(?:from\s+([\w.]+)\s+import|import\s+([\w.]+))", re.M)
 _JS_IMPORT = re.compile(r"""(?:from\s+['"]([^'"./][^'"]*)['"]|require\(\s*['"]([^'"./][^'"]*)['"]\s*\))""")
-_PY_IMPORT_TO_PKG = {"sklearn": "scikit-learn", "cv2": "opencv-python", "torch": "torch", "tensorflow": "tensorflow",
-                     "keras": "keras", "transformers": "transformers", "pandas": "pandas", "numpy": "numpy",
-                     "fastapi": "fastapi", "flask": "flask", "django": "django", "sqlalchemy": "sqlalchemy",
-                     "langchain": "langchain", "openai": "openai", "anthropic": "anthropic", "xgboost": "xgboost",
-                     "lightgbm": "lightgbm", "matplotlib": "matplotlib", "seaborn": "seaborn", "plotly": "plotly",
-                     "streamlit": "streamlit", "scrapy": "scrapy", "bs4": "beautifulsoup4", "pytest": "pytest",
-                     "ultralytics": "ultralytics", "gymnasium": "gymnasium", "librosa": "librosa",
-                     "statsmodels": "statsmodels", "pyspark": "pyspark", "selenium": "selenium", "boto3": "boto3",
-                     "psycopg": "psycopg", "psycopg2": "psycopg2", "pymongo": "pymongo", "redis": "redis"}
+_PY_IMPORT_TO_PKG = {
+    "sklearn": "scikit-learn",
+    "cv2": "opencv-python",
+    "torch": "torch",
+    "tensorflow": "tensorflow",
+    "keras": "keras",
+    "transformers": "transformers",
+    "pandas": "pandas",
+    "numpy": "numpy",
+    "fastapi": "fastapi",
+    "flask": "flask",
+    "django": "django",
+    "sqlalchemy": "sqlalchemy",
+    "langchain": "langchain",
+    "openai": "openai",
+    "anthropic": "anthropic",
+    "xgboost": "xgboost",
+    "lightgbm": "lightgbm",
+    "matplotlib": "matplotlib",
+    "seaborn": "seaborn",
+    "plotly": "plotly",
+    "streamlit": "streamlit",
+    "scrapy": "scrapy",
+    "bs4": "beautifulsoup4",
+    "pytest": "pytest",
+    "ultralytics": "ultralytics",
+    "gymnasium": "gymnasium",
+    "librosa": "librosa",
+    "statsmodels": "statsmodels",
+    "pyspark": "pyspark",
+    "selenium": "selenium",
+    "boto3": "boto3",
+    "psycopg": "psycopg",
+    "psycopg2": "psycopg2",
+    "pymongo": "pymongo",
+    "redis": "redis",
+}
 
 
 def imports_in(path: str, content: str) -> set[str]:
     if path.endswith(".ipynb"):
         try:
             nb = json.loads(content)
-            content = "\n".join("".join(c.get("source", [])) for c in nb.get("cells", []) if c.get("cell_type") == "code")
+            content = "\n".join(
+                "".join(c.get("source", [])) for c in nb.get("cells", []) if c.get("cell_type") == "code"
+            )
         except json.JSONDecodeError:
             return set()
         path = path[:-6] + ".py"
@@ -280,28 +362,51 @@ def collect_repo_facts(full_name: str, *, known_sha: str | None = None) -> RepoF
         r = _get(c, f"{API}/repos/{full_name}/git/trees/{sha}", recursive="1")
         r.raise_for_status()
         tree = r.json()
-        files = [t["path"] for t in tree.get("tree", []) if t.get("type") == "blob"
-                 and not _is_ignored(t["path"]) and t.get("size", 0) <= 5_000_000]
+        files = [
+            t["path"]
+            for t in tree.get("tree", [])
+            if t.get("type") == "blob" and not _is_ignored(t["path"]) and t.get("size", 0) <= 5_000_000
+        ]
         langs = _get(c, f"{API}/repos/{full_name}/languages").json()
         cr = _get(c, f"{API}/repos/{full_name}/contributors", per_page=100)
         contributors = cr.json() if cr.status_code == 200 else []
         facts = RepoFacts(
-            full_name=full_name, sha=sha, files=files, languages=langs if isinstance(langs, dict) else {},
-            contributors=[{"login": x.get("login"), "contributions": x.get("contributions", 0)} for x in contributors
-                          if isinstance(x, dict)],
-            is_fork=bool(meta.get("fork")), is_template=bool(meta.get("is_template")),
-            is_archived=bool(meta.get("archived")), owner_login=meta["owner"]["login"],
-            description=meta.get("description"), truncated=bool(tree.get("truncated")),
+            full_name=full_name,
+            sha=sha,
+            files=files,
+            languages=langs if isinstance(langs, dict) else {},
+            contributors=[
+                {"login": x.get("login"), "contributions": x.get("contributions", 0)}
+                for x in contributors
+                if isinstance(x, dict)
+            ],
+            is_fork=bool(meta.get("fork")),
+            is_template=bool(meta.get("is_template")),
+            is_archived=bool(meta.get("archived")),
+            owner_login=meta["owner"]["login"],
+            description=meta.get("description"),
+            truncated=bool(tree.get("truncated")),
         )
-        manifest_paths = sorted((p for p in files if p.rsplit("/", 1)[-1] in MANIFESTS
-                                 or re.fullmatch(r"(.*/)?requirements[\w\-]*\.txt", p)),
-                                key=lambda p: p.count("/"))[:MAX_MANIFESTS]
+        manifest_paths = sorted(
+            (
+                p
+                for p in files
+                if p.rsplit("/", 1)[-1] in MANIFESTS or re.fullmatch(r"(.*/)?requirements[\w\-]*\.txt", p)
+            ),
+            key=lambda p: p.count("/"),
+        )[:MAX_MANIFESTS]
         for p in manifest_paths:
             content = _raw(c, full_name, sha, p)
             if content is not None:
                 facts.manifests[p] = parse_manifest(p.rsplit("/", 1)[-1], content)
-        sources = sorted((p for p in files if any(p.endswith(ext) for ext in SOURCE_EXT) and not _is_secret_like(p)
-                          and "test" not in p.lower()), key=lambda p: (p.count("/"), len(p)))[:MAX_SOURCE_FILES]
+        sources = sorted(
+            (
+                p
+                for p in files
+                if any(p.endswith(ext) for ext in SOURCE_EXT) and not _is_secret_like(p) and "test" not in p.lower()
+            ),
+            key=lambda p: (p.count("/"), len(p)),
+        )[:MAX_SOURCE_FILES]
         for p in sources:
             content = _raw(c, full_name, sha, p)
             if content is not None:
@@ -344,11 +449,13 @@ def _ecosystem_of(path: str) -> str:
 def derive_evidence(facts: RepoFacts, user_login: str, tax: Taxonomy | None = None) -> tuple[list[EvidenceItem], dict]:
     tax = tax or load_taxonomy()
     total = sum(c["contributions"] for c in facts.contributors) or 0
-    mine = next((c["contributions"] for c in facts.contributors
-                 if (c.get("login") or "").lower() == user_login.lower()), 0)
+    mine = next(
+        (c["contributions"] for c in facts.contributors if (c.get("login") or "").lower() == user_login.lower()), 0
+    )
     share = (mine / total) if total else (1.0 if facts.owner_login.lower() == user_login.lower() else 0.0)
-    has_tests = any(re.search(r"(^|/)(tests?|__tests__|spec)/|(_test|\.test|\.spec)\.\w+$|test_\w+\.py$", p)
-                    for p in facts.files)
+    has_tests = any(
+        re.search(r"(^|/)(tests?|__tests__|spec)/|(_test|\.test|\.spec)\.\w+$|test_\w+\.py$", p) for p in facts.files
+    )
     has_ci = any(p.startswith(".github/workflows/") or p == ".gitlab-ci.yml" for p in facts.files)
     authored = share >= 0.2 and mine > 0
     if facts.is_fork and mine == 0:
@@ -359,9 +466,15 @@ def derive_evidence(facts: RepoFacts, user_login: str, tax: Taxonomy | None = No
         if share >= 0.5 and (has_tests or has_ci) and not facts.is_template:
             level = "demonstrated"
     attribution = {
-        "your_commits": mine, "total_commits": total, "commit_share": round(share, 2),
-        "contributors": len(facts.contributors), "is_fork": facts.is_fork, "is_template": facts.is_template,
-        "is_archived": facts.is_archived, "has_tests": has_tests, "has_ci": has_ci,
+        "your_commits": mine,
+        "total_commits": total,
+        "commit_share": round(share, 2),
+        "contributors": len(facts.contributors),
+        "is_fork": facts.is_fork,
+        "is_template": facts.is_template,
+        "is_archived": facts.is_archived,
+        "has_tests": has_tests,
+        "has_ci": has_ci,
     }
     items: dict[tuple[str, str, str], EvidenceItem] = {}
 
@@ -376,14 +489,26 @@ def derive_evidence(facts: RepoFacts, user_login: str, tax: Taxonomy | None = No
         eco = _ecosystem_of(path)
         for dep in sorted(deps):
             for slug in tax.package_index.get((eco, dep), []):
-                add(slug, "github_manifest", f"repo:{facts.full_name}:{path}", {"package": dep, "file": path},
-                    f"{path}: {dep}", level)
+                add(
+                    slug,
+                    "github_manifest",
+                    f"repo:{facts.full_name}:{path}",
+                    {"package": dep, "file": path},
+                    f"{path}: {dep}",
+                    level,
+                )
     for path, imps in facts.code_imports.items():
         eco = "pypi" if path.endswith((".py", ".ipynb")) else "npm"
         for imp in sorted(imps):
             for slug in tax.package_index.get((eco, imp), []):
-                add(slug, "github_code", f"repo:{facts.full_name}:{path}", {"import": imp, "file": path},
-                    f"{path}: import {imp}", level)
+                add(
+                    slug,
+                    "github_code",
+                    f"repo:{facts.full_name}:{path}",
+                    {"import": imp, "file": path},
+                    f"{path}: import {imp}",
+                    level,
+                )
     for path in facts.files:
         for slug in tax.skills_for_file(path):
             add(slug, "github_config", f"repo:{facts.full_name}:{slug}", {"file": path}, path, level)
@@ -393,8 +518,14 @@ def derive_evidence(facts: RepoFacts, user_login: str, tax: Taxonomy | None = No
         if nbytes / total_bytes < 0.1:
             continue
         for slug in tax.language_index.get(lang, []):
-            add(slug, "github_language", f"repo:{facts.full_name}:lang:{lang}", {"language": lang}, None,
-                "present_in_project" if level == "present_in_project" else "used_by_user")
+            add(
+                slug,
+                "github_language",
+                f"repo:{facts.full_name}:lang:{lang}",
+                {"language": lang},
+                None,
+                "present_in_project" if level == "present_in_project" else "used_by_user",
+            )
     if has_tests and authored:
         add("unit-testing", "github_config", f"repo:{facts.full_name}:tests", {"tests": True}, None, level)
     if has_ci and authored:
@@ -405,8 +536,14 @@ def derive_evidence(facts: RepoFacts, user_login: str, tax: Taxonomy | None = No
 def store_evidence(db: Session, user_id: uuid.UUID, repo: GithubRepo, items: list[EvidenceItem]) -> int:
     project = db.scalar(select(Project).where(Project.user_id == user_id, Project.github_repo_id == repo.id))
     if project is None:
-        project = Project(user_id=user_id, title=repo.full_name.split("/")[-1], description=repo.description,
-                          url=repo.html_url, source="github", github_repo_id=repo.id)
+        project = Project(
+            user_id=user_id,
+            title=repo.full_name.split("/")[-1],
+            description=repo.description,
+            url=repo.html_url,
+            source="github",
+            github_repo_id=repo.id,
+        )
         db.add(project)
         db.flush()
     ids = dict(db.execute(select(Skill.slug, Skill.id)).all())
@@ -418,20 +555,38 @@ def store_evidence(db: Session, user_id: uuid.UUID, repo: GithubRepo, items: lis
         if sid is None:
             continue
         seen_keys.add((sid, it.source_type, it.locator))
-        stmt = insert(SkillEvidence).values(
-            id=uuid.uuid4(), user_id=user_id, skill_id=sid, project_id=project.id, source_type=it.source_type,
-            locator=it.locator, strength=it.strength, detail=it.detail, excerpt=it.excerpt,
-            extraction_method=METHOD, status="suggested",
-        ).on_conflict_do_update(
-            index_elements=["user_id", "skill_id", "source_type", "locator"],
-            set_={"strength": it.strength, "detail": it.detail, "excerpt": it.excerpt, "project_id": project.id,
-                  "updated_at": utcnow()},
+        stmt = (
+            insert(SkillEvidence)
+            .values(
+                id=uuid.uuid4(),
+                user_id=user_id,
+                skill_id=sid,
+                project_id=project.id,
+                source_type=it.source_type,
+                locator=it.locator,
+                strength=it.strength,
+                detail=it.detail,
+                excerpt=it.excerpt,
+                extraction_method=METHOD,
+                status="suggested",
+            )
+            .on_conflict_do_update(
+                index_elements=["user_id", "skill_id", "source_type", "locator"],
+                set_={
+                    "strength": it.strength,
+                    "detail": it.detail,
+                    "excerpt": it.excerpt,
+                    "project_id": project.id,
+                    "updated_at": utcnow(),
+                },
+            )
         )
         db.execute(stmt)
         n += 1
     # Evidence from this repo that no longer appears (dependency removed) is dropped unless the user confirmed it.
-    for ev in db.scalars(select(SkillEvidence).where(SkillEvidence.user_id == user_id,
-                                                     SkillEvidence.locator.startswith(prefix))):
+    for ev in db.scalars(
+        select(SkillEvidence).where(SkillEvidence.user_id == user_id, SkillEvidence.locator.startswith(prefix))
+    ):
         if (ev.skill_id, ev.source_type, ev.locator) not in seen_keys and ev.status == "suggested":
             db.delete(ev)
     return n
@@ -442,8 +597,9 @@ def analyze_repo_job(db: Session, payload: dict) -> dict:
     repo = db.get(GithubRepo, uuid.UUID(payload["repo_id"]))
     if repo is None or not repo.selected:
         return {"skipped": "repo not selected"}
-    account = db.scalar(select(ConnectedAccount).where(ConnectedAccount.user_id == repo.user_id,
-                                                       ConnectedAccount.provider == "github"))
+    account = db.scalar(
+        select(ConnectedAccount).where(ConnectedAccount.user_id == repo.user_id, ConnectedAccount.provider == "github")
+    )
     if account is None:
         return {"skipped": "account disconnected"}
     repo.analysis_status = "running"
@@ -467,8 +623,12 @@ def analyze_repo_job(db: Session, payload: dict) -> dict:
     repo.analyzed_sha, repo.analyzed_at = facts.sha, datetime.now(UTC)
     repo.analysis_status, repo.analysis_error = "done", None
     repo.analysis_summary = {
-        "languages": facts.languages, "manifests": sorted(facts.manifests), "files_scanned": len(facts.code_imports),
-        "evidence_items": n, "attribution": attribution, "tree_truncated": facts.truncated,
+        "languages": facts.languages,
+        "manifests": sorted(facts.manifests),
+        "files_scanned": len(facts.code_imports),
+        "evidence_items": n,
+        "attribution": attribution,
+        "tree_truncated": facts.truncated,
     }
     db.commit()
     return {"evidence": n}

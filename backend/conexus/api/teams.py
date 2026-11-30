@@ -53,36 +53,66 @@ def team_payload(db: Session, team: Team, viewer: User | None) -> dict:
     members = []
     for m in svc.active_members(db, team.id):
         prof = db.get(Profile, m.user_id)
-        members.append({
-            "user_id": str(m.user_id), "handle": prof.handle, "display_name": prof.display_name,
-            "role_title": m.role_title, "team_role_id": str(m.team_role_id) if m.team_role_id else None,
-            "is_owner": m.user_id == team.owner_id, "joined_at": m.joined_at.isoformat(),
-            "contact": prof.contact_info if is_member and can_view_contact(db, viewer, m.user_id) else None,
-        })
+        members.append(
+            {
+                "user_id": str(m.user_id),
+                "handle": prof.handle,
+                "display_name": prof.display_name,
+                "role_title": m.role_title,
+                "team_role_id": str(m.team_role_id) if m.team_role_id else None,
+                "is_owner": m.user_id == team.owner_id,
+                "joined_at": m.joined_at.isoformat(),
+                "contact": prof.contact_info if is_member and can_view_contact(db, viewer, m.user_id) else None,
+            }
+        )
     skill_ids = {int(s["skill_id"]) for r in team.roles for s in r.skills}
     names = skill_names(db, skill_ids)
     out = {
-        "id": str(team.id), "slug": team.slug, "name": team.name, "idea": team.idea, "looking_for": team.looking_for,
-        "max_members": team.max_members, "recruitment_open": team.recruitment_open, "status": team.status,
-        "visibility": team.visibility, "preferred_work_mode": team.preferred_work_mode,
-        "competition": card(comp), "members": members,
-        "roles": [{"id": str(r.id), "title": r.title, "role_key": r.role_key, "slots": r.slots, "notes": r.notes,
-                   "role_name": tax.roles[r.role_key].name_vi if r.role_key in tax.roles else None,
-                   "filled": sum(1 for m in members if m["team_role_id"] == str(r.id)),
-                   "skills": [{"skill_id": int(s["skill_id"]), "name": names.get(int(s["skill_id"])),
-                               "importance": s.get("importance", "important")} for s in r.skills]}
-                  for r in team.roles],
+        "id": str(team.id),
+        "slug": team.slug,
+        "name": team.name,
+        "idea": team.idea,
+        "looking_for": team.looking_for,
+        "max_members": team.max_members,
+        "recruitment_open": team.recruitment_open,
+        "status": team.status,
+        "visibility": team.visibility,
+        "preferred_work_mode": team.preferred_work_mode,
+        "competition": card(comp),
+        "members": members,
+        "roles": [
+            {
+                "id": str(r.id),
+                "title": r.title,
+                "role_key": r.role_key,
+                "slots": r.slots,
+                "notes": r.notes,
+                "role_name": tax.roles[r.role_key].name_vi if r.role_key in tax.roles else None,
+                "filled": sum(1 for m in members if m["team_role_id"] == str(r.id)),
+                "skills": [
+                    {
+                        "skill_id": int(s["skill_id"]),
+                        "name": names.get(int(s["skill_id"])),
+                        "importance": s.get("importance", "important"),
+                    }
+                    for s in r.skills
+                ],
+            }
+            for r in team.roles
+        ],
         "viewer": {"is_member": is_member, "is_owner": viewer is not None and viewer.id == team.owner_id},
     }
     if viewer is not None and viewer.id == team.owner_id:
-        apps = db.scalars(select(TeamApplication).where(TeamApplication.team_id == team.id,
-                                                        TeamApplication.status == "pending")).all()
+        apps = db.scalars(
+            select(TeamApplication).where(TeamApplication.team_id == team.id, TeamApplication.status == "pending")
+        ).all()
         out["pending"] = [_app_payload(db, a) for a in apps]
     if is_member:
         rules = competition_rules(db, comp.id)
         facts = [person_facts(db, db.get(Profile, uuid.UUID(m["user_id"]))) for m in members]
-        out["eligibility"] = check_team(rules, facts, team_min=comp.team_min, team_max=comp.team_max,
-                                        cross_university=comp.cross_university).as_json()
+        out["eligibility"] = check_team(
+            rules, facts, team_min=comp.team_min, team_max=comp.team_max, cross_university=comp.cross_university
+        ).as_json()
     return out
 
 
@@ -90,12 +120,22 @@ def _app_payload(db: Session, a: TeamApplication) -> dict:
     prof = db.get(Profile, a.user_id)
     team = db.get(Team, a.team_id)
     role = db.get(TeamRole, a.team_role_id) if a.team_role_id else None
-    return {"id": str(a.id), "direction": a.direction, "status": a.status, "message": a.message,
-            "role": role.title if role else None, "created_at": a.created_at.isoformat(),
-            "expires_at": a.expires_at.isoformat() if a.expires_at else None,
-            "user": {"user_id": str(a.user_id), "handle": prof.handle, "display_name": prof.display_name},
-            "team": {"id": str(team.id), "name": team.name, "slug": team.slug,
-                     "competition": card(db.get(Competition, team.competition_id))}}
+    return {
+        "id": str(a.id),
+        "direction": a.direction,
+        "status": a.status,
+        "message": a.message,
+        "role": role.title if role else None,
+        "created_at": a.created_at.isoformat(),
+        "expires_at": a.expires_at.isoformat() if a.expires_at else None,
+        "user": {"user_id": str(a.user_id), "handle": prof.handle, "display_name": prof.display_name},
+        "team": {
+            "id": str(team.id),
+            "name": team.name,
+            "slug": team.slug,
+            "competition": card(db.get(Competition, team.competition_id)),
+        },
+    }
 
 
 # ----------------------------------------------------------------------------------------------- CRUD
@@ -125,17 +165,36 @@ def create_team(body: TeamIn, user: User = Depends(verified_user), db: Session =
     from conexus.api.competitions import get_competition
 
     comp = get_competition(db, body.competition_slug, user)
-    team = svc.create_team(db, user, comp, name=body.name, idea=body.idea, max_members=body.max_members,
-                           visibility=body.visibility, looking_for=body.looking_for,
-                           preferred_work_mode=body.preferred_work_mode)
+    team = svc.create_team(
+        db,
+        user,
+        comp,
+        name=body.name,
+        idea=body.idea,
+        max_members=body.max_members,
+        visibility=body.visibility,
+        looking_for=body.looking_for,
+        preferred_work_mode=body.preferred_work_mode,
+    )
     if body.use_suggested_roles:
         slug_to_id = dict(db.execute(select(Skill.slug, Skill.id)).all())
         id_to_slug = {v: k for k, v in slug_to_id.items()}
         for i, r in enumerate(roles_for_competition(db, comp)[: max(1, body.max_members - 1)]):
             imp = {3.0: "critical", 2.0: "important", 1.0: "nice"}
-            db.add(TeamRole(team_id=team.id, position=i, title=r.title, role_key=r.role_key, slots=1,
-                            skills=[{"skill_id": s, "importance": imp.get(w, "important")} for s, w in r.skills.items()
-                                    if s in id_to_slug]))
+            db.add(
+                TeamRole(
+                    team_id=team.id,
+                    position=i,
+                    title=r.title,
+                    role_key=r.role_key,
+                    slots=1,
+                    skills=[
+                        {"skill_id": s, "importance": imp.get(w, "important")}
+                        for s, w in r.skills.items()
+                        if s in id_to_slug
+                    ],
+                )
+            )
     db.commit()
     return team_payload(db, team, user)
 
@@ -179,7 +238,10 @@ class RoleIn(BaseModel):
     @classmethod
     def _skills(cls, v):
         for s in v:
-            if not isinstance(s.get("skill_id"), int) or s.get("importance", "important") not in engine.IMPORTANCE_WEIGHT:
+            if (
+                not isinstance(s.get("skill_id"), int)
+                or s.get("importance", "important") not in engine.IMPORTANCE_WEIGHT
+            ):
                 raise ValueError("invalid skill requirement")
         return v
 
@@ -196,8 +258,17 @@ def replace_roles(team_id: str, body: RolesIn, user: User = Depends(current_user
     team.roles.clear()
     db.flush()
     for i, r in enumerate(body.roles):
-        db.add(TeamRole(team_id=team.id, position=i, title=r.title, role_key=r.role_key, slots=r.slots,
-                        notes=r.notes, skills=[s for s in r.skills if s["skill_id"] in valid]))
+        db.add(
+            TeamRole(
+                team_id=team.id,
+                position=i,
+                title=r.title,
+                role_key=r.role_key,
+                slots=r.slots,
+                notes=r.notes,
+                skills=[s for s in r.skills if s["skill_id"] in valid],
+            )
+        )
     db.commit()
     db.refresh(team)
     return team_payload(db, team, user)
@@ -215,8 +286,7 @@ class InvitesIn(BaseModel):
 
 
 @router.post("/teams/{team_id}/invitations", status_code=201)
-def send_invitations(team_id: str, body: InvitesIn, user: User = Depends(verified_user),
-                     db: Session = Depends(get_db)):
+def send_invitations(team_id: str, body: InvitesIn, user: User = Depends(verified_user), db: Session = Depends(get_db)):
     team = get_team(db, team_id)
     results = []
     for inv in body.invites:
@@ -249,19 +319,31 @@ def join_request(team_id: str, body: JoinIn, user: User = Depends(verified_user)
 
 @router.get("/me/applications")
 def my_applications(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    incoming = db.scalars(select(TeamApplication).where(TeamApplication.user_id == user.id,
-                                                        TeamApplication.direction == "invite")
-                          .order_by(TeamApplication.created_at.desc()).limit(100)).all()
-    outgoing = db.scalars(select(TeamApplication).where(TeamApplication.user_id == user.id,
-                                                        TeamApplication.direction == "request")
-                          .order_by(TeamApplication.created_at.desc()).limit(100)).all()
+    incoming = db.scalars(
+        select(TeamApplication)
+        .where(TeamApplication.user_id == user.id, TeamApplication.direction == "invite")
+        .order_by(TeamApplication.created_at.desc())
+        .limit(100)
+    ).all()
+    outgoing = db.scalars(
+        select(TeamApplication)
+        .where(TeamApplication.user_id == user.id, TeamApplication.direction == "request")
+        .order_by(TeamApplication.created_at.desc())
+        .limit(100)
+    ).all()
     owned = select(Team.id).where(Team.owner_id == user.id)
-    to_review = db.scalars(select(TeamApplication).where(TeamApplication.team_id.in_(owned),
-                                                         TeamApplication.direction == "request",
-                                                         TeamApplication.status == "pending")).all()
-    return {"invitations": [_app_payload(db, a) for a in incoming],
-            "requests": [_app_payload(db, a) for a in outgoing],
-            "to_review": [_app_payload(db, a) for a in to_review]}
+    to_review = db.scalars(
+        select(TeamApplication).where(
+            TeamApplication.team_id.in_(owned),
+            TeamApplication.direction == "request",
+            TeamApplication.status == "pending",
+        )
+    ).all()
+    return {
+        "invitations": [_app_payload(db, a) for a in incoming],
+        "requests": [_app_payload(db, a) for a in outgoing],
+        "to_review": [_app_payload(db, a) for a in to_review],
+    }
 
 
 @router.post("/applications/{app_id}/accept")
@@ -320,15 +402,17 @@ class MemberRoleIn(BaseModel):
 
 
 @router.post("/teams/{team_id}/member-role")
-def set_member_role(team_id: str, body: MemberRoleIn, user: User = Depends(current_user),
-                    db: Session = Depends(get_db)):
+def set_member_role(
+    team_id: str, body: MemberRoleIn, user: User = Depends(current_user), db: Session = Depends(get_db)
+):
     team = get_team(db, team_id)
     svc.require_owner(team, user)
     m = svc.membership(db, team.id, body.user_id)
     if m is None:
         raise not_found("Không tìm thấy thành viên")
-    if body.team_role_id and not db.scalar(select(TeamRole.id).where(TeamRole.id == body.team_role_id,
-                                                                     TeamRole.team_id == team.id)):
+    if body.team_role_id and not db.scalar(
+        select(TeamRole.id).where(TeamRole.id == body.team_role_id, TeamRole.team_id == team.id)
+    ):
         raise AppError(422, "invalid_role", "Vai trò không thuộc đội.")
     m.team_role_id = body.team_role_id
     role = db.get(TeamRole, body.team_role_id) if body.team_role_id else None
@@ -339,12 +423,27 @@ def set_member_role(team_id: str, body: MemberRoleIn, user: User = Depends(curre
 
 @router.get("/me/teams")
 def my_teams(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    rows = db.scalars(select(Team).join(TeamMember, TeamMember.team_id == Team.id).where(
-        TeamMember.user_id == user.id, TeamMember.status == "active").order_by(Team.updated_at.desc())).all()
-    return {"teams": [{"id": str(t.id), "slug": t.slug, "name": t.name, "status": t.status,
-                       "is_owner": t.owner_id == user.id, "members": len(svc.active_members(db, t.id)),
-                       "max_members": t.max_members, "competition": card(db.get(Competition, t.competition_id))}
-                      for t in rows]}
+    rows = db.scalars(
+        select(Team)
+        .join(TeamMember, TeamMember.team_id == Team.id)
+        .where(TeamMember.user_id == user.id, TeamMember.status == "active")
+        .order_by(Team.updated_at.desc())
+    ).all()
+    return {
+        "teams": [
+            {
+                "id": str(t.id),
+                "slug": t.slug,
+                "name": t.name,
+                "status": t.status,
+                "is_owner": t.owner_id == user.id,
+                "members": len(svc.active_members(db, t.id)),
+                "max_members": t.max_members,
+                "competition": card(db.get(Competition, t.competition_id)),
+            }
+            for t in rows
+        ]
+    }
 
 
 @router.get("/r/{slug}")
@@ -356,8 +455,10 @@ def recruitment_page(slug: str, db: Session = Depends(get_db), viewer: User | No
     data = team_payload(db, team, None)
     for m in data["members"]:
         m["contact"] = None
-    data["viewer"] = {"is_member": viewer is not None and svc.membership(db, team.id, viewer.id) is not None,
-                      "logged_in": viewer is not None}
+    data["viewer"] = {
+        "is_member": viewer is not None and svc.membership(db, team.id, viewer.id) is not None,
+        "logged_in": viewer is not None,
+    }
     return data
 
 
@@ -384,20 +485,33 @@ def _weights(w: WeightsIn | None) -> engine.Weights:
     if w is None:
         return engine.Weights()
     total = w.coverage + w.role_fit + w.reciprocity + w.availability or 1.0
-    return engine.Weights(coverage=w.coverage / total, role_fit=w.role_fit / total,
-                          reciprocity=w.reciprocity / total, availability=w.availability / total)
+    return engine.Weights(
+        coverage=w.coverage / total,
+        role_fit=w.role_fit / total,
+        reciprocity=w.reciprocity / total,
+        availability=w.availability / total,
+    )
 
 
 def _person_card(db: Session, p: engine.Person) -> dict:
     prof = db.get(Profile, p.user_id)
-    return {"user_id": str(p.user_id), "handle": prof.handle, "display_name": prof.display_name,
-            "major": prof.major, "eligibility": p.eligibility, "student_verified": prof.student_verified_at is not None,
-            "weekly_hours": p.weekly_hours, "availability": p.availability}
+    return {
+        "user_id": str(p.user_id),
+        "handle": prof.handle,
+        "display_name": prof.display_name,
+        "major": prof.major,
+        "eligibility": p.eligibility,
+        "student_verified": prof.student_verified_at is not None,
+        "weekly_hours": p.weekly_hours,
+        "availability": p.availability,
+    }
 
 
 def _member_matrix(prob: engine.Problem, people: list[engine.Person]) -> list[dict]:
-    return [{"user_id": str(p.user_id), "credits": {str(s): round(prob.credit(p, s), 3) for s in prob.required}}
-            for p in people]
+    return [
+        {"user_id": str(p.user_id), "credits": {str(s): round(prob.credit(p, s), 3) for s in prob.required}}
+        for p in people
+    ]
 
 
 @router.get("/teams/{team_id}/composer")
@@ -409,24 +523,44 @@ def composer_state(team_id: str, user: User = Depends(current_user), db: Session
     base = engine.evaluate(prob, [])
     ranked = engine.rank_candidates(prob, limit=30)
     return {
-        "team": {"id": str(team.id), "name": team.name, "max_members": team.max_members,
-                 "open_slots": max(0, team.max_members - len(prob.members)), "k": prob.k,
-                 "is_owner": team.owner_id == user.id},
-        "roles": [{"key": r.key, "title": r.title, "slots": r.slots, "role_key": r.role_key,
-                   "skills": [{"skill_id": s, "name": names.get(s), "weight": w} for s, w in r.skills.items()]}
-                  for r in roles],
+        "team": {
+            "id": str(team.id),
+            "name": team.name,
+            "max_members": team.max_members,
+            "open_slots": max(0, team.max_members - len(prob.members)),
+            "k": prob.k,
+            "is_owner": team.owner_id == user.id,
+        },
+        "roles": [
+            {
+                "key": r.key,
+                "title": r.title,
+                "slots": r.slots,
+                "role_key": r.role_key,
+                "skills": [{"skill_id": s, "name": names.get(s), "weight": w} for s, w in r.skills.items()],
+            }
+            for r in roles
+        ],
         "requirements": [{"skill_id": s, "name": names.get(s), "weight": w} for s, w in prob.required.items()],
         "members": [{**_person_card(db, m), "role_key": m.role_key} for m in prob.members],
         "member_credits": _member_matrix(prob, prob.members),
-        "coverage": {"overall": base["coverage"],
-                     "per_skill": {str(s): round(v, 3) for s, v in base["per_skill"].items()}},
-        "candidates": [{
-            **_person_card(db, r["person"]), "best_role": r["assignment"].role.title,
-            "best_role_key": r["assignment"].role.key, "role_fit": round(r["assignment"].fit, 3),
-            "preference": round(r["assignment"].preference, 3), "objective_gain": r["objective_gain"],
-            "coverage_gain": r["coverage_gain"],
-            "skill_gains": [{"skill_id": s, "name": names.get(s), "gain": g} for s, g in r["skill_gains"].items()],
-        } for r in ranked],
+        "coverage": {
+            "overall": base["coverage"],
+            "per_skill": {str(s): round(v, 3) for s, v in base["per_skill"].items()},
+        },
+        "candidates": [
+            {
+                **_person_card(db, r["person"]),
+                "best_role": r["assignment"].role.title,
+                "best_role_key": r["assignment"].role.key,
+                "role_fit": round(r["assignment"].fit, 3),
+                "preference": round(r["assignment"].preference, 3),
+                "objective_gain": r["objective_gain"],
+                "coverage_gain": r["coverage_gain"],
+                "skill_gains": [{"skill_id": s, "name": names.get(s), "gain": g} for s, g in r["skill_gains"].items()],
+            }
+            for r in ranked
+        ],
         "candidate_credits": _member_matrix(prob, [r["person"] for r in ranked]),
         "pool_excluded": pool.excluded,
         "weights": engine.Weights().__dict__,
@@ -434,51 +568,72 @@ def composer_state(team_id: str, user: User = Depends(current_user), db: Session
 
 
 @router.post("/teams/{team_id}/composer/evaluate")
-def composer_evaluate(team_id: str, body: ComposerIn, user: User = Depends(current_user),
-                      db: Session = Depends(get_db)):
+def composer_evaluate(
+    team_id: str, body: ComposerIn, user: User = Depends(current_user), db: Session = Depends(get_db)
+):
     """Simulate a hand-picked configuration. Simulated candidates are not members until they accept."""
     team = get_team(db, team_id)
     svc.require_member(db, team, user)
-    prob, _pool, roles = team_problem(db, team, weights=_weights(body.weights), role_weight_overrides=body.role_weights,
-                                      k=len(body.candidate_ids) or None, extra_candidates=body.candidate_ids)
+    prob, _pool, roles = team_problem(
+        db,
+        team,
+        weights=_weights(body.weights),
+        role_weight_overrides=body.role_weights,
+        k=len(body.candidate_ids) or None,
+        extra_candidates=body.candidate_ids,
+    )
     if len(body.candidate_ids) > max(0, team.max_members - len(prob.members)):
         raise AppError(422, "over_capacity", "Số người mô phỏng vượt quá số chỗ còn trống.")
     by_id = {c.user_id: c for c in prob.candidates}
-    cap = engine._role_capacity(prob)
-    chosen = []
+    people = []
     for cid in body.candidate_ids:
         p = by_id.get(cid)
         if p is None:
             raise AppError(422, "unknown_candidate", "Ứng viên không còn trong danh sách.")
-        role_key = body.assignments.get(str(cid))
-        options = [r for r in roles if (r.key == role_key if role_key else cap.get(r.key, 0) > 0)]
-        if not options:
-            raise AppError(422, "no_role", "Không còn vai trò trống cho ứng viên này.")
-        best = max((engine.assignment(prob, p, r) for r in options), key=lambda a: a.fit)
-        cap[best.role.key] = cap.get(best.role.key, 1) - 1
-        chosen.append(best)
+        people.append(p)
+    role_keys = {r.key for r in roles}
+    fixed = {uuid.UUID(uid): key for uid, key in body.assignments.items() if key in role_keys}
+    chosen, over = engine.assign_roles(prob, people, fixed)
     sol = engine.Solution("manual", "feasible", chosen, engine.evaluate(prob, chosen), 0.0)
     names = skill_names(db, set(prob.required))
     comp = db.get(Competition, team.competition_id)
     facts = [person_facts(db, db.get(Profile, p.user_id)) for p in prob.members + [a.person for a in chosen]]
-    elig = check_team(competition_rules(db, comp.id), facts, team_min=comp.team_min, team_max=comp.team_max,
-                      cross_university=comp.cross_university)
-    return {"configuration": engine.explain(prob, sol, names), "team_eligibility": elig.as_json(),
-            "over_capacity": [r.title for r in roles if cap.get(r.key, 0) < 0]}
+    elig = check_team(
+        competition_rules(db, comp.id),
+        facts,
+        team_min=comp.team_min,
+        team_max=comp.team_max,
+        cross_university=comp.cross_university,
+    )
+    return {
+        "configuration": engine.explain(prob, sol, names),
+        "team_eligibility": elig.as_json(),
+        "over_capacity": over,
+    }
 
 
 @router.post("/teams/{team_id}/composer/optimize")
-def composer_optimize(team_id: str, body: ComposerIn, user: User = Depends(current_user),
-                      db: Session = Depends(get_db)):
+def composer_optimize(
+    team_id: str, body: ComposerIn, user: User = Depends(current_user), db: Session = Depends(get_db)
+):
     team = get_team(db, team_id)
     svc.require_member(db, team, user)
-    prob, _pool, _roles = team_problem(db, team, k=body.k, weights=_weights(body.weights),
-                                       include=set(body.include), exclude=set(body.exclude),
-                                       role_weight_overrides=body.role_weights)
+    prob, _pool, _roles = team_problem(
+        db,
+        team,
+        k=body.k,
+        weights=_weights(body.weights),
+        include=set(body.include),
+        exclude=set(body.exclude),
+        role_weight_overrides=body.role_weights,
+    )
     names = skill_names(db, set(prob.required))
     if not prob.roles:
-        return {"configurations": [], "status": "no_requirements",
-                "message": "Đội chưa có vai trò hoặc kỹ năng cần tuyển."}
+        return {
+            "configurations": [],
+            "status": "no_requirements",
+            "message": "Đội chưa có vai trò hoặc kỹ năng cần tuyển.",
+        }
     if prob.k == 0:
         return {"configurations": [], "status": "full", "message": "Đội đã đủ thành viên."}
     sols = engine.alternatives(prob, n=body.alternatives)
@@ -488,8 +643,14 @@ def composer_optimize(team_id: str, body: ComposerIn, user: User = Depends(curre
         for c in configs[1:]:
             ups = [x["name"] for x, b in zip(c["per_skill"], best, strict=True) if x["after"] > b["after"] + 0.05]
             downs = [x["name"] for x, b in zip(c["per_skill"], best, strict=True) if x["after"] < b["after"] - 0.05]
-            c["tradeoff"] = {"stronger": ups[:4], "weaker": downs[:4],
-                             "objective_delta": round(c["after"]["objective"] - configs[0]["after"]["objective"], 4)}
+            c["tradeoff"] = {
+                "stronger": ups[:4],
+                "weaker": downs[:4],
+                "objective_delta": round(c["after"]["objective"] - configs[0]["after"]["objective"], 4),
+            }
     status = sols[0].status if sols else "empty"
-    return {"configurations": configs, "status": status,
-            "message": None if configs and configs[0]["added"] else "Chưa có ứng viên phù hợp trong danh sách tìm đội."}
+    return {
+        "configurations": configs,
+        "status": status,
+        "message": None if configs and configs[0]["added"] else "Chưa có ứng viên phù hợp trong danh sách tìm đội.",
+    }

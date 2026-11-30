@@ -11,18 +11,14 @@ import { apiSend } from "@/lib/api";
 function Verify({ endpoint, success }: { endpoint: string; success: string }) {
   const params = useSearchParams();
   const { mutate } = useSWRConfig();
-  const [state, setState] = useState<"working" | "ok" | "error">("working");
-  const [message, setMessage] = useState("");
+  const token = params.get("token");
+  const [state, setState] = useState<"working" | "ok" | "error">(token ? "working" : "error");
+  const [message, setMessage] = useState(token ? "" : "Liên kết thiếu mã xác nhận.");
   const ran = useRef(false);
   useEffect(() => {
     if (ran.current) return;
     ran.current = true;
-    const token = params.get("token");
-    if (!token) {
-      setState("error");
-      setMessage("Liên kết thiếu mã xác nhận.");
-      return;
-    }
+    if (!token) return;
     apiSend<{ institution?: string }>("POST", endpoint, { token })
       .then((r) => {
         setState("ok");
@@ -33,7 +29,7 @@ function Verify({ endpoint, success }: { endpoint: string; success: string }) {
         setState("error");
         setMessage((e as Error).message);
       });
-  }, [params, endpoint, success, mutate]);
+  }, [token, endpoint, success, mutate]);
   return (
     <AuthShell title="Xác nhận">
       {state === "working" && <Spinner label="Đang xác nhận…" />}

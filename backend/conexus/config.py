@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     # Secret used to encrypt third-party access tokens at rest (Fernet key, urlsafe base64, 32 bytes).
     token_encryption_key: str | None = None
 
+    rate_limits_enabled: bool = True
     session_ttl_days: int = 30
     session_cookie_name: str = "conexus_session"
     cookie_secure: bool = False

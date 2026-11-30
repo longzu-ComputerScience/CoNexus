@@ -25,8 +25,21 @@ from conexus.db import Base, choice, ts_created, ts_updated, uuid_pk
 EMBEDDING_DIM = 384
 
 CATEGORIES = (
-    "hackathon", "programming", "ai_data", "case_study", "startup", "business", "marketing",
-    "finance", "design", "research", "science", "engineering", "communication", "social_impact", "other",
+    "hackathon",
+    "programming",
+    "ai_data",
+    "case_study",
+    "startup",
+    "business",
+    "marketing",
+    "finance",
+    "design",
+    "research",
+    "science",
+    "engineering",
+    "communication",
+    "social_impact",
+    "other",
 )
 PARTICIPATION_MODES = ("online", "offline", "hybrid", "unknown")
 SCOPES = ("city", "regional", "national", "international", "unknown")
@@ -132,8 +145,16 @@ class CompetitionRound(Base):
 
 
 ELIGIBILITY_KINDS = (
-    "student_status", "institution_in", "city_in", "study_year_range", "discipline_in",
-    "team_size", "cross_university", "age_range", "nationality", "other",
+    "student_status",
+    "institution_in",
+    "city_in",
+    "study_year_range",
+    "discipline_in",
+    "team_size",
+    "cross_university",
+    "age_range",
+    "nationality",
+    "other",
 )
 
 
@@ -167,8 +188,18 @@ class CompetitionRequirement(Base):
     rationale: Mapped[str | None] = mapped_column(Text)
 
 
-SOURCE_TYPES = ("university", "faculty", "student_union", "club", "innovation_hub", "company", "aggregator",
-                "platform", "government", "community")
+SOURCE_TYPES = (
+    "university",
+    "faculty",
+    "student_union",
+    "club",
+    "innovation_hub",
+    "company",
+    "aggregator",
+    "platform",
+    "government",
+    "community",
+)
 ACCESS_METHODS = ("rss", "html_list", "sitemap", "api", "manual")
 PERMISSIONS = ("robots_allowed", "terms_allowed", "permission_granted", "manual_only", "prohibited", "unverified")
 RELIABILITY = ("official", "semi_official", "aggregator", "community")
@@ -270,9 +301,7 @@ class FieldValue(Base):
     field_name: Mapped[str] = mapped_column(String(48))
     value: Mapped[dict | list | str | int | float | bool | None] = mapped_column(JSONB)
     origin: Mapped[str] = mapped_column(String(16), default="extracted")
-    source_document_id: Mapped[uuid.UUID | None] = mapped_column(
-        ForeignKey("source_documents.id", ondelete="SET NULL")
-    )
+    source_document_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("source_documents.id", ondelete="SET NULL"))
     source_reliability: Mapped[str | None] = mapped_column(String(16))
     evidence_text: Mapped[str | None] = mapped_column(Text)
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -287,8 +316,15 @@ class FieldValue(Base):
 
 
 CHANGE_KINDS = (
-    "deadline_extended", "deadline_moved_earlier", "venue_changed", "mode_changed", "team_size_changed",
-    "rules_changed", "cancelled", "postponed", "field_updated",
+    "deadline_extended",
+    "deadline_moved_earlier",
+    "venue_changed",
+    "mode_changed",
+    "team_size_changed",
+    "rules_changed",
+    "cancelled",
+    "postponed",
+    "field_updated",
 )
 
 

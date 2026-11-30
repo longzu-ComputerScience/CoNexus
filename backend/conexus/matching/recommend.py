@@ -29,11 +29,16 @@ from conexus.matching.engine import Problem, assignment
 from conexus.models import Competition, Profile, Team, TeamMember
 
 DISCIPLINE_CATEGORIES = {
-    "technology": {"hackathon", "programming", "ai_data", "engineering"}, "ai_data": {"ai_data", "hackathon"},
-    "engineering": {"engineering", "science"}, "business": {"business", "case_study", "startup"},
-    "finance": {"finance", "case_study"}, "marketing": {"marketing", "communication", "case_study"},
-    "design": {"design", "communication"}, "research": {"research", "science"},
-    "communication": {"communication", "marketing"}, "science": {"science", "research"},
+    "technology": {"hackathon", "programming", "ai_data", "engineering"},
+    "ai_data": {"ai_data", "hackathon"},
+    "engineering": {"engineering", "science"},
+    "business": {"business", "case_study", "startup"},
+    "finance": {"finance", "case_study"},
+    "marketing": {"marketing", "communication", "case_study"},
+    "design": {"design", "communication"},
+    "research": {"research", "science"},
+    "communication": {"communication", "marketing"},
+    "science": {"science", "research"},
 }
 GOAL_CATEGORIES = {"startup": {"startup"}, "research": {"research", "science"}}
 
@@ -57,9 +62,15 @@ def recommend_competitions(db: Session, user_id: uuid.UUID, limit: int = 12) -> 
     if prof is None or not prof.personalization_enabled:
         return []
     today = local_now().date()
-    comps = db.execute(select(Competition).where(
-        Competition.publication_state.in_(("published", "disputed")),
-        status_sql(today).in_(ACTIVE_STATUSES))).scalars().all()
+    comps = (
+        db.execute(
+            select(Competition).where(
+                Competition.publication_state.in_(("published", "disputed")), status_sql(today).in_(ACTIVE_STATUSES)
+            )
+        )
+        .scalars()
+        .all()
+    )
     me = person(db, prof)
     facts = person_facts(db, prof)
     out = []
@@ -110,9 +121,17 @@ def recommend_competitions(db: Session, user_id: uuid.UUID, limit: int = 12) -> 
         score = 0.35 * topic + 0.35 * fit + 0.15 * goal + 0.15 * timing
         if not reasons:
             continue
-        out.append({"competition": comp, "score": round(score, 4), "reasons": reasons, "cautions": cautions,
-                    "eligibility": elig.status, "best_role": best_role.title if best_role else None,
-                    "status": status_of(comp)})
+        out.append(
+            {
+                "competition": comp,
+                "score": round(score, 4),
+                "reasons": reasons,
+                "cautions": cautions,
+                "eligibility": elig.status,
+                "best_role": best_role.title if best_role else None,
+                "status": status_of(comp),
+            }
+        )
     out.sort(key=lambda d: -d["score"])
     return out[:limit]
 
@@ -120,12 +139,14 @@ def recommend_competitions(db: Session, user_id: uuid.UUID, limit: int = 12) -> 
 def recommend_teams(db: Session, user_id: uuid.UUID, comp: Competition, limit: int = 10) -> list[dict]:
     prof = db.get(Profile, user_id)
     me = person(db, prof)
-    teams = db.scalars(select(Team).where(Team.competition_id == comp.id, Team.recruitment_open.is_(True),
-                                          Team.status == "forming")).all()
+    teams = db.scalars(
+        select(Team).where(Team.competition_id == comp.id, Team.recruitment_open.is_(True), Team.status == "forming")
+    ).all()
     out = []
     for team in teams:
-        members = db.scalars(select(TeamMember).where(TeamMember.team_id == team.id,
-                                                      TeamMember.status == "active")).all()
+        members = db.scalars(
+            select(TeamMember).where(TeamMember.team_id == team.id, TeamMember.status == "active")
+        ).all()
         if any(m.user_id == user_id for m in members) or len(members) >= team.max_members:
             continue
         roles = roles_for_team(db, team, comp)
@@ -133,10 +154,15 @@ def recommend_teams(db: Session, user_id: uuid.UUID, comp: Competition, limit: i
             continue
         member_people = [person(db, db.get(Profile, m.user_id)) for m in members]
         need = {s for r in roles for s in r.skills}
-        prob = Problem(roles=roles, members=member_people, candidates=[me], k=1,
-                       relations=relations(set(me.skills), need),
-                       team_goals=sorted({g for m in member_people for g in m.goals}),
-                       team_mode=team.preferred_work_mode)
+        prob = Problem(
+            roles=roles,
+            members=member_people,
+            candidates=[me],
+            k=1,
+            relations=relations(set(me.skills), need),
+            team_goals=sorted({g for m in member_people for g in m.goals}),
+            team_mode=team.preferred_work_mode,
+        )
         best = max((assignment(prob, me, r) for r in roles), key=lambda a: a.reciprocity)
         base = {s: max((prob.credit(m, s) for m in member_people), default=0.0) for s in need}
         filled = [s for s in best.role.skills if prob.credit(me, s) > base.get(s, 0) + 0.2]
@@ -148,8 +174,16 @@ def recommend_teams(db: Session, user_id: uuid.UUID, comp: Competition, limit: i
             reasons.append(f"Đúng vai trò bạn mong muốn ({best.role.title})")
         if best.availability is not None and best.availability >= 0.5:
             reasons.append("Lịch rảnh trùng nhiều với đội")
-        out.append({"team": team, "role": best.role.title, "team_fit": round(best.fit, 3),
-                    "your_preference": round(best.preference, 3), "score": round(best.reciprocity, 4),
-                    "reasons": reasons, "members": len(members)})
+        out.append(
+            {
+                "team": team,
+                "role": best.role.title,
+                "team_fit": round(best.fit, 3),
+                "your_preference": round(best.preference, 3),
+                "score": round(best.reciprocity, 4),
+                "reasons": reasons,
+                "members": len(members),
+            }
+        )
     out.sort(key=lambda d: -d["score"])
     return out[:limit]

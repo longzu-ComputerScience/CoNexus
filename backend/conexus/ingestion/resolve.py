@@ -19,9 +19,41 @@ AUTO_MERGE = 0.78
 REVIEW = 0.55
 
 _GENERIC = {
-    "cuoc", "thi", "hoi", "contest", "competition", "challenge", "chung", "ket", "vong", "mua", "season",
-    "lan", "thu", "nam", "edition", "the", "of", "va", "and", "danh", "cho", "sinh", "vien", "giai", "thuong",
-    "chinh", "thuc", "phat", "dong", "mo", "don", "dang", "ky", "thong", "bao", "chinh", "thuc",
+    "cuoc",
+    "thi",
+    "hoi",
+    "contest",
+    "competition",
+    "challenge",
+    "chung",
+    "ket",
+    "vong",
+    "mua",
+    "season",
+    "lan",
+    "thu",
+    "nam",
+    "edition",
+    "the",
+    "of",
+    "va",
+    "and",
+    "danh",
+    "cho",
+    "sinh",
+    "vien",
+    "giai",
+    "thuong",
+    "chinh",
+    "thuc",
+    "phat",
+    "dong",
+    "mo",
+    "don",
+    "dang",
+    "ky",
+    "thong",
+    "bao",
 }
 _ROMAN = re.compile(r"\b(i{1,3}|iv|v|vi{1,3}|ix|x{1,3})\b")
 _GENERIC_REG_URLS = ("forms.gle", "docs.google.com/forms", "bit.ly")
@@ -34,6 +66,11 @@ def series_key(title: str) -> str:
     f = _ROMAN.sub(" ", f)
     tokens = [t for t in f.split() if t not in _GENERIC and not t.isdigit()]
     return " ".join(tokens)[:200]
+
+
+def title_year(title: str | None) -> int | None:
+    m = re.search(r"\b(20\d{2})\b", title or "")
+    return int(m.group(1)) if m else None
 
 
 def edition_year(title: str, *dates: date | None) -> int | None:
@@ -75,14 +112,25 @@ def _significant_reg_url(url: str | None) -> str | None:
 
 
 def score_pair(
-    *, title: str, year: int | None, organizer: str | None, deadline: date | None, reg_url: str | None,
+    *,
+    title: str,
+    year: int | None = None,
+    organizer: str | None,
+    deadline: date | None,
+    reg_url: str | None,
     other: Competition,
 ) -> Candidate:
     sk_a, sk_b = series_key(title), other.series_key or series_key(other.title)
     title_sim = fuzz.token_set_ratio(sk_a, sk_b) / 100 if sk_a and sk_b else 0.0
     full_sim = fuzz.token_sort_ratio(fold(title), fold(other.title)) / 100
     feats: dict = {"series_similarity": round(title_sim, 3), "title_similarity": round(full_sim, 3)}
-    score = 0.55 * title_sim + 0.15 * full_sim
+    score = 0.6 * title_sim + 0.15 * full_sim
+    # A repost often adds words (subset), but two titles that EACH carry their own distinctive words
+    # ("... UEH" vs "... UIT") usually name different competitions.
+    ta, tb = set(sk_a.split()), set(sk_b.split())
+    if ta - tb and tb - ta:
+        score -= 0.25
+        feats["distinct_tokens"] = sorted((ta - tb) | (tb - ta))[:6]
     ra, rb = _significant_reg_url(reg_url), _significant_reg_url(other.registration_url)
     if ra and rb and ra == rb:
         score += 0.35
@@ -92,13 +140,16 @@ def score_pair(
         feats["organizer_similarity"] = round(osim, 3)
         score += 0.1 * osim
     other_edition = False
-    if year and other.edition_year:
-        if year == other.edition_year:
+    # Only years written in titles separate editions; years inferred from dates do not (deadlines can straddle
+    # New Year within a single edition).
+    ya, yb = title_year(title), title_year(other.title)
+    if ya and yb:
+        if ya == yb:
             score += 0.1
             feats["edition_year"] = "equal"
         else:
             other_edition = True
-            feats["edition_year"] = f"{other.edition_year}≠{year}"
+            feats["edition_year"] = f"{yb}≠{ya}"
     if deadline and other.registration_deadline_on:
         gap = abs((deadline - other.registration_deadline_on).days)
         feats["deadline_gap_days"] = gap
@@ -110,8 +161,15 @@ def score_pair(
 
 
 def resolve(
-    db: Session, *, doc: SourceDocument, title: str, organizer: str | None, deadline: date | None,
-    event_end: date | None, reg_url: str | None, is_update: bool,
+    db: Session,
+    *,
+    doc: SourceDocument,
+    title: str,
+    organizer: str | None,
+    deadline: date | None,
+    event_end: date | None,
+    reg_url: str | None,
+    is_update: bool,
 ) -> Resolution:
     if doc.competition_id:
         return Resolution("existing", doc.competition_id, 1.0, "same_document", [])
@@ -124,8 +182,10 @@ def resolve(
     conds.append(Competition.official_url == doc.url)
     rows = db.scalars(select(Competition).where(or_(*conds)).limit(25)).all()
     cands = sorted(
-        (score_pair(title=title, year=year, organizer=organizer, deadline=deadline, reg_url=reg_url, other=r)
-         for r in rows),
+        (
+            score_pair(title=title, year=year, organizer=organizer, deadline=deadline, reg_url=reg_url, other=r)
+            for r in rows
+        ),
         key=lambda c: -c.score,
     )
     same_edition = [c for c in cands if not c.same_series_other_edition]

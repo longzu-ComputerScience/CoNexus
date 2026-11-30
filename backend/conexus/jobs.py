@@ -37,13 +37,24 @@ def handler(kind: str):
 
 
 def enqueue(
-    db: Session, kind: str, payload: dict | None = None, *, dedupe_key: str | None = None,
-    run_after: datetime | None = None, priority: int = 100, max_attempts: int = 4,
+    db: Session,
+    kind: str,
+    payload: dict | None = None,
+    *,
+    dedupe_key: str | None = None,
+    run_after: datetime | None = None,
+    priority: int = 100,
+    max_attempts: int = 4,
 ) -> bool:
     """Insert a job unless an identical one (same dedupe key) is already queued or running."""
     stmt = insert(Job).values(
-        kind=kind, payload=payload or {}, dedupe_key=dedupe_key, run_after=run_after or utcnow(),
-        priority=priority, max_attempts=max_attempts, status="queued",
+        kind=kind,
+        payload=payload or {},
+        dedupe_key=dedupe_key,
+        run_after=run_after or utcnow(),
+        priority=priority,
+        max_attempts=max_attempts,
+        status="queued",
     )
     if dedupe_key:
         stmt = stmt.on_conflict_do_nothing(
@@ -90,7 +101,7 @@ def fail(db: Session, job: Job, error: str, *, permanent: bool = False) -> None:
         job.status = "dead"
         job.finished_at = utcnow()
     else:
-        backoff = min(3600, 30 * 2 ** job.attempts) * (0.8 + 0.4 * random.random())
+        backoff = min(3600, 30 * 2**job.attempts) * (0.8 + 0.4 * random.random())
         job.status = "queued"
         job.run_after = utcnow() + timedelta(seconds=backoff)
     db.commit()
@@ -98,7 +109,8 @@ def fail(db: Session, job: Job, error: str, *, permanent: bool = False) -> None:
 
 def recover_stale(db: Session) -> int:
     res = db.execute(
-        update(Job).where(Job.status == "running", Job.locked_at < utcnow() - STALE_AFTER)
+        update(Job)
+        .where(Job.status == "running", Job.locked_at < utcnow() - STALE_AFTER)
         .values(status="queued", locked_by=None, last_error="lock expired; requeued")
     )
     db.commit()

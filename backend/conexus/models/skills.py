@@ -19,8 +19,18 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from conexus.db import Base, choice, ts_created, ts_updated, uuid_pk
 
 SKILL_DOMAINS = (
-    "software", "ai_data", "engineering", "design", "business", "finance",
-    "marketing", "research", "communication", "science", "management", "other",
+    "software",
+    "ai_data",
+    "engineering",
+    "design",
+    "business",
+    "finance",
+    "marketing",
+    "research",
+    "communication",
+    "science",
+    "management",
+    "other",
 )
 
 
@@ -113,8 +123,15 @@ class GithubRepo(Base):
 
 
 EVIDENCE_SOURCES = (
-    "self_reported", "project_description", "cv", "portfolio",
-    "github_manifest", "github_config", "github_language", "github_code", "github_contribution",
+    "self_reported",
+    "project_description",
+    "cv",
+    "portfolio",
+    "github_manifest",
+    "github_config",
+    "github_language",
+    "github_code",
+    "github_contribution",
 )
 # Ordered from weakest to strongest. This is about how well a claim is supported, not proficiency.
 EVIDENCE_STRENGTHS = ("claimed", "mentioned", "present_in_project", "used_by_user", "demonstrated")
@@ -129,7 +146,12 @@ class SkillEvidence(Base):
         choice("status", EVIDENCE_STATUSES),
         # One row per (user, skill, source, locator); re-analysis updates instead of duplicating.
         Index(
-            "uq_skill_evidence_identity", "user_id", "skill_id", "source_type", "locator", unique=True,
+            "uq_skill_evidence_identity",
+            "user_id",
+            "skill_id",
+            "source_type",
+            "locator",
+            unique=True,
         ),
     )
 

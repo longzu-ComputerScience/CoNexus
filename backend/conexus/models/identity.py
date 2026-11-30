@@ -26,8 +26,20 @@ VISIBILITY = ("public", "members", "hidden")
 WORK_MODES = ("online", "offline", "hybrid", "any")
 GOALS = ("learning", "portfolio", "awards", "research", "startup", "networking")
 DISCIPLINES = (
-    "technology", "ai_data", "engineering", "business", "finance", "marketing",
-    "design", "research", "communication", "science", "law", "health", "education", "other",
+    "technology",
+    "ai_data",
+    "engineering",
+    "business",
+    "finance",
+    "marketing",
+    "design",
+    "research",
+    "communication",
+    "science",
+    "law",
+    "health",
+    "education",
+    "other",
 )
 
 

@@ -18,8 +18,16 @@ from conexus.text import fold
 
 RRF_K = 60
 CANDIDATES = 100
-STATUS_ORDER = {"closing_soon": 0, "open": 1, "upcoming": 2, "unknown": 3, "closed": 4, "ended": 5,
-                "postponed": 6, "cancelled": 7}
+STATUS_ORDER = {
+    "closing_soon": 0,
+    "open": 1,
+    "upcoming": 2,
+    "unknown": 3,
+    "closed": 4,
+    "ended": 5,
+    "postponed": 6,
+    "cancelled": 7,
+}
 
 
 @dataclass
@@ -47,8 +55,9 @@ class Hit:
 
 
 def institutions_for_parsing(db: Session) -> list[tuple[str, str | None, list[str]]]:
-    return [(n, s, a or []) for n, s, a in db.execute(select(Institution.name, Institution.short_name,
-                                                             Institution.aliases))]
+    return [
+        (n, s, a or []) for n, s, a in db.execute(select(Institution.name, Institution.short_name, Institution.aliases))
+    ]
 
 
 def _merge(parsed: ParsedQuery, f: Filters) -> Filters:
@@ -84,8 +93,11 @@ def _where(db: Session, f: Filters, today: date):
     if f.free:
         conds.append(or_(Competition.fee_vnd == 0, Competition.fee_vnd.is_(None)))
     if f.recruiting:
-        conds.append(exists().where(Team.competition_id == Competition.id, Team.recruitment_open.is_(True),
-                                    Team.status == "forming"))
+        conds.append(
+            exists().where(
+                Team.competition_id == Competition.id, Team.recruitment_open.is_(True), Team.status == "forming"
+            )
+        )
     if f.modes or f.cities:
         loc = []
         if f.modes:
@@ -100,13 +112,25 @@ def _where(db: Session, f: Filters, today: date):
         inst = db.scalar(select(Institution).where(Institution.name == f.institution))
         names = [f.institution]
         # Exclude competitions whose structured rules exclude this institution or its city.
-        conds.append(not_(exists().where(
-            EligibilityRule.competition_id == Competition.id, EligibilityRule.kind == "institution_in",
-            not_(EligibilityRule.params["institutions"].contains(names)))))
+        conds.append(
+            not_(
+                exists().where(
+                    EligibilityRule.competition_id == Competition.id,
+                    EligibilityRule.kind == "institution_in",
+                    not_(EligibilityRule.params["institutions"].contains(names)),
+                )
+            )
+        )
         if inst and inst.city:
-            conds.append(not_(exists().where(
-                EligibilityRule.competition_id == Competition.id, EligibilityRule.kind == "city_in",
-                not_(EligibilityRule.params["cities"].contains([inst.city])))))
+            conds.append(
+                not_(
+                    exists().where(
+                        EligibilityRule.competition_id == Competition.id,
+                        EligibilityRule.kind == "city_in",
+                        not_(EligibilityRule.params["cities"].contains([inst.city])),
+                    )
+                )
+            )
     return conds, st
 
 
@@ -115,16 +139,27 @@ def _tsquery(terms: list[str]) -> str:
     return " | ".join(f"{t}:*" for t in safe[:20])
 
 
-def search(db: Session, q: str | None, filters: Filters | None = None, *, page: int = 1, page_size: int = 20,
-           method: str = "hybrid", today: date | None = None) -> tuple[list[Hit], int, ParsedQuery]:
+def search(
+    db: Session,
+    q: str | None,
+    filters: Filters | None = None,
+    *,
+    page: int = 1,
+    page_size: int = 20,
+    method: str = "hybrid",
+    today: date | None = None,
+) -> tuple[list[Hit], int, ParsedQuery]:
     today = today or local_now().date()
     parsed = parse_query(q or "", institutions_for_parsing(db))
     f = _merge(parsed, filters or Filters())
     conds, st = _where(db, f, today)
     if not parsed.terms and not parsed.categories:
         order = case({k: literal(v) for k, v in STATUS_ORDER.items()}, value=st, else_=literal(9))
-        stmt = select(Competition, st).where(*conds).order_by(
-            order, Competition.registration_deadline_on.asc().nulls_last(), Competition.updated_at.desc())
+        stmt = (
+            select(Competition, st)
+            .where(*conds)
+            .order_by(order, Competition.registration_deadline_on.asc().nulls_last(), Competition.updated_at.desc())
+        )
         total = db.scalar(select(func.count()).select_from(Competition).where(*conds))
         rows = db.execute(stmt.offset((page - 1) * page_size).limit(page_size)).all()
         return [Hit(c, 0.0, s, [], _unconfirmed(c, f)) for c, s in rows], total or 0, parsed
@@ -141,8 +176,12 @@ def search(db: Session, q: str | None, filters: Filters | None = None, *, page: 
     if method in ("hybrid", "hybrid_nodense", "lexical") and words:
         tsq = func.to_tsquery("simple", _tsquery(words))
         rank = func.ts_rank_cd(Competition.search_document, tsq, 32)
-        ids = db.scalars(select(Competition.id).where(*conds, Competition.search_document.op("@@")(tsq))
-                         .order_by(rank.desc()).limit(CANDIDATES)).all()
+        ids = db.scalars(
+            select(Competition.id)
+            .where(*conds, Competition.search_document.op("@@")(tsq))
+            .order_by(rank.desc())
+            .limit(CANDIDATES)
+        ).all()
         add("lexical", ids)
     if method in ("hybrid", "hybrid_nodense", "trigram") and parsed.terms:
         qtext = " ".join(parsed.terms)
@@ -154,12 +193,17 @@ def search(db: Session, q: str | None, filters: Filters | None = None, *, page: 
         vec = embeddings.embed_one(q or "")
         if vec is not None:
             dist = Competition.embedding.cosine_distance(vec)
-            ids = db.scalars(select(Competition.id).where(*conds, Competition.embedding.is_not(None), dist < 0.75)
-                             .order_by(dist).limit(CANDIDATES // 2)).all()
+            ids = db.scalars(
+                select(Competition.id)
+                .where(*conds, Competition.embedding.is_not(None), dist < 0.75)
+                .order_by(dist)
+                .limit(CANDIDATES // 2)
+            ).all()
             add("semantic", ids)
     if parsed.categories and method != "dense":
-        ids = db.scalars(select(Competition.id).where(*conds, Competition.categories.overlap(parsed.categories))
-                         .limit(CANDIDATES)).all()
+        ids = db.scalars(
+            select(Competition.id).where(*conds, Competition.categories.overlap(parsed.categories)).limit(CANDIDATES)
+        ).all()
         add("topic", ids)
     if not ranked:
         return [], 0, parsed
@@ -173,7 +217,7 @@ def search(db: Session, q: str | None, filters: Filters | None = None, *, page: 
     hits.sort(key=lambda h: (-h.score, len(h.unconfirmed), h.competition.registration_deadline_on or date.max))
     total = len(hits)
     start = (page - 1) * page_size
-    return hits[start:start + page_size], total, parsed
+    return hits[start : start + page_size], total, parsed
 
 
 def _unconfirmed(c: Competition, f: Filters) -> list[str]:

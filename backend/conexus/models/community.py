@@ -77,7 +77,9 @@ class Team(Base):
     created_at: Mapped[datetime] = ts_created()
     updated_at: Mapped[datetime] = ts_updated()
 
-    members: Mapped[list["TeamMember"]] = relationship(back_populates="team")
+    members: Mapped[list["TeamMember"]] = relationship(
+        back_populates="team", cascade="all, delete-orphan", passive_deletes=True
+    )
     roles: Mapped[list["TeamRole"]] = relationship(
         back_populates="team", cascade="all, delete-orphan", order_by="TeamRole.position"
     )
@@ -89,12 +91,18 @@ class TeamMember(Base):
         choice("status", ("active", "left", "removed")),
         # A student can be in only one active team per competition; enforced by the database, not the UI.
         Index(
-            "uq_team_members_one_team_per_competition", "competition_id", "user_id",
-            unique=True, postgresql_where=text("status = 'active'"),
+            "uq_team_members_one_team_per_competition",
+            "competition_id",
+            "user_id",
+            unique=True,
+            postgresql_where=text("status = 'active'"),
         ),
         Index(
-            "uq_team_members_active", "team_id", "user_id",
-            unique=True, postgresql_where=text("status = 'active'"),
+            "uq_team_members_active",
+            "team_id",
+            "user_id",
+            unique=True,
+            postgresql_where=text("status = 'active'"),
         ),
     )
 
@@ -141,8 +149,11 @@ class TeamApplication(Base):
         choice("direction", ("invite", "request")),
         choice("status", APPLICATION_STATUSES),
         Index(
-            "uq_team_applications_pending", "team_id", "user_id",
-            unique=True, postgresql_where=text("status = 'pending'"),
+            "uq_team_applications_pending",
+            "team_id",
+            "user_id",
+            unique=True,
+            postgresql_where=text("status = 'pending'"),
         ),
     )
 

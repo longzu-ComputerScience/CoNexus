@@ -42,16 +42,27 @@ class ResetIn(BaseModel):
 def me_payload(db: Session, user: User) -> dict:
     prof = db.get(Profile, user.id)
     return {
-        "id": str(user.id), "email": user.email, "role": user.role,
-        "email_verified": user.email_verified_at is not None, "onboarded": user.onboarded_at is not None,
-        "handle": prof.handle if prof else None, "display_name": prof.display_name if prof else None,
+        "id": str(user.id),
+        "email": user.email,
+        "role": user.role,
+        "email_verified": user.email_verified_at is not None,
+        "onboarded": user.onboarded_at is not None,
+        "handle": prof.handle if prof else None,
+        "display_name": prof.display_name if prof else None,
     }
 
 
 def _set_cookie(response: Response, token: str) -> None:
     s = get_settings()
-    response.set_cookie(s.session_cookie_name, token, max_age=s.session_ttl_days * 86400, httponly=True,
-                        secure=s.cookie_secure, samesite="lax", path="/")
+    response.set_cookie(
+        s.session_cookie_name,
+        token,
+        max_age=s.session_ttl_days * 86400,
+        httponly=True,
+        secure=s.cookie_secure,
+        samesite="lax",
+        path="/",
+    )
 
 
 def _dev(link: str) -> dict:

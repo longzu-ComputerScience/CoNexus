@@ -91,8 +91,7 @@ def sync_source(db: Session, source: Source, f: Fetcher | None = None) -> dict:
                     continue
         elif doc.state == "skipped" or (doc.fetched_at and utcnow() - doc.fetched_at < REFETCH_AFTER):
             continue
-        if jobs.enqueue(db, "document.process", {"document_id": str(doc.id)}, dedupe_key=f"doc:{doc.id}",
-                        priority=50):
+        if jobs.enqueue(db, "document.process", {"document_id": str(doc.id)}, dedupe_key=f"doc:{doc.id}", priority=50):
             queued += 1
     source.last_success_at = utcnow()
     source.last_error = None
@@ -138,8 +137,10 @@ def decide_publication(comp: Competition, reliability: str, cls_score: float, co
         return
     # Auto-publication needs a concrete way to take part: a registration deadline, or a registration link
     # together with an event date. Everything else waits for a moderator.
-    has_core = bool(comp.title) and (comp.registration_deadline_on is not None or (
-        comp.registration_url is not None and comp.event_ends_on is not None))
+    has_core = bool(comp.title) and (
+        comp.registration_deadline_on is not None
+        or (comp.registration_url is not None and comp.event_ends_on is not None)
+    )
     trusted = reliability in ("official", "semi_official", "aggregator")
     if has_core and trusted and cls_score >= 6.0:
         comp.publication_state = "published"
@@ -148,7 +149,11 @@ def decide_publication(comp: Competition, reliability: str, cls_score: float, co
 
 
 def ingest_parsed(
-    db: Session, doc: SourceDocument, parsed: ParsedDocument, *, reference: date | None = None,
+    db: Session,
+    doc: SourceDocument,
+    parsed: ParsedDocument,
+    *,
+    reference: date | None = None,
     force: dict | None = None,
 ) -> dict:
     """Classify, extract, resolve and reconcile one parsed document. Commits nothing; caller owns the session.
@@ -174,8 +179,7 @@ def ingest_parsed(
     doc.published_at = published
     ref = reference or (published.astimezone(UTC).date() if published else local_now().date())
     source = doc.source
-    ex: Extraction = extract_all(parsed, reference=ref, institutions=_institutions(db),
-                                 site_name=parsed.site_name)
+    ex: Extraction = extract_all(parsed, reference=ref, institutions=_institutions(db), site_name=parsed.site_name)
     doc.extraction = ex.as_json()
     title_item = ex.fields.get("title")
     if title_item is None:
@@ -184,16 +188,24 @@ def ingest_parsed(
         return {"state": "needs_review", "reason": "missing_title"}
     if cls.label == "unknown":
         doc.state = "needs_review"
-        _review(db, "low_confidence", doc, f"Có thể là cuộc thi: {title_item.value[:150]}",
-                {"reason": "weak_classification", "score": cls.score, "cues": cls.reasons})
+        _review(
+            db,
+            "low_confidence",
+            doc,
+            f"Có thể là cuộc thi: {title_item.value[:150]}",
+            {"reason": "weak_classification", "score": cls.score, "cues": cls.reasons},
+        )
         return {"state": "needs_review", "reason": "weak_classification"}
 
     deadline = ex.fields.get("registration_deadline")
     deadline_date = _date_or_none(deadline.value["date"]) if deadline else None
     event_end = _date_or_none(ex.fields["event_ends_on"].value) if "event_ends_on" in ex.fields else None
     reg_url = ex.fields["registration_url"].value if "registration_url" in ex.fields else None
-    organizer = ex.fields["organizer_name"].value if "organizer_name" in ex.fields else (
-        source.organization_name if source else None)
+    organizer = (
+        ex.fields["organizer_name"].value
+        if "organizer_name" in ex.fields
+        else (source.organization_name if source else None)
+    )
     is_update = cls.label == "competition_update"
     if force.get("competition_id"):
         from conexus.ingestion.resolve import Resolution
@@ -204,13 +216,36 @@ def ingest_parsed(
 
         res = Resolution("new", None, 0.0, "moderator", [])
     else:
-        res = resolve(db, doc=doc, title=title_item.value, organizer=organizer, deadline=deadline_date,
-                      event_end=event_end, reg_url=reg_url, is_update=is_update)
+        res = resolve(
+            db,
+            doc=doc,
+            title=title_item.value,
+            organizer=organizer,
+            deadline=deadline_date,
+            event_end=event_end,
+            reg_url=reg_url,
+            is_update=is_update,
+        )
     if res.decision == "review":
         doc.state = "needs_review"
-        _review(db, "duplicate_candidate", doc, f"Có thể trùng cuộc thi: {title_item.value[:150]}",
-                {"candidates": [{"competition_id": str(c.competition_id), "title": c.title, "score": c.score,
-                                 "features": c.features} for c in res.candidates], "is_update": is_update})
+        _review(
+            db,
+            "duplicate_candidate",
+            doc,
+            f"Có thể trùng cuộc thi: {title_item.value[:150]}",
+            {
+                "candidates": [
+                    {
+                        "competition_id": str(c.competition_id),
+                        "title": c.title,
+                        "score": c.score,
+                        "features": c.features,
+                    }
+                    for c in res.candidates
+                ],
+                "is_update": is_update,
+            },
+        )
         return {"state": "needs_review", "reason": "possible_duplicate", "score": res.score}
 
     reliability = _reliability(doc)
@@ -219,8 +254,11 @@ def ingest_parsed(
     else:
         year = edition_year(title_item.value, deadline_date, event_end)
         comp = Competition(
-            slug=_unique_slug(db, title_item.value, year), title=title_item.value,
-            series_key=series_key(title_item.value), edition_year=year, data_origin="ingested",
+            slug=_unique_slug(db, title_item.value, year),
+            title=title_item.value,
+            series_key=series_key(title_item.value),
+            edition_year=year,
+            data_origin="ingested",
             official_url=doc.url if reliability in ("official", "semi_official") else None,
             organizer_name=source.organization_name if source and reliability == "official" else None,
             publication_state="draft",
@@ -238,8 +276,11 @@ def ingest_parsed(
         comp.rounds.clear()
         db.flush()
         for i, r in enumerate(ex.rounds[:8]):
-            comp.rounds.append(CompetitionRound(position=i, name=r["name"], starts_on=r["starts_on"],
-                                                ends_on=r["ends_on"], mode=r["mode"]))
+            comp.rounds.append(
+                CompetitionRound(
+                    position=i, name=r["name"], starts_on=r["starts_on"], ends_on=r["ends_on"], mode=r["mode"]
+                )
+            )
     rebuild_requirements(db, comp, ex.skill_mentions)
     comp.summary = build_summary(comp)
     comp.last_checked_at = utcnow()
@@ -253,13 +294,20 @@ def ingest_parsed(
     significant = [c for c in result.changes if c.is_significant]
     if significant and comp.publication_state in ("published", "disputed"):
         jobs.enqueue(db, "notify.changes", {"change_ids": [str(c.id) for c in significant]})
-    return {"state": "resolved", "competition_id": str(comp.id), "decision": res.decision,
-            "accepted": result.accepted, "conflicts": result.conflicts,
-            "changes": [c.kind for c in result.changes], "publication": comp.publication_state}
+    return {
+        "state": "resolved",
+        "competition_id": str(comp.id),
+        "decision": res.decision,
+        "accepted": result.accepted,
+        "conflicts": result.conflicts,
+        "changes": [c.kind for c in result.changes],
+        "publication": comp.publication_state,
+    }
 
 
-def process_document(db: Session, doc_id: uuid.UUID, f: Fetcher | None = None, force: dict | None = None,
-                     reprocess: bool = False) -> dict:
+def process_document(
+    db: Session, doc_id: uuid.UUID, f: Fetcher | None = None, force: dict | None = None, reprocess: bool = False
+) -> dict:
     doc = db.get(SourceDocument, doc_id)
     if doc is None:
         raise jobs.PermanentError("document not found")
@@ -287,7 +335,12 @@ def process_document(db: Session, doc_id: uuid.UUID, f: Fetcher | None = None, f
     digest = hashlib.sha256(res.body).digest()
     doc.fetched_at, doc.http_status, doc.content_type = utcnow(), res.status, res.content_type[:120]
     doc.final_url = res.final_url
-    if not force and not reprocess and doc.content_hash == digest and             doc.state in ("resolved", "skipped", "needs_review"):
+    if (
+        not force
+        and not reprocess
+        and doc.content_hash == digest
+        and doc.state in ("resolved", "skipped", "needs_review")
+    ):
         if doc.competition_id:
             comp = db.get(Competition, doc.competition_id)
             if comp:
@@ -318,8 +371,15 @@ def _review(db: Session, kind: str, doc: SourceDocument, summary: str, payload: 
     key = f"{kind}:{doc.id}"
     item = db.scalar(select(ReviewItem).where(ReviewItem.dedupe_key == key))
     if item is None:
-        db.add(ReviewItem(kind=kind, document_id=doc.id, dedupe_key=key, summary=summary[:400],
-                          payload={**payload, "url": doc.url}))
+        db.add(
+            ReviewItem(
+                kind=kind,
+                document_id=doc.id,
+                dedupe_key=key,
+                summary=summary[:400],
+                payload={**payload, "url": doc.url},
+            )
+        )
     else:
         item.payload, item.summary, item.status = {**payload, "url": doc.url}, summary[:400], "open"
 
@@ -335,8 +395,9 @@ def _job_sync_source(db: Session, payload: dict) -> dict:
 
 @jobs.handler("document.process")
 def _job_process_document(db: Session, payload: dict) -> dict:
-    return process_document(db, uuid.UUID(payload["document_id"]), force=payload.get("force"),
-                            reprocess=bool(payload.get("reprocess")))
+    return process_document(
+        db, uuid.UUID(payload["document_id"]), force=payload.get("force"), reprocess=bool(payload.get("reprocess"))
+    )
 
 
 @jobs.handler("competition.reindex")
@@ -360,24 +421,42 @@ def _job_notify_changes(db: Session, payload: dict) -> dict:
         if ch is None:
             continue
         comp = db.get(Competition, ch.competition_id)
-        users = set(db.scalars(select(Watch.user_id).where(Watch.competition_id == comp.id,
-                                                            Watch.notify_changes.is_(True))))
-        users |= set(db.scalars(select(CompetitionInterest.user_id).where(
-            CompetitionInterest.competition_id == comp.id,
-            CompetitionInterest.status.in_(("interested", "seeking_team", "open_to_invites", "has_team")))))
+        users = set(
+            db.scalars(select(Watch.user_id).where(Watch.competition_id == comp.id, Watch.notify_changes.is_(True)))
+        )
+        users |= set(
+            db.scalars(
+                select(CompetitionInterest.user_id).where(
+                    CompetitionInterest.competition_id == comp.id,
+                    CompetitionInterest.status.in_(("interested", "seeking_team", "open_to_invites", "has_team")),
+                )
+            )
+        )
         label = CHANGE_LABELS_VI.get(ch.kind, "Thông tin cuộc thi thay đổi")
         for uid in users:
-            sent += notify(db, uid, kind="competition_change", title=f"{label}: {comp.title}",
-                           body=_change_body(ch), link=f"/competitions/{comp.slug}",
-                           dedupe_key=f"change:{ch.id}", data={"competition_id": str(comp.id), "kind": ch.kind})
+            sent += notify(
+                db,
+                uid,
+                kind="competition_change",
+                title=f"{label}: {comp.title}",
+                body=_change_body(ch),
+                link=f"/competitions/{comp.slug}",
+                dedupe_key=f"change:{ch.id}",
+                data={"competition_id": str(comp.id), "kind": ch.kind},
+            )
     db.commit()
     return {"notifications": sent}
 
 
 CHANGE_LABELS_VI = {
-    "deadline_extended": "Gia hạn đăng ký", "deadline_moved_earlier": "Hạn đăng ký sớm hơn",
-    "venue_changed": "Đổi địa điểm", "mode_changed": "Đổi hình thức thi", "team_size_changed": "Đổi quy mô đội",
-    "rules_changed": "Cập nhật thể lệ", "cancelled": "Cuộc thi bị hủy", "postponed": "Cuộc thi tạm hoãn",
+    "deadline_extended": "Gia hạn đăng ký",
+    "deadline_moved_earlier": "Hạn đăng ký sớm hơn",
+    "venue_changed": "Đổi địa điểm",
+    "mode_changed": "Đổi hình thức thi",
+    "team_size_changed": "Đổi quy mô đội",
+    "rules_changed": "Cập nhật thể lệ",
+    "cancelled": "Cuộc thi bị hủy",
+    "postponed": "Cuộc thi tạm hoãn",
     "field_updated": "Cập nhật thông tin",
 }
 
@@ -405,9 +484,9 @@ def source_for_url(db: Session, url: str) -> Source | None:
     best = None
     for src in db.scalars(select(Source).where(Source.permission != "prohibited")):
         d = src.domain.lower().removeprefix("www.")
-        if host == d or host.endswith("." + d) or host.removeprefix("www.") == d:
-            if best is None or len(d) > len(best.domain):
-                best = src
+        owns = host == d or host.endswith("." + d) or host.removeprefix("www.") == d
+        if owns and (best is None or len(d) > len(best.domain)):
+            best = src
     return best
 
 
@@ -424,11 +503,15 @@ def submit_url(db: Session, url: str, user_id: uuid.UUID | None) -> SourceDocume
 
 
 def submit_text(db: Session, text_body: str, title: str | None, user_id: uuid.UUID) -> SourceDocument:
-    doc = SourceDocument(url=f"submission:{uuid.uuid4()}", title=title, text=text_body, text_retained=True,
-                         submitted_by=user_id, fetched_at=utcnow())
+    doc = SourceDocument(
+        url=f"submission:{uuid.uuid4()}",
+        title=title,
+        text=text_body,
+        text_retained=True,
+        submitted_by=user_id,
+        fetched_at=utcnow(),
+    )
     db.add(doc)
     db.flush()
     jobs.enqueue(db, "document.process", {"document_id": str(doc.id)}, dedupe_key=f"doc:{doc.id}", priority=20)
     return doc
-
-

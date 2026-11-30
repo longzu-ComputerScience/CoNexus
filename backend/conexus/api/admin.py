@@ -52,35 +52,57 @@ def overview(_: User = Depends(moderator), db: Session = Depends(get_db)):
 
     return {
         "competitions": grouped(Competition.publication_state, Competition),
-        "review": dict(db.execute(select(ReviewItem.kind, func.count()).where(ReviewItem.status == "open")
-                                  .group_by(ReviewItem.kind)).all()),
+        "review": dict(
+            db.execute(
+                select(ReviewItem.kind, func.count()).where(ReviewItem.status == "open").group_by(ReviewItem.kind)
+            ).all()
+        ),
         "jobs": grouped(Job.status, Job),
         "sources": grouped(Source.status, Source),
         "documents": grouped(SourceDocument.classification, SourceDocument),
         "reports_open": db.scalar(select(func.count()).select_from(Report).where(Report.status == "open")),
-        "claims_pending": db.scalar(select(func.count()).select_from(OrganizerClaim)
-                                    .where(OrganizerClaim.status == "pending")),
+        "claims_pending": db.scalar(
+            select(func.count()).select_from(OrganizerClaim).where(OrganizerClaim.status == "pending")
+        ),
         "users": db.scalar(select(func.count()).select_from(User)),
     }
 
 
 # ----------------------------------------------------------------------------------------------- sources & jobs
 def _source_payload(s: Source) -> dict:
-    return {"id": str(s.id), "key": s.key, "name": s.name, "homepage": s.homepage, "domain": s.domain,
-            "source_type": s.source_type, "access_method": s.access_method, "reliability": s.reliability,
-            "permission": s.permission, "permission_note": s.permission_note, "status": s.status,
-            "crawl_delay_s": s.crawl_delay_s, "update_interval_hours": s.update_interval_hours,
-            "last_run_at": s.last_run_at.isoformat() if s.last_run_at else None,
-            "last_success_at": s.last_success_at.isoformat() if s.last_success_at else None,
-            "last_error": s.last_error, "consecutive_failures": s.consecutive_failures,
-            "total_documents": s.total_documents, "categories": s.categories}
+    return {
+        "id": str(s.id),
+        "key": s.key,
+        "name": s.name,
+        "homepage": s.homepage,
+        "domain": s.domain,
+        "source_type": s.source_type,
+        "access_method": s.access_method,
+        "reliability": s.reliability,
+        "permission": s.permission,
+        "permission_note": s.permission_note,
+        "status": s.status,
+        "crawl_delay_s": s.crawl_delay_s,
+        "update_interval_hours": s.update_interval_hours,
+        "last_run_at": s.last_run_at.isoformat() if s.last_run_at else None,
+        "last_success_at": s.last_success_at.isoformat() if s.last_success_at else None,
+        "last_error": s.last_error,
+        "consecutive_failures": s.consecutive_failures,
+        "total_documents": s.total_documents,
+        "categories": s.categories,
+    }
 
 
 @router.get("/sources")
 def list_sources(_: User = Depends(moderator), db: Session = Depends(get_db)):
     rows = db.scalars(select(Source).order_by(Source.name)).all()
-    stats = dict(db.execute(select(SourceDocument.source_id, func.count()).where(
-        SourceDocument.competition_id.is_not(None)).group_by(SourceDocument.source_id)).all())
+    stats = dict(
+        db.execute(
+            select(SourceDocument.source_id, func.count())
+            .where(SourceDocument.competition_id.is_not(None))
+            .group_by(SourceDocument.source_id)
+        ).all()
+    )
     return {"sources": [{**_source_payload(s), "linked_competitions": stats.get(s.id, 0)} for s in rows]}
 
 
@@ -88,14 +110,21 @@ class SourcePatch(BaseModel):
     status: Literal["active", "paused", "blocked", "disabled"] | None = None
     crawl_delay_s: float | None = Field(default=None, ge=1, le=120)
     update_interval_hours: int | None = Field(default=None, ge=1, le=24 * 30)
-    permission: Literal["robots_allowed", "terms_allowed", "permission_granted", "manual_only", "prohibited",
-                        "unverified"] | None = None
+    permission: (
+        Literal["robots_allowed", "terms_allowed", "permission_granted", "manual_only", "prohibited", "unverified"]
+        | None
+    ) = None
     permission_note: str | None = Field(default=None, max_length=2000)
 
 
 @router.patch("/sources/{source_id}")
-def update_source(source_id: uuid.UUID, body: SourcePatch, request: Request, user: User = Depends(admin_only),
-                  db: Session = Depends(get_db)):
+def update_source(
+    source_id: uuid.UUID,
+    body: SourcePatch,
+    request: Request,
+    user: User = Depends(admin_only),
+    db: Session = Depends(get_db),
+):
     src = db.get(Source, source_id)
     if src is None:
         raise not_found()
@@ -121,19 +150,37 @@ def sync_now(source_id: uuid.UUID, request: Request, user: User = Depends(modera
 
 
 @router.get("/jobs")
-def list_jobs(_: User = Depends(moderator), db: Session = Depends(get_db), status: str | None = None,
-              kind: str | None = None, limit: int = Query(default=100, le=300)):
+def list_jobs(
+    _: User = Depends(moderator),
+    db: Session = Depends(get_db),
+    status: str | None = None,
+    kind: str | None = None,
+    limit: int = Query(default=100, le=300),
+):
     q = select(Job)
     if status:
         q = q.where(Job.status == status)
     if kind:
         q = q.where(Job.kind == kind)
     rows = db.scalars(q.order_by(Job.created_at.desc()).limit(limit)).all()
-    return {"jobs": [{"id": str(j.id), "kind": j.kind, "status": j.status, "attempts": j.attempts,
-                      "max_attempts": j.max_attempts, "payload": j.payload, "last_error": (j.last_error or "")[:600],
-                      "result": j.result, "created_at": j.created_at.isoformat(),
-                      "finished_at": j.finished_at.isoformat() if j.finished_at else None,
-                      "run_after": j.run_after.isoformat()} for j in rows]}
+    return {
+        "jobs": [
+            {
+                "id": str(j.id),
+                "kind": j.kind,
+                "status": j.status,
+                "attempts": j.attempts,
+                "max_attempts": j.max_attempts,
+                "payload": j.payload,
+                "last_error": (j.last_error or "")[:600],
+                "result": j.result,
+                "created_at": j.created_at.isoformat(),
+                "finished_at": j.finished_at.isoformat() if j.finished_at else None,
+                "run_after": j.run_after.isoformat(),
+            }
+            for j in rows
+        ]
+    }
 
 
 @router.post("/jobs/{job_id}/retry")
@@ -150,18 +197,37 @@ def retry_job(job_id: uuid.UUID, request: Request, user: User = Depends(moderato
 def _review_payload(db: Session, r: ReviewItem) -> dict:
     doc = db.get(SourceDocument, r.document_id) if r.document_id else None
     comp = db.get(Competition, r.competition_id) if r.competition_id else None
-    return {"id": str(r.id), "kind": r.kind, "status": r.status, "summary": r.summary, "payload": r.payload,
-            "created_at": r.created_at.isoformat(),
-            "document": {"id": str(doc.id), "url": doc.url, "title": doc.title, "classification": doc.classification,
-                         "extraction": doc.extraction, "source": doc.source.name if doc.source else None,
-                         "published_at": doc.published_at.isoformat() if doc.published_at else None} if doc else None,
-            "competition": {"id": str(comp.id), "slug": comp.slug, "title": comp.title} if comp else None,
-            "resolution": r.resolution}
+    return {
+        "id": str(r.id),
+        "kind": r.kind,
+        "status": r.status,
+        "summary": r.summary,
+        "payload": r.payload,
+        "created_at": r.created_at.isoformat(),
+        "document": {
+            "id": str(doc.id),
+            "url": doc.url,
+            "title": doc.title,
+            "classification": doc.classification,
+            "extraction": doc.extraction,
+            "source": doc.source.name if doc.source else None,
+            "published_at": doc.published_at.isoformat() if doc.published_at else None,
+        }
+        if doc
+        else None,
+        "competition": {"id": str(comp.id), "slug": comp.slug, "title": comp.title} if comp else None,
+        "resolution": r.resolution,
+    }
 
 
 @router.get("/review")
-def review_queue(_: User = Depends(moderator), db: Session = Depends(get_db), status: str = "open",
-                 kind: str | None = None, limit: int = Query(default=50, le=200)):
+def review_queue(
+    _: User = Depends(moderator),
+    db: Session = Depends(get_db),
+    status: str = "open",
+    kind: str | None = None,
+    limit: int = Query(default=50, le=200),
+):
     q = select(ReviewItem).where(ReviewItem.status == status)
     if kind:
         q = q.where(ReviewItem.kind == kind)
@@ -177,8 +243,13 @@ class ResolveIn(BaseModel):
 
 
 @router.post("/review/{item_id}/resolve")
-def resolve_item(item_id: uuid.UUID, body: ResolveIn, request: Request, user: User = Depends(moderator),
-                 db: Session = Depends(get_db)):
+def resolve_item(
+    item_id: uuid.UUID,
+    body: ResolveIn,
+    request: Request,
+    user: User = Depends(moderator),
+    db: Session = Depends(get_db),
+):
     item = db.get(ReviewItem, item_id)
     if item is None or item.status != "open":
         raise AppError(422, "not_open", "Mục này đã được xử lý.")
@@ -193,8 +264,9 @@ def resolve_item(item_id: uuid.UUID, body: ResolveIn, request: Request, user: Us
             force["competition_id"] = str(body.competition_id)
         elif body.action == "create_new":
             force["new"] = True
-        jobs.enqueue(db, "document.process", {"document_id": str(doc.id), "force": force},
-                     dedupe_key=f"doc:{doc.id}", priority=5)
+        jobs.enqueue(
+            db, "document.process", {"document_id": str(doc.id), "force": force}, dedupe_key=f"doc:{doc.id}", priority=5
+        )
     elif body.action == "accept_value":
         fv = db.get(FieldValue, body.field_value_id) if body.field_value_id else None
         if fv is None or fv.competition_id != item.competition_id:
@@ -206,33 +278,46 @@ def resolve_item(item_id: uuid.UUID, body: ResolveIn, request: Request, user: Us
         comp = db.get(Competition, item.competition_id) if item.competition_id else None
         if comp:
             field = item.payload.get("field")
-            for fv in db.scalars(select(FieldValue).where(FieldValue.competition_id == comp.id,
-                                                          FieldValue.field_name == field,
-                                                          FieldValue.state == "conflict")):
+            for fv in db.scalars(
+                select(FieldValue).where(
+                    FieldValue.competition_id == comp.id, FieldValue.field_name == field, FieldValue.state == "conflict"
+                )
+            ):
                 fv.state = "rejected" if str(fv.source_document_id) == item.payload.get("document_id") else "accepted"
             _clear_dispute(db, comp)
     elif body.action == "dismiss" and doc is not None and doc.state == "needs_review":
         doc.state = "skipped"
     item.status = "dismissed" if body.action == "dismiss" else "resolved"
     item.resolved_at, item.resolved_by = utcnow(), user.id
-    item.resolution = {"action": body.action, "note": body.note,
-                       "competition_id": str(body.competition_id) if body.competition_id else None}
+    item.resolution = {
+        "action": body.action,
+        "note": body.note,
+        "competition_id": str(body.competition_id) if body.competition_id else None,
+    }
     audit(db, request, user, f"review.{body.action}", "review_item", str(item.id), item.resolution)
     db.commit()
     return _review_payload(db, item)
 
 
 def _clear_dispute(db: Session, comp: Competition) -> None:
-    open_conflicts = db.scalar(select(func.count()).select_from(FieldValue).where(
-        FieldValue.competition_id == comp.id, FieldValue.state == "conflict"))
+    open_conflicts = db.scalar(
+        select(func.count())
+        .select_from(FieldValue)
+        .where(FieldValue.competition_id == comp.id, FieldValue.state == "conflict")
+    )
     if not open_conflicts and comp.publication_state == "disputed":
         comp.publication_state = "published"
 
 
 # ----------------------------------------------------------------------------------------------- competitions
 @router.get("/competitions")
-def admin_competitions(_: User = Depends(moderator), db: Session = Depends(get_db), state: str | None = None,
-                       q: str | None = Query(default=None, max_length=200), limit: int = Query(default=100, le=300)):
+def admin_competitions(
+    _: User = Depends(moderator),
+    db: Session = Depends(get_db),
+    state: str | None = None,
+    q: str | None = Query(default=None, max_length=200),
+    limit: int = Query(default=100, le=300),
+):
     stmt = select(Competition)
     if state:
         stmt = stmt.where(Competition.publication_state == state)
@@ -248,10 +333,22 @@ def admin_competition(comp_id: uuid.UUID, _: User = Depends(moderator), db: Sess
     if comp is None:
         raise not_found()
     docs = db.scalars(select(SourceDocument).where(SourceDocument.competition_id == comp.id)).all()
-    return {**detail(db, comp), "provenance": provenance(db, comp, include_candidates=True),
-            "documents": [{"id": str(d.id), "url": d.url, "title": d.title, "state": d.state,
-                           "classification": d.classification, "match_score": d.match_score,
-                           "match_method": d.match_method} for d in docs]}
+    return {
+        **detail(db, comp),
+        "provenance": provenance(db, comp, include_candidates=True),
+        "documents": [
+            {
+                "id": str(d.id),
+                "url": d.url,
+                "title": d.title,
+                "state": d.state,
+                "classification": d.classification,
+                "match_score": d.match_score,
+                "match_method": d.match_method,
+            }
+            for d in docs
+        ],
+    }
 
 
 class StateIn(BaseModel):
@@ -261,8 +358,9 @@ class StateIn(BaseModel):
 
 
 @router.post("/competitions/{comp_id}/state")
-def set_state(comp_id: uuid.UUID, body: StateIn, request: Request, user: User = Depends(moderator),
-              db: Session = Depends(get_db)):
+def set_state(
+    comp_id: uuid.UUID, body: StateIn, request: Request, user: User = Depends(moderator), db: Session = Depends(get_db)
+):
     comp = db.get(Competition, comp_id)
     if comp is None:
         raise not_found()
@@ -270,21 +368,36 @@ def set_state(comp_id: uuid.UUID, body: StateIn, request: Request, user: User = 
     before = {k: getattr(comp, k) for k in data}
     for k, v in data.items():
         setattr(comp, k, v)
-    if "lifecycle_flag" in data and data["lifecycle_flag"] != "none" and before.get("lifecycle_flag") != data["lifecycle_flag"]:
-        ch = CompetitionChange(competition_id=comp.id, field_name="lifecycle_flag", kind=data["lifecycle_flag"],
-                               old_value=before.get("lifecycle_flag"), new_value=data["lifecycle_flag"])
+    if (
+        "lifecycle_flag" in data
+        and data["lifecycle_flag"] != "none"
+        and before.get("lifecycle_flag") != data["lifecycle_flag"]
+    ):
+        ch = CompetitionChange(
+            competition_id=comp.id,
+            field_name="lifecycle_flag",
+            kind=data["lifecycle_flag"],
+            old_value=before.get("lifecycle_flag"),
+            new_value=data["lifecycle_flag"],
+        )
         db.add(ch)
         db.flush()
         jobs.enqueue(db, "notify.changes", {"change_ids": [str(ch.id)]})
-    audit(db, request, user, "competition.state_changed", "competition", str(comp.id),
-          {"before": before, "after": data})
+    audit(
+        db, request, user, "competition.state_changed", "competition", str(comp.id), {"before": before, "after": data}
+    )
     db.commit()
     return card(comp)
 
 
 @router.patch("/competitions/{comp_id}")
-def edit_competition(comp_id: uuid.UUID, body: CompetitionEdit, request: Request, user: User = Depends(moderator),
-                     db: Session = Depends(get_db)):
+def edit_competition(
+    comp_id: uuid.UUID,
+    body: CompetitionEdit,
+    request: Request,
+    user: User = Depends(moderator),
+    db: Session = Depends(get_db),
+):
     comp = db.get(Competition, comp_id)
     if comp is None:
         raise not_found()
@@ -292,8 +405,15 @@ def edit_competition(comp_id: uuid.UUID, body: CompetitionEdit, request: Request
     significant = [c for c in changes if c.is_significant]
     if significant and comp.publication_state in ("published", "disputed"):
         jobs.enqueue(db, "notify.changes", {"change_ids": [str(c.id) for c in significant]})
-    audit(db, request, user, "competition.edited", "competition", str(comp.id),
-          {"fields": sorted(body.model_dump(exclude_unset=True))})
+    audit(
+        db,
+        request,
+        user,
+        "competition.edited",
+        "competition",
+        str(comp.id),
+        {"fields": sorted(body.model_dump(exclude_unset=True))},
+    )
     db.commit()
     return detail(db, comp)
 
@@ -303,30 +423,63 @@ class MergeIn(BaseModel):
 
 
 @router.post("/competitions/{comp_id}/merge")
-def merge(comp_id: uuid.UUID, body: MergeIn, request: Request, user: User = Depends(moderator),
-          db: Session = Depends(get_db)):
+def merge(
+    comp_id: uuid.UUID, body: MergeIn, request: Request, user: User = Depends(moderator), db: Session = Depends(get_db)
+):
     """Merge `comp_id` into `target_id`: documents, field history, interests, watches and teams move over."""
     src, dst = db.get(Competition, comp_id), db.get(Competition, body.target_id)
     if src is None or dst is None or src.id == dst.id:
         raise AppError(422, "invalid_merge", "Chọn hai cuộc thi khác nhau.")
-    db.execute(update(SourceDocument).where(SourceDocument.competition_id == src.id)
-               .values(competition_id=dst.id, match_method="moderator:merge"))
-    db.execute(update(FieldValue).where(FieldValue.competition_id == src.id, FieldValue.state == "accepted")
-               .values(state="candidate"))
+    db.execute(
+        update(SourceDocument)
+        .where(SourceDocument.competition_id == src.id)
+        .values(competition_id=dst.id, match_method="moderator:merge")
+    )
+    db.execute(
+        update(FieldValue)
+        .where(FieldValue.competition_id == src.id, FieldValue.state == "accepted")
+        .values(state="candidate")
+    )
     db.execute(update(FieldValue).where(FieldValue.competition_id == src.id).values(competition_id=dst.id))
-    db.execute(update(CompetitionChange).where(CompetitionChange.competition_id == src.id).values(competition_id=dst.id))
+    db.execute(
+        update(CompetitionChange).where(CompetitionChange.competition_id == src.id).values(competition_id=dst.id)
+    )
     for i in db.scalars(select(CompetitionInterest).where(CompetitionInterest.competition_id == src.id)).all():
-        db.execute(insert(CompetitionInterest).values(user_id=i.user_id, competition_id=dst.id, status=i.status,
-                                                      visible_in_pool=i.visible_in_pool, desired_roles=i.desired_roles,
-                                                      note=i.note).on_conflict_do_nothing())
+        db.execute(
+            insert(CompetitionInterest)
+            .values(
+                user_id=i.user_id,
+                competition_id=dst.id,
+                status=i.status,
+                visible_in_pool=i.visible_in_pool,
+                desired_roles=i.desired_roles,
+                note=i.note,
+            )
+            .on_conflict_do_nothing()
+        )
     for w in db.scalars(select(Watch).where(Watch.competition_id == src.id)).all():
-        db.execute(insert(Watch).values(user_id=w.user_id, competition_id=dst.id, notify_deadline=w.notify_deadline,
-                                        notify_changes=w.notify_changes).on_conflict_do_nothing())
+        db.execute(
+            insert(Watch)
+            .values(
+                user_id=w.user_id,
+                competition_id=dst.id,
+                notify_deadline=w.notify_deadline,
+                notify_changes=w.notify_changes,
+            )
+            .on_conflict_do_nothing()
+        )
     db.execute(update(Team).where(Team.competition_id == src.id).values(competition_id=dst.id))
     db.execute(update(TeamMember).where(TeamMember.competition_id == src.id).values(competition_id=dst.id))
     dst.aliases = list(dict.fromkeys([*(dst.aliases or []), src.title, *(src.aliases or [])]))[:15]
-    audit(db, request, user, "competition.merged", "competition", str(dst.id),
-          {"merged_id": str(src.id), "merged_title": src.title})
+    audit(
+        db,
+        request,
+        user,
+        "competition.merged",
+        "competition",
+        str(dst.id),
+        {"merged_id": str(src.id), "merged_title": src.title},
+    )
     db.delete(src)
     db.flush()
     refresh_search(db, dst, with_embedding=False)
@@ -339,24 +492,33 @@ class SplitIn(BaseModel):
 
 
 @router.post("/competitions/{comp_id}/split")
-def split(comp_id: uuid.UUID, body: SplitIn, request: Request, user: User = Depends(moderator),
-          db: Session = Depends(get_db)):
+def split(
+    comp_id: uuid.UUID, body: SplitIn, request: Request, user: User = Depends(moderator), db: Session = Depends(get_db)
+):
     """Detach documents that were wrongly merged; each is re-processed into a new competition."""
     comp = db.get(Competition, comp_id)
     if comp is None:
         raise not_found()
-    docs = db.scalars(select(SourceDocument).where(SourceDocument.id.in_(body.document_ids),
-                                                   SourceDocument.competition_id == comp.id)).all()
+    docs = db.scalars(
+        select(SourceDocument).where(SourceDocument.id.in_(body.document_ids), SourceDocument.competition_id == comp.id)
+    ).all()
     if len(docs) != len(body.document_ids):
         raise AppError(422, "invalid_documents", "Tài liệu không thuộc cuộc thi này.")
     for d in docs:
-        db.execute(update(FieldValue).where(FieldValue.source_document_id == d.id, FieldValue.competition_id == comp.id)
-                   .values(state="rejected"))
+        db.execute(
+            update(FieldValue)
+            .where(FieldValue.source_document_id == d.id, FieldValue.competition_id == comp.id)
+            .values(state="rejected")
+        )
         d.competition_id, d.state = None, "fetched"
-        jobs.enqueue(db, "document.process", {"document_id": str(d.id), "force": {"new": True}},
-                     dedupe_key=f"doc:{d.id}", priority=5)
-    audit(db, request, user, "competition.split", "competition", str(comp.id),
-          {"documents": [str(d.id) for d in docs]})
+        jobs.enqueue(
+            db,
+            "document.process",
+            {"document_id": str(d.id), "force": {"new": True}},
+            dedupe_key=f"doc:{d.id}",
+            priority=5,
+        )
+    audit(db, request, user, "competition.split", "competition", str(comp.id), {"documents": [str(d.id) for d in docs]})
     db.commit()
     return {"queued": len(docs)}
 
@@ -364,15 +526,29 @@ def split(comp_id: uuid.UUID, body: SplitIn, request: Request, user: User = Depe
 # ----------------------------------------------------------------------------------------------- claims & reports
 @router.get("/claims")
 def claims(_: User = Depends(moderator), db: Session = Depends(get_db), status: str = "pending"):
-    rows = db.execute(select(OrganizerClaim, Competition, Profile).join(Competition, Competition.id ==
-                                                                        OrganizerClaim.competition_id)
-                      .join(Profile, Profile.user_id == OrganizerClaim.user_id)
-                      .where(OrganizerClaim.status == status).order_by(OrganizerClaim.created_at)).all()
-    return {"claims": [{"id": str(c.id), "status": c.status, "organization_name": c.organization_name,
-                        "position": c.position, "work_email": c.work_email, "evidence": c.evidence,
-                        "created_at": c.created_at.isoformat(), "competition": card(comp),
-                        "user": {"user_id": str(p.user_id), "display_name": p.display_name, "handle": p.handle}}
-                       for c, comp, p in rows]}
+    rows = db.execute(
+        select(OrganizerClaim, Competition, Profile)
+        .join(Competition, Competition.id == OrganizerClaim.competition_id)
+        .join(Profile, Profile.user_id == OrganizerClaim.user_id)
+        .where(OrganizerClaim.status == status)
+        .order_by(OrganizerClaim.created_at)
+    ).all()
+    return {
+        "claims": [
+            {
+                "id": str(c.id),
+                "status": c.status,
+                "organization_name": c.organization_name,
+                "position": c.position,
+                "work_email": c.work_email,
+                "evidence": c.evidence,
+                "created_at": c.created_at.isoformat(),
+                "competition": card(comp),
+                "user": {"user_id": str(p.user_id), "display_name": p.display_name, "handle": p.handle},
+            }
+            for c, comp, p in rows
+        ]
+    }
 
 
 class ClaimDecision(BaseModel):
@@ -381,8 +557,13 @@ class ClaimDecision(BaseModel):
 
 
 @router.post("/claims/{claim_id}/decide")
-def decide_claim(claim_id: uuid.UUID, body: ClaimDecision, request: Request, user: User = Depends(moderator),
-                 db: Session = Depends(get_db)):
+def decide_claim(
+    claim_id: uuid.UUID,
+    body: ClaimDecision,
+    request: Request,
+    user: User = Depends(moderator),
+    db: Session = Depends(get_db),
+):
     claim = db.get(OrganizerClaim, claim_id)
     if claim is None or claim.status != "pending":
         raise AppError(422, "not_pending", "Yêu cầu đã được xử lý.")
@@ -395,11 +576,24 @@ def decide_claim(claim_id: uuid.UUID, body: ClaimDecision, request: Request, use
         claimant = db.get(User, claim.user_id)
         if claimant.role == "student":
             claimant.role = "organizer"
-    notify(db, claim.user_id, kind="organizer_claim", link="/organizer",
-           title=("Đã xác nhận quyền quản lý " if body.approve else "Chưa thể xác nhận quyền quản lý ") + comp.title,
-           body=body.note, dedupe_key=f"claim:{claim.id}")
-    audit(db, request, user, "organizer_claim." + claim.status, "competition", str(comp.id),
-          {"claim_id": str(claim.id), "user_id": str(claim.user_id)})
+    notify(
+        db,
+        claim.user_id,
+        kind="organizer_claim",
+        link="/organizer",
+        title=("Đã xác nhận quyền quản lý " if body.approve else "Chưa thể xác nhận quyền quản lý ") + comp.title,
+        body=body.note,
+        dedupe_key=f"claim:{claim.id}",
+    )
+    audit(
+        db,
+        request,
+        user,
+        "organizer_claim." + claim.status,
+        "competition",
+        str(comp.id),
+        {"claim_id": str(claim.id), "user_id": str(claim.user_id)},
+    )
     db.commit()
     return {"status": claim.status}
 
@@ -420,9 +614,18 @@ def reports(_: User = Depends(moderator), db: Session = Depends(get_db), status:
         elif r.target_type == "competition":
             c = db.get(Competition, r.target_id)
             target = {"title": c.title, "slug": c.slug} if c else None
-        out.append({"id": str(r.id), "target_type": r.target_type, "target_id": str(r.target_id), "target": target,
-                    "reason": r.reason, "details": r.details, "created_at": r.created_at.isoformat(),
-                    "reporter": reporter.display_name if reporter else None})
+        out.append(
+            {
+                "id": str(r.id),
+                "target_type": r.target_type,
+                "target_id": str(r.target_id),
+                "target": target,
+                "reason": r.reason,
+                "details": r.details,
+                "created_at": r.created_at.isoformat(),
+                "reporter": reporter.display_name if reporter else None,
+            }
+        )
     return {"reports": out}
 
 
@@ -433,8 +636,13 @@ class ReportDecision(BaseModel):
 
 
 @router.post("/reports/{report_id}/decide")
-def decide_report(report_id: uuid.UUID, body: ReportDecision, request: Request, user: User = Depends(moderator),
-                  db: Session = Depends(get_db)):
+def decide_report(
+    report_id: uuid.UUID,
+    body: ReportDecision,
+    request: Request,
+    user: User = Depends(moderator),
+    db: Session = Depends(get_db),
+):
     r = db.get(Report, report_id)
     if r is None or r.status != "open":
         raise AppError(422, "not_open", "Báo cáo đã được xử lý.")
@@ -445,8 +653,15 @@ def decide_report(report_id: uuid.UUID, body: ReportDecision, request: Request, 
         if target and target.role not in ("admin", "moderator"):
             target.status = "suspended"
             db.execute(UserSession.__table__.delete().where(UserSession.user_id == target.id))
-    audit(db, request, user, f"report.{r.status}", r.target_type, str(r.target_id),
-          {"report_id": str(r.id), "suspend": body.suspend_user})
+    audit(
+        db,
+        request,
+        user,
+        f"report.{r.status}",
+        r.target_type,
+        str(r.target_id),
+        {"report_id": str(r.id), "suspend": body.suspend_user},
+    )
     db.commit()
     return {"status": r.status}
 
@@ -458,9 +673,21 @@ def users(_: User = Depends(admin_only), db: Session = Depends(get_db), q: str |
     if q:
         stmt = stmt.where(or_(User.email.contains(q.lower()), func.lower(Profile.display_name).contains(q.lower())))
     rows = db.execute(stmt.order_by(User.created_at.desc()).limit(min(limit, 300))).all()
-    return {"users": [{"id": str(u.id), "email": u.email, "role": u.role, "status": u.status,
-                       "display_name": p.display_name, "handle": p.handle, "created_at": u.created_at.isoformat(),
-                       "email_verified": u.email_verified_at is not None} for u, p in rows]}
+    return {
+        "users": [
+            {
+                "id": str(u.id),
+                "email": u.email,
+                "role": u.role,
+                "status": u.status,
+                "display_name": p.display_name,
+                "handle": p.handle,
+                "created_at": u.created_at.isoformat(),
+                "email_verified": u.email_verified_at is not None,
+            }
+            for u, p in rows
+        ]
+    }
 
 
 class UserPatch(BaseModel):
@@ -469,8 +696,13 @@ class UserPatch(BaseModel):
 
 
 @router.patch("/users/{user_id}")
-def update_user(user_id: uuid.UUID, body: UserPatch, request: Request, user: User = Depends(admin_only),
-                db: Session = Depends(get_db)):
+def update_user(
+    user_id: uuid.UUID,
+    body: UserPatch,
+    request: Request,
+    user: User = Depends(admin_only),
+    db: Session = Depends(get_db),
+):
     target = db.get(User, user_id)
     if target is None:
         raise not_found()
@@ -489,6 +721,17 @@ def update_user(user_id: uuid.UUID, body: UserPatch, request: Request, user: Use
 @router.get("/audit")
 def audit_log(_: User = Depends(admin_only), db: Session = Depends(get_db), limit: int = 200):
     rows = db.scalars(select(AuditEvent).order_by(AuditEvent.created_at.desc()).limit(min(limit, 500))).all()
-    return {"events": [{"id": str(e.id), "actor_id": str(e.actor_id) if e.actor_id else None, "action": e.action,
-                        "target_type": e.target_type, "target_id": e.target_id, "data": e.data,
-                        "created_at": e.created_at.isoformat()} for e in rows]}
+    return {
+        "events": [
+            {
+                "id": str(e.id),
+                "actor_id": str(e.actor_id) if e.actor_id else None,
+                "action": e.action,
+                "target_type": e.target_type,
+                "target_id": e.target_id,
+                "data": e.data,
+                "created_at": e.created_at.isoformat(),
+            }
+            for e in rows
+        ]
+    }

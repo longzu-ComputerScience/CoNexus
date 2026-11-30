@@ -47,8 +47,11 @@ from conexus.security import (
 )
 from conexus.text import slugify
 
-TOKEN_TTL = {"verify_email": timedelta(days=2), "reset_password": timedelta(hours=1),
-             "verify_student_email": timedelta(hours=24)}
+TOKEN_TTL = {
+    "verify_email": timedelta(days=2),
+    "reset_password": timedelta(hours=1),
+    "verify_student_email": timedelta(hours=24),
+}
 
 
 def _unique_handle(db: Session, base: str) -> str:
@@ -60,18 +63,25 @@ def _unique_handle(db: Session, base: str) -> str:
     return handle
 
 
-def create_user(db: Session, *, email: str, password: str, display_name: str, role: str = "student",
-                verified: bool = False) -> User:
+def create_user(
+    db: Session, *, email: str, password: str, display_name: str, role: str = "student", verified: bool = False
+) -> User:
     email = email.strip().lower()
     validate_password(password)
     if db.scalar(select(User.id).where(User.email == email)):
         raise AppError(409, "email_taken", "Email này đã được đăng ký.")
-    user = User(email=email, password_hash=hash_password(password), role=role,
-                email_verified_at=utcnow() if verified else None)
+    user = User(
+        email=email, password_hash=hash_password(password), role=role, email_verified_at=utcnow() if verified else None
+    )
     db.add(user)
     db.flush()
-    db.add(Profile(user_id=user.id, handle=_unique_handle(db, display_name or email.split("@")[0]),
-                   display_name=display_name.strip()[:80] or email.split("@")[0]))
+    db.add(
+        Profile(
+            user_id=user.id,
+            handle=_unique_handle(db, display_name or email.split("@")[0]),
+            display_name=display_name.strip()[:80] or email.split("@")[0],
+        )
+    )
     db.flush()
     return user
 
@@ -90,8 +100,14 @@ def authenticate(db: Session, email: str, password: str) -> User:
 
 def start_session(db: Session, user: User, user_agent: str | None) -> str:
     token = new_token()
-    db.add(UserSession(token_hash=token_hash(token), user_id=user.id, user_agent=(user_agent or "")[:300],
-                       expires_at=utcnow() + timedelta(days=get_settings().session_ttl_days)))
+    db.add(
+        UserSession(
+            token_hash=token_hash(token),
+            user_id=user.id,
+            user_agent=(user_agent or "")[:300],
+            expires_at=utcnow() + timedelta(days=get_settings().session_ttl_days),
+        )
+    )
     return token
 
 
@@ -113,17 +129,28 @@ def user_for_session(db: Session, token: str) -> User | None:
 
 
 def issue_token(db: Session, user: User, purpose: str, payload: dict | None = None) -> str:
-    db.execute(delete(AuthToken).where(AuthToken.user_id == user.id, AuthToken.purpose == purpose,
-                                       AuthToken.used_at.is_(None)))
+    db.execute(
+        delete(AuthToken).where(AuthToken.user_id == user.id, AuthToken.purpose == purpose, AuthToken.used_at.is_(None))
+    )
     token = new_token()
-    db.add(AuthToken(user_id=user.id, purpose=purpose, token_hash=token_hash(token), payload=payload or {},
-                     expires_at=utcnow() + TOKEN_TTL[purpose]))
+    db.add(
+        AuthToken(
+            user_id=user.id,
+            purpose=purpose,
+            token_hash=token_hash(token),
+            payload=payload or {},
+            expires_at=utcnow() + TOKEN_TTL[purpose],
+        )
+    )
     return token
 
 
 def consume_token(db: Session, token: str, purpose: str) -> AuthToken:
-    row = db.scalar(select(AuthToken).where(AuthToken.token_hash == token_hash(token), AuthToken.purpose == purpose)
-                    .with_for_update())
+    row = db.scalar(
+        select(AuthToken)
+        .where(AuthToken.token_hash == token_hash(token), AuthToken.purpose == purpose)
+        .with_for_update()
+    )
     if row is None or row.used_at is not None or row.expires_at < utcnow():
         raise AppError(400, "invalid_token", "Liên kết không hợp lệ hoặc đã hết hạn.")
     row.used_at = utcnow()
@@ -140,8 +167,12 @@ def queue_email(db: Session, to: str, subject: str, body: str) -> None:
 def send_verification(db: Session, user: User) -> str:
     token = issue_token(db, user, "verify_email")
     link = f"{get_settings().public_web_url}/verify-email?token={token}"
-    queue_email(db, user.email, "Xác nhận email CoNexus",
-                f"Chào bạn,\n\nNhấn vào liên kết sau để xác nhận email:\n{link}\n\nLiên kết có hiệu lực 48 giờ.")
+    queue_email(
+        db,
+        user.email,
+        "Xác nhận email CoNexus",
+        f"Chào bạn,\n\nNhấn vào liên kết sau để xác nhận email:\n{link}\n\nLiên kết có hiệu lực 48 giờ.",
+    )
     return link
 
 
@@ -151,9 +182,13 @@ def send_password_reset(db: Session, email: str) -> str | None:
         return None
     token = issue_token(db, user, "reset_password")
     link = f"{get_settings().public_web_url}/reset-password?token={token}"
-    queue_email(db, user.email, "Đặt lại mật khẩu CoNexus",
-                f"Ai đó (có thể là bạn) đã yêu cầu đặt lại mật khẩu.\n{link}\n\nLiên kết có hiệu lực 1 giờ. "
-                "Nếu không phải bạn, hãy bỏ qua email này.")
+    queue_email(
+        db,
+        user.email,
+        "Đặt lại mật khẩu CoNexus",
+        f"Ai đó (có thể là bạn) đã yêu cầu đặt lại mật khẩu.\n{link}\n\nLiên kết có hiệu lực 1 giờ. "
+        "Nếu không phải bạn, hãy bỏ qua email này.",
+    )
     return link
 
 
@@ -179,13 +214,20 @@ def start_student_verification(db: Session, user: User, student_email: str) -> t
             inst = i
             break
     if inst is None:
-        raise AppError(422, "domain_not_supported",
-                       "Tên miền email này chưa được hỗ trợ xác minh tự động. Bạn vẫn có thể dùng hồ sơ tự khai báo.")
+        raise AppError(
+            422,
+            "domain_not_supported",
+            "Tên miền email này chưa được hỗ trợ xác minh tự động. Bạn vẫn có thể dùng hồ sơ tự khai báo.",
+        )
     # Only the domain is kept; the student mailbox address is used once to deliver the link.
     token = issue_token(db, user, "verify_student_email", {"institution_id": str(inst.id), "domain": domain})
     link = f"{get_settings().public_web_url}/verify-student?token={token}"
-    queue_email(db, student_email, "Xác minh tư cách sinh viên trên CoNexus",
-                f"Nhấn vào liên kết để xác nhận bạn là sinh viên {inst.name}:\n{link}")
+    queue_email(
+        db,
+        student_email,
+        "Xác minh tư cách sinh viên trên CoNexus",
+        f"Nhấn vào liên kết để xác nhận bạn là sinh viên {inst.name}:\n{link}",
+    )
     return inst, link
 
 
@@ -207,10 +249,17 @@ def export_user_data(db: Session, user: User) -> dict:
     def rows(model, *where):
         out = []
         for r in db.scalars(select(model).where(*where)):
-            d = {c.name: getattr(r, c.key) for c in model.__table__.columns
-                 if c.name not in ("password_hash", "access_token_encrypted", "token_hash", "embedding")}
-            out.append({k: (str(v) if v is not None and not isinstance(v, (int, float, bool, list, dict, str)) else v)
-                        for k, v in d.items()})
+            d = {
+                c.name: getattr(r, c.key)
+                for c in model.__table__.columns
+                if c.name not in ("password_hash", "access_token_encrypted", "token_hash", "embedding")
+            }
+            out.append(
+                {
+                    k: (str(v) if v is not None and not isinstance(v, (int, float, bool, list, dict, str)) else v)
+                    for k, v in d.items()
+                }
+            )
         return out
 
     return {
@@ -236,16 +285,26 @@ def export_user_data(db: Session, user: User) -> dict:
 def delete_account(db: Session, user: User) -> None:
     """Hard-delete personal data. Owned teams pass to the longest-standing member or are disbanded."""
     for team in db.scalars(select(Team).where(Team.owner_id == user.id)):
-        successor = db.scalar(select(TeamMember).where(TeamMember.team_id == team.id, TeamMember.status == "active",
-                                                       TeamMember.user_id != user.id)
-                              .order_by(TeamMember.joined_at).limit(1))
+        successor = db.scalar(
+            select(TeamMember)
+            .where(TeamMember.team_id == team.id, TeamMember.status == "active", TeamMember.user_id != user.id)
+            .order_by(TeamMember.joined_at)
+            .limit(1)
+        )
         if successor:
             team.owner_id = successor.user_id
         else:
             db.delete(team)
     db.flush()
-    db.add(AuditEvent(actor_id=None, action="account.deleted", target_type="user", target_id=str(user.id),
-                      data={"reason": "user_request"}))
+    db.add(
+        AuditEvent(
+            actor_id=None,
+            action="account.deleted",
+            target_type="user",
+            target_id=str(user.id),
+            data={"reason": "user_request"},
+        )
+    )
     db.delete(user)
 
 

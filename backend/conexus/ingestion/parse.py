@@ -18,10 +18,30 @@ from conexus.text import fold, nfc, squash_ws
 
 MAX_TEXT_CHARS = 60_000
 
-_REG_HOSTS = ("forms.gle", "docs.google.com/forms", "typeform.com", "forms.office.com", "jotform", "tally.so",
-              "airtable.com", "eventbrite", "luma.com", "lu.ma", "devpost.com")
-_REG_WORDS = ("dang ky", "register", "registration", "apply", "sign up", "link dang ky", "form dang ky",
-              "nop ho so", "dang ki")
+_REG_HOSTS = (
+    "forms.gle",
+    "docs.google.com/forms",
+    "typeform.com",
+    "forms.office.com",
+    "jotform",
+    "tally.so",
+    "airtable.com",
+    "eventbrite",
+    "luma.com",
+    "lu.ma",
+    "devpost.com",
+)
+_REG_WORDS = (
+    "dang ky",
+    "register",
+    "registration",
+    "apply",
+    "sign up",
+    "link dang ky",
+    "form dang ky",
+    "nop ho so",
+    "dang ki",
+)
 _RULES_WORDS = ("the le", "rules", "quy che", "dieu le", "booklet", "guideline", "handbook", "terms")
 
 
@@ -110,8 +130,10 @@ def _guess_language(text: str) -> str:
 def parse_html(res: FetchResult) -> ParsedDocument:
     raw = res.text
     tree = lxml_html.fromstring(raw) if raw.strip() else None
-    text = trafilatura.extract(raw, url=res.final_url, favor_recall=True, include_tables=True,
-                               include_comments=False) or ""
+    text = (
+        trafilatura.extract(raw, url=res.final_url, favor_recall=True, include_tables=True, include_comments=False)
+        or ""
+    )
     meta = trafilatura.extract_metadata(raw, default_url=res.final_url)
     title = nfc(meta.title) if meta and meta.title else None
     published = _to_dt(meta.date) if meta and meta.date else None
@@ -125,8 +147,16 @@ def parse_html(res: FetchResult) -> ParsedDocument:
             title = squash_ws(t) if t else None
     text = nfc(text)[:MAX_TEXT_CHARS]
     return ParsedDocument(
-        url=res.url, title=title, text=text, published_at=published, language=_guess_language(text),
-        site_name=site_name, jsonld_events=events, registration_links=reg, rules_links=rules, links=links,
+        url=res.url,
+        title=title,
+        text=text,
+        published_at=published,
+        language=_guess_language(text),
+        site_name=site_name,
+        jsonld_events=events,
+        registration_links=reg,
+        rules_links=rules,
+        links=links,
     )
 
 
@@ -144,15 +174,22 @@ def parse_pdf(res: FetchResult) -> ParsedDocument:
     text = nfc("\n".join(parts))[:MAX_TEXT_CHARS]
     meta_title = (reader.metadata.title if reader.metadata else None) or None
     first_line = next((ln.strip() for ln in text.splitlines() if len(ln.strip()) > 10), None)
-    return ParsedDocument(url=res.url, title=meta_title or first_line, text=text, published_at=None,
-                          language=_guess_language(text), kind="pdf")
+    return ParsedDocument(
+        url=res.url,
+        title=meta_title or first_line,
+        text=text,
+        published_at=None,
+        language=_guess_language(text),
+        kind="pdf",
+    )
 
 
 def parse_plain_text(text: str, url: str, title: str | None = None) -> ParsedDocument:
     text = nfc(text)[:MAX_TEXT_CHARS]
     first_line = next((ln.strip() for ln in text.splitlines() if ln.strip()), None)
-    return ParsedDocument(url=url, title=title or first_line, text=text, published_at=None,
-                          language=_guess_language(text), kind="text")
+    return ParsedDocument(
+        url=url, title=title or first_line, text=text, published_at=None, language=_guess_language(text), kind="text"
+    )
 
 
 def parse(res: FetchResult) -> ParsedDocument:

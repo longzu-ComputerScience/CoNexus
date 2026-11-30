@@ -1,0 +1,158 @@
+"""Unit tests for Vietnamese text handling, skill matching, classification and field extraction.
+
+Texts here are short synthetic fixtures written for the tests; they are not real announcements.
+"""
+
+from datetime import date
+
+import pytest
+
+from conexus.ingestion.classify import classify
+from conexus.ingestion.extract import clean_title, extract_all, find_dates, parse_vnd
+from conexus.ingestion.parse import parse_plain_text
+from conexus.skills.taxonomy import match_skills
+from conexus.text import fold, slugify
+
+
+def ex(text: str, ref=date(2026, 11, 10), institutions=None):
+    return extract_all(
+        parse_plain_text(text, "https://example.com/post"), reference=ref, institutions=institutions or []
+    )
+
+
+def test_fold_handles_d_stroke_and_diacritics():
+    assert fold("Đại học Kinh tế TP.HCM") == "dai hoc kinh te tp hcm"
+    assert slugify("Cuộc thi Khởi nghiệp 2026!") == "cuoc-thi-khoi-nghiep-2026"
+
+
+@pytest.mark.parametrize(
+    "text, expected, absent",
+    [
+        ("Tham gia hoàn toàn miễn phí", set(), {"mathematics"}),
+        ("Yêu cầu biết Toán học và Machine Learning", {"mathematics", "machine-learning"}, set()),
+        ("ai cũng có thể tham gia", set(), {"ai"}),
+        ("Đội cần người làm AI và phân tích dữ liệu", {"ai", "data-analysis"}, set()),
+        ("Thành thạo C++, C# và Node.js", {"cpp", "csharp", "nodejs"}, set()),
+        ("Thương mại điện tử và marketing", {"e-commerce", "marketing"}, {"electronics"}),
+        ("can nguoi biet phan tich du lieu", {"data-analysis"}, set()),
+    ],
+)
+def test_skill_matching_is_diacritic_aware(text, expected, absent):
+    found = {m.slug for m in match_skills(text)}
+    assert expected <= found
+    assert not (absent & found)
+
+
+@pytest.mark.parametrize(
+    "title, body, label",
+    [
+        (
+            "Cuộc thi Khởi nghiệp sinh viên 2026",
+            "Thể lệ cuộc thi. Hạn đăng ký 30/12/2026. Giải nhất 20 triệu đồng.",
+            "competition",
+        ),
+        ("Thông báo học bổng khuyến khích học tập", "Danh sách sinh viên nhận học bổng học kỳ 1.", "scholarship"),
+        ("Khóa đào tạo kỹ năng thuyết trình", "Khóa học dành cho sinh viên năm nhất.", "event"),
+        (
+            "Sinh viên trường X giành giải nhất cuộc thi Y",
+            "Đội thi đã giành giải nhất và nhiều thành tích tại cuộc thi. " * 4,
+            "other",
+        ),
+        (
+            "[Gia hạn] Cuộc thi Ý tưởng xanh",
+            "BTC thông báo gia hạn thời gian đăng ký cuộc thi đến hết ngày 20/12/2026. Giải thưởng hấp dẫn, thể lệ không đổi.",  # noqa: E501
+            "competition_update",
+        ),
+    ],
+)
+def test_classifier(title, body, label):
+    assert classify(title, body).label == label
+
+
+def test_deadline_range_with_time_and_opening():
+    r = ex("Cuộc thi X\nThời gian đăng ký: từ ngày 01/11/2026 đến 23h59 ngày 15/12/2026.")
+    assert r.fields["registration_deadline"].value == {"date": "2026-12-15", "time": "23:59:00"}
+    assert r.fields["registration_opens_on"].value == "2026-11-01"
+
+
+def test_date_only_deadline_keeps_no_time():
+    r = ex("Hackathon Y\nHạn chót đăng ký: 30/11. Chung kết diễn ra ngày 20/12.")
+    assert r.fields["registration_deadline"].value == {"date": "2026-11-30", "time": None}
+    assert r.fields["event_ends_on"].value == "2026-12-20"
+
+
+def test_extension_prefers_extended_deadline():
+    r = ex("[GIA HẠN] Cuộc thi Z\nBTC thông báo gia hạn thời gian đăng ký đến hết ngày 20/12/2026.")
+    assert r.fields["registration_deadline"].value["date"] == "2026-12-20"
+    assert "deadline_extension_mentioned" in r.notes
+
+
+def test_english_deadline_with_pm_time():
+    r = ex("Data Challenge 2026\nRegistration closes on December 5, 2026 at 11:59 PM. Teams of up to 4 members.")
+    assert r.fields["registration_deadline"].value == {"date": "2026-12-05", "time": "23:59:00"}
+    assert r.fields["team_size"].value == {"min": None, "max": 4}
+
+
+def test_year_inference_wraps_to_next_year():
+    dates = find_dates("Chung kết ngày 15/01")
+    assert dates and dates[0].year is None
+    r = ex("Cuộc thi A\nHạn đăng ký: 15/01. Đăng ký tại form.", ref=date(2026, 11, 20))
+    assert r.fields["registration_deadline"].value["date"] == "2027-01-15"
+
+
+@pytest.mark.parametrize(
+    "text, size",
+    [
+        ("Mỗi đội từ 2-4 thành viên.", {"min": 2, "max": 4}),
+        ("Mỗi đội thi gồm từ ba đến năm thành viên.", {"min": 3, "max": 5}),
+        ("Đội thi tối đa 5 thành viên, tối thiểu 3 thành viên.", {"min": 3, "max": 5}),
+        ("Thí sinh có thể đăng ký cá nhân hoặc theo nhóm tối đa 3 người.", {"min": 1, "max": 3}),
+    ],
+)
+def test_team_size(text, size):
+    assert ex("Cuộc thi\n" + text).fields["team_size"].value == size
+
+
+def test_money_parsing():
+    assert parse_vnd("200", "triệu") == 200_000_000
+    assert parse_vnd("1,5", "tỷ") == 1_500_000_000
+    assert parse_vnd("50.000.000", "VNĐ") == 50_000_000
+    assert parse_vnd("5,000", "USD") is None
+
+
+def test_full_announcement_fields_and_eligibility():
+    text = (
+        "CUỘC THI KHỞI NGHIỆP SINH VIÊN 2026\n"
+        "Cuộc thi do Viện Đổi mới sáng tạo UEH phối hợp cùng Đoàn trường tổ chức.\n"
+        "Đối tượng tham gia: Sinh viên năm 2, 3, 4 đang học tập tại các trường đại học trên địa bàn TP.HCM.\n"
+        "Khuyến khích đội thi liên trường. Mỗi đội thi gồm từ 3 đến 5 thành viên.\n"
+        "- Vòng sơ loại: 20/12 - 28/12/2026 (online)\n"
+        "- Vòng chung kết: 10/01/2027 (trực tiếp tại Hội trường A, TP.HCM)\n"
+        "Tổng giải thưởng lên đến 200 triệu đồng. Tham gia hoàn toàn miễn phí.\n"
+    )
+    r = ex(text)
+    f = r.fields
+    assert f["organizer_name"].value == "Viện Đổi mới sáng tạo UEH"
+    assert f["participation_mode"].value == "hybrid"
+    assert f["prize_total_vnd"].value == 200_000_000
+    assert f["fee_vnd"].value == 0
+    assert f["cross_university"].value == "allowed"
+    kinds = {e["kind"]: e["params"] for e in r.eligibility}
+    assert kinds["study_year_range"] == {"min": 2, "max": 4}
+    assert kinds["city_in"] == {"cities": ["TP.HCM"]}
+    assert [x["mode"] for x in r.rounds] == ["online", "offline"]
+    # Nothing in the text supports these fields, so they must stay absent rather than guessed.
+    assert "registration_deadline" not in f
+    assert "registration_url" not in f
+
+
+def test_title_cleaning_for_aggregator_headlines():
+    assert (
+        clean_title("[Toàn Quốc] Cơ Hội Nhận 8.000.000 VNĐ Tại Cuộc Thi ''Sáng Tác Thơ'' (Miễn Phí Tham Dự)")
+        == "Cuộc Thi Sáng Tác Thơ"
+    )
+    assert (
+        clean_title('[Toàn Quốc] Cuộc Thi "Startup Challenge" Do Khoa Quản Trị Kinh Doanh Tổ Chức 2027')
+        == 'Cuộc Thi "Startup Challenge" 2027'
+    )
+    assert clean_title("CUỘC THI KHỞI NGHIỆP SINH VIÊN UEH 2026") == "Cuộc thi khởi nghiệp sinh viên UEH 2026"

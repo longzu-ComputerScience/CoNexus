@@ -33,8 +33,9 @@ def get_competition(db: Session, slug: str, viewer: User | None = None) -> Compe
     if c is None:
         raise not_found("Không tìm thấy cuộc thi")
     if c.publication_state not in ("published", "disputed"):
-        privileged = viewer is not None and (ROLE_RANK[viewer.role] >= ROLE_RANK["moderator"]
-                                             or c.managed_by_user_id == viewer.id)
+        privileged = viewer is not None and (
+            ROLE_RANK[viewer.role] >= ROLE_RANK["moderator"] or c.managed_by_user_id == viewer.id
+        )
         if not privileged:
             raise not_found("Không tìm thấy cuộc thi")
     return c
@@ -57,16 +58,37 @@ def list_competitions(
     page: int = Query(default=1, ge=1, le=200),
     page_size: int = Query(default=20, ge=1, le=50),
 ):
-    f = Filters(categories=category, modes=mode, cities=city, status=status, deadline_before=deadline_before,
-                team_size=team_size, cross_university=cross_university, free=free, recruiting=recruiting,
-                disciplines=discipline)
+    f = Filters(
+        categories=category,
+        modes=mode,
+        cities=city,
+        status=status,
+        deadline_before=deadline_before,
+        team_size=team_size,
+        cross_university=cross_university,
+        free=free,
+        recruiting=recruiting,
+        disciplines=discipline,
+    )
     hits, total, parsed = search(db, q, f, page=page, page_size=page_size)
     teams, pool = counts(db, [h.competition.id for h in hits])
     return {
-        "items": [{**card(h.competition, status=h.status, teams_recruiting=teams.get(h.competition.id, 0),
-                          pool_size=pool.get(h.competition.id, 0)),
-                   "matched_by": h.matched_by, "unconfirmed": h.unconfirmed} for h in hits],
-        "total": total, "page": page, "page_size": page_size,
+        "items": [
+            {
+                **card(
+                    h.competition,
+                    status=h.status,
+                    teams_recruiting=teams.get(h.competition.id, 0),
+                    pool_size=pool.get(h.competition.id, 0),
+                ),
+                "matched_by": h.matched_by,
+                "unconfirmed": h.unconfirmed,
+            }
+            for h in hits
+        ],
+        "total": total,
+        "page": page,
+        "page_size": page_size,
         "understood": parsed.chips,
     }
 
@@ -78,11 +100,20 @@ def get_detail(slug: str, db: Session = Depends(get_db), viewer: User | None = D
     if viewer:
         interest = db.get(CompetitionInterest, (viewer.id, c.id))
         watch = db.get(Watch, (viewer.id, c.id))
-        my_team = db.scalar(select(Team).join(TeamMember, TeamMember.team_id == Team.id).where(
-            TeamMember.user_id == viewer.id, TeamMember.competition_id == c.id, TeamMember.status == "active"))
+        my_team = db.scalar(
+            select(Team)
+            .join(TeamMember, TeamMember.team_id == Team.id)
+            .where(TeamMember.user_id == viewer.id, TeamMember.competition_id == c.id, TeamMember.status == "active")
+        )
         out["me"] = {
-            "interest": {"status": interest.status, "visible_in_pool": interest.visible_in_pool,
-                         "desired_roles": interest.desired_roles, "note": interest.note} if interest else None,
+            "interest": {
+                "status": interest.status,
+                "visible_in_pool": interest.visible_in_pool,
+                "desired_roles": interest.desired_roles,
+                "note": interest.note,
+            }
+            if interest
+            else None,
             "watching": watch is not None,
             "team": {"id": str(my_team.id), "name": my_team.name, "slug": my_team.slug} if my_team else None,
         }
@@ -106,14 +137,26 @@ def my_eligibility(slug: str, user: User = Depends(current_user), db: Session = 
 @router.get("/competitions/{slug}/teams")
 def recruiting_teams(slug: str, db: Session = Depends(get_db), viewer: User | None = Depends(optional_user)):
     c = get_competition(db, slug, viewer)
-    teams = db.scalars(select(Team).where(Team.competition_id == c.id, Team.status != "disbanded",
-                                          Team.visibility == "public").order_by(Team.created_at.desc())).all()
+    teams = db.scalars(
+        select(Team)
+        .where(Team.competition_id == c.id, Team.status != "disbanded", Team.visibility == "public")
+        .order_by(Team.created_at.desc())
+    ).all()
     out = []
     for t in teams:
         n = sum(1 for m in t.members if m.status == "active")
-        out.append({"id": str(t.id), "slug": t.slug, "name": t.name, "idea": t.idea, "members": n,
-                    "max_members": t.max_members, "recruitment_open": t.recruitment_open and n < t.max_members,
-                    "open_roles": [{"title": r.title, "slots": r.slots} for r in t.roles]})
+        out.append(
+            {
+                "id": str(t.id),
+                "slug": t.slug,
+                "name": t.name,
+                "idea": t.idea,
+                "members": n,
+                "max_members": t.max_members,
+                "recruitment_open": t.recruitment_open and n < t.max_members,
+                "open_roles": [{"title": r.title, "slots": r.slots} for r in t.roles],
+            }
+        )
     return {"teams": out}
 
 
@@ -122,23 +165,37 @@ def interest_pool(slug: str, user: User = Depends(current_user), db: Session = D
     """People who opted in to be found for this competition. Profiles still follow their own visibility."""
     c = get_competition(db, slug, user)
     tax = load_taxonomy()
-    rows = db.execute(select(CompetitionInterest, Profile).join(Profile, Profile.user_id == CompetitionInterest.user_id)
-                      .where(CompetitionInterest.competition_id == c.id, CompetitionInterest.visible_in_pool.is_(True),
-                             CompetitionInterest.status.in_(("seeking_team", "open_to_invites")))
-                      .limit(200)).all()
+    rows = db.execute(
+        select(CompetitionInterest, Profile)
+        .join(Profile, Profile.user_id == CompetitionInterest.user_id)
+        .where(
+            CompetitionInterest.competition_id == c.id,
+            CompetitionInterest.visible_in_pool.is_(True),
+            CompetitionInterest.status.in_(("seeking_team", "open_to_invites")),
+        )
+        .limit(200)
+    ).all()
     out = []
     for interest, prof in rows:
         if prof.user_id == user.id or is_blocked(db, user.id, prof.user_id) or not can_view_profile(db, user, prof):
             continue
         top = summarize(db, prof.user_id, include_hidden=False)[:6]
-        out.append({
-            "user_id": str(prof.user_id), "handle": prof.handle, "display_name": prof.display_name,
-            "major": prof.major, "study_year": prof.study_year, "status": interest.status, "note": interest.note,
-            "desired_roles": [tax.roles[r].name_vi for r in (interest.desired_roles or prof.desired_roles or [])
-                              if r in tax.roles],
-            "top_skills": [{"name": s.skill.name_vi or s.skill.name_en, "support": s.support} for s in top],
-            "student_verified": prof.student_verified_at is not None,
-        })
+        out.append(
+            {
+                "user_id": str(prof.user_id),
+                "handle": prof.handle,
+                "display_name": prof.display_name,
+                "major": prof.major,
+                "study_year": prof.study_year,
+                "status": interest.status,
+                "note": interest.note,
+                "desired_roles": [
+                    tax.roles[r].name_vi for r in (interest.desired_roles or prof.desired_roles or []) if r in tax.roles
+                ],
+                "top_skills": [{"name": s.skill.name_vi or s.skill.name_en, "support": s.support} for s in top],
+                "student_verified": prof.student_verified_at is not None,
+            }
+        )
     return {"people": out}
 
 
@@ -169,11 +226,26 @@ def set_interest(slug: str, body: InterestIn, user: User = Depends(current_user)
     if body.visible_in_pool and user.email_verified_at is None:
         raise AppError(403, "email_unverified", "Xác nhận email để xuất hiện trong danh sách tìm đội.")
     visible = body.visible_in_pool and body.status in ("seeking_team", "open_to_invites")
-    db.execute(insert(CompetitionInterest).values(
-        user_id=user.id, competition_id=c.id, status=body.status, visible_in_pool=visible,
-        desired_roles=body.desired_roles, note=body.note,
-    ).on_conflict_do_update(index_elements=["user_id", "competition_id"], set_={
-        "status": body.status, "visible_in_pool": visible, "desired_roles": body.desired_roles, "note": body.note}))
+    db.execute(
+        insert(CompetitionInterest)
+        .values(
+            user_id=user.id,
+            competition_id=c.id,
+            status=body.status,
+            visible_in_pool=visible,
+            desired_roles=body.desired_roles,
+            note=body.note,
+        )
+        .on_conflict_do_update(
+            index_elements=["user_id", "competition_id"],
+            set_={
+                "status": body.status,
+                "visible_in_pool": visible,
+                "desired_roles": body.desired_roles,
+                "note": body.note,
+            },
+        )
+    )
     db.commit()
     return {"status": body.status, "visible_in_pool": visible}
 
@@ -196,8 +268,11 @@ class WatchIn(BaseModel):
 @router.put("/competitions/{slug}/watch")
 def watch(slug: str, body: WatchIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     c = get_competition(db, slug, user)
-    db.execute(insert(Watch).values(user_id=user.id, competition_id=c.id, **body.model_dump())
-               .on_conflict_do_update(index_elements=["user_id", "competition_id"], set_=body.model_dump()))
+    db.execute(
+        insert(Watch)
+        .values(user_id=user.id, competition_id=c.id, **body.model_dump())
+        .on_conflict_do_update(index_elements=["user_id", "competition_id"], set_=body.model_dump())
+    )
     db.commit()
     return {"watching": True}
 
@@ -214,35 +289,67 @@ def unwatch(slug: str, user: User = Depends(current_user), db: Session = Depends
 
 @router.get("/me/watchlist")
 def watchlist(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    rows = db.scalars(select(Competition).join(Watch, Watch.competition_id == Competition.id)
-                      .where(Watch.user_id == user.id).order_by(Competition.registration_deadline_on.asc().nulls_last()))
+    rows = db.scalars(
+        select(Competition)
+        .join(Watch, Watch.competition_id == Competition.id)
+        .where(Watch.user_id == user.id)
+        .order_by(Competition.registration_deadline_on.asc().nulls_last())
+    )
     return {"items": [card(c) for c in rows]}
 
 
 @router.get("/me/interests")
 def my_interests(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    rows = db.execute(select(CompetitionInterest, Competition).join(
-        Competition, Competition.id == CompetitionInterest.competition_id).where(CompetitionInterest.user_id == user.id))
-    return {"items": [{**card(c), "interest": {"status": i.status, "visible_in_pool": i.visible_in_pool}}
-                      for i, c in rows]}
+    rows = db.execute(
+        select(CompetitionInterest, Competition)
+        .join(Competition, Competition.id == CompetitionInterest.competition_id)
+        .where(CompetitionInterest.user_id == user.id)
+    )
+    return {
+        "items": [{**card(c), "interest": {"status": i.status, "visible_in_pool": i.visible_in_pool}} for i, c in rows]
+    }
 
 
 @router.get("/me/recommendations")
 def my_recommendations(user: User = Depends(current_user), db: Session = Depends(get_db)):
     recs = recommend_competitions(db, user.id)
-    return {"items": [{**card(r["competition"], status=r["status"]), "reasons": r["reasons"],
-                       "cautions": r["cautions"], "eligibility": r["eligibility"], "best_role": r["best_role"]}
-                      for r in recs]}
+    return {
+        "items": [
+            {
+                **card(r["competition"], status=r["status"]),
+                "reasons": r["reasons"],
+                "cautions": r["cautions"],
+                "eligibility": r["eligibility"],
+                "best_role": r["best_role"],
+            }
+            for r in recs
+        ]
+    }
 
 
 @router.get("/competitions/{slug}/recommended-teams")
 def teams_for_me(slug: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
     c = get_competition(db, slug, user)
     recs = recommend_teams(db, user.id, c)
-    return {"items": [{"team": {"id": str(r["team"].id), "slug": r["team"].slug, "name": r["team"].name,
-                                "idea": r["team"].idea, "members": r["members"], "max_members": r["team"].max_members},
-                       "role": r["role"], "reasons": r["reasons"], "team_fit": r["team_fit"],
-                       "your_preference": r["your_preference"]} for r in recs]}
+    return {
+        "items": [
+            {
+                "team": {
+                    "id": str(r["team"].id),
+                    "slug": r["team"].slug,
+                    "name": r["team"].name,
+                    "idea": r["team"].idea,
+                    "members": r["members"],
+                    "max_members": r["team"].max_members,
+                },
+                "role": r["role"],
+                "reasons": r["reasons"],
+                "team_fit": r["team_fit"],
+                "your_preference": r["your_preference"],
+            }
+            for r in recs
+        ]
+    }
 
 
 class SubmissionIn(BaseModel):
@@ -276,13 +383,27 @@ def submit(body: SubmissionIn, user: User = Depends(verified_user), db: Session 
 def my_submissions(user: User = Depends(current_user), db: Session = Depends(get_db)):
     from conexus.models import SourceDocument
 
-    rows = db.scalars(select(SourceDocument).where(SourceDocument.submitted_by == user.id)
-                      .order_by(SourceDocument.first_seen_at.desc()).limit(50))
+    rows = db.scalars(
+        select(SourceDocument)
+        .where(SourceDocument.submitted_by == user.id)
+        .order_by(SourceDocument.first_seen_at.desc())
+        .limit(50)
+    )
     out = []
     for d in rows:
         comp = db.get(Competition, d.competition_id) if d.competition_id else None
-        out.append({"id": str(d.id), "url": None if d.url.startswith("submission:") else d.url, "title": d.title,
-                    "state": d.state, "classification": d.classification, "error": d.error,
-                    "competition": {"slug": comp.slug, "title": comp.title, "publication_state": comp.publication_state}
-                    if comp else None, "submitted_at": d.first_seen_at.isoformat()})
+        out.append(
+            {
+                "id": str(d.id),
+                "url": None if d.url.startswith("submission:") else d.url,
+                "title": d.title,
+                "state": d.state,
+                "classification": d.classification,
+                "error": d.error,
+                "competition": {"slug": comp.slug, "title": comp.title, "publication_state": comp.publication_state}
+                if comp
+                else None,
+                "submitted_at": d.first_seen_at.isoformat(),
+            }
+        )
     return {"items": out}

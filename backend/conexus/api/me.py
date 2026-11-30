@@ -72,19 +72,35 @@ class ProfileIn(BaseModel):
 def profile_payload(db: Session, prof: Profile, *, full: bool) -> dict:
     inst = db.get(Institution, prof.institution_id) if prof.institution_id else None
     d = {
-        "user_id": str(prof.user_id), "handle": prof.handle, "display_name": prof.display_name,
+        "user_id": str(prof.user_id),
+        "handle": prof.handle,
+        "display_name": prof.display_name,
         "institution": {"id": str(inst.id), "name": inst.name, "short_name": inst.short_name} if inst else None,
-        "institution_other": prof.institution_other, "major": prof.major, "disciplines": prof.disciplines,
-        "study_year": prof.study_year, "city": prof.city, "bio": prof.bio, "desired_roles": prof.desired_roles,
-        "goals": prof.goals, "work_mode": prof.work_mode, "weekly_hours": prof.weekly_hours,
-        "availability": prof.availability, "open_to_cross_university": prof.open_to_cross_university,
+        "institution_other": prof.institution_other,
+        "major": prof.major,
+        "disciplines": prof.disciplines,
+        "study_year": prof.study_year,
+        "city": prof.city,
+        "bio": prof.bio,
+        "desired_roles": prof.desired_roles,
+        "goals": prof.goals,
+        "work_mode": prof.work_mode,
+        "weekly_hours": prof.weekly_hours,
+        "availability": prof.availability,
+        "open_to_cross_university": prof.open_to_cross_university,
         "seeking_status": prof.seeking_status,
         "student_verified": prof.student_verified_at is not None,
         "student_verification_method": prof.student_verification_method,
     }
     if full:
-        d.update({"visibility": prof.visibility, "personalization_enabled": prof.personalization_enabled,
-                  "contact_info": prof.contact_info, "interest_categories": prof.interest_categories})
+        d.update(
+            {
+                "visibility": prof.visibility,
+                "personalization_enabled": prof.personalization_enabled,
+                "contact_info": prof.contact_info,
+                "interest_categories": prof.interest_categories,
+            }
+        )
     return d
 
 
@@ -99,8 +115,11 @@ def update_profile(body: ProfileIn, user: User = Depends(current_user), db: Sess
     data = body.model_dump(exclude_unset=True)
     if "institution_id" in data and data["institution_id"] and not db.get(Institution, data["institution_id"]):
         raise AppError(422, "invalid_institution", "Trường không hợp lệ.")
-    if prof.student_verified_at and "institution_id" in data and \
-            data["institution_id"] != prof.student_verified_institution_id:
+    if (
+        prof.student_verified_at
+        and "institution_id" in data
+        and data["institution_id"] != prof.student_verified_institution_id
+    ):
         # Changing school invalidates the student verification for the previous school.
         prof.student_verified_at = None
         prof.student_verification_method = None
@@ -139,8 +158,11 @@ class EvidenceStatusIn(BaseModel):
 @router.get("/skills")
 def my_skills(user: User = Depends(current_user), db: Session = Depends(get_db)):
     sums = summarize(db, user.id, include_hidden=True)
-    pending = db.scalar(select(func.count()).select_from(SkillEvidence).where(
-        SkillEvidence.user_id == user.id, SkillEvidence.status == "suggested"))
+    pending = db.scalar(
+        select(func.count())
+        .select_from(SkillEvidence)
+        .where(SkillEvidence.user_id == user.id, SkillEvidence.status == "suggested")
+    )
     return {"skills": [skill_payload(s, with_evidence=True) for s in sums], "pending_suggestions": pending}
 
 
@@ -148,20 +170,34 @@ def my_skills(user: User = Depends(current_user), db: Session = Depends(get_db))
 def add_self_skill(body: SelfSkillIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     if not db.get(Skill, body.skill_id):
         raise not_found("Kỹ năng không tồn tại")
-    db.execute(insert(UserSkill).values(user_id=user.id, skill_id=body.skill_id, self_level=body.self_level)
-               .on_conflict_do_update(index_elements=["user_id", "skill_id"],
-                                      set_={"self_level": body.self_level, "is_rejected": False}))
-    db.execute(insert(SkillEvidence).values(
-        id=uuid.uuid4(), user_id=user.id, skill_id=body.skill_id, source_type="self_reported", locator="profile",
-        strength="claimed", status="confirmed", extraction_method="self-report", detail={},
-    ).on_conflict_do_nothing())
+    db.execute(
+        insert(UserSkill)
+        .values(user_id=user.id, skill_id=body.skill_id, self_level=body.self_level)
+        .on_conflict_do_update(
+            index_elements=["user_id", "skill_id"], set_={"self_level": body.self_level, "is_rejected": False}
+        )
+    )
+    db.execute(
+        insert(SkillEvidence)
+        .values(
+            id=uuid.uuid4(),
+            user_id=user.id,
+            skill_id=body.skill_id,
+            source_type="self_reported",
+            locator="profile",
+            strength="claimed",
+            status="confirmed",
+            extraction_method="self-report",
+            detail={},
+        )
+        .on_conflict_do_nothing()
+    )
     db.commit()
     return {"ok": True}
 
 
 @router.patch("/skills/{skill_id}")
-def update_skill(skill_id: int, body: SkillStanceIn, user: User = Depends(current_user),
-                 db: Session = Depends(get_db)):
+def update_skill(skill_id: int, body: SkillStanceIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     stance = db.get(UserSkill, (user.id, skill_id))
     if stance is None:
         if not db.get(Skill, skill_id):
@@ -175,16 +211,18 @@ def update_skill(skill_id: int, body: SkillStanceIn, user: User = Depends(curren
     if body.rejected is not None:
         stance.is_rejected = body.rejected
         if body.rejected:
-            for ev in db.scalars(select(SkillEvidence).where(SkillEvidence.user_id == user.id,
-                                                             SkillEvidence.skill_id == skill_id)):
+            for ev in db.scalars(
+                select(SkillEvidence).where(SkillEvidence.user_id == user.id, SkillEvidence.skill_id == skill_id)
+            ):
                 ev.status = "rejected"
     db.commit()
     return {"ok": True}
 
 
 @router.patch("/evidence/{evidence_id}")
-def update_evidence(evidence_id: uuid.UUID, body: EvidenceStatusIn, user: User = Depends(current_user),
-                    db: Session = Depends(get_db)):
+def update_evidence(
+    evidence_id: uuid.UUID, body: EvidenceStatusIn, user: User = Depends(current_user), db: Session = Depends(get_db)
+):
     ev = db.get(SkillEvidence, evidence_id)
     if ev is None or ev.user_id != user.id:
         raise not_found("Không tìm thấy bằng chứng")
@@ -202,7 +240,9 @@ class ExtractIn(BaseModel):
     source: Literal["cv", "portfolio", "project_description"] = "cv"
 
 
-def _store_text_suggestions(db: Session, user: User, text: str, source: str, project_id: uuid.UUID | None) -> list[dict]:
+def _store_text_suggestions(
+    db: Session, user: User, text: str, source: str, project_id: uuid.UUID | None
+) -> list[dict]:
     """Dictionary-based extraction; only the matched sentence is kept as an excerpt, never the full text."""
     from conexus.ingestion.extract import sentences
 
@@ -216,12 +256,26 @@ def _store_text_suggestions(db: Session, user: User, text: str, source: str, pro
     locator = f"project:{project_id}" if project_id else f"{source}:upload"
     out = []
     for sid, excerpt in found.items():
-        db.execute(insert(SkillEvidence).values(
-            id=uuid.uuid4(), user_id=user.id, skill_id=sid, project_id=project_id, source_type=source,
-            locator=locator, strength="mentioned", status="suggested", excerpt=excerpt,
-            extraction_method="taxonomy-dictionary-v1", detail={},
-        ).on_conflict_do_update(index_elements=["user_id", "skill_id", "source_type", "locator"],
-                                set_={"excerpt": excerpt, "updated_at": utcnow()}))
+        db.execute(
+            insert(SkillEvidence)
+            .values(
+                id=uuid.uuid4(),
+                user_id=user.id,
+                skill_id=sid,
+                project_id=project_id,
+                source_type=source,
+                locator=locator,
+                strength="mentioned",
+                status="suggested",
+                excerpt=excerpt,
+                extraction_method="taxonomy-dictionary-v1",
+                detail={},
+            )
+            .on_conflict_do_update(
+                index_elements=["user_id", "skill_id", "source_type", "locator"],
+                set_={"excerpt": excerpt, "updated_at": utcnow()},
+            )
+        )
         out.append({"skill_id": sid, "excerpt": excerpt})
     return out
 
@@ -235,8 +289,9 @@ def extract_from_text(body: ExtractIn, user: User = Depends(current_user), db: S
 
 
 @router.post("/skills/extract-file")
-async def extract_from_file(file: UploadFile = File(...), user: User = Depends(current_user),
-                            db: Session = Depends(get_db)):
+async def extract_from_file(
+    file: UploadFile = File(...), user: User = Depends(current_user), db: Session = Depends(get_db)
+):
     rate_limit(db, f"extract:{user.id}", limit=30, window_s=3600)
     data = await file.read(2_000_001)
     if len(data) > 2_000_000:
@@ -273,10 +328,18 @@ class ProjectIn(BaseModel):
 
 
 def project_payload(p: Project) -> dict:
-    return {"id": str(p.id), "title": p.title, "description": p.description, "url": p.url,
-            "user_role": p.user_role, "team_size": p.team_size, "source": p.source, "is_hidden": p.is_hidden,
-            "started_on": p.started_on.isoformat() if p.started_on else None,
-            "ended_on": p.ended_on.isoformat() if p.ended_on else None}
+    return {
+        "id": str(p.id),
+        "title": p.title,
+        "description": p.description,
+        "url": p.url,
+        "user_role": p.user_role,
+        "team_size": p.team_size,
+        "source": p.source,
+        "is_hidden": p.is_hidden,
+        "started_on": p.started_on.isoformat() if p.started_on else None,
+        "ended_on": p.ended_on.isoformat() if p.ended_on else None,
+    }
 
 
 @router.get("/projects")
@@ -299,8 +362,9 @@ def create_project(body: ProjectIn, user: User = Depends(current_user), db: Sess
 
 
 @router.patch("/projects/{project_id}")
-def update_project(project_id: uuid.UUID, body: ProjectIn, user: User = Depends(current_user),
-                   db: Session = Depends(get_db)):
+def update_project(
+    project_id: uuid.UUID, body: ProjectIn, user: User = Depends(current_user), db: Session = Depends(get_db)
+):
     p = db.get(Project, project_id)
     if p is None or p.user_id != user.id:
         raise not_found("Không tìm thấy dự án")
@@ -310,9 +374,13 @@ def update_project(project_id: uuid.UUID, body: ProjectIn, user: User = Depends(
         setattr(p, k, v)
     if p.source == "manual":
         text = " ".join(filter(None, [p.title, p.user_role, p.description]))
-        db.execute(delete(SkillEvidence).where(SkillEvidence.project_id == p.id,
-                                               SkillEvidence.source_type == "project_description",
-                                               SkillEvidence.status == "suggested"))
+        db.execute(
+            delete(SkillEvidence).where(
+                SkillEvidence.project_id == p.id,
+                SkillEvidence.source_type == "project_description",
+                SkillEvidence.status == "suggested",
+            )
+        )
         _store_text_suggestions(db, user, text, "project_description", p.id)
     db.commit()
     return project_payload(p)
@@ -344,8 +412,9 @@ class TokenIn(BaseModel):
 
 
 @router.post("/student-verification")
-def start_student_verification(body: StudentEmailIn, user: User = Depends(verified_user),
-                               db: Session = Depends(get_db)):
+def start_student_verification(
+    body: StudentEmailIn, user: User = Depends(verified_user), db: Session = Depends(get_db)
+):
     rate_limit(db, f"student-verify:{user.id}", limit=5, window_s=3600)
     inst, link = accounts.start_student_verification(db, user, body.email)
     db.commit()
@@ -372,8 +441,13 @@ class DeleteIn(BaseModel):
 
 
 @router.post("/delete-account", status_code=204)
-def delete_account(body: DeleteIn, request: Request, response: Response, user: User = Depends(current_user),
-                   db: Session = Depends(get_db)):
+def delete_account(
+    body: DeleteIn,
+    request: Request,
+    response: Response,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
     from conexus.security import verify_password
 
     if not verify_password(user.password_hash, body.password):

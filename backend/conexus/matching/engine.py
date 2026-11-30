@@ -11,11 +11,13 @@ Objective (identical for every solver, and the source of every chart and explana
   RoleFit(p, r)     = sum_s w_rs * credit(p, s) / sum_s w_rs              (one role per person)
   SkillCoverage(T)  = sum_s W_s * max_{m in T} credit(m, s) / sum_s W_s   (W_s = max weight over roles)
   Reciprocity(p, r) = harmonic mean of RoleFit(p, r) and the candidate-side preference for (team, role)
-  Availability(p)   = overlap of p's weekly slots with slots shared by the current members (0.5 if unknown)
+  Availability(p)   = overlap of p's weekly slots with slots shared by the current members (0.5 if unknown),
+                      scaled by min(1, RoleFit / 0.5) so schedule overlap never outweighs relevance
 
 Means are taken over the k slots being filled, so leaving a slot empty costs the role/reciprocity terms.
-Hard constraints: at most k new members, at most `slots` people per role, one role per person, forced
-inclusions/exclusions; ineligible or blocked candidates never enter the pool.
+Hard constraints: at most k new members, at most `slots` people per role, one role per person, a minimum
+RoleFit of MIN_FIT for any suggested assignment, forced inclusions/exclusions; ineligible or blocked candidates
+never enter the pool.
 """
 
 from __future__ import annotations
@@ -27,6 +29,7 @@ import uuid
 from dataclasses import dataclass, field
 
 IMPORTANCE_WEIGHT = {"critical": 3.0, "important": 2.0, "nice": 1.0}
+MIN_FIT = 0.15  # below this a person brings almost nothing to the role; the solver will not propose it
 
 
 @dataclass(frozen=True)
@@ -154,6 +157,11 @@ def assignment(prob: Problem, p: Person, r: Role) -> Assignment:
     return Assignment(p, r, fit, pref, harmonic(fit, pref), availability_score(p, prob.members))
 
 
+def availability_term(a: Assignment) -> float:
+    av = a.availability if a.availability is not None else 0.5
+    return av * min(1.0, a.fit / 0.5)
+
+
 def evaluate(prob: Problem, chosen: list[Assignment]) -> dict:
     """Objective value and its parts for members + chosen assignments."""
     w = prob.weights
@@ -164,12 +172,24 @@ def evaluate(prob: Problem, chosen: list[Assignment]) -> dict:
     k = max(prob.k, 1)
     fit = sum(a.fit for a in chosen) / k
     rec = sum(a.reciprocity for a in chosen) / k
-    av = sum((a.availability if a.availability is not None else 0.5) for a in chosen) / k
+    av = sum(availability_term(a) for a in chosen) / k
     unknown = sum(1 for a in chosen if a.person.eligibility == "unknown") / k
-    j = w.coverage * coverage + w.role_fit * fit + w.reciprocity * rec + w.availability * av - w.unknown_penalty * unknown
-    return {"objective": round(j, 4), "coverage": round(coverage, 4), "role_fit": round(fit, 4),
-            "reciprocity": round(rec, 4), "availability": round(av, 4), "unknown_share": round(unknown, 4),
-            "per_skill": per_skill}
+    j = (
+        w.coverage * coverage
+        + w.role_fit * fit
+        + w.reciprocity * rec
+        + w.availability * av
+        - w.unknown_penalty * unknown
+    )
+    return {
+        "objective": round(j, 4),
+        "coverage": round(coverage, 4),
+        "role_fit": round(fit, 4),
+        "reciprocity": round(rec, 4),
+        "availability": round(av, 4),
+        "unknown_share": round(unknown, 4),
+        "per_skill": per_skill,
+    }
 
 
 def _role_capacity(prob: Problem) -> dict[str, int]:
@@ -206,7 +226,9 @@ def solve_greedy(prob: Problem) -> Solution:
         if c.user_id in prob.include:
             opts = [assignment(prob, c, r) for r in prob.roles if cap[r.key] > 0]
             if not opts:
-                return Solution("greedy", "infeasible", [], evaluate(prob, []), _ms(t0), "no open role for a required candidate")
+                return Solution(
+                    "greedy", "infeasible", [], evaluate(prob, []), _ms(t0), "no open role for a required candidate"
+                )
             best = max(opts, key=lambda a: evaluate(prob, chosen + [a])["objective"])
             chosen.append(best)
             used.add(c.user_id)
@@ -221,6 +243,8 @@ def solve_greedy(prob: Problem) -> Solution:
                 if cap[r.key] <= 0:
                     continue
                 a = assignment(prob, c, r)
+                if a.fit < MIN_FIT:
+                    continue
                 val = evaluate(prob, chosen + [a])["objective"]
                 if val > best_val + 1e-9:
                     best, best_val = a, val
@@ -262,6 +286,8 @@ def solve_exhaustive(prob: Problem, max_states: int = 2_000_000) -> Solution:
                 if not ok:
                     continue
                 chosen = [assignment(prob, c, r) for c, r in zip(subset, roles_choice, strict=True)]
+                if any(a.fit < MIN_FIT and a.person.user_id not in prob.include for a in chosen):
+                    continue
                 val = evaluate(prob, chosen)["objective"]
                 if val > best_val + 1e-12:
                     best, best_val = chosen, val
@@ -273,8 +299,9 @@ def solve_exhaustive(prob: Problem, max_states: int = 2_000_000) -> Solution:
 SCALE = 10_000
 
 
-def solve_cpsat(prob: Problem, *, time_limit_s: float = 2.0, avoid: list[set[uuid.UUID]] | None = None,
-                workers: int = 8) -> Solution:
+def solve_cpsat(
+    prob: Problem, *, time_limit_s: float = 2.0, avoid: list[set[uuid.UUID]] | None = None, workers: int = 8
+) -> Solution:
     """Exact MILP-style model on CP-SAT. Coverage max() is linearised with one 'provider' indicator per skill."""
     from ortools.sat.python import cp_model
 
@@ -313,23 +340,67 @@ def solve_cpsat(prob: Problem, *, time_limit_s: float = 2.0, avoid: list[set[uui
             terms.append(int(round(w.coverage * ws / tot_w * g * SCALE)) * u[i])
     for (i, j), var in x.items():
         a = assignment(prob, pool[i], roles[j])
-        av = a.availability if a.availability is not None else 0.5
+        if a.fit < MIN_FIT and pool[i].user_id not in prob.include:
+            m.Add(var == 0)
+            continue
         unknown = 1.0 if pool[i].eligibility == "unknown" else 0.0
-        coef = (w.role_fit * a.fit + w.reciprocity * a.reciprocity + w.availability * av
-                - w.unknown_penalty * unknown) / k
+        coef = (
+            w.role_fit * a.fit
+            + w.reciprocity * a.reciprocity
+            + w.availability * availability_term(a)
+            - w.unknown_penalty * unknown
+        ) / k
         terms.append(int(round(coef * SCALE)) * var)
     m.Maximize(sum(terms))
     solver = cp_model.CpSolver()
     solver.parameters.max_time_in_seconds = time_limit_s
     solver.parameters.num_workers = workers
     status = solver.Solve(m)
-    name = {cp_model.OPTIMAL: "optimal", cp_model.FEASIBLE: "feasible", cp_model.INFEASIBLE: "infeasible",
-            cp_model.MODEL_INVALID: "invalid", cp_model.UNKNOWN: "timeout"}[status]
+    name = {
+        cp_model.OPTIMAL: "optimal",
+        cp_model.FEASIBLE: "feasible",
+        cp_model.INFEASIBLE: "infeasible",
+        cp_model.MODEL_INVALID: "invalid",
+        cp_model.UNKNOWN: "timeout",
+    }[status]
     if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
-        return Solution("cpsat", name, [], evaluate(prob, []), _ms(t0),
-                        "no feasible composition under the current constraints" if name == "infeasible" else name)
+        return Solution(
+            "cpsat",
+            name,
+            [],
+            evaluate(prob, []),
+            _ms(t0),
+            "no feasible composition under the current constraints" if name == "infeasible" else name,
+        )
     chosen = [assignment(prob, pool[i], roles[j]) for (i, j), var in x.items() if solver.Value(var)]
     return Solution("cpsat", name, chosen, evaluate(prob, chosen), _ms(t0))
+
+
+def assign_roles(
+    prob: Problem, people: list[Person], fixed: dict[uuid.UUID, str] | None = None
+) -> tuple[list[Assignment], list[str]]:
+    """Best role for each hand-picked person (exhaustive; scenarios are small). Returns assignments and the titles
+    of roles that had to exceed their open slots because the user asked for more people than the role allows."""
+    fixed = fixed or {}
+    cap = _role_capacity(prob)
+    roles = [r for r in prob.roles]
+    by_key = {r.key: r for r in roles}
+    free = [p for p in people if p.user_id not in fixed]
+    best, best_val, best_over = None, -math.inf, []
+    for combo in itertools.product(roles, repeat=len(free)):
+        chosen, counts = [], {}
+        it = iter(combo)
+        for p in people:
+            r = by_key.get(fixed[p.user_id]) if p.user_id in fixed else next(it)
+            if r is None:
+                r = next(iter(roles))
+            counts[r.key] = counts.get(r.key, 0) + 1
+            chosen.append(assignment(prob, p, r))
+        over = [by_key[k].title for k, n in counts.items() if n > cap.get(k, 0)]
+        val = evaluate(prob, chosen)["objective"] - 10.0 * len(over)
+        if val > best_val:
+            best, best_val, best_over = chosen, val, over
+    return best or [], best_over
 
 
 def alternatives(prob: Problem, n: int = 3, time_limit_s: float = 1.5) -> list[Solution]:
@@ -367,11 +438,15 @@ def rank_candidates(prob: Problem, limit: int = 20) -> list[dict]:
         best = max(opts, key=lambda a: evaluate(prob, [a])["objective"])
         after = evaluate(prob, [best])
         gains = {s: after["per_skill"][s] - base["per_skill"][s] for s in prob.required}
-        out.append({
-            "person": c, "assignment": best, "objective_gain": round(after["objective"] - base["objective"], 4),
-            "coverage_gain": round(after["coverage"] - base["coverage"], 4),
-            "skill_gains": {s: round(g, 3) for s, g in gains.items() if g > 0.01},
-        })
+        out.append(
+            {
+                "person": c,
+                "assignment": best,
+                "objective_gain": round(after["objective"] - base["objective"], 4),
+                "coverage_gain": round(after["coverage"] - base["coverage"], 4),
+                "skill_gains": {s: round(g, 3) for s, g in gains.items() if g > 0.01},
+            }
+        )
     out.sort(key=lambda d: -d["objective_gain"])
     return out[:limit]
 
@@ -379,35 +454,60 @@ def rank_candidates(prob: Problem, limit: int = 20) -> list[dict]:
 def explain(prob: Problem, sol: Solution, skill_names: dict[int, str]) -> dict:
     before = evaluate(prob, [])
     after = sol.score
-    gaps = [{"skill_id": s, "name": skill_names.get(s, str(s)), "coverage": round(v, 3),
-             "weight": prob.required[s]} for s, v in after["per_skill"].items() if v < 0.5]
+    gaps = [
+        {"skill_id": s, "name": skill_names.get(s, str(s)), "coverage": round(v, 3), "weight": prob.required[s]}
+        for s, v in after["per_skill"].items()
+        if v < 0.5
+    ]
     gaps.sort(key=lambda g: (-g["weight"], g["coverage"]))
     added = []
     for a in sol.chosen:
-        top = sorted(((s, prob.credit(a.person, s), w) for s, w in a.role.skills.items()),
-                     key=lambda t: -(t[1] * t[2]))
-        added.append({
-            "user_id": str(a.person.user_id), "name": a.person.name, "role": a.role.title,
-            "role_fit": round(a.fit, 3), "preference": round(a.preference, 3),
-            "availability": None if a.availability is None else round(a.availability, 3),
-            "eligibility": a.person.eligibility,
-            "skills_brought": [
-                {"skill_id": s, "name": skill_names.get(s, str(s)), "credit": round(cr, 3),
-                 "evidence": _evidence_for(a.person, s, prob)}
-                for s, cr, _ in top if cr >= 0.3
-            ][:6],
-            "skills_missing_for_role": [skill_names.get(s, str(s)) for s, cr, _ in top if cr < 0.3],
-        })
+        top = sorted(((s, prob.credit(a.person, s), w) for s, w in a.role.skills.items()), key=lambda t: -(t[1] * t[2]))
+        added.append(
+            {
+                "user_id": str(a.person.user_id),
+                "name": a.person.name,
+                "role": a.role.title,
+                "role_key": a.role.key,
+                "role_fit": round(a.fit, 3),
+                "preference": round(a.preference, 3),
+                "availability": None if a.availability is None else round(a.availability, 3),
+                "eligibility": a.person.eligibility,
+                "skills_brought": [
+                    {
+                        "skill_id": s,
+                        "name": skill_names.get(s, str(s)),
+                        "credit": round(cr, 3),
+                        "evidence": _evidence_for(a.person, s, prob),
+                    }
+                    for s, cr, _ in top
+                    if cr >= 0.3
+                ][:6],
+                "skills_missing_for_role": [skill_names.get(s, str(s)) for s, cr, _ in top if cr < 0.3],
+            }
+        )
     unknowns = [x["name"] for x in added if x["eligibility"] == "unknown"]
     unknowns += [x["name"] for x in added if x["availability"] is None]
     return {
-        "status": sol.status, "method": sol.method, "runtime_ms": sol.runtime_ms, "note": sol.note,
+        "status": sol.status,
+        "method": sol.method,
+        "runtime_ms": sol.runtime_ms,
+        "note": sol.note,
         "before": {k: v for k, v in before.items() if k != "per_skill"},
         "after": {k: v for k, v in after.items() if k != "per_skill"},
-        "per_skill": [{"skill_id": s, "name": skill_names.get(s, str(s)), "weight": prob.required[s],
-                       "before": round(before["per_skill"][s], 3), "after": round(after["per_skill"][s], 3)}
-                      for s in prob.required],
-        "added": added, "remaining_gaps": gaps[:8], "unknowns": sorted(set(unknowns)),
+        "per_skill": [
+            {
+                "skill_id": s,
+                "name": skill_names.get(s, str(s)),
+                "weight": prob.required[s],
+                "before": round(before["per_skill"][s], 3),
+                "after": round(after["per_skill"][s], 3),
+            }
+            for s in prob.required
+        ],
+        "added": added,
+        "remaining_gaps": gaps[:8],
+        "unknowns": sorted(set(unknowns)),
     }
 
 

@@ -18,8 +18,21 @@ from conexus.db import utcnow
 from conexus.errors import AppError
 
 _ph = PasswordHasher()
-COMMON_PASSWORDS = {"12345678", "123456789", "password", "password1", "qwerty123", "11111111", "abc12345",
-                    "iloveyou", "matkhau123", "admin123", "conexus123", "00000000", "87654321"}
+COMMON_PASSWORDS = {
+    "12345678",
+    "123456789",
+    "password",
+    "password1",
+    "qwerty123",
+    "11111111",
+    "abc12345",
+    "iloveyou",
+    "matkhau123",
+    "admin123",
+    "conexus123",
+    "00000000",
+    "87654321",
+}
 
 
 def validate_password(password: str) -> None:
@@ -56,6 +69,8 @@ def token_hash(token: str) -> bytes:
 
 def rate_limit(db: Session, key: str, *, limit: int, window_s: int) -> None:
     """Fixed-window counter in Postgres. Raises 429 when the window's budget is exhausted."""
+    if not get_settings().rate_limits_enabled:
+        return
     now = utcnow()
     window_start = now.replace(microsecond=0) - timedelta(seconds=int(now.timestamp()) % window_s)
     count = db.execute(

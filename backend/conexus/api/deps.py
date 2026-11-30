@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import ipaddress
 from collections.abc import Callable
 
 from fastapi import Depends, Request
@@ -44,13 +45,31 @@ def require_role(minimum: str) -> Callable[[User], User]:
     return dep
 
 
-def audit(db: Session, request: Request | None, actor: User | None, action: str, target_type: str,
-          target_id: str | None, data: dict | None = None) -> None:
+def audit(
+    db: Session,
+    request: Request | None,
+    actor: User | None,
+    action: str,
+    target_type: str,
+    target_id: str | None,
+    data: dict | None = None,
+) -> None:
     ip = None
     if request is not None and request.client:
-        ip = request.client.host
-    db.add(AuditEvent(actor_id=actor.id if actor else None, action=action, target_type=target_type,
-                      target_id=target_id, data=data or {}, ip=ip))
+        try:
+            ip = str(ipaddress.ip_address(request.client.host))
+        except ValueError:
+            ip = None
+    db.add(
+        AuditEvent(
+            actor_id=actor.id if actor else None,
+            action=action,
+            target_type=target_type,
+            target_id=target_id,
+            data=data or {},
+            ip=ip,
+        )
+    )
 
 
 def client_key(request: Request) -> str:

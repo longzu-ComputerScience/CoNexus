@@ -35,8 +35,9 @@ def schedule(db) -> int:
     """Enqueue periodic work. Dedupe keys make this safe to call from every worker on every tick."""
     n = 0
     now = utcnow()
-    for src in db.scalars(select(Source).where(Source.status == "active",
-                                               Source.access_method.in_(("rss", "html_list", "sitemap")))):
+    for src in db.scalars(
+        select(Source).where(Source.status == "active", Source.access_method.in_(("rss", "html_list", "sitemap")))
+    ):
         due = src.last_run_at is None or now - src.last_run_at >= timedelta(hours=src.update_interval_hours)
         if due and jobs.enqueue(db, "source.sync", {"source_id": str(src.id)}, dedupe_key=f"sync:{src.id}"):
             n += 1

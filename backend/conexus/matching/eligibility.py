@@ -82,8 +82,15 @@ def check_person(rules: list[dict], p: PersonFacts, *, today: date | None = None
             if not p.institution_name:
                 out.append(RuleResult(kind, "unknown", "Chưa khai báo trường.", None, raw))
             elif fold(p.institution_name) in allowed:
-                out.append(RuleResult(kind, "met", "Trường của bạn nằm trong danh sách được tham gia.",
-                                      "verified" if p.student_verified else "declared", raw))
+                out.append(
+                    RuleResult(
+                        kind,
+                        "met",
+                        "Trường của bạn nằm trong danh sách được tham gia.",
+                        "verified" if p.student_verified else "declared",
+                        raw,
+                    )
+                )
             else:
                 out.append(RuleResult(kind, "not_met", "Chỉ dành cho sinh viên một số trường cụ thể.", None, raw))
         elif kind == "city_in":
@@ -94,13 +101,23 @@ def check_person(rules: list[dict], p: PersonFacts, *, today: date | None = None
             elif mine in cities:
                 out.append(RuleResult(kind, "met", f"Bạn học tập tại {mine}.", "declared", raw))
             else:
-                out.append(RuleResult(kind, "not_met", f"Chỉ dành cho sinh viên tại {', '.join(sorted(c for c in cities if c))}.",
-                                      None, raw))
+                out.append(
+                    RuleResult(
+                        kind,
+                        "not_met",
+                        f"Chỉ dành cho sinh viên tại {', '.join(sorted(c for c in cities if c))}.",
+                        None,
+                        raw,
+                    )
+                )
         elif kind == "study_year_range":
             lo, hi = params.get("min"), params.get("max")
             if p.study_year is None:
-                out.append(RuleResult(kind, "unknown", f"Yêu cầu sinh viên năm {lo}–{hi}; bạn chưa khai báo năm học.",
-                                      None, raw))
+                out.append(
+                    RuleResult(
+                        kind, "unknown", f"Yêu cầu sinh viên năm {lo}–{hi}; bạn chưa khai báo năm học.", None, raw
+                    )
+                )
             elif (lo is None or p.study_year >= lo) and (hi is None or p.study_year <= hi):
                 out.append(RuleResult(kind, "met", f"Sinh viên năm {p.study_year}.", "declared", raw))
             else:
@@ -116,11 +133,15 @@ def check_person(rules: list[dict], p: PersonFacts, *, today: date | None = None
         elif kind == "age_range":
             lo, hi = params.get("min"), params.get("max")
             if p.date_of_birth is None:
-                out.append(RuleResult(kind, "unknown", f"Giới hạn độ tuổi {lo or ''}–{hi or ''}; cần tự kiểm tra.",
-                                      None, raw))
+                out.append(
+                    RuleResult(kind, "unknown", f"Giới hạn độ tuổi {lo or ''}–{hi or ''}; cần tự kiểm tra.", None, raw)
+                )
             else:
-                age = today.year - p.date_of_birth.year - ((today.month, today.day) <
-                                                           (p.date_of_birth.month, p.date_of_birth.day))
+                age = (
+                    today.year
+                    - p.date_of_birth.year
+                    - ((today.month, today.day) < (p.date_of_birth.month, p.date_of_birth.day))
+                )
                 ok = (lo is None or age >= lo) and (hi is None or age <= hi)
                 out.append(RuleResult(kind, "met" if ok else "not_met", f"Độ tuổi {age}.", "declared", raw))
         elif kind in ("team_size", "cross_university"):
@@ -131,8 +152,13 @@ def check_person(rules: list[dict], p: PersonFacts, *, today: date | None = None
 
 
 def check_team(
-    rules: list[dict], members: list[PersonFacts], *, team_min: int | None, team_max: int | None,
-    cross_university: str, planned_size: int | None = None,
+    rules: list[dict],
+    members: list[PersonFacts],
+    *,
+    team_min: int | None,
+    team_max: int | None,
+    cross_university: str,
+    planned_size: int | None = None,
 ) -> EligibilityResult:
     """Team-level constraints plus each member's individual result."""
     out: list[RuleResult] = []
@@ -159,5 +185,9 @@ def check_team(
         res = check_person(rules, m)
         if res.status != "eligible":
             worst = "not_met" if res.status == "ineligible" else "unknown"
-            out.append(RuleResult("member", worst, f"Một thành viên có điều kiện {'không đạt' if worst == 'not_met' else 'chưa rõ'}."))
+            out.append(
+                RuleResult(
+                    "member", worst, f"Một thành viên có điều kiện {'không đạt' if worst == 'not_met' else 'chưa rõ'}."
+                )
+            )
     return EligibilityResult(_overall(out), out)

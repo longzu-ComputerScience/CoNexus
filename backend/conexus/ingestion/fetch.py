@@ -18,8 +18,16 @@ import httpx
 from conexus.config import get_settings
 
 ALLOWED_CONTENT_TYPES = (
-    "text/html", "application/xhtml+xml", "application/rss+xml", "application/atom+xml", "application/xml",
-    "text/xml", "application/json", "application/ld+json", "text/plain", "application/pdf",
+    "text/html",
+    "application/xhtml+xml",
+    "application/rss+xml",
+    "application/atom+xml",
+    "application/xml",
+    "text/xml",
+    "application/json",
+    "application/ld+json",
+    "text/plain",
+    "application/pdf",
 )
 MAX_REDIRECTS = 5
 
@@ -61,8 +69,7 @@ def normalize_url(url: str) -> str:
     """Canonical form used for de-duplication: lowercase host, no fragment, no tracking params."""
     parts = urlsplit(url.strip())
     query = "&".join(
-        p for p in parts.query.split("&")
-        if p and not p.lower().startswith(("utm_", "fbclid", "gclid", "ref="))
+        p for p in parts.query.split("&") if p and not p.lower().startswith(("utm_", "fbclid", "gclid", "ref="))
     )
     path = parts.path or "/"
     return urlunsplit((parts.scheme.lower(), parts.netloc.lower(), path, query, ""))
@@ -71,9 +78,13 @@ def normalize_url(url: str) -> str:
 def _ip_is_public(ip: str) -> bool:
     addr = ipaddress.ip_address(ip)
     return not (
-        addr.is_private or addr.is_loopback or addr.is_link_local or addr.is_multicast
-        or addr.is_reserved or addr.is_unspecified or (addr.version == 6 and addr.ipv4_mapped is not None
-                                                        and not _ip_is_public(str(addr.ipv4_mapped)))
+        addr.is_private
+        or addr.is_loopback
+        or addr.is_link_local
+        or addr.is_multicast
+        or addr.is_reserved
+        or addr.is_unspecified
+        or (addr.version == 6 and addr.ipv4_mapped is not None and not _ip_is_public(str(addr.ipv4_mapped)))
     )
 
 
@@ -111,7 +122,8 @@ class Fetcher:
         self._last_hit: dict[str, float] = {}
         self._lock = threading.Lock()
         self._client = httpx.Client(
-            timeout=self.timeout, follow_redirects=False,
+            timeout=self.timeout,
+            follow_redirects=False,
             headers={"User-Agent": self.user_agent, "Accept-Language": "vi,en;q=0.8"},
         )
 
@@ -209,12 +221,16 @@ class Fetcher:
         if paths:
             paths[0].parent.mkdir(parents=True, exist_ok=True)
             paths[0].write_bytes(res.body)
-            paths[1].write_text(json.dumps({"final_url": res.final_url, "status": res.status,
-                                            "content_type": res.content_type}), encoding="utf-8")
+            paths[1].write_text(
+                json.dumps({"final_url": res.final_url, "status": res.status, "content_type": res.content_type}),
+                encoding="utf-8",
+            )
         return res
 
     def _fetch(self, url: str, delay: float | None) -> FetchResult:
-        res = self._raw_get(url, check_robots=True, delay=delay if delay is not None else get_settings().crawler_default_delay_s)
+        res = self._raw_get(
+            url, check_robots=True, delay=delay if delay is not None else get_settings().crawler_default_delay_s
+        )
         if res.status in (404, 410):
             raise FetchError(f"HTTP {res.status}", permanent=True, status=res.status)
         if res.status == 429 or res.status >= 500:

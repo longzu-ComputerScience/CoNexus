@@ -1,0 +1,227 @@
+"""Ingestion pipeline with the database: provenance, conflicts, extensions, publication policy, SSRF guard,
+and GitHub static analysis. Announcement texts are synthetic fixtures."""
+
+import uuid
+from datetime import date, timedelta
+
+import pytest
+from sqlalchemy import select
+
+from conexus.db import session_factory
+from conexus.ingestion.fetch import BlockedByPolicy, assert_public_url
+from conexus.ingestion.parse import parse_plain_text
+from conexus.ingestion.pipeline import ingest_parsed
+from conexus.models import Competition, CompetitionChange, FieldValue, ReviewItem, Source, SourceDocument, Watch
+from conexus.skills.github import RepoFacts, derive_evidence, imports_in, parse_manifest
+
+D = (date.today() + timedelta(days=30)).strftime("%d/%m/%Y")
+D2 = (date.today() + timedelta(days=45)).strftime("%d/%m/%Y")
+
+
+def announcement(name: str, deadline: str, extra: str = "") -> str:
+    return (
+        f"Cuộc thi {name}\nCuộc thi do Đoàn Thanh niên Trường Kiểm Thử tổ chức. Đối tượng tham gia: sinh viên các trường "  # noqa: E501
+        f"đại học tại TP.HCM. Mỗi đội từ 2 đến 4 thành viên. Hạn đăng ký: {deadline}. Giải nhất 10 triệu đồng. "
+        f"Thể lệ chi tiết và link đăng ký trên fanpage. {extra}"
+    )
+
+
+def source(db, reliability: str) -> Source:
+    key = f"test-{reliability}-{uuid.uuid4().hex[:6]}"
+    s = Source(
+        key=key,
+        name=key,
+        homepage=f"https://{key}.example.com/",
+        domain=f"{key}.example.com",
+        source_type="university",
+        access_method="manual",
+        reliability=reliability,
+        permission="robots_allowed",
+    )
+    db.add(s)
+    db.flush()
+    return s
+
+
+def ingest(db, text: str, src: Source | None, url: str | None = None):
+    doc = SourceDocument(url=url or f"https://example.com/{uuid.uuid4().hex}", source_id=src.id if src else None)
+    db.add(doc)
+    db.flush()
+    db.refresh(doc)
+    out = ingest_parsed(db, doc, parse_plain_text(text, doc.url))
+    db.commit()
+    return doc, out
+
+
+def test_official_announcement_is_published_with_provenance():
+    name = f"Ý tưởng Xanh {uuid.uuid4().hex[:5]}"
+    with session_factory()() as db:
+        doc, out = ingest(db, announcement(name, D), source(db, "official"))
+        assert out["state"] == "resolved" and out["publication"] == "published"
+        comp = db.get(Competition, uuid.UUID(out["competition_id"]))
+        assert (comp.team_min, comp.team_max) == (2, 4)
+        fv = db.scalar(
+            select(FieldValue).where(
+                FieldValue.competition_id == comp.id, FieldValue.field_name == "registration_deadline"
+            )
+        )
+        assert fv.state == "accepted" and fv.source_document_id == doc.id and D in fv.evidence_text
+
+
+def test_community_submission_waits_for_review():
+    with session_factory()() as db:
+        _, out = ingest(db, announcement(f"Cộng đồng {uuid.uuid4().hex[:5]}", D), None)
+        assert out["publication"] == "review"
+
+
+def test_same_competition_from_two_sources_merges_and_conflict_is_reviewed():
+    name = f"Sáng tạo Số {uuid.uuid4().hex[:5]}"
+    with session_factory()() as db:
+        a, b = source(db, "aggregator"), source(db, "aggregator")
+        _, first = ingest(db, announcement(name, D), a)
+        _, second = ingest(db, announcement(name, D2), b)
+        assert second["competition_id"] == first["competition_id"] and second["decision"] == "existing"
+        assert "registration_deadline" in second["conflicts"]
+        comp = db.get(Competition, uuid.UUID(first["competition_id"]))
+        assert comp.publication_state == "disputed"
+        assert db.scalar(
+            select(ReviewItem).where(ReviewItem.competition_id == comp.id, ReviewItem.kind == "field_conflict")
+        )
+
+
+def test_official_source_overrides_aggregator_and_records_change():
+    name = f"Robot Thông minh {uuid.uuid4().hex[:5]}"
+    with session_factory()() as db:
+        _, first = ingest(db, announcement(name, D), source(db, "aggregator"))
+        _, second = ingest(db, announcement(name, D2), source(db, "official"))
+        comp = db.get(Competition, uuid.UUID(first["competition_id"]))
+        assert comp.registration_deadline_on.strftime("%d/%m/%Y") == D2
+        change = db.scalar(
+            select(CompetitionChange).where(
+                CompetitionChange.competition_id == comp.id, CompetitionChange.field_name == "registration_deadline"
+            )
+        )
+        assert change.kind == "deadline_extended" and change.old_value["date"] < change.new_value["date"]
+        old = db.scalars(
+            select(FieldValue).where(
+                FieldValue.competition_id == comp.id, FieldValue.field_name == "registration_deadline"
+            )
+        ).all()
+        assert {f.state for f in old} == {"superseded", "accepted"}  # nothing is lost
+
+
+def test_extension_notice_from_same_level_source_updates_deadline_and_notifies():
+    name = f"Khoa học Trẻ {uuid.uuid4().hex[:5]}"
+    from conexus.ingestion.pipeline import _job_notify_changes
+    from conexus.models import Job
+    from conexus.services.accounts import create_user
+
+    with session_factory()() as db:
+        src = source(db, "official")
+        _, first = ingest(db, announcement(name, D), src)
+        user = create_user(
+            db, email=f"w{uuid.uuid4().hex[:8]}@example.com", password="correct-horse-42", display_name="W"
+        )
+        db.add(Watch(user_id=user.id, competition_id=uuid.UUID(first["competition_id"])))
+        db.commit()
+        notice = (
+            f"[GIA HẠN] Cuộc thi {name}\nBan tổ chức thông báo gia hạn thời gian đăng ký cuộc thi đến hết ngày {D2}. "
+            "Thể lệ cuộc thi và giải thưởng giữ nguyên. Link đăng ký không đổi."
+        )
+        _, second = ingest(db, notice, src)
+        assert second["competition_id"] == first["competition_id"]
+        assert "deadline_extended" in second["changes"]
+        job = db.scalar(select(Job).where(Job.kind == "notify.changes").order_by(Job.created_at.desc()))
+        result = _job_notify_changes(db, job.payload)
+        assert result["notifications"] >= 1
+
+
+def test_different_edition_creates_new_competition():
+    with session_factory()() as db:
+        src = source(db, "official")
+        base = f"Hackathon Kiểm thử {uuid.uuid4().hex[:4]}"
+        _, y1 = ingest(db, announcement(f"{base} 2025", "10/12/2025"), src)
+        _, y2 = ingest(db, announcement(f"{base} 2026", D), src)
+        assert y1["competition_id"] != y2["competition_id"]
+
+
+def test_news_about_results_is_not_ingested():
+    with session_factory()() as db:
+        _, out = ingest(
+            db,
+            "Sinh viên trường A giành giải nhất cuộc thi B\n"
+            + "Đội thi đã giành giải nhất với nhiều thành tích ấn tượng. " * 5,
+            source(db, "aggregator"),
+        )
+        assert out["state"] == "skipped"
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://127.0.0.1/admin",
+        "http://localhost:8000/",
+        "http://10.0.0.5/x",
+        "http://169.254.169.254/latest/meta-data",
+        "file:///etc/passwd",
+        "http://user:pass@example.com/",
+        "http://example.com:8080/",
+        "ftp://example.com/",
+    ],
+)
+def test_ssrf_guard_blocks_internal_and_odd_urls(url):
+    with pytest.raises(BlockedByPolicy):
+        assert_public_url(url)
+
+
+def test_manifest_parsing_and_imports():
+    assert {"react", "next", "typescript"} <= parse_manifest(
+        "package.json", '{"dependencies":{"react":"19","next":"16"},"devDependencies":{"typescript":"5"}}'
+    )
+    assert parse_manifest("requirements.txt", "torch>=2.0\n# c\npandas==2.2 ; python_version>'3.8'\n-e .\n") == {
+        "torch",
+        "pandas",
+    }
+    assert "fastapi" in parse_manifest("pyproject.toml", '[project]\ndependencies = ["fastapi>=0.110", "httpx"]')
+    assert parse_manifest("package.json", "{not json") == set()
+    assert imports_in("train.py", "import torch\nfrom sklearn.model_selection import train_test_split") == {
+        "torch",
+        "scikit-learn",
+    }
+    assert imports_in(
+        "app.tsx", "import React from 'react'\nimport x from './local'\nimport { a } from '@nestjs/core'"
+    ) == {"react", "@nestjs/core"}
+
+
+def facts(**kw):
+    base = dict(
+        full_name="me/repo",
+        sha="abc",
+        files=["requirements.txt", "tests/test_model.py", ".github/workflows/ci.yml", "Dockerfile"],
+        languages={"Python": 9000, "Shell": 100},
+        manifests={"requirements.txt": {"torch", "fastapi"}},
+        code_imports={"train.py": {"torch"}},
+        contributors=[{"login": "me", "contributions": 30}],
+        owner_login="me",
+    )
+    base.update(kw)
+    return RepoFacts(**base)
+
+
+def test_github_evidence_strength_rules():
+    items, attribution = derive_evidence(facts(), "me")
+    strengths = {(i.slug, i.source_type): i.strength for i in items}
+    assert strengths[("pytorch", "github_manifest")] == "demonstrated"  # sole author + tests + CI
+    assert ("docker", "github_config") in strengths and ("ci-cd", "github_config") in strengths
+    assert attribution["commit_share"] == 1.0
+    # Minor contributor: technologies are only "present in project".
+    items, _ = derive_evidence(
+        facts(contributors=[{"login": "me", "contributions": 1}, {"login": "x", "contributions": 99}]), "me"
+    )
+    assert {i.strength for i in items if i.source_type == "github_manifest"} == {"present_in_project"}
+    # Fork with no own commits gives no evidence at all.
+    items, att = derive_evidence(facts(is_fork=True, contributors=[{"login": "upstream", "contributions": 50}]), "me")
+    assert items == [] and "skipped" in att
+    # Language share below 10% is ignored; language never becomes a proficiency number.
+    items, _ = derive_evidence(facts(), "me")
+    assert not any(i.slug == "linux" for i in items)

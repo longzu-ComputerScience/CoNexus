@@ -77,8 +77,13 @@ def cmd_reprocess(args) -> None:
     with session_factory()() as db:
         if args.reset:
             db.execute(update(SourceDocument).values(competition_id=None, match_score=None, match_method=None))
-            db.execute(delete(ReviewItem).where(ReviewItem.kind.in_(
-                ("duplicate_candidate", "field_conflict", "low_confidence", "extraction_failed"))))
+            db.execute(
+                delete(ReviewItem).where(
+                    ReviewItem.kind.in_(
+                        ("duplicate_candidate", "field_conflict", "low_confidence", "extraction_failed")
+                    )
+                )
+            )
             db.execute(delete(FieldValue).where(FieldValue.origin == "extracted"))
             db.execute(delete(Competition).where(Competition.data_origin == "ingested"))
             db.commit()
@@ -89,8 +94,13 @@ def cmd_reprocess(args) -> None:
                 if pre.label in ("scholarship", "recruitment", "event", "other") and pre.score >= 4.0:
                     doc.classification, doc.classification_score = pre.label, pre.score
                     continue
-            n += jobs.enqueue(db, "document.process", {"document_id": str(doc.id), "reprocess": True},
-                              dedupe_key=f"doc:{doc.id}", priority=60)
+            n += jobs.enqueue(
+                db,
+                "document.process",
+                {"document_id": str(doc.id), "reprocess": True},
+                dedupe_key=f"doc:{doc.id}",
+                priority=60,
+            )
         db.commit()
         print(f"queued {n} documents")
 
@@ -110,13 +120,19 @@ def cmd_submit_seeds(args) -> None:
     print(f"submitted {len(urls)} urls")
 
 
+def cmd_dev_fixtures(_args) -> None:
+    from conexus.devdata import load
+
+    with session_factory()() as db:
+        print(json.dumps(load(db), ensure_ascii=False, indent=1))
+
+
 def cmd_create_admin(args) -> None:
     from conexus.services.accounts import create_user
 
     password = args.password or getpass.getpass("Password: ")
     with session_factory()() as db:
-        user = create_user(db, email=args.email, password=password, display_name=args.name, role="admin",
-                           verified=True)
+        user = create_user(db, email=args.email, password=password, display_name=args.name, role="admin", verified=True)
         db.commit()
         print(f"admin {user.email} created")
 
@@ -140,6 +156,7 @@ def main(argv: list[str] | None = None) -> None:
     ss = sub.add_parser("submit-seeds")
     ss.add_argument("--file")
     ss.set_defaults(fn=cmd_submit_seeds)
+    sub.add_parser("dev-fixtures").set_defaults(fn=cmd_dev_fixtures)
     a = sub.add_parser("create-admin")
     a.add_argument("--email", required=True)
     a.add_argument("--name", default="Admin")

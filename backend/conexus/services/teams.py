@@ -39,13 +39,21 @@ def new_slug() -> str:
 
 
 def active_members(db: Session, team_id: uuid.UUID) -> list[TeamMember]:
-    return list(db.scalars(select(TeamMember).where(TeamMember.team_id == team_id, TeamMember.status == "active")
-                           .order_by(TeamMember.joined_at)))
+    return list(
+        db.scalars(
+            select(TeamMember)
+            .where(TeamMember.team_id == team_id, TeamMember.status == "active")
+            .order_by(TeamMember.joined_at)
+        )
+    )
 
 
 def membership(db: Session, team_id: uuid.UUID, user_id: uuid.UUID) -> TeamMember | None:
-    return db.scalar(select(TeamMember).where(TeamMember.team_id == team_id, TeamMember.user_id == user_id,
-                                              TeamMember.status == "active"))
+    return db.scalar(
+        select(TeamMember).where(
+            TeamMember.team_id == team_id, TeamMember.user_id == user_id, TeamMember.status == "active"
+        )
+    )
 
 
 def require_member(db: Session, team: Team, user: User) -> TeamMember:
@@ -61,8 +69,11 @@ def require_owner(team: Team, user: User) -> None:
 
 
 def user_team_in_competition(db: Session, user_id: uuid.UUID, comp_id: uuid.UUID) -> TeamMember | None:
-    return db.scalar(select(TeamMember).where(TeamMember.user_id == user_id, TeamMember.competition_id == comp_id,
-                                              TeamMember.status == "active"))
+    return db.scalar(
+        select(TeamMember).where(
+            TeamMember.user_id == user_id, TeamMember.competition_id == comp_id, TeamMember.status == "active"
+        )
+    )
 
 
 def _set_interest_has_team(db: Session, user_id: uuid.UUID, comp_id: uuid.UUID) -> None:
@@ -73,17 +84,35 @@ def _set_interest_has_team(db: Session, user_id: uuid.UUID, comp_id: uuid.UUID) 
         row.status, row.visible_in_pool = "has_team", False
 
 
-def create_team(db: Session, user: User, comp: Competition, *, name: str, idea: str | None, max_members: int,
-                visibility: str, looking_for: str | None, preferred_work_mode: str | None) -> Team:
+def create_team(
+    db: Session,
+    user: User,
+    comp: Competition,
+    *,
+    name: str,
+    idea: str | None,
+    max_members: int,
+    visibility: str,
+    looking_for: str | None,
+    preferred_work_mode: str | None,
+) -> Team:
     if status_of(comp) not in ACTIVE_STATUSES + ("unknown",):
         raise AppError(422, "competition_closed", "Cuộc thi đã đóng đăng ký.")
     if comp.team_max is not None and max_members > comp.team_max:
         raise AppError(422, "team_too_large", f"Thể lệ cho phép tối đa {comp.team_max} người.")
     if user_team_in_competition(db, user.id, comp.id):
         raise conflict("already_in_team", "Bạn đã có đội cho cuộc thi này.")
-    team = Team(slug=new_slug(), competition_id=comp.id, owner_id=user.id, name=name, idea=idea,
-                looking_for=looking_for, max_members=max_members, visibility=visibility,
-                preferred_work_mode=preferred_work_mode)
+    team = Team(
+        slug=new_slug(),
+        competition_id=comp.id,
+        owner_id=user.id,
+        name=name,
+        idea=idea,
+        looking_for=looking_for,
+        max_members=max_members,
+        visibility=visibility,
+        preferred_work_mode=preferred_work_mode,
+    )
     db.add(team)
     db.flush()
     db.add(TeamMember(team_id=team.id, competition_id=comp.id, user_id=user.id, role_title="Trưởng nhóm"))
@@ -97,15 +126,17 @@ def create_team(db: Session, user: User, comp: Competition, *, name: str, idea: 
 
 
 def _check_capacity(db: Session, team: Team) -> int:
-    n = db.scalar(select(func.count()).select_from(TeamMember).where(TeamMember.team_id == team.id,
-                                                                     TeamMember.status == "active"))
+    n = db.scalar(
+        select(func.count()).select_from(TeamMember).where(TeamMember.team_id == team.id, TeamMember.status == "active")
+    )
     if n >= team.max_members:
         raise conflict("team_full", "Đội đã đủ thành viên.")
     return n
 
 
-def invite(db: Session, team: Team, actor: User, target_id: uuid.UUID, *, role_id: uuid.UUID | None,
-           message: str | None) -> TeamApplication:
+def invite(
+    db: Session, team: Team, actor: User, target_id: uuid.UUID, *, role_id: uuid.UUID | None, message: str | None
+) -> TeamApplication:
     require_owner(team, actor)
     rate_limit(db, f"invite:{actor.id}", limit=30, window_s=86400)
     if target_id == actor.id:
@@ -116,8 +147,11 @@ def invite(db: Session, team: Team, actor: User, target_id: uuid.UUID, *, role_i
         raise not_found("Không tìm thấy người dùng")
     if is_blocked(db, actor.id, target_id):
         raise forbidden("Không thể gửi lời mời tới người dùng này.")
-    discoverable = db.scalar(select(CompetitionInterest.visible_in_pool).where(
-        CompetitionInterest.user_id == target_id, CompetitionInterest.competition_id == team.competition_id))
+    discoverable = db.scalar(
+        select(CompetitionInterest.visible_in_pool).where(
+            CompetitionInterest.user_id == target_id, CompetitionInterest.competition_id == team.competition_id
+        )
+    )
     if not (discoverable or connected(db, actor.id, target_id) or can_view_profile(db, actor, prof)):
         raise forbidden("Người dùng này không nhận lời mời.")
     if prof.seeking_status == "not_looking" and not connected(db, actor.id, target_id):
@@ -129,20 +163,37 @@ def invite(db: Session, team: Team, actor: User, target_id: uuid.UUID, *, role_i
     _check_capacity(db, team)
     if role_id and not db.scalar(select(TeamRole.id).where(TeamRole.id == role_id, TeamRole.team_id == team.id)):
         raise AppError(422, "invalid_role", "Vai trò không thuộc đội.")
-    app = TeamApplication(team_id=team.id, user_id=target_id, direction="invite", team_role_id=role_id,
-                          message=message, created_by=actor.id, expires_at=utcnow() + INVITE_TTL)
+    app = TeamApplication(
+        team_id=team.id,
+        user_id=target_id,
+        direction="invite",
+        team_role_id=role_id,
+        message=message,
+        created_by=actor.id,
+        expires_at=utcnow() + INVITE_TTL,
+    )
     db.add(app)
     try:
         db.flush()
     except IntegrityError as exc:
         db.rollback()
         raise conflict("duplicate_application", "Đã có lời mời hoặc yêu cầu đang chờ với người này.") from exc
-    notify(db, target_id, kind="team_invitation", title=f"Lời mời tham gia đội {team.name}",
-           body=message, link="/me/invitations", dedupe_key=f"app:{app.id}", data={"application_id": str(app.id)})
+    notify(
+        db,
+        target_id,
+        kind="team_invitation",
+        title=f"Lời mời tham gia đội {team.name}",
+        body=message,
+        link="/me/invitations",
+        dedupe_key=f"app:{app.id}",
+        data={"application_id": str(app.id)},
+    )
     return app
 
 
-def request_join(db: Session, team: Team, user: User, *, role_id: uuid.UUID | None, message: str | None) -> TeamApplication:
+def request_join(
+    db: Session, team: Team, user: User, *, role_id: uuid.UUID | None, message: str | None
+) -> TeamApplication:
     rate_limit(db, f"join:{user.id}", limit=20, window_s=86400)
     if not team.recruitment_open or team.status != "forming":
         raise AppError(422, "recruitment_closed", "Đội đang đóng tuyển thành viên.")
@@ -158,8 +209,15 @@ def request_join(db: Session, team: Team, user: User, *, role_id: uuid.UUID | No
         raise AppError(422, "ineligible", "Bạn chưa đáp ứng điều kiện tham gia cuộc thi.", elig.as_json())
     if role_id and not db.scalar(select(TeamRole.id).where(TeamRole.id == role_id, TeamRole.team_id == team.id)):
         raise AppError(422, "invalid_role", "Vai trò không thuộc đội.")
-    app = TeamApplication(team_id=team.id, user_id=user.id, direction="request", team_role_id=role_id,
-                          message=message, created_by=user.id, expires_at=utcnow() + INVITE_TTL)
+    app = TeamApplication(
+        team_id=team.id,
+        user_id=user.id,
+        direction="request",
+        team_role_id=role_id,
+        message=message,
+        created_by=user.id,
+        expires_at=utcnow() + INVITE_TTL,
+    )
     db.add(app)
     try:
         db.flush()
@@ -167,8 +225,16 @@ def request_join(db: Session, team: Team, user: User, *, role_id: uuid.UUID | No
         db.rollback()
         raise conflict("duplicate_application", "Bạn đã có yêu cầu đang chờ với đội này.") from exc
     prof = db.get(Profile, user.id)
-    notify(db, team.owner_id, kind="join_request", title=f"{prof.display_name} muốn tham gia {team.name}",
-           body=message, link=f"/teams/{team.id}", dedupe_key=f"app:{app.id}", data={"application_id": str(app.id)})
+    notify(
+        db,
+        team.owner_id,
+        kind="join_request",
+        title=f"{prof.display_name} muốn tham gia {team.name}",
+        body=message,
+        link=f"/teams/{team.id}",
+        dedupe_key=f"app:{app.id}",
+        data={"application_id": str(app.id)},
+    )
     return app
 
 
@@ -188,14 +254,26 @@ def respond(db: Session, app_id: uuid.UUID, actor: User, accept: bool) -> TeamAp
         raise conflict("expired", "Lời mời đã hết hạn.")
     if not accept:
         app.status, app.responded_at = "declined", utcnow()
-        notify(db, app.created_by or team.owner_id, kind="application_declined",
-               title=f"Lời mời/yêu cầu với đội {team.name} đã bị từ chối", link=f"/teams/{team.id}",
-               dedupe_key=f"app-resp:{app.id}")
+        notify(
+            db,
+            app.created_by or team.owner_id,
+            kind="application_declined",
+            title=f"Lời mời/yêu cầu với đội {team.name} đã bị từ chối",
+            link=f"/teams/{team.id}",
+            dedupe_key=f"app-resp:{app.id}",
+        )
         return app
     _check_capacity(db, team)  # team row is locked: concurrent acceptances serialise here
     role = db.get(TeamRole, app.team_role_id) if app.team_role_id else None
-    db.add(TeamMember(team_id=team.id, competition_id=team.competition_id, user_id=app.user_id,
-                      team_role_id=role.id if role else None, role_title=role.title if role else None))
+    db.add(
+        TeamMember(
+            team_id=team.id,
+            competition_id=team.competition_id,
+            user_id=app.user_id,
+            team_role_id=role.id if role else None,
+            role_title=role.title if role else None,
+        )
+    )
     try:
         db.flush()
     except IntegrityError as exc:
@@ -204,25 +282,44 @@ def respond(db: Session, app_id: uuid.UUID, actor: User, accept: bool) -> TeamAp
     app.status, app.responded_at = "accepted", utcnow()
     # Other pending applications for the same competition no longer make sense.
     other_teams = select(Team.id).where(Team.competition_id == team.competition_id, Team.id != team.id)
-    db.execute(update(TeamApplication).where(TeamApplication.user_id == app.user_id,
-                                             TeamApplication.status == "pending",
-                                             TeamApplication.team_id.in_(other_teams))
-               .values(status="cancelled", responded_at=utcnow()))
+    db.execute(
+        update(TeamApplication)
+        .where(
+            TeamApplication.user_id == app.user_id,
+            TeamApplication.status == "pending",
+            TeamApplication.team_id.in_(other_teams),
+        )
+        .values(status="cancelled", responded_at=utcnow())
+    )
     _set_interest_has_team(db, app.user_id, team.competition_id)
     n = len(active_members(db, team.id))
     if n >= team.max_members:
         team.recruitment_open, team.status = False, "complete"
-        db.execute(update(TeamApplication).where(TeamApplication.team_id == team.id,
-                                                 TeamApplication.status == "pending")
-                   .values(status="cancelled", responded_at=utcnow()))
+        db.execute(
+            update(TeamApplication)
+            .where(TeamApplication.team_id == team.id, TeamApplication.status == "pending")
+            .values(status="cancelled", responded_at=utcnow())
+        )
     joined = db.get(Profile, app.user_id)
     for m in active_members(db, team.id):
         if m.user_id != app.user_id:
-            notify(db, m.user_id, kind="member_joined", title=f"{joined.display_name} đã tham gia {team.name}",
-                   link=f"/teams/{team.id}", dedupe_key=f"joined:{team.id}:{app.user_id}:{app.id}")
+            notify(
+                db,
+                m.user_id,
+                kind="member_joined",
+                title=f"{joined.display_name} đã tham gia {team.name}",
+                link=f"/teams/{team.id}",
+                dedupe_key=f"joined:{team.id}:{app.user_id}:{app.id}",
+            )
     if app.direction == "request":
-        notify(db, app.user_id, kind="request_accepted", title=f"Bạn đã được nhận vào đội {team.name}",
-               link=f"/teams/{team.id}", dedupe_key=f"app-resp:{app.id}")
+        notify(
+            db,
+            app.user_id,
+            kind="request_accepted",
+            title=f"Bạn đã được nhận vào đội {team.name}",
+            link=f"/teams/{team.id}",
+            dedupe_key=f"app-resp:{app.id}",
+        )
     return app
 
 
@@ -264,8 +361,13 @@ def remove_member(db: Session, team: Team, owner: User, user_id: uuid.UUID) -> N
     if team.status == "complete":
         team.status = "forming"
     _reset_interest(db, user_id, team.competition_id)
-    notify(db, user_id, kind="removed_from_team", title=f"Bạn không còn là thành viên của {team.name}",
-           dedupe_key=f"removed:{team.id}:{user_id}:{utcnow().date()}")
+    notify(
+        db,
+        user_id,
+        kind="removed_from_team",
+        title=f"Bạn không còn là thành viên của {team.name}",
+        dedupe_key=f"removed:{team.id}:{user_id}:{utcnow().date()}",
+    )
 
 
 def transfer(db: Session, team: Team, owner: User, new_owner_id: uuid.UUID) -> None:
@@ -273,8 +375,14 @@ def transfer(db: Session, team: Team, owner: User, new_owner_id: uuid.UUID) -> N
     if membership(db, team.id, new_owner_id) is None:
         raise AppError(422, "not_member", "Người nhận phải là thành viên của đội.")
     team.owner_id = new_owner_id
-    notify(db, new_owner_id, kind="ownership_transferred", title=f"Bạn là trưởng nhóm mới của {team.name}",
-           link=f"/teams/{team.id}", dedupe_key=f"owner:{team.id}:{new_owner_id}")
+    notify(
+        db,
+        new_owner_id,
+        kind="ownership_transferred",
+        title=f"Bạn là trưởng nhóm mới của {team.name}",
+        link=f"/teams/{team.id}",
+        dedupe_key=f"owner:{team.id}:{new_owner_id}",
+    )
 
 
 def _reset_interest(db: Session, user_id: uuid.UUID, comp_id: uuid.UUID) -> None:

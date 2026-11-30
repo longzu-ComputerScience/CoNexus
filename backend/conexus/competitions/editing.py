@@ -91,9 +91,26 @@ class CompetitionEdit(BaseModel):
         return v
 
 
-SCALARS = ("title", "organizer_name", "categories", "target_participants", "participation_mode", "venue_city",
-           "venue_detail", "geographic_scope", "cross_university", "fee_vnd", "fee_text", "prize_text",
-           "prize_total_vnd", "registration_url", "rules_url", "official_url", "deliverables", "judging_criteria")
+SCALARS = (
+    "title",
+    "organizer_name",
+    "categories",
+    "target_participants",
+    "participation_mode",
+    "venue_city",
+    "venue_detail",
+    "geographic_scope",
+    "cross_university",
+    "fee_vnd",
+    "fee_text",
+    "prize_text",
+    "prize_total_vnd",
+    "registration_url",
+    "rules_url",
+    "official_url",
+    "deliverables",
+    "judging_criteria",
+)
 DATES = ("registration_opens_on", "event_starts_on", "event_ends_on")
 
 
@@ -106,8 +123,9 @@ def apply_edit(db: Session, comp: Competition, body: CompetitionEdit, *, origin:
     for name in DATES:
         if name in data:
             v = data[name]
-            changes.append(record_human_value(db, comp, name, v.isoformat() if v else None, origin=origin,
-                                              user_id=user_id))
+            changes.append(
+                record_human_value(db, comp, name, v.isoformat() if v else None, origin=origin, user_id=user_id)
+            )
     if "registration_deadline" in data:
         d = data["registration_deadline"]
         v = {"date": d["date"].isoformat(), "time": f"{d['time']}:00" if d.get("time") else None} if d else None
@@ -122,11 +140,17 @@ def apply_edit(db: Session, comp: Competition, body: CompetitionEdit, *, origin:
     if body.eligibility_rules is not None:
         db.execute(delete(EligibilityRule).where(EligibilityRule.competition_id == comp.id))
         for r in body.eligibility_rules:
-            db.add(EligibilityRule(competition_id=comp.id, kind=r.kind, params=r.params, raw_text=r.raw_text,
-                                   origin="official"))
+            db.add(
+                EligibilityRule(
+                    competition_id=comp.id, kind=r.kind, params=r.params, raw_text=r.raw_text, origin="official"
+                )
+            )
     if body.requirements is not None:
-        db.execute(delete(CompetitionRequirement).where(CompetitionRequirement.competition_id == comp.id,
-                                                        CompetitionRequirement.origin == "organizer"))
+        db.execute(
+            delete(CompetitionRequirement).where(
+                CompetitionRequirement.competition_id == comp.id, CompetitionRequirement.origin == "organizer"
+            )
+        )
         for r in body.requirements:
             if r.role_key or r.skill_id:
                 db.add(CompetitionRequirement(competition_id=comp.id, origin="organizer", **r.model_dump()))

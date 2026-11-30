@@ -19,7 +19,9 @@ class Job(Base):
         Index("ix_jobs_claim", "status", "run_after", "priority"),
         # Idempotency: at most one queued/running job per dedupe key.
         Index(
-            "uq_jobs_dedupe_active", "dedupe_key", unique=True,
+            "uq_jobs_dedupe_active",
+            "dedupe_key",
+            unique=True,
             postgresql_where=text("status IN ('queued', 'running') AND dedupe_key IS NOT NULL"),
         ),
     )
@@ -43,8 +45,13 @@ class Job(Base):
 
 
 REVIEW_KINDS = (
-    "duplicate_candidate", "field_conflict", "low_confidence", "submission", "organizer_claim",
-    "report", "extraction_failed",
+    "duplicate_candidate",
+    "field_conflict",
+    "low_confidence",
+    "submission",
+    "organizer_claim",
+    "report",
+    "extraction_failed",
 )
 
 

@@ -37,14 +37,17 @@ async def csrf_and_headers(request: Request, call_next):
     sends Origin, it must be our own web origin. Cross-site forms cannot set custom headers."""
     if request.method in UNSAFE and request.url.path.startswith("/api/"):
         if request.headers.get("x-requested-with") != "conexus":
-            return JSONResponse({"error": {"code": "csrf", "message": "Yêu cầu không hợp lệ.", "details": None}},
-                                status_code=403)
+            return JSONResponse(
+                {"error": {"code": "csrf", "message": "Yêu cầu không hợp lệ.", "details": None}}, status_code=403
+            )
         origin = request.headers.get("origin")
         if origin:
             allowed = {_origin(get_settings().public_web_url), _origin(str(request.base_url))}
             if _origin(origin) not in allowed:
-                return JSONResponse({"error": {"code": "csrf", "message": "Nguồn yêu cầu không hợp lệ.",
-                                               "details": None}}, status_code=403)
+                return JSONResponse(
+                    {"error": {"code": "csrf", "message": "Nguồn yêu cầu không hợp lệ.", "details": None}},
+                    status_code=403,
+                )
     response = await call_next(request)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
@@ -72,6 +75,7 @@ def healthz():
 def readyz():
     with get_engine().connect() as conn:
         conn.execute(text("SELECT 1"))
-        pending = conn.execute(text("SELECT count(*) FROM jobs WHERE status = 'queued' AND run_after < now() - "
-                                    "interval '30 minutes'")).scalar_one()
+        pending = conn.execute(
+            text("SELECT count(*) FROM jobs WHERE status = 'queued' AND run_after < now() - interval '30 minutes'")
+        ).scalar_one()
     return {"status": "ok", "stale_jobs": pending}

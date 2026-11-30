@@ -278,6 +278,7 @@ skills:
           - {slug: business-model, en: Business Model Design, vi: Mô hình kinh doanh, kind: practice, aliases: [business model canvas, lean canvas, mô hình kinh doanh]}
           - {slug: pitching, en: Pitching, vi: Thuyết trình gọi vốn, kind: practice, aliases: [pitch deck, gọi vốn, pitch]}
       - {slug: product-management, en: Product Management, vi: Quản lý sản phẩm, aliases: [product manager, pm, product owner, quản lý sản phẩm]}
+      - {slug: e-commerce, en: E-commerce, vi: Thương mại điện tử, aliases: [ecommerce, thương mại điện tử, tmđt, online retail, sàn thương mại điện tử]}
       - {slug: operations-supply-chain, en: Operations & Supply Chain, vi: Vận hành & chuỗi cung ứng, aliases: [logistics, supply chain, chuỗi cung ứng, logistic]}
       - {slug: human-resources, en: Human Resources, vi: Nhân sự, aliases: [hr, nhân sự, quản trị nhân lực]}
       - {slug: law-compliance, en: Law & Compliance, vi: Luật & tuân thủ, aliases: [luật, pháp luật, legal, tuân thủ, sở hữu trí tuệ]}

@@ -19,65 +19,113 @@ from conexus.models import (
 )
 from conexus.skills.taxonomy import load_taxonomy
 
-KEY_FIELDS = ["registration_deadline", "team_size", "participation_mode", "venue_city", "target_participants",
-              "cross_university", "fee_vnd", "prize_text", "registration_url", "organizer_name"]
+KEY_FIELDS = [
+    "registration_deadline",
+    "team_size",
+    "participation_mode",
+    "venue_city",
+    "target_participants",
+    "cross_university",
+    "fee_vnd",
+    "prize_text",
+    "registration_url",
+    "organizer_name",
+]
 
 
 def deadline_json(c: Competition) -> dict | None:
     if c.registration_deadline_on is None:
         return None
-    return {"date": c.registration_deadline_on.isoformat(),
-            "time": c.registration_deadline_time.strftime("%H:%M") if c.registration_deadline_time else None}
-
-
-def card(c: Competition, *, status: str | None = None, teams_recruiting: int | None = None,
-         pool_size: int | None = None) -> dict:
     return {
-        "id": str(c.id), "slug": c.slug, "title": c.title, "organizer": c.organizer_name, "summary": c.summary,
-        "categories": c.categories or [], "category_labels": [CATEGORY_LABELS_VI.get(x, x) for x in c.categories or []],
-        "participation_mode": c.participation_mode, "venue_city": c.venue_city,
+        "date": c.registration_deadline_on.isoformat(),
+        "time": c.registration_deadline_time.strftime("%H:%M") if c.registration_deadline_time else None,
+    }
+
+
+def card(
+    c: Competition, *, status: str | None = None, teams_recruiting: int | None = None, pool_size: int | None = None
+) -> dict:
+    return {
+        "id": str(c.id),
+        "slug": c.slug,
+        "title": c.title,
+        "organizer": c.organizer_name,
+        "summary": c.summary,
+        "categories": c.categories or [],
+        "category_labels": [CATEGORY_LABELS_VI.get(x, x) for x in c.categories or []],
+        "participation_mode": c.participation_mode,
+        "venue_city": c.venue_city,
         "deadline": deadline_json(c),
         "opens_on": c.registration_opens_on.isoformat() if c.registration_opens_on else None,
         "event_ends_on": c.event_ends_on.isoformat() if c.event_ends_on else None,
-        "status": status or status_of(c), "team_min": c.team_min, "team_max": c.team_max,
-        "fee_vnd": c.fee_vnd, "prize_total_vnd": c.prize_total_vnd, "geographic_scope": c.geographic_scope,
-        "verification": c.verification, "publication_state": c.publication_state, "data_origin": c.data_origin,
+        "status": status or status_of(c),
+        "team_min": c.team_min,
+        "team_max": c.team_max,
+        "fee_vnd": c.fee_vnd,
+        "prize_total_vnd": c.prize_total_vnd,
+        "geographic_scope": c.geographic_scope,
+        "verification": c.verification,
+        "publication_state": c.publication_state,
+        "data_origin": c.data_origin,
         "last_checked_at": c.last_checked_at.isoformat() if c.last_checked_at else None,
-        "teams_recruiting": teams_recruiting, "pool_size": pool_size,
+        "teams_recruiting": teams_recruiting,
+        "pool_size": pool_size,
     }
 
 
 def counts(db: Session, ids: list) -> tuple[dict, dict]:
     if not ids:
         return {}, {}
-    teams = dict(db.execute(select(Team.competition_id, func.count()).where(
-        Team.competition_id.in_(ids), Team.recruitment_open.is_(True), Team.status == "forming")
-        .group_by(Team.competition_id)).all())
-    pool = dict(db.execute(select(CompetitionInterest.competition_id, func.count()).where(
-        CompetitionInterest.competition_id.in_(ids), CompetitionInterest.visible_in_pool.is_(True),
-        CompetitionInterest.status.in_(("seeking_team", "open_to_invites"))).group_by(
-        CompetitionInterest.competition_id)).all())
+    teams = dict(
+        db.execute(
+            select(Team.competition_id, func.count())
+            .where(Team.competition_id.in_(ids), Team.recruitment_open.is_(True), Team.status == "forming")
+            .group_by(Team.competition_id)
+        ).all()
+    )
+    pool = dict(
+        db.execute(
+            select(CompetitionInterest.competition_id, func.count())
+            .where(
+                CompetitionInterest.competition_id.in_(ids),
+                CompetitionInterest.visible_in_pool.is_(True),
+                CompetitionInterest.status.in_(("seeking_team", "open_to_invites")),
+            )
+            .group_by(CompetitionInterest.competition_id)
+        ).all()
+    )
     return teams, pool
 
 
 def provenance(db: Session, c: Competition, *, include_candidates: bool) -> dict:
     rows = db.execute(
-        select(FieldValue, SourceDocument).outerjoin(SourceDocument, SourceDocument.id == FieldValue.source_document_id)
-        .where(FieldValue.competition_id == c.id).order_by(FieldValue.field_name, FieldValue.retrieved_at.desc())
+        select(FieldValue, SourceDocument)
+        .outerjoin(SourceDocument, SourceDocument.id == FieldValue.source_document_id)
+        .where(FieldValue.competition_id == c.id)
+        .order_by(FieldValue.field_name, FieldValue.retrieved_at.desc())
     ).all()
     out: dict[str, list] = {}
     for fv, doc in rows:
         if not include_candidates and fv.state not in ("accepted", "conflict"):
             continue
-        out.setdefault(fv.field_name, []).append({
-            "id": str(fv.id), "value": fv.value, "state": fv.state, "origin": fv.origin,
-            "evidence": fv.evidence_text, "method": fv.extraction_method, "confidence": fv.confidence,
-            "reliability": fv.source_reliability,
-            "source": {"url": doc.final_url or doc.url, "title": doc.title} if doc and not doc.url.startswith(
-                "submission:") else ({"url": None, "title": "Nội dung do người dùng gửi"} if doc else None),
-            "published_at": fv.published_at.isoformat() if fv.published_at else None,
-            "retrieved_at": fv.retrieved_at.isoformat(), "version": fv.version,
-        })
+        out.setdefault(fv.field_name, []).append(
+            {
+                "id": str(fv.id),
+                "value": fv.value,
+                "state": fv.state,
+                "origin": fv.origin,
+                "evidence": fv.evidence_text,
+                "method": fv.extraction_method,
+                "confidence": fv.confidence,
+                "reliability": fv.source_reliability,
+                "source": {"url": doc.final_url or doc.url, "title": doc.title}
+                if doc and not doc.url.startswith("submission:")
+                else ({"url": None, "title": "Nội dung do người dùng gửi"} if doc else None),
+                "published_at": fv.published_at.isoformat() if fv.published_at else None,
+                "retrieved_at": fv.retrieved_at.isoformat(),
+                "version": fv.version,
+            }
+        )
     return out
 
 
@@ -90,44 +138,104 @@ def detail(db: Session, c: Competition) -> dict:
     for r in reqs:
         if r.role_key and r.role_key in tax.roles:
             t = tax.roles[r.role_key]
-            roles.append({"role_key": r.role_key, "name": t.name_vi, "name_en": t.name_en, "origin": r.origin,
-                          "rationale": r.rationale,
-                          "skills": [{"slug": s, "importance": i,
-                                      "name": tax.skills[s].name_vi or tax.skills[s].name_en} for s, i in t.skills.items()]})
-    skill_reqs = [{"skill_id": r.skill_id, "name": skills[r.skill_id].name_vi or skills[r.skill_id].name_en,
-                   "importance": r.importance, "origin": r.origin, "evidence": r.rationale}
-                  for r in reqs if r.skill_id in skills]
-    docs = db.scalars(select(SourceDocument).where(SourceDocument.competition_id == c.id)
-                      .order_by(SourceDocument.published_at.desc().nulls_last())).all()
-    sources = [{"url": d.final_url or d.url, "title": d.title, "reliability": d.source.reliability if d.source else
-                "community", "source_name": d.source.name if d.source else "Đóng góp cộng đồng",
-                "published_at": d.published_at.isoformat() if d.published_at else None,
-                "fetched_at": d.fetched_at.isoformat() if d.fetched_at else None}
-               for d in docs if not d.url.startswith("submission:")]
-    changes = db.scalars(select(CompetitionChange).where(CompetitionChange.competition_id == c.id,
-                                                         CompetitionChange.is_significant.is_(True))
-                         .order_by(CompetitionChange.detected_at.desc()).limit(10)).all()
+            roles.append(
+                {
+                    "role_key": r.role_key,
+                    "name": t.name_vi,
+                    "name_en": t.name_en,
+                    "origin": r.origin,
+                    "rationale": r.rationale,
+                    "skills": [
+                        {"slug": s, "importance": i, "name": tax.skills[s].name_vi or tax.skills[s].name_en}
+                        for s, i in t.skills.items()
+                    ],
+                }
+            )
+    skill_reqs = [
+        {
+            "skill_id": r.skill_id,
+            "name": skills[r.skill_id].name_vi or skills[r.skill_id].name_en,
+            "importance": r.importance,
+            "origin": r.origin,
+            "evidence": r.rationale,
+        }
+        for r in reqs
+        if r.skill_id in skills
+    ]
+    docs = db.scalars(
+        select(SourceDocument)
+        .where(SourceDocument.competition_id == c.id)
+        .order_by(SourceDocument.published_at.desc().nulls_last())
+    ).all()
+    sources = [
+        {
+            "url": d.final_url or d.url,
+            "title": d.title,
+            "reliability": d.source.reliability if d.source else "community",
+            "source_name": d.source.name if d.source else "Đóng góp cộng đồng",
+            "published_at": d.published_at.isoformat() if d.published_at else None,
+            "fetched_at": d.fetched_at.isoformat() if d.fetched_at else None,
+        }
+        for d in docs
+        if not d.url.startswith("submission:")
+    ]
+    changes = db.scalars(
+        select(CompetitionChange)
+        .where(CompetitionChange.competition_id == c.id, CompetitionChange.is_significant.is_(True))
+        .order_by(CompetitionChange.detected_at.desc())
+        .limit(10)
+    ).all()
     teams, pool = counts(db, [c.id])
     prov = provenance(db, c, include_candidates=False)
     conflicts = sorted(k for k, v in prov.items() if any(x["state"] == "conflict" for x in v))
     unknown = [k for k in KEY_FIELDS if _is_unknown(c, k)]
     return {
         **card(c, teams_recruiting=teams.get(c.id, 0), pool_size=pool.get(c.id, 0)),
-        "aliases": c.aliases, "target_participants": c.target_participants, "venue_detail": c.venue_detail,
-        "cross_university": c.cross_university, "fee_text": c.fee_text, "prize_text": c.prize_text,
-        "deliverables": c.deliverables, "judging_criteria": c.judging_criteria,
-        "official_url": c.official_url, "registration_url": c.registration_url, "rules_url": c.rules_url,
+        "aliases": c.aliases,
+        "target_participants": c.target_participants,
+        "venue_detail": c.venue_detail,
+        "cross_university": c.cross_university,
+        "fee_text": c.fee_text,
+        "prize_text": c.prize_text,
+        "deliverables": c.deliverables,
+        "judging_criteria": c.judging_criteria,
+        "official_url": c.official_url,
+        "registration_url": c.registration_url,
+        "rules_url": c.rules_url,
         "event_starts_on": c.event_starts_on.isoformat() if c.event_starts_on else None,
-        "rounds": [{"name": r.name, "starts_on": r.starts_on.isoformat() if r.starts_on else None,
-                    "ends_on": r.ends_on.isoformat() if r.ends_on else None, "mode": r.mode,
-                    "location": r.location, "mandatory_attendance": r.mandatory_attendance} for r in c.rounds],
-        "eligibility_rules": [{"kind": r.kind, "params": r.params, "raw_text": r.raw_text, "origin": r.origin}
-                              for r in c.eligibility_rules],
-        "suggested_roles": roles, "skill_requirements": skill_reqs, "sources": sources,
-        "changes": [{"kind": ch.kind, "field": ch.field_name, "old": ch.old_value, "new": ch.new_value,
-                     "detected_at": ch.detected_at.isoformat()} for ch in changes],
-        "provenance": prov, "conflicts": conflicts, "unknown_fields": unknown,
-        "edition_year": c.edition_year, "series_key": c.series_key,
+        "rounds": [
+            {
+                "name": r.name,
+                "starts_on": r.starts_on.isoformat() if r.starts_on else None,
+                "ends_on": r.ends_on.isoformat() if r.ends_on else None,
+                "mode": r.mode,
+                "location": r.location,
+                "mandatory_attendance": r.mandatory_attendance,
+            }
+            for r in c.rounds
+        ],
+        "eligibility_rules": [
+            {"kind": r.kind, "params": r.params, "raw_text": r.raw_text, "origin": r.origin}
+            for r in c.eligibility_rules
+        ],
+        "suggested_roles": roles,
+        "skill_requirements": skill_reqs,
+        "sources": sources,
+        "changes": [
+            {
+                "kind": ch.kind,
+                "field": ch.field_name,
+                "old": ch.old_value,
+                "new": ch.new_value,
+                "detected_at": ch.detected_at.isoformat(),
+            }
+            for ch in changes
+        ],
+        "provenance": prov,
+        "conflicts": conflicts,
+        "unknown_fields": unknown,
+        "edition_year": c.edition_year,
+        "series_key": c.series_key,
     }
 
 

@@ -5,7 +5,7 @@ import clsx from "clsx";
 import { Bell, ChevronDown, LogOut, Menu as MenuIcon, Moon, Settings, Shield, Sun, Trophy, User, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import useSWR from "swr";
 
 import { apiSend, fetcher } from "@/lib/api";
@@ -21,11 +21,12 @@ const NAV = [
 ];
 
 function useTheme() {
-  const [theme, setTheme] = useState<"light" | "dark" | null>(null);
-  useEffect(() => {
+  // Only shown inside menus that render after interaction, so server and client initial markup match.
+  const [theme, setTheme] = useState<"light" | "dark" | null>(() => {
+    if (typeof document === "undefined") return null;
     const attr = document.documentElement.dataset.theme as "light" | "dark" | undefined;
-    setTheme(attr ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
-  }, []);
+    return attr ?? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  });
   const toggle = () => {
     const next = theme === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = next;
@@ -50,7 +51,11 @@ export function Header() {
     refreshInterval: 60_000,
   });
 
-  useEffect(() => setOpen(false), [pathname]);
+  const [lastPath, setLastPath] = useState(pathname);
+  if (pathname !== lastPath) {
+    setLastPath(pathname);
+    setOpen(false);
+  }
 
   async function logout() {
     await apiSend("POST", "/api/auth/logout");

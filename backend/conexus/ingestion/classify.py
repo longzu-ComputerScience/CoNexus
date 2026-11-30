@@ -13,48 +13,164 @@ from dataclasses import dataclass
 
 from conexus.text import CueSet, fold, is_accented, keep_norm
 
-COMPETITION = CueSet([
-    ("cuộc thi", 3.0), ("hội thi", 2.5), ("giải thưởng", 1.5), ("thể lệ", 2.0), ("vòng loại", 2.0),
-    ("vòng chung kết", 2.0), ("chung kết", 1.2), ("vòng sơ khảo", 2.0), ("ban giám khảo", 1.5),
-    ("đội thi", 2.0), ("thí sinh", 1.5), ("bài dự thi", 2.0), ("dự thi", 1.5), ("đăng ký dự thi", 2.5),
-    ("hackathon", 3.0), ("datathon", 3.0), ("ideathon", 3.0), ("designathon", 3.0), ("olympic", 2.0),
-    ("contest", 2.5), ("competition", 2.5), ("challenge", 1.5), ("case competition", 3.0),
-    ("giải nhất", 1.5), ("giải nhì", 1.0), ("tổng giải thưởng", 2.0), ("prize", 1.5), ("prizes", 1.5),
-    ("submission", 1.0), ("judging", 1.2), ("tranh tài", 1.5), ("sân chơi", 1.5), ("pitching", 1.0),
-    ("ý tưởng khởi nghiệp", 1.2), ("startup", 0.6), ("nghiên cứu khoa học sinh viên", 1.5),
-])
-CALL_TO_ACTION = CueSet([
-    ("đăng ký", 1.0), ("đăng kí", 1.0), ("hạn chót", 1.5), ("hạn đăng ký", 2.0), ("nộp bài", 1.5),
-    ("nộp hồ sơ", 1.5), ("link đăng ký", 2.0), ("form đăng ký", 2.0), ("mở đơn", 2.0), ("gửi bài", 1.0),
-    ("register", 1.0), ("registration", 1.0), ("apply", 1.0), ("deadline", 1.5), ("submit", 1.0),
-    ("sign up", 1.0), ("đối tượng tham gia", 1.5), ("đối tượng dự thi", 1.5), ("cách thức tham gia", 1.5),
-    ("cách thức dự thi", 1.5), ("thời gian nhận bài", 1.5), ("hạn nộp", 1.5), ("link tham gia", 1.5),
-    ("tham gia tại", 1.0), ("thời hạn", 0.5), ("nhận hồ sơ", 1.0), ("call for applications", 1.5),
-    ("open for registration", 1.5),
-])
-UPDATE = CueSet([
-    ("gia hạn", 3.0), ("kết quả", 2.0), ("công bố", 1.0), ("danh sách đội", 2.0), ("vào vòng", 2.0),
-    ("trao giải", 2.0), ("lễ tổng kết", 2.0), ("thay đổi", 1.0), ("tạm hoãn", 2.0), ("hủy bỏ", 1.5),
-    ("recap", 2.0), ("winners", 2.0), ("extended", 2.5), ("deadline extension", 3.0), ("đăng quang", 2.0),
-    ("vinh danh", 1.5),
-])
-NEWS = CueSet([
-    ("giành", 2.0), ("đoạt giải", 3.0), ("đạt giải", 3.0), ("vô địch", 2.5), ("dẫn đầu", 2.0),
-    ("thành tích", 2.0), ("chiến thắng", 1.5), ("lọt top", 2.0), ("bế mạc", 2.5), ("khai mạc", 2.0),
-    ("trao giải", 2.0), ("tổng kết", 2.0), ("đăng quang", 2.5), ("vinh danh", 2.0), ("tham dự lễ", 2.0),
-    ("won", 1.5), ("winners", 2.0), ("recap", 2.5),
-])
+COMPETITION = CueSet(
+    [
+        ("cuộc thi", 3.0),
+        ("hội thi", 2.5),
+        ("giải thưởng", 1.5),
+        ("thể lệ", 2.0),
+        ("vòng loại", 2.0),
+        ("vòng chung kết", 2.0),
+        ("chung kết", 1.2),
+        ("vòng sơ khảo", 2.0),
+        ("ban giám khảo", 1.5),
+        ("đội thi", 2.0),
+        ("thí sinh", 1.5),
+        ("bài dự thi", 2.0),
+        ("dự thi", 1.5),
+        ("đăng ký dự thi", 2.5),
+        ("hackathon", 3.0),
+        ("datathon", 3.0),
+        ("ideathon", 3.0),
+        ("designathon", 3.0),
+        ("olympic", 2.0),
+        ("contest", 2.5),
+        ("competition", 2.5),
+        ("challenge", 1.5),
+        ("case competition", 3.0),
+        ("giải nhất", 1.5),
+        ("giải nhì", 1.0),
+        ("tổng giải thưởng", 2.0),
+        ("prize", 1.5),
+        ("prizes", 1.5),
+        ("submission", 1.0),
+        ("judging", 1.2),
+        ("tranh tài", 1.5),
+        ("sân chơi", 1.5),
+        ("pitching", 1.0),
+        ("ý tưởng khởi nghiệp", 1.2),
+        ("startup", 0.6),
+        ("nghiên cứu khoa học sinh viên", 1.5),
+    ]
+)
+CALL_TO_ACTION = CueSet(
+    [
+        ("đăng ký", 1.0),
+        ("đăng kí", 1.0),
+        ("hạn chót", 1.5),
+        ("hạn đăng ký", 2.0),
+        ("nộp bài", 1.5),
+        ("nộp hồ sơ", 1.5),
+        ("link đăng ký", 2.0),
+        ("form đăng ký", 2.0),
+        ("mở đơn", 2.0),
+        ("gửi bài", 1.0),
+        ("register", 1.0),
+        ("registration", 1.0),
+        ("apply", 1.0),
+        ("deadline", 1.5),
+        ("submit", 1.0),
+        ("sign up", 1.0),
+        ("đối tượng tham gia", 1.5),
+        ("đối tượng dự thi", 1.5),
+        ("cách thức tham gia", 1.5),
+        ("cách thức dự thi", 1.5),
+        ("thời gian nhận bài", 1.5),
+        ("hạn nộp", 1.5),
+        ("link tham gia", 1.5),
+        ("tham gia tại", 1.0),
+        ("thời hạn", 0.5),
+        ("nhận hồ sơ", 1.0),
+        ("call for applications", 1.5),
+        ("open for registration", 1.5),
+    ]
+)
+UPDATE = CueSet(
+    [
+        ("gia hạn", 3.0),
+        ("kết quả", 2.0),
+        ("công bố", 1.0),
+        ("danh sách đội", 2.0),
+        ("vào vòng", 2.0),
+        ("trao giải", 2.0),
+        ("lễ tổng kết", 2.0),
+        ("thay đổi", 1.0),
+        ("tạm hoãn", 2.0),
+        ("hủy bỏ", 1.5),
+        ("recap", 2.0),
+        ("winners", 2.0),
+        ("extended", 2.5),
+        ("deadline extension", 3.0),
+        ("đăng quang", 2.0),
+        ("vinh danh", 1.5),
+    ]
+)
+NEWS = CueSet(
+    [
+        ("giành", 2.0),
+        ("đoạt giải", 3.0),
+        ("đạt giải", 3.0),
+        ("vô địch", 2.5),
+        ("dẫn đầu", 2.0),
+        ("thành tích", 2.0),
+        ("chiến thắng", 1.5),
+        ("lọt top", 2.0),
+        ("bế mạc", 2.5),
+        ("khai mạc", 2.0),
+        ("trao giải", 2.0),
+        ("tổng kết", 2.0),
+        ("đăng quang", 2.5),
+        ("vinh danh", 2.0),
+        ("tham dự lễ", 2.0),
+        ("won", 1.5),
+        ("winners", 2.0),
+        ("recap", 2.5),
+    ]
+)
 NEGATIVE = {
     "scholarship": CueSet([("học bổng", 4.0), ("scholarship", 4.0), ("trợ cấp", 2.0)]),
-    "event": CueSet([("hội thảo", 2.5), ("workshop", 2.5), ("webinar", 3.0), ("talkshow", 3.0), ("tọa đàm", 2.5),
-                     ("khóa đào tạo", 3.5), ("khoá đào tạo", 3.5), ("khóa học", 1.5), ("tập huấn", 2.5),
-                     ("seminar", 2.5), ("ngày hội", 2.0), ("chương trình đào tạo", 2.0), ("career fair", 2.5),
-                     ("open day", 2.5)]),
-    "recruitment": CueSet([("tuyển dụng", 4.0), ("tuyển thực tập", 3.5), ("internship", 2.5), ("việc làm", 2.5),
-                           ("tuyển cộng tác viên", 3.0), ("tuyển thành viên", 2.0)]),
-    "other": CueSet([("lịch thi", 3.0), ("tốt nghiệp", 3.0), ("học phí", 3.0), ("bảo hiểm", 3.0),
-                     ("điểm rèn luyện", 2.5), ("đăng ký học phần", 3.0), ("nhắc nhở", 2.0), ("lịch nghỉ", 2.0),
-                     ("thăng hạng", 3.0), ("tuyển sinh", 3.0)]),
+    "event": CueSet(
+        [
+            ("hội thảo", 2.5),
+            ("workshop", 2.5),
+            ("webinar", 3.0),
+            ("talkshow", 3.0),
+            ("tọa đàm", 2.5),
+            ("khóa đào tạo", 3.5),
+            ("khoá đào tạo", 3.5),
+            ("khóa học", 1.5),
+            ("tập huấn", 2.5),
+            ("seminar", 2.5),
+            ("ngày hội", 2.0),
+            ("chương trình đào tạo", 2.0),
+            ("career fair", 2.5),
+            ("open day", 2.5),
+        ]
+    ),
+    "recruitment": CueSet(
+        [
+            ("tuyển dụng", 4.0),
+            ("tuyển thực tập", 3.5),
+            ("internship", 2.5),
+            ("việc làm", 2.5),
+            ("tuyển cộng tác viên", 3.0),
+            ("tuyển thành viên", 2.0),
+        ]
+    ),
+    "other": CueSet(
+        [
+            ("lịch thi", 3.0),
+            ("tốt nghiệp", 3.0),
+            ("học phí", 3.0),
+            ("bảo hiểm", 3.0),
+            ("điểm rèn luyện", 2.5),
+            ("đăng ký học phần", 3.0),
+            ("nhắc nhở", 2.0),
+            ("lịch nghỉ", 2.0),
+            ("thăng hạng", 3.0),
+            ("tuyển sinh", 3.0),
+        ]
+    ),
 }
 
 

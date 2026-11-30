@@ -20,8 +20,13 @@ def local_now() -> datetime:
 
 
 def compute_status(
-    *, lifecycle_flag: str, opens_on: date | None, deadline_on: date | None, deadline_time: time | None,
-    event_ends_on: date | None, now: datetime | None = None,
+    *,
+    lifecycle_flag: str,
+    opens_on: date | None,
+    deadline_on: date | None,
+    deadline_time: time | None,
+    event_ends_on: date | None,
+    now: datetime | None = None,
 ) -> str:
     now = now or local_now()
     today = now.date()
@@ -47,8 +52,12 @@ def compute_status(
 
 def status_of(c: Competition, now: datetime | None = None) -> str:
     return compute_status(
-        lifecycle_flag=c.lifecycle_flag, opens_on=c.registration_opens_on, deadline_on=c.registration_deadline_on,
-        deadline_time=c.registration_deadline_time, event_ends_on=c.event_ends_on, now=now,
+        lifecycle_flag=c.lifecycle_flag,
+        opens_on=c.registration_opens_on,
+        deadline_on=c.registration_deadline_on,
+        deadline_time=c.registration_deadline_time,
+        event_ends_on=c.event_ends_on,
+        now=now,
     )
 
 
@@ -59,15 +68,34 @@ def status_sql(today: date | None = None):
     c = Competition
     return case(
         (c.lifecycle_flag.in_(("cancelled", "postponed")), c.lifecycle_flag),
-        (and_(c.registration_deadline_on.is_not(None), c.registration_opens_on.is_not(None),
-              t < c.registration_opens_on), literal("upcoming")),
-        (and_(c.registration_deadline_on.is_not(None), t <= c.registration_deadline_on,
-              c.registration_deadline_on - t <= CLOSING_SOON_DAYS), literal("closing_soon")),
+        (
+            and_(
+                c.registration_deadline_on.is_not(None),
+                c.registration_opens_on.is_not(None),
+                t < c.registration_opens_on,
+            ),
+            literal("upcoming"),
+        ),
+        (
+            and_(
+                c.registration_deadline_on.is_not(None),
+                t <= c.registration_deadline_on,
+                c.registration_deadline_on - t <= CLOSING_SOON_DAYS,
+            ),
+            literal("closing_soon"),
+        ),
         (and_(c.registration_deadline_on.is_not(None), t <= c.registration_deadline_on), literal("open")),
-        (and_(c.registration_deadline_on.is_not(None), c.event_ends_on.is_not(None), t <= c.event_ends_on),
-         literal("closed")),
-        (and_(c.registration_deadline_on.is_not(None),
-              or_(c.event_ends_on.is_not(None), t - c.registration_deadline_on > 90)), literal("ended")),
+        (
+            and_(c.registration_deadline_on.is_not(None), c.event_ends_on.is_not(None), t <= c.event_ends_on),
+            literal("closed"),
+        ),
+        (
+            and_(
+                c.registration_deadline_on.is_not(None),
+                or_(c.event_ends_on.is_not(None), t - c.registration_deadline_on > 90),
+            ),
+            literal("ended"),
+        ),
         (c.registration_deadline_on.is_not(None), literal("closed")),
         (and_(c.event_ends_on.is_not(None), t > c.event_ends_on), literal("ended")),
         (and_(c.registration_opens_on.is_not(None), t < c.registration_opens_on), literal("upcoming")),
