@@ -1,0 +1,77 @@
+# Search relevance judgments over the published corpus as ingested on 2026-11-30 (31 competitions).
+# Provenance: developer-judged, one annotator. Grades: 2 = what the query asks for, 1 = related/partially matching.
+# Unlisted competitions count as 0. Queries with `relevant: {}` have no right answer in this corpus; the metric for
+# them is how often a method still returns something. Status is ignored (search runs with status=all) so old editions
+# stay judgeable; the relevance of a competition does not depend on whether it is still open.
+# Revision after the first run: in "cuộc thi khởi nghiệp online", InnoX (hybrid, in-person final) was lowered from
+# 2 to 1 and VSIC (mode unknown) was graded 1 as in the other startup queries, for consistency.
+# Competitions are identified by slug; the keys below are short aliases.
+competitions:
+  PHODAR: 14th-phodar-biennial-series-awards-traces-remain-2026
+  AIGC: asia-pacific-youth-aigc-creative-innovation-competition-2026
+  VSIC: chinh-thuc-mo-don-dang-ky-tham-gia-chung-ket-mien-bac-vsic-2026
+  DOCSACHHAY: co-hoi-nhan-2-000-000-vnd-tai-cuoc-thi-viet-doc-mot-cuon-sach-hay-hieu-mot-net-van-hoa-do-2026
+  OLYMPIC_EN: co-hoi-nhan-giay-chung-nhan-va-tham-gia-thi-toeic-quoc-te-tai-hoi-thi-olympic-tieng-anh-ho-2026
+  AIAGENTS: cuoc-thi-ai-agents-in-action-2027
+  AMTHUC: cuoc-thi-am-thuc-nau-ngon-chuan-chef-cung-ichiban-2026
+  WILDLIFE: cuoc-thi-anh-22nd-wildlife-2026
+  INNOX: cuoc-thi-doi-moi-sang-tao-cong-nghe-cap-thanh-pho-innox-vuot-gioi-han-cham-tuong-lai-2026
+  CTU: cuoc-thi-du-an-khoi-nghiep-tiem-nang-dai-hoc-can-tho-nam-2026-ctu-startup-2026
+  VHE: cuoc-thi-khoi-nghiep-sinh-vien-van-hien-nam-2026-vhe-startup-challenge
+  HUION: cuoc-thi-minh-hoa-huion-illustration-2026
+  GREENCITY: cuoc-thi-nang-cao-nhan-thuc-ve-giai-phap-do-thi-xanh-tai-viet-nam-competition-raising-awar-2017
+  NMW: cuoc-thi-new-media-writing-2027
+  PHIMNGAN: cuoc-thi-phim-ngan-quoc-te-2026-2026-international-micro-short-drama-competition
+  THUOCLA: cuoc-thi-sang-tac-video-clip-va-infographic-ve-phong-chong-tac-hai-thuoc-la-tren-tiktok-2026
+  NGHETHUAT: cuoc-thi-sang-tao-nghe-thuat-2027
+  TOYAMA: cuoc-thi-the-15th-international-poster-triennial-in-toyama-2027
+  MATUY: cuoc-thi-thiet-ke-tranh-co-dong-tuyen-truyen-phong-chong-ma-tuy-2026
+  CHONNGHE: cuoc-thi-video-chon-nghe-chon-tuong-lai-2026
+  DAUCHANXANH: cuoc-thi-viet-nhung-dau-chan-xanh-2017
+  TOITRE: cuoc-thi-viet-online-toi-tre-toi-ngam-2016
+  DONGVAN: cuoc-thi-viet-truyen-dai-ky-dong-van-2027
+  ESPORTS: dau-truong-esports-lien-minh-huyen-thoai-2026
+  DOCSACH11: doc-sach-det-uoc-mo-mua-11-2026
+  IDEAS4WOOD: ideas4wood-2026-2027-design-contest
+  HACKATHON: registration-for-the-asian-hackathon-for-green-future-2026
+  BANDOSO: sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-2026
+  SCMISSION: scmission-contest-2018-planning-in-fmcg-supply-chain
+  SPEAK: speak-2017
+  STARTUP_TDTU: startup-challenge-2027
+queries:
+  - {q: "khởi nghiệp", type: vi, relevant: {CTU: 2, VHE: 2, STARTUP_TDTU: 2, INNOX: 1, VSIC: 1}}
+  - {q: "khoi nghiep", type: vi_no_diacritics, relevant: {CTU: 2, VHE: 2, STARTUP_TDTU: 2, INNOX: 1, VSIC: 1}}
+  - {q: "startup", type: en, relevant: {CTU: 2, VHE: 2, STARTUP_TDTU: 2, INNOX: 1, VSIC: 1}}
+  - {q: "cuộc thi khởi nghiệp online", type: constraint, relevant: {INNOX: 1, CTU: 1, STARTUP_TDTU: 1, VSIC: 1}}
+  - {q: "hackathon", type: en, relevant: {HACKATHON: 2, AIAGENTS: 1, INNOX: 1}}
+  - {q: "AI", type: abbreviation, relevant: {AIAGENTS: 2, AIGC: 2, INNOX: 1}}
+  - {q: "trí tuệ nhân tạo", type: vi, relevant: {AIAGENTS: 2, AIGC: 2, INNOX: 1}}
+  - {q: "tri tue nhan tao", type: vi_no_diacritics, relevant: {AIAGENTS: 2, AIGC: 2, INNOX: 1}}
+  - {q: "cuộc thi ảnh", type: vi, relevant: {PHODAR: 2, WILDLIFE: 2}}
+  - {q: "photography contest", type: en, relevant: {PHODAR: 2, WILDLIFE: 2}}
+  - {q: "thiết kế đồ họa", type: vi, relevant: {TOYAMA: 2, MATUY: 2, HUION: 1, IDEAS4WOOD: 1, NGHETHUAT: 1}}
+  - {q: "thiet ke do hoa", type: vi_no_diacritics, relevant: {TOYAMA: 2, MATUY: 2, HUION: 1, IDEAS4WOOD: 1, NGHETHUAT: 1}}
+  - {q: "poster", type: en, relevant: {TOYAMA: 2, MATUY: 2, THUOCLA: 1}}
+  - {q: "minh họa", type: vi, relevant: {HUION: 2, NGHETHUAT: 1}}
+  - {q: "viết truyện", type: vi, relevant: {DONGVAN: 2, NMW: 1, DOCSACHHAY: 1, TOITRE: 1, DAUCHANXANH: 1}}
+  - {q: "cuộc thi viết", type: vi, relevant: {DONGVAN: 2, DOCSACHHAY: 2, TOITRE: 2, DAUCHANXANH: 2, NMW: 1}}
+  - {q: "writing competition", type: en, relevant: {DONGVAN: 2, NMW: 2, DOCSACHHAY: 1, TOITRE: 1, DAUCHANXANH: 1}}
+  - {q: "video", type: vi, relevant: {CHONNGHE: 2, BANDOSO: 2, THUOCLA: 2, PHIMNGAN: 2}}
+  - {q: "phim ngắn", type: vi, relevant: {PHIMNGAN: 2, CHONNGHE: 1, BANDOSO: 1}}
+  - {q: "tiếng Anh", type: vi, relevant: {OLYMPIC_EN: 2, SPEAK: 2}}
+  - {q: "olympic tieng anh", type: vi_no_diacritics, relevant: {OLYMPIC_EN: 2, SPEAK: 1}}
+  - {q: "đọc sách", type: vi, relevant: {DOCSACH11: 2, DOCSACHHAY: 2}}
+  - {q: "liên minh huyền thoại", type: vi, relevant: {ESPORTS: 2}}
+  - {q: "esports", type: en, relevant: {ESPORTS: 2}}
+  - {q: "môi trường", type: vi, relevant: {HACKATHON: 2, GREENCITY: 2, DAUCHANXANH: 1}}
+  - {q: "supply chain", type: en, relevant: {SCMISSION: 2}}
+  - {q: "nấu ăn", type: vi, relevant: {AMTHUC: 2}}
+  - {q: "cuộc thi thiết kế miễn phí", type: constraint, relevant: {TOYAMA: 2, MATUY: 2, HUION: 2, IDEAS4WOOD: 2, NGHETHUAT: 2}}
+  - {q: "design contest", type: en, relevant: {IDEAS4WOOD: 2, TOYAMA: 2, MATUY: 1, HUION: 1, NGHETHUAT: 1}}
+  - {q: "phòng chống ma túy", type: vi, relevant: {MATUY: 2}}
+  - {q: "lịch sử kháng chiến", type: vi, relevant: {BANDOSO: 2}}
+  - {q: "marketing", type: no_answer, relevant: {}}
+  - {q: "học bổng du học Nhật Bản", type: no_answer, relevant: {}}
+  - {q: "tuyển dụng thực tập sinh", type: no_answer, relevant: {}}
+  - {q: "blockchain", type: no_answer, relevant: {}}
+  - {q: "qwerty asdf", type: no_answer, relevant: {}}

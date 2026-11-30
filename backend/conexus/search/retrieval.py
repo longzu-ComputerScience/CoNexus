@@ -3,6 +3,7 @@ rankings fused with Reciprocal Rank Fusion. Embedding similarity never overrides
 
 from __future__ import annotations
 
+import math
 import uuid
 from dataclasses import dataclass, field
 from datetime import date
@@ -151,6 +152,9 @@ def _tsquery(groups: list[list[str]], conjunctive: bool = True) -> str:
 
 
 SEMANTIC_MAX_DISTANCE = 0.55
+# A competition found ONLY by one weak signal must clear a stricter bar (see eval/search.py).
+SEMANTIC_ALONE_MAX = 0.5
+FUZZY_ALONE_MIN = 0.5
 
 
 def search(
@@ -179,6 +183,7 @@ def search(
         return [Hit(c, 0.0, s, [], _unconfirmed(c, f)) for c, s in rows], total or 0, parsed
 
     ranked: dict[uuid.UUID, dict] = {}
+    strength: dict[tuple[str, uuid.UUID], float] = {}
 
     def add(list_name: str, ids: list[uuid.UUID]) -> None:
         for rank, cid in enumerate(ids):
@@ -199,29 +204,54 @@ def search(
             ).all()
             if ids or len(parsed.groups) == 1:
                 break
+        if not conjunctive and len(parsed.groups) >= 3 and ids:
+            # "học bổng du học Nhật Bản" must not fall back to every page containing "học": a partial match has
+            # to cover at least half of the query's concepts.
+            need = math.ceil(len(parsed.groups) / 2)
+            counts: dict[uuid.UUID, int] = {}
+            for g in parsed.groups[:12]:
+                gq = func.to_tsquery("simple", _tsquery([g], True))
+                for cid in db.scalars(
+                    select(Competition.id).where(Competition.id.in_(ids), Competition.search_document.op("@@")(gq))
+                ):
+                    counts[cid] = counts.get(cid, 0) + 1
+            ids = [cid for cid in ids if counts.get(cid, 0) >= need]
         add("lexical" if conjunctive else "lexical_partial", ids)
     if method in ("hybrid", "hybrid_nodense", "trigram") and parsed.terms:
         qtext = " ".join(parsed.terms)
         title = func.lower(func.unaccent(Competition.title))
         sim = func.word_similarity(qtext, title)
-        ids = db.scalars(select(Competition.id).where(*conds, sim > 0.3).order_by(sim.desc()).limit(CANDIDATES)).all()
-        add("fuzzy", ids)
+        rows = db.execute(
+            select(Competition.id, sim).where(*conds, sim > 0.3).order_by(sim.desc()).limit(CANDIDATES)
+        ).all()
+        strength.update({("fuzzy", cid): v for cid, v in rows})
+        add("fuzzy", [cid for cid, _ in rows])
     if method in ("hybrid", "dense"):
         vec = embeddings.embed_one(q or "")
         if vec is not None:
             dist = Competition.embedding.cosine_distance(vec)
-            ids = db.scalars(
-                select(Competition.id)
+            rows = db.execute(
+                select(Competition.id, dist)
                 .where(*conds, Competition.embedding.is_not(None), dist < SEMANTIC_MAX_DISTANCE)
                 .order_by(dist)
                 .limit(CANDIDATES // 2)
             ).all()
-            add("semantic", ids)
+            strength.update({("semantic", cid): v for cid, v in rows})
+            add("semantic", [cid for cid, _ in rows])
     if parsed.categories and method != "dense":
         ids = db.scalars(
             select(Competition.id).where(*conds, Competition.categories.overlap(parsed.categories)).limit(CANDIDATES)
         ).all()
         add("topic", ids)
+    if method in ("hybrid", "hybrid_nodense"):
+        # A hit found by a single weak signal is noise more often than not (measured in eval/search.py): keep
+        # fuzzy-only and semantic-only hits only when that one signal is strong.
+        for cid in list(ranked):
+            by = ranked[cid]["by"]
+            weak_fuzzy = by == ["fuzzy"] and strength[("fuzzy", cid)] < FUZZY_ALONE_MIN
+            weak_semantic = by == ["semantic"] and strength[("semantic", cid)] >= SEMANTIC_ALONE_MAX
+            if weak_fuzzy or weak_semantic:
+                del ranked[cid]
     if not ranked:
         return [], 0, parsed
     comps = {c.id: (c, s) for c, s in db.execute(select(Competition, st).where(Competition.id.in_(list(ranked))))}

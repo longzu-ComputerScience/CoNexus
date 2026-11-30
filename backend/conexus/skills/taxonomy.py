@@ -86,6 +86,7 @@ class Taxonomy:
     package_index: dict[tuple[str, str], list[str]] = field(default_factory=dict)
     file_signals: list[tuple[str, str]] = field(default_factory=list)
     language_index: dict[str, list[str]] = field(default_factory=dict)
+    blockers: set[str] = field(default_factory=set)
 
     def ancestors(self, slug: str) -> list[str]:
         out, cur = [], self.skills[slug].parent
@@ -131,8 +132,11 @@ def _walk(node: dict, parent: str | None, domain: str | None, out: list[SkillDef
         _walk(child, node["slug"], dom, out)
 
 
+_SINGLE_LETTER_ALIASES = {"r"}  # the R language; still needs an upper-case "R" in the text (case rule below)
+
+
 def _min_alias_ok(alias_norm: str) -> bool:
-    return len(alias_norm) >= 2
+    return len(alias_norm) >= 2 or alias_norm in _SINGLE_LETTER_ALIASES
 
 
 @lru_cache
@@ -163,6 +167,9 @@ def load_taxonomy(path: Path = TAXONOMY_PATH) -> Taxonomy:
         related.append((a, b, float(w)))
 
     tax = Taxonomy(version=str(raw["version"]), skills=skills, roles=roles, related=related)
+    for phrase in raw.get("blockers", []):
+        tax.blockers.add(normalize_keep(phrase))
+        tax.blockers.add(normalize_term(phrase))
     for d in defs:
         if d.parent:
             tax.children.setdefault(d.parent, []).append(d.slug)
@@ -220,7 +227,7 @@ def match_skills(text: str, tax: Taxonomy | None = None) -> list[SkillMention]:
     fold_tokens = [strip_diacritics(t) for t in keep_tokens]
     accented = has_diacritics(text)
     raw_tokens = re.findall(r"[^\W_]+|[+#]+", text, re.UNICODE)
-    raw_upperish = {t for t in raw_tokens if t.isupper() or t in ("Go", "Figma", "Canva")}
+    raw_upperish = {t for t in raw_tokens if t.isupper() or t in ("Go", "Figma", "Canva", "Git")}
     max_len = 6
     mentions: list[SkillMention] = []
     i = 0
@@ -229,6 +236,9 @@ def match_skills(text: str, tax: Taxonomy | None = None) -> list[SkillMention]:
         for n in range(min(max_len, len(keep_tokens) - i), 0, -1):
             keep_phrase = " ".join(keep_tokens[i : i + n])
             fold_phrase = " ".join(fold_tokens[i : i + n])
+            if n > 1 and (keep_phrase in tax.blockers or (not accented and fold_phrase in tax.blockers)):
+                found = (n, fold_phrase, [])
+                break
             slugs: list[str] = []
             if accented:
                 slugs = list(tax.alias_index_vi.get(keep_phrase, []))

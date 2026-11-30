@@ -113,10 +113,13 @@ _D_VI = re.compile(r"ngày\s*(\d{1,2})\s*tháng\s*(\d{1,2})(?:\s*năm\s*(\d{4}))
 _D_ISO = re.compile(r"(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)")
 _D_EN1 = re.compile(r"\b(" + "|".join(_MONTHS_EN) + r")\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s*(\d{4})?", re.I)
 _D_EN2 = re.compile(r"\b(\d{1,2})(?:st|nd|rd|th)?\s+(" + "|".join(_MONTHS_EN) + r")\.?,?\s*(\d{4})?", re.I)
-_TIME = re.compile(r"(?<![\d/])(\d{1,2})\s*(?:h|giờ|:)\s*(\d{2})?(?:\s*(am|pm|sáng|chiều|tối))?(?![\d/])", re.I)
+# "23h59", "17:00", "16g30" (common in official documents), "11:59 PM".
+_TIME = re.compile(
+    r"(?<![\d/])(\d{1,2})\s*(?:h|giờ|:(?=\s*\d{2})|g(?=\d{2}))\s*(\d{2})?(?:\s*(am|pm|sáng|chiều|tối))?(?![\d/])", re.I
+)
 
 
-_RANGE_SEP = re.compile(r"\s*(-|–|đến|den|tới|to)\s*(\d{1,2}\s*(h|:|giờ)\s*\d{0,2}\s*)?(ngày\s*)?", re.I)
+_RANGE_SEP = re.compile(r"\s*(-|–|—|đến|den|tới|to)\s*(\d{1,2}\s*(h|:|giờ|g)\s*\d{0,2}\s*)?(ngày\s*)?", re.I)
 
 
 @dataclass
@@ -190,7 +193,7 @@ def find_dates(text: str) -> list[DateMention]:
         tm = None
         mb = list(_TIME.finditer(window_before))
         ma = _TIME.search(window_after)
-        if mb and re.search(r"(ngày|ngay|,|-|–)\s*$", window_before[mb[-1].end() :] + " ", re.I) is not None:
+        if mb and re.fullmatch(r"\s*(ngày|ngay|,|-|–)?\s*", window_before[mb[-1].end() :], re.I) is not None:
             tm = mb[-1]
         elif ma and re.match(r"\s*(lúc|vào lúc|at|,|-|–|\()?\s*$", window_after[: ma.start()], re.I):
             tm = ma
@@ -251,7 +254,7 @@ _DEADLINE_CUES = (
     "nhan bai den",
     "nop bai truoc",
 )
-_OPEN_CUES = ("mo don", "mo cong", "bat dau dang ky", "mo dang ky", "opens", "open on", "bat dau nhan")
+_OPEN_CUES = ("mo don", "mo cong", "bat dau dang ky", "mo dang ky", "opens", "open on", "bat dau nhan", "bat dau")
 _REG_CONTEXT = (
     "dang ky",
     "dang ki",
@@ -265,6 +268,10 @@ _REG_CONTEXT = (
     "thoi gian du thi",
     "thoi gian nop bai",
     "submission",
+    "application period",
+    "entry period",
+    "tiep nhan tac pham",
+    "nhan tac pham",
 )
 _EVENT_CUES = (
     "chung ket",
@@ -282,6 +289,12 @@ _EVENT_CUES = (
     "trinh bay",
 )
 _EXTEND_CUES = ("gia han", "extended", "extend", "keo dai")
+# A notice whose subject is a schedule change ("THÔNG BÁO Về việc điều chỉnh và thay đổi thời gian ...") moves the
+# deadline even when the deadline sentence itself has no extension wording.
+_SCHEDULE_CHANGE = re.compile(
+    r"\b(dieu chinh|thay doi|doi|lui|gia han|keo dai)\s+(va thay doi\s+)?(thoi gian|lich|thoi han|han)\b"
+    r"|\b(deadline|schedule)\s+(extended|change[ds]?|update[ds]?)\b"
+)
 _ROUND_LINE = re.compile(
     r"^\s*[-•*+]?\s*((?:vòng|round|giai đoạn|phase)\s*[^\n:]{0,40}?)\s*[:\-–]\s*(.+)$", re.I | re.M
 )
@@ -301,7 +314,11 @@ def _nearest_cue(prefix: str) -> str | None:
 def extract_dates(doc: ParsedDocument, ex: Extraction, reference: date) -> None:
     text = doc.text
     mentions = find_dates(text)
-    infer_years(mentions, reference)
+    # Year-less dates ("01/5") belong to the document's own timeline: anchor inference on the dates it writes in
+    # full, and fall back to the publication date (or today) only when it has none.
+    explicit = sorted(d for d in (m.as_date() for m in mentions if m.year is not None) if d is not None)
+    anchor = explicit[len(explicit) // 2] if explicit else reference
+    infer_years(mentions, anchor)
     deadlines, opens, events = [], [], []
     sents = sentences(text)
 
@@ -353,9 +370,10 @@ def extract_dates(doc: ParsedDocument, ex: Extraction, reference: date) -> None:
         # Registration deadlines win over submission deadlines when both exist.
         reg = [x for x in pool if any(c in fold(x[2]) for c in _REG_CONTEXT)]
         pool = reg or pool
-        d, t, sent, conf, ext = max(pool, key=lambda x: (x[0], x[3]))
+        # Latest date wins; for the same date, the mention that states a time is the more precise one.
+        d, t, sent, conf, ext = max(pool, key=lambda x: (x[0], x[3], x[1] is not None))
         ex.set("registration_deadline", {"date": d.isoformat(), "time": t.isoformat() if t else None}, sent, conf)
-        if ext:
+        if ext or _SCHEDULE_CHANGE.search(fold(text[:1200])):
             ex.notes.append("deadline_extension_mentioned")
     if opens:
         d, sent, conf = min(opens, key=lambda x: x[0])
@@ -365,7 +383,7 @@ def extract_dates(doc: ParsedDocument, ex: Extraction, reference: date) -> None:
     for m in _ROUND_LINE.finditer(text):
         name, rest = squash_ws(m.group(1)), m.group(2)
         ds = find_dates(rest)
-        infer_years(ds, reference)
+        infer_years(ds, anchor)
         dd = [x.as_date() for x in ds if x.as_date()]
         if not dd:
             continue
@@ -424,17 +442,20 @@ def _num(tok: str) -> int:
 
 
 def extract_team_size(doc: ParsedDocument, ex: Extraction) -> None:
+    prev = ""
     for _, sent in sentences(doc.text):
         f = fold_punct(sent)
+        ctx = fold_punct(prev[-80:] + " " + sent)
+        prev = sent
         lo = hi = None
         conf = 0.8
-        m = re.search(rf"(?:tu\s+)?{_NUM}\s*(?:-|den|toi|to)\s*{_NUM}\s*{_MEMBER}", f)
+        m = re.search(rf"(?:tu\s+)?{_NUM}\s*(?:-|–|—|den|toi|to)\s*{_NUM}\s*{_MEMBER}", f)
         if m and ("doi" in f or "nhom" in f or "team" in f):
             lo, hi = _num(m.group(1)), _num(m.group(2))
         else:
             m1 = re.search(rf"(?:toi da|khong qua|up to|maximum of|at most|max)\s*{_NUM}\s*{_MEMBER}", f)
             m2 = re.search(rf"(?:toi thieu|it nhat|at least|minimum of)\s*{_NUM}\s*{_MEMBER}", f)
-            m3 = re.search(rf"(?:doi|nhom|team)\s*(?:thi\s*)?(?:gom|co|bao gom|of)\s*{_NUM}\s*{_MEMBER}", f)
+            m3 = re.search(rf"(?:doi|nhom|team)\s*(?:thi\s*)?(?:gom|co|bao gom|of|\()\s*{_NUM}\s*{_MEMBER}", f)
             if m1 and ("doi" in f or "nhom" in f or "team" in f):
                 hi = _num(m1.group(1))
             if m2 and ("doi" in f or "nhom" in f or "team" in f):
@@ -444,7 +465,7 @@ def extract_team_size(doc: ParsedDocument, ex: Extraction) -> None:
                 conf = 0.7
         if lo is None and hi is None:
             continue
-        if ("ca nhan" in f or "individual" in f) and ("hoac" in f or " or " in f):
+        if ("ca nhan" in ctx or "individual" in ctx) and ("hoac" in ctx or " or " in ctx):
             lo, conf = 1, conf - 0.05
         if lo is not None and hi is not None and lo > hi:
             lo, hi = hi, lo
@@ -453,9 +474,9 @@ def extract_team_size(doc: ParsedDocument, ex: Extraction) -> None:
         ex.set("team_size", {"min": lo, "max": hi}, sent, conf)
         return
     f = fold(doc.text)
-    if re.search(r"thi ca nhan|du thi ca nhan|hinh thuc ca nhan|individual competition", f) and not re.search(
-        r"doi thi|theo doi|theo nhom|team", f
-    ):
+    if re.search(
+        r"thi ca nhan|du thi ca nhan|hinh thuc ca nhan|hinh thuc tham gia ca nhan|individual competition", f
+    ) and not re.search(r"doi thi|theo doi|theo nhom|team", f):
         idx = f.find("ca nhan")
         ex.set("team_size", {"min": 1, "max": 1}, doc.text[max(0, idx - 60) : idx + 60], 0.55)
 
@@ -552,14 +573,40 @@ def detect_cities(folded: str) -> list[str]:
     return [name for name, pat in CITY_PATTERNS if re.search(pat, folded)]
 
 
+# A mode word only counts in a sentence about how the competition runs, not in a description of the organiser's
+# platform ("nền tảng đọc truyện trực tuyến").
+_MODE_CONTEXT = re.compile(
+    r"(hinh thuc|to chuc|\bthi\b|vong|format|round|held|dien ra|tham gia|giai doan|chung ket|thuyet trinh|trinh bay"
+    r"|hackathon|dao tao|training|bao ve|pitch|competition|contest|dia diem)"
+)
+_MODE_NOISE = re.compile(
+    r"(dang ky|dang ki|nop ho so|nop bai|register|registration|form|xac nhan|lien he)\s+(online|truc tuyen|truc tiep)"
+    r"|(online|truc tuyen)\s+(qua|tai)\s+(link|form|website)"
+    r"|truc tiep\s+(tren|qua|voi|cho|vao|den|tu|boi|ve)\b"
+    r"|tap trung\s+(vao|nghien cuu|phat trien)"
+)
+
+
+_VENUE_LINE = re.compile(
+    r"^\s*(?:dia diem|venue|location)(?: to chuc| thi| dien ra)?\b.*"
+    r"\b(hoi truong|phong|campus|toa nha|toa|duong|khu|tang|nha van hoa|truong dai hoc|hoc vien|university|hall|room"
+    r"|auditorium|so \d+)\b"
+)
+
+
 def extract_mode_location(doc: ParsedDocument, ex: Extraction) -> None:
     online_hits, offline_hits, ev_online, ev_offline = 0, 0, None, None
     for _, sent in sentences(doc.text):
         f = fold(sent)
-        f_clean = re.sub(r"(dang ky|dang ki|nop ho so|register|registration|form)\s+(online|truc tuyen)", " ", f)
-        f_clean = re.sub(r"(online|truc tuyen)\s+(qua|tai)\s+(link|form|website)", " ", f_clean)
+        if not _MODE_CONTEXT.search(f):
+            continue
+        f_clean = _MODE_NOISE.sub(" ", f)
         has_on = re.search(r"\b(online|truc tuyen|virtual|remote|qua zoom|google meet)\b", f_clean)
-        has_off = re.search(r"\b(offline|truc tiep|in person|in-person|on-site|tap trung)\b", f_clean)
+        has_off = re.search(r"\b(offline|truc tiep|in person|in-person|on-site|on site|onsite|tap trung)\b", f_clean)
+        # A labelled venue that names a physical place ("Địa điểm tổ chức: Hội trường Rùa") means the round is
+        # held in person. fold() drops punctuation, so the label is matched at the start of the sentence.
+        if not has_off and not has_on:
+            has_off = _VENUE_LINE.match(f_clean)
         if has_on:
             online_hits += 1
             ev_online = ev_online or sent
@@ -587,7 +634,10 @@ def extract_mode_location(doc: ParsedDocument, ex: Extraction) -> None:
             if cities:
                 ex.set("venue_city", cities[0], sent, 0.7)
                 venue = re.search(
-                    r"(?:địa điểm|tổ chức tại|diễn ra tại|venue|location)\s*:?\s*([^.;\n]{4,160})", sent, re.I
+                    r"(?:địa điểm(?: tổ chức| thi| diễn ra)?|tổ chức tại|diễn ra tại|venue|location)"
+                    r"\s*:?\s*([^.;\n]{4,160})",
+                    sent,
+                    re.I,
                 )
                 if venue:
                     ex.set("venue_detail", squash_ws(venue.group(1)), sent, 0.6)
@@ -1160,6 +1210,10 @@ def extract_all(
         cities = detect_cities(fold(tag))
         if cities:
             ex.set("venue_city", cities[0], doc.title, 0.45)
+    if is_letterhead(doc.title):
+        named = title_from_body(doc.text)
+        if named:
+            ex.set("title", named, named, 0.8)
     extract_jsonld(doc, ex)
     extract_dates(doc, ex, reference)
     extract_team_size(doc, ex)
@@ -1171,3 +1225,57 @@ def extract_all(
     extract_links(doc, ex)
     extract_skills(doc, ex)
     return ex
+
+
+# --------------------------------------------------------------------------------------------- letterhead titles
+# Official PDFs start with the issuing body ("BỘ GIÁO DỤC VÀ ĐÀO TẠO", "TRƯỜNG ĐẠI HỌC ..."); the competition is
+# named after the document type ("THỂ LỆ Cuộc thi “...”", "THÔNG BÁO Về việc ... Cuộc thi ... Chủ đề: "..."").
+_LETTERHEAD = re.compile(
+    r"^\s*(?:\d+\s+)?(?:phụ lục\s*\d*\s+)?"
+    r"(BỘ|TRƯỜNG|ĐẠI HỌC|HỌC VIỆN|CỘNG HÒA|ỦY BAN|UBND|THÀNH ĐOÀN|ĐOÀN|HỘI|KHOA|SỞ|VIỆN|TRUNG TÂM|BAN|CÔNG TY)\b",
+    re.I,
+)
+_DOC_TYPE = re.compile(r"\b(THỂ LỆ|THÔNG BÁO|KẾ HOẠCH|QUYẾT ĐỊNH|ĐIỀU LỆ)\b")
+_COMP_WORD = re.compile(r"\b(cuộc thi|hội thi|giải thưởng)\b", re.I)
+_NAME_STOP = re.compile(r"\s(?:Chủ đề|Kính gửi|Căn cứ|Với tinh thần|Theo kế hoạch|I\.|1\.|II\.)(?=\s|:)")
+_THEME = re.compile(r"^\s*Chủ đề\s*:\s*[“\"]([^”\"]{3,120})[”\"]")
+
+
+def is_letterhead(title: str | None) -> bool:
+    if not title:
+        return True
+    t = squash_ws(title)
+    letters = [c for c in t if c.isalpha()]
+    upper = bool(letters) and sum(c.isupper() for c in letters) / len(letters) > 0.75
+    return bool(_LETTERHEAD.match(t)) and upper and not _COMP_WORD.search(t) and len(t.split()) <= 10
+
+
+def title_from_body(text: str) -> str | None:
+    head = squash_ws(text[:4000])
+    m = _DOC_TYPE.search(head)
+    if not m:
+        return None
+    rest = head[m.end() : m.end() + 500]
+    c = _COMP_WORD.search(rest)
+    if not c or c.start() > 160:
+        return None
+    seg = rest[c.start() :]
+    word = seg[: c.end() - c.start()]
+    after = seg[len(word) :]
+    q = re.match(r"\s*[“\"]([^”\"]{3,180})[”\"]", after)
+    if q:
+        name = f"{word} {q.group(1).strip()}"
+        tail = after[q.end() :]
+    else:
+        stop = _NAME_STOP.search(after)
+        body = after[: stop.start()] if stop else after[:120]
+        body = re.split(r"[.;]\s", body)[0].strip(" ,:-–")
+        if len(body) < 4:
+            return None
+        name = f"{word} {body}"
+        tail = after[len(body) + 1 :] if not stop else after[stop.start() :]
+    theme = _THEME.match(tail)
+    if theme and theme.group(1).lower() not in name.lower():
+        name = f"{name} – {theme.group(1).strip()}"
+    name = name[0].upper() + name[1:]
+    return name[:300]

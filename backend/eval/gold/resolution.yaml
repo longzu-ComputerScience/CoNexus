@@ -1,0 +1,542 @@
+# Entity-resolution gold set (pairs are derived: two records match iff they share `cluster`).
+# real: competition documents from the crawled corpus with the fields the extractor produced (2026-11-30), clusters
+#       labelled by the developer. constructed: hand-written hard cases modelled on real competitions (other
+#       editions, re-posts, same generic name from another organiser, English titles); they are not real posts.
+records:
+- id: r00
+  origin: real
+  url: https://ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-eur2000-tu-cuoc-thi-nhiep-anh-14th-phodar-biennial-series-awards-traces-remain-do-phodar-foundation-to-chuc-2027-mien-phi-tham-du-6ae60e3f6a5bf451a018b3f1
+  title: '14th PHODAR Biennial Series Awards: Traces Remain'
+  organizer: PHODAR Foundation
+  deadline: '2026-12-31'
+  reg_url: https://phodar.net/
+  cluster: r00
+- id: r01
+  origin: real
+  url: https://ybox.vn/cuoc-thi/chau-a-thai-binh-duong-cuoc-thi-asia-pacific-youth-aigc-creative-innovation-do-apyda-to-chuc-2026-mien-phi-tham-du-6b09b22722ab6d6d96b41058
+  title: Asia-Pacific Youth AIGC Creative Innovation Competition 2026 – 智聯亞太·青創未來.
+  organizer: Hiệp hội Phát triển Thanh niên Châu Á – Thái Bình Dương (APYDA)
+  deadline: '2026-12-05'
+  reg_url: null
+  cluster: r01
+- id: r02
+  origin: real
+  url: https://youth.com.vn/posts/chi-nh-thu-c-mo-don-dang-ky-tham-gia-chung-ke-t-mie-n-ba-c-vsic-2026
+  title: Chính thức mở đơn đăng ký tham gia chung kết miền bắc vsic 2026
+  organizer: null
+  deadline: null
+  reg_url: https://forms.gle/d5toWq46c4hAbKfe9
+  cluster: r02
+- id: r03
+  origin: real
+  url: https://ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-2000000-vnd-tai-cuoc-thi-viet-doc-mot-cuon-sach-hay-hieu-mot-net-van-hoa-do-nha-nam-to-chuc-2026-mien-phi-tham-du-bieu-dien-nghe-thuat-du-kieu-mong-nguyet-kham-pha-tieng-long-tram-nam-do-lop-quan-ly-van-hoa-192z-dh-van-hoa-tphcm-to-chuc-2026-mien-phi-tham-du-6b06cb3c46d3b9619d5e8bc5
+  title: Cơ Hội Nhận 2.000.000 VNĐ Tại Cuộc Thi Viết Đọc Một Cuốn Sách Hay, Hiểu Một Nét Văn Hóa Do Nhã Nam Tổ Chức 2026 (Miễn Phí Tham Dự) Biểu Diễn Nghệ Thuật "Du Kiều Mộng Nguyệt – Khám Phá Tiếng Lòng
+    Trăm Năm"
+  organizer: null
+  deadline: '2026-12-07'
+  reg_url: https://docs.google.com/forms/d/e/1FAIpQLSeCL5bPEkUMZLPnAU9aYSxjZKRYEIxOJtaxWxCQ_TdrYKShXw/viewform
+  cluster: r03
+- id: r04
+  origin: real
+  url: https://ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-giay-chung-nhan-va-tham-gia-thi-toeic-quoc-te-tai-hoi-thi-olympic-tieng-anh-hoc-sinh-sinh-vien-toan-quoc-lan-thu-viii-2026-mien-phi-tham-du-6b083345332e566d7ebbbcc4
+  title: Cơ Hội Nhận Giấy Chứng Nhận Và Tham Gia Thi TOEIC Quốc Tế Tại Hội Thi Olympic Tiếng Anh Học Sinh, Sinh Viên Toàn Quốc Lần Thứ VIII 2026
+  organizer: Trung ương Đoàn TNCS Hồ Chí Minh và Trung ương Hội Sinh viên Việt Nam
+  deadline: '2027-02-28'
+  reg_url: https://hoatdong.hoisinhvien.com.vn/olympicenglish?fbclid=IwY2xjawV1EbRleHRuA2FlbQIxMABwZG9mBWJyaWQRMVNicHkybFJ6WUlmTnR6TXlzcnRjBmFwcF9pZBAyMjIwMzkxNzg4MjAwODkyAAEfaB5feaxsGbStRovY3_4-biv5EGgkNcLhmYjK8a33iKhph7WMS6wYnhkHdwo_aem_kThWi_AYpxQ8ZbZzUShoFQ
+  cluster: olympic-en
+- id: r05
+  origin: real
+  url: https://ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-100000-hkd-khoang-328000000-vnd-tai-cuoc-thi-ai-agents-in-action-do-vien-han-lam-khoa-hoc-trung-quoc-phoi-hop-cung-cac-don-vi-to-chuc-2026-mien-phi-tham-du-6b06c51c7c77e361a3ca1710
+  title: Cuộc Thi ''AI Agents In Action''
+  organizer: Viện Hàn Lâm Khoa Học Trung Quốc Phối Hợp Cùng Các Đơn Vị
+  deadline: '2027-01-03'
+  reg_url: null
+  cluster: ai-agents
+- id: r06
+  origin: real
+  url: https://ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-eur2000-tai-cuoc-thi-anh-22nd-wildlife-do-extremadura-birdwatching-fair-fio-to-chuc-2027-mien-phi-tham-du-6af3f157fe036a463cabc97c
+  title: Cuộc Thi Ảnh 22nd Wildlife
+  organizer: Extremadura Birdwatching Fair (FIO)
+  deadline: '2026-12-11'
+  reg_url: https://concursofioextremadura.es/en/rules/
+  cluster: r06
+- id: r07
+  origin: real
+  url: https://ybox.vn/cuoc-thi/toan-quoc-cuoc-thi-anh-chuyen-di-vien-khi-nghe-thuat-cham-den-trai-tim-5aea4dd9d665344aec3c90fd
+  title: Cuộc thi ảnh "CHUYỆN ĐI VIỆN" - Khi nghệ thuật chạm đến trái tim
+  organizer: null
+  deadline: null
+  reg_url: null
+  cluster: r07
+- id: r08
+  origin: real
+  url: https://qlkh.vhu.edu.vn/Resources/Docs/SubDomain/qlkh/VHE_Thong%20bao%20dieu%20chinh%20va%20thay%20doi%20thoi%20gian%20cuoc%20thi%20doi%20moi%20sang%20tao%20cong%20nghe%20-%2016.4.2026.pdf
+  title: 'Cuộc thi đổi mới sáng tạo công nghệ cấp thành phố – InnoX: Vượt giới hạn - Chạm tương lai'
+  organizer: Trường ĐH Văn Hiến hoặc Sihub
+  deadline: '2026-05-04'
+  reg_url: null
+  cluster: innox
+- id: r09
+  origin: real
+  url: https://vhu.edu.vn/Resources/Docs/SubDomain/qlkh/2025-2026/Th%C3%B4ng%20b%C3%A1o/VHE_Thong%20bao%20cuoc%20thi%20doi%20moi%20sang%20tao%20cong%20nghe%20(dang%20website).pdf
+  title: 'Cuộc thi đổi mới sáng tạo công nghệ cấp thành phố – InnoX: Vượt giới hạn - Chạm tương lai'
+  organizer: Trường ĐH Văn Hiến hoặc Sihub
+  deadline: '2026-03-26'
+  reg_url: null
+  cluster: innox
+- id: r10
+  origin: real
+  url: https://crd.ctu.edu.vn/images/upload/thongbao/2026/The_le_CTU_Startup_2026signedsignedsignedsigned.pdf
+  title: Cuộc thi Dự án khởi nghiệp tiềm năng Đại học Cần Thơ năm 2026 (CTU Startup 2026)
+  organizer: null
+  deadline: '2026-05-29'
+  reg_url: null
+  cluster: r10
+- id: r11
+  origin: real
+  url: https://ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-gcn-tai-cuoc-thi-giai-ma-lich-su-do-thu-vien-quan-doi-to-chuc-2026-mien-phi-tham-du-6b09545922ab6d6d96b40538
+  title: Cuộc Thi ''Giải Mã Lịch Sử''
+  organizer: Thư Viện Quân Đội
+  deadline: null
+  reg_url: null
+  cluster: r11
+- id: r12
+  origin: real
+  url: https://ybox.vn/cuoc-thi/hn-bttt-cuoc-thi-guong-mat-than-quen-2017-5aea4e2f6a36c34b1de8dc63
+  title: Cuộc Thi Gương Mặt Thân Quen 2017
+  organizer: Liên Chi Đoàn Khoa Ngân hàng Học viện Ngân hàng
+  deadline: null
+  reg_url: null
+  cluster: r12
+- id: r13
+  origin: real
+  url: https://vhu.edu.vn/Resources/Docs/SubDomain/HomePage/2026/THANG%205/VHU_TT%20HTDN%20_%20the%20le%20cuoc%20thi%20khoi%20nghiep%20danh%20cho%20SV%20VHE%20myH26%202605%20(1).pdf
+  title: Cuộc thi khởi nghiệp sinh viên Văn Hiến năm 2026 – VHE startup Challenge
+  organizer: null
+  deadline: '2026-06-07'
+  reg_url: null
+  cluster: r13
+- id: r14
+  origin: real
+  url: https://ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-may-tinh-bang-ve-huion-kamvas-pad-12-tu-cuoc-thi-minh-hoa-huion-illustration-do-huion-and-medibang-to-chuc-2026-mien-phi-tham-du-6af9dd815f38d66752f2c5ae
+  title: Cuộc Thi Minh Họa HUION Illustration
+  organizer: HUION
+  deadline: '2026-12-24'
+  reg_url: https://medibang.com/contest/huion2026/
+  cluster: huion
+- id: r15
+  origin: real
+  url: https://ybox.vn/cuoc-thi/cuoc-thi-nang-cao-nhan-thuc-ve-giai-phap-do-thi-xanh-tai-viet-nam-competition-raising-awareness-on-green-city-solutions-in-vietnam-5aea4f0ac504054b847e3653
+  title: Cuộc thi "nâng cao nhận thức về giải pháp đô thị xanh tại việt nam" / competition "raising awareness on green city solutions in vietnam"
+  organizer: Đại sứ quán Đan Mạch và Hội cựu Du học sinh Đan Mạch
+  deadline: '2017-12-03'
+  reg_url: null
+  cluster: green-city
+- id: r16
+  origin: real
+  url: https://ybox.vn/cuoc-thi/cuoc-thi-nang-cao-nhan-thuc-ve-giai-phap-do-thi-xanh-tai-viet-nam-competition-raising-awareness-on-green-city-solutions-in-vietnam-5aea4f0ac504054b847e3654
+  title: Cuộc thi "nâng cao nhận thức về giải pháp đô thị xanh tại việt nam" / competition "raising awareness on green city solutions in vietnam"
+  organizer: Đại sứ quán Đan Mạch và Hội cựu Du học sinh Đan Mạch
+  deadline: '2017-12-03'
+  reg_url: null
+  cluster: green-city
+- id: r17
+  origin: real
+  url: https://ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-1000-tu-cuoc-thi-new-media-writing-do-new-media-writing-prize-cic-to-chuc-2027-mien-phi-tham-du-6b0af62b332e566d7ebc0056
+  title: Cuộc Thi New Media Writing
+  organizer: New Media Writing Prize CIC
+  deadline: '2027-02-02'
+  reg_url: https://newmediawritingprize.co.uk/faqs/
+  cluster: r17
+- id: r18
+  origin: real
+  url: https://ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-gcn-tai-cuoc-thi-international-micro-short-drama-do-tong-cuc-phat-thanh-va-truyen-hinh-quoc-gia-trung-quoc-to-chuc-2026-mien-phi-tham-du-6ae8b1dc55e92c7fc55c3a6b
+  title: Cuộc Thi Phim Ngắn Quốc Tế 2026 (2026 International Micro-Short Drama Competition)
+  organizer: Tổng cục Phát thanh và Truyền hình Quốc gia Trung Quốc
+  deadline: '2026-11-30'
+  reg_url: null
+  cluster: r18
+- id: r19
+  origin: real
+  url: https://ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-8000000-vnd-gcn-tai-cuoc-thi-sang-tac-video-clip-va-infographic-ve-phong-chong-tac-hai-thuoc-la-tren-tiktok-do-trung-uong-doan-tncs-ho-chi-minh-to-chuc-2026-mien-phi-tham-du-6b0ae6df332e566d7ebbff9d
+  title: Cuộc Thi ''Sáng Tác Video Clip Và Infographic Về Phòng Chống Tác Hại Thuốc Lá Trên TikTok''
+  organizer: Trung Ương Đoàn TNCS Hồ Chí Minh Phối Hợp Với Quỹ Phòng Bệnh (Bộ Y tế)
+  deadline: '2026-12-16'
+  reg_url: null
+  cluster: r19
+- id: r20
+  origin: real
+  url: https://ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-giay-chung-nhan-tai-cuoc-thi-sang-tao-nghe-thuat-do-thap-truc-trai-phoi-hop-cung-bao-tang-my-thuat-nhan-dan-to-chuc-2026-mien-phi-tham-du-6b006150f1c5e248d9ca6a5c
+  title: Cuộc Thi ''Sáng Tạo Nghệ Thuật''
+  organizer: Thập Trúc Trai Phối Hợp Cùng Bảo Tàng Mỹ Thuật Nhân Dân
+  deadline: '2027-04-30'
+  reg_url: null
+  cluster: r20
+- id: r21
+  origin: real
+  url: https://ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-1000000-tai-cuoc-thi-the-15th-international-poster-triennial-in-toyama-do-toyama-prefectural-museum-of-art-and-design-to-chuc-2027-mien-phi-tham-du-6aebeec1dc89a3793f091acc
+  title: Cuộc Thi The 15th International Poster Triennial In Toyama
+  organizer: Toyama Prefectural Museum of Art and Design
+  deadline: '2027-03-20'
+  reg_url: https://tad-toyama.jp/en/wp-content/uploads/2026/10/IPT2027_entrie_eng.pdf
+  cluster: r21
+- id: r22
+  origin: real
+  url: https://ybox.vn/cuoc-thi/cuoc-thi-thiet-ke-nhan-vat-3d-tai-vtc-academy-5aea4e0ba1e7524b07282c3a
+  title: Cuộc thi Thiết Kế Nhân Vật 3D tại VTC Academy
+  organizer: null
+  deadline: null
+  reg_url: null
+  cluster: r22
+- id: r23
+  origin: real
+  url: https://ybox.vn/cuoc-thi/hcm-co-hoi-nhan-10000000-vnd-tu-cuoc-thi-thiet-ke-tranh-co-dong-tuyen-truyen-phong-chong-ma-tuy-do-nha-van-hoa-thanh-nien-tphcm-to-chuc-2026-mien-phi-tham-du-6afa5a7f5f38d66752f2d432
+  title: Cuộc thi Thiết kế Tranh Cổ động Tuyên truyền Phòng, Chống Ma Túy 2026
+  organizer: Nhà Văn hóa Thanh niên TP.HCM
+  deadline: '2026-11-30'
+  reg_url: null
+  cluster: r23
+- id: r24
+  origin: real
+  url: https://phys.hcmus.edu.vn/en/tin-tuc/cuoc-thi-thiet-ke-vi-mach-cho-do-thi-thong-minh-lan-3
+  title: Cuộc thi “Thiết kế vi mạch cho đô thị thông minh” lần 3
+  organizer: null
+  deadline: null
+  reg_url: https://docs.google.com/forms/d/e/1FAIpQLSdQlxNp1bt5Ddo1gOF1asLHzO0SKf9xg5E6eK1xuqaJOTIfzA/viewform?fbclid=IwY2xjawPxLbBleHRuA2FlbQIxMABicmlkETE0Y0lGQllFdmd1NFFqbEU3c3J0YwZhcHBfaWQQMjIyMDM5MTc4ODIwMDg5MgABHt6z4k2_kaV-bwYlZ4YzciGACRoqby9VO5JF-ck1ogkX7VIdNzNqj8CXn6tv_aem_lZZSA7dDkCGmMHCJ1CSSDg
+  cluster: r24
+- id: r25
+  origin: real
+  url: https://youth.com.vn/posts/cuoc-thi-tim-kiem-tai-nang-now-you-see-me-2026-fensetto
+  title: 'Cuộc thi tìm kiếm tài năng now you see me 2026: Fensetto'
+  organizer: null
+  deadline: null
+  reg_url: null
+  cluster: r25
+- id: r26
+  origin: real
+  url: https://ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-chung-nhan-truc-tuyen-and-qua-tang-hap-dan-tai-cuoc-thi-truc-tuyen-tim-hieu-80-nam-ngay-toan-quoc-khang-chien-do-trung-uong-doan-tncs-ho-chi-minh-to-chuc-2026-mien-phi-tham-du-6afe73f947e0f420277888b2
+  title: Cuộc Thi Trực Tuyến Tìm Hiểu 80 Năm Ngày Toàn Quốc Kháng Chiến
+  organizer: null
+  deadline: null
+  reg_url: null
+  cluster: r26
+- id: r27
+  origin: real
+  url: https://ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-30000000-vnd-gcn-tai-cuoc-thi-video-chon-nghe-chon-tuong-lai-do-bao-giao-duc-va-thoi-dai-phoi-hop-cung-cac-don-vi-to-chuc-2026-mien-phi-tham-du-6af5d0492115fd71ecadfb74
+  title: Cuộc Thi Video ''Chọn Nghề, Chọn Tương Lai''
+  organizer: Báo Giáo Dục Và Thời Đại Phối Hợp Cùng Các Đơn Vị Tổ Chức
+  deadline: '2026-11-30'
+  reg_url: null
+  cluster: chon-nghe
+- id: r28
+  origin: real
+  url: https://ybox.vn/cuoc-thi/cuoc-thi-viet-nhung-dau-chan-xanh-2017-5aea4e356a36c34b1de8e981
+  title: Cuộc Thi Viết "Những Dấu Chân Xanh" 2017
+  organizer: null
+  deadline: '2017-06-10'
+  reg_url: null
+  cluster: r28
+- id: r29
+  origin: real
+  url: https://ybox.vn/cuoc-thi/cuoc-thi-viet-online-toi-tre-toi-ngam-5aea4db64af4ec4ad4dd51c0
+  title: Cuộc Thi Viết Online "Tôi Trẻ, Tôi Ngẫm"
+  organizer: Spiderum
+  deadline: '2016-12-26'
+  reg_url: null
+  cluster: r29
+- id: r30
+  origin: real
+  url: https://ybox.vn/cuoc-thi/toan-quoc-co-hoi-xuat-ban-sach-giay-doc-quyen-gcn-tai-cuoc-thi-viet-truyen-dai-ky-dong-van-do-dong-van-to-chuc-2026-mien-phi-tham-du-6b030b4857a16548b988f3bb
+  title: Cuộc Thi Viết Truyện Dài Kỳ Đông Văn
+  organizer: Đông Văn
+  deadline: '2027-12-20'
+  reg_url: null
+  cluster: r30
+- id: r31
+  origin: real
+  url: https://ybox.vn/cuoc-thi/hn-co-hoi-nhan-8000000-vnd-tai-cuoc-thi-dau-truong-esports-lien-minh-huyen-thoai-do-trung-tam-van-hoa-han-quoc-to-chuc-2026-mien-phi-tham-du-6b01b77aa5c72a48d34dfe96
+  title: Đấu Trường Esports - Liên Minh Huyền Thoại
+  organizer: Trung tâm Văn hóa Hàn Quốc tại Việt Nam
+  deadline: '2026-11-30'
+  reg_url: https://docs.google.com/forms/d/e/1FAIpQLScMHC2gjMDes9_92v4ONrdteAhYb6219YftxyV9sM5UevPqgQ/viewform
+  cluster: r31
+- id: r32
+  origin: real
+  url: https://ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-3000000-vnd-gcn-tai-cuoc-thi-doc-sach-det-uoc-mo-mua-11-do-bna-viet-nam-to-chuc-2026-mien-phi-tham-du-6b0845abe2ddea6d9d73d31f
+  title: '''''Đọc Sách Dệt Ước Mơ Mùa 11'''''
+  organizer: BNA Việt Nam
+  deadline: '2026-12-05'
+  reg_url: null
+  cluster: doc-sach-11
+- id: r33
+  origin: real
+  url: https://youth.com.vn/posts/festival-bao-ngan-kham-pha-2026-diem-sang-tren-hanh-trinh-nuoi-duong-the-he-tien-phong
+  title: 'Festival bảo ngân khám phá 2026: Điểm sáng trên hành trình nuôi dưỡng thế hệ tiên phong'
+  organizer: null
+  deadline: null
+  reg_url: null
+  cluster: r33
+- id: r34
+  origin: real
+  url: https://www.rmit.edu.vn/students/student-news-and-events/student-events-2026/hsbc-business-case-competition-2027-rmit-saigon-south-screening
+  title: HSBC Business Case Competition 2027
+  organizer: null
+  deadline: null
+  reg_url: https://forms.cloud.microsoft/pages/responsepage.aspx?id=cTYy0b7NF0S01L2yS1Exa_JpudgquKZDka2VPVB1T1NURVBUUEVDN05IVE02QlkwNThQUEUwV0M2MCQlQCN0PWcu&origin=lprLink&route=shorturl
+  cluster: r34
+- id: r35
+  origin: real
+  url: https://ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-5000-eur-tu-cuoc-thi-thiet-ke-ideas4wood-do-tabu-spa-to-chuc-20262027-mien-phi-tham-du-6ae9f691ce0244519e41aa34
+  title: Ideas4Wood 2026/2027 Design Contest
+  organizer: TABU Spa
+  deadline: '2027-06-04'
+  reg_url: https://i4w.it/
+  cluster: r35
+- id: r36
+  origin: real
+  url: https://lsvn.vn/phat-dong-cuoc-thi-asian-hackathon-for-green-future-2026-voi-tong-giai-thuong-24-000-usd-a171269.html
+  title: Phát động cuộc thi Asian Hackathon for Green Future 2026 với tổng giải thưởng 24.000 USD
+  organizer: null
+  deadline: null
+  reg_url: https://forms.gle/o3L5BVLExUYKQtGJA
+  cluster: asian-hackathon
+- id: r37
+  origin: real
+  url: https://thanhnien.vn/phat-dong-cuoc-thi-sang-tao-video-va-poster-khong-mot-minh-2026-185261126174517209.htm
+  title: Phát động cuộc thi sáng tạo video và poster 'Không một mình' 2026
+  organizer: null
+  deadline: null
+  reg_url: null
+  cluster: r37
+- id: r38
+  origin: real
+  url: https://vneconomy.vn/techconnect/phat-dong-cuoc-thi-asian-hackathon-for-green-future-2026.htm
+  title: Phát động cuộc thi Asian Hackathon for Green Future 2026
+  organizer: null
+  deadline: null
+  reg_url: null
+  cluster: asian-hackathon
+- id: r39
+  origin: real
+  url: https://www.haui.edu.vn/vn/page/ts/detail/67666
+  title: Registration for the “Asian Hackathon for Green Future 2026”
+  organizer: null
+  deadline: '2026-05-17'
+  reg_url: https://xettuyen.haui.edu.vn/
+  cluster: asian-hackathon
+- id: r40
+  origin: real
+  url: https://ybox.vn/cuoc-thi/hn-cuoc-thi-sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-do-doan-thanh-nien-truong-dai-hoc-kinh-te-dhqghn-to-chuc-2026-mien-phi-tham-du-6b09ad9e22ab6d6d96b41001
+  title: Sáng tạo Video – Bản đồ số “Hành trình Ký ức Toàn quốc kháng chiến”.
+  organizer: Đoàn Thanh niên Trường Đại học Kinh tế (UEB), phối hợp với Đoàn Thanh niên Học viện Ngoại giao, Media AI Lab và CLB Lý luận trẻ UEB
+  deadline: '2026-12-11'
+  reg_url: https://docs.google.com/forms/d/e/1FAIpQLSe6oVuIgqkbIm0EFEizPJUApDWRLvhQHzH2RGVSLkrnXpEmTQ/viewform
+  cluster: r40
+- id: r41
+  origin: real
+  url: https://ybox.vn/cuoc-thi/scmission-contest-2018-planning-in-fmcg-supply-chain-5aea4fbcb7503c4bdfdffc00
+  title: Scmission contest 2018 – Planning in fmcg supply chain
+  organizer: null
+  deadline: '2018-04-17'
+  reg_url: null
+  cluster: scmission
+- id: r42
+  origin: real
+  url: https://ybox.vn/cuoc-thi/scmission-contest-2018-planning-in-fmcg-supply-chain-5aea4fbcb7503c4bdfdffc01
+  title: Scmission contest 2018 – Planning in fmcg supply chain
+  organizer: null
+  deadline: '2018-04-17'
+  reg_url: null
+  cluster: scmission
+- id: r43
+  origin: real
+  url: https://ybox.vn/cuoc-thi/speak-5aea4eb6dcbf054b5c59d0bc
+  title: SPEAK
+  organizer: Quỹ văn hóa Hà Nội trực thuộc Sở Văn hóa và thể thao
+  deadline: '2017-10-06'
+  reg_url: null
+  cluster: r43
+- id: r44
+  origin: real
+  url: https://ybox.vn/cuoc-thi/toan-quoc-cuoc-thi-startup-challenge-do-khoa-quan-tri-kinh-doanh-truong-dai-hoc-ton-duc-thang-cung-cac-don-vi-khac-dong-to-chuc-2027-mien-phi-tham-du-6b057e9cc8bb2c0dfe56b780
+  title: Startup Challenge 2027
+  organizer: Khoa Quản trị kinh doanh – Trường Đại học Tôn Đức Thắng
+  deadline: '2027-02-28'
+  reg_url: https://forms.gle/rm9BRW4ipkAxws9c6?fbclid=IwZXh0bgNhZW0CMTAAcGRvZgVicmlkETFUZ2ZZSjJGNko1OGhoY2Fqc3J0YwZhcHBfaWQQMjIyMDM5MTc4ODIwMDg5MgABH1Itg0zLsQgq2Ww0_p3fwmY7lPCp0NcbazM9NjSj25am85bLu_vM9Wg06wu-_aem_LELgZpYcMSBX29RcCsZpoQ
+  cluster: startup-challenge-tdtu
+- id: r45
+  origin: real
+  url: https://www.hoasen.edu.vn/event/en/tourista-saigon-competition-where-passion-for-travel-takes-flight/
+  title: '“Tourista Saigon” Competition: Where Passion for Travel Takes Flight'
+  organizer: null
+  deadline: '2026-05-30'
+  reg_url: https://docs.google.com/forms/d/e/1FAIpQLSeNarWEh3rmRzoTRsjrbbJcplzv5sjUxpZfb-eoe_TBPRTehA/viewform
+  cluster: r45
+- id: r46
+  origin: real
+  url: https://thanhnien.vn/truong-dh-tay-do-dang-cai-cuoc-thi-robocon-orc-khu-vuc-dbscl-nam-2026-185261128105433715.htm
+  title: Trường ĐH Tây Đô đăng cai cuộc thi Robocon ORC khu vực ĐBSCL năm 2026
+  organizer: null
+  deadline: null
+  reg_url: null
+  cluster: r46
+- id: r47
+  origin: real
+  url: https://www.haui.edu.vn/vn/notice-en/vietnamese-student-hackaithon-2026-kicks-off-at-haui/67992
+  title: Vietnamese Student HackAIthon 2026 kicks off at HaUI
+  organizer: the Central Committee of the Vietnam Student Association and the Joint Stock Commercial Bank for Foreign Trade of Vietnam (Vietcombank), wit
+  deadline: null
+  reg_url: null
+  cluster: r47
+- id: r48
+  origin: real
+  url: https://ybox.vn/cuoc-thi/hn-vi-xa-hoi-cuoc-thi-anh-de-tai-xa-hoi-nang-cao-nhan-thuc-cong-dong-5aea4e0da1e7524b0728332e
+  title: Vì Xã Hội - Cuộc Thi ảnh Đề Tài Xã Hội, Nâng Cao Nhận Thức Cộng Đồng
+  organizer: null
+  deadline: null
+  reg_url: null
+  cluster: vi-xa-hoi
+- id: r49
+  origin: real
+  url: https://vnexpress.net/cong-bo-top-100-du-an-cuoc-thi-sang-kien-sinh-vien-5149687.html
+  title: Công bố top 100 dự án cuộc thi sáng kiến sinh viên
+  organizer: null
+  deadline: null
+  reg_url: null
+  cluster: r49
+- id: r50
+  origin: real
+  url: https://ybox.vn/cuoc-thi/finalists-of-sparktacular-season-3-5aea4f2f545c794b9d3240bf
+  title: Finalists of sparktacular season 3
+  organizer: Cộng đồng Sinh viên Việt Nam - Học Viện Quản lý Singapore (Singapore Institute of Management)
+  deadline: null
+  reg_url: null
+  cluster: r50
+- id: r51
+  origin: real
+  url: https://ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-gcn-tai-cuoc-thi-vi-sao-toi-hoc-tieng-trung-do-cau-chuyen-han-tu-to-chuc-2026-mien-phi-tham-du-6afd8e20ea3a056c2b689ce5
+  title: '[Toàn Quốc] Cơ Hội Nhận GCN Tại Cuộc Thi ''''Vì Sao Tôi Học Tiếng Trung'''' Do Câu Chuyện Hán Tự Tổ Chức 2026 (Miễn Phí Tham Dự)'
+  organizer: Hán Tự
+  deadline: '2026-11-29'
+  reg_url: https://l.facebook.com/l.php?u=https%3A%2F%2Fforms.gle%2F65oBWtxtg4gkvamAA%3Ffbclid%3DIwZXh0bgNhZW0CMTAAcGRvZgVicmlkETFGc3g1T0xTdE1yQ3EyTDZxc3J0YwZhcHBfaWQQMjIyMDM5MTc4ODIwMDg5MgABH2TTSEhjFO8Icw2TevGTfLJadVf0du2deVDm7t2UvKKiOWu1bB1JP3I9wNCd_aem_lFa0cuQjvl1LJrsul0kRbQ&h=AUBb0VAZlClK3X5vIdfbbpoYVFb3ITbFYmFpnTabqw6jj5mfW8Qae37Bsh9MFPJCX9ixoqP081oeP60tUFNIrpkaMrNTOcTy-GPQz6N2NuE6CqUvxdEer1BqC5yW-TDjPWnMkkRSipsAtC1qpg&__tn__=-UK-R&c[0]=AUCex4ntJdiXGL2R0fMKXwxOkEwBke090-ja9qfper4NMSnmzJCnxpc1h34YszONHfIsEkm_CM5sr-t1RY21XPmr-q1Vt-lJSNcd2NrIXUgbglyIg34_1Ya_seg-7OjVAmHcScBYP_5T_kajGQVH0gh5ZqdbHvwyYTsrfPq_ABlG3oKBLR444ww_885FMQLV-6c
+  cluster: r51
+- id: c01
+  origin: constructed
+  title: HSBC Business Case Competition 2026
+  organizer: null
+  deadline: null
+  reg_url: null
+  cluster: c01
+  note: previous edition of r34
+- id: c02
+  origin: constructed
+  title: Cuộc thi Đọc sách Dệt ước mơ mùa 10
+  organizer: BNA Việt Nam
+  deadline: '2025-12-05'
+  reg_url: null
+  cluster: c02
+  note: previous season of r32
+- id: c03
+  origin: constructed
+  title: Đọc Sách Dệt Ước Mơ 2026
+  organizer: BNA Vietnam
+  deadline: '2026-12-05'
+  reg_url: null
+  cluster: doc-sach-11
+  note: re-post of r32
+- id: c04
+  origin: constructed
+  title: Cuộc thi Startup Challenge 2027 - Đại học Tôn Đức Thắng
+  organizer: Trường Đại học Tôn Đức Thắng
+  deadline: '2027-02-28'
+  reg_url: null
+  cluster: startup-challenge-tdtu
+  note: official post of r44
+- id: c05
+  origin: constructed
+  title: Cuộc thi Startup Challenge 2027
+  organizer: Trường Đại học Kinh tế - Luật
+  deadline: '2027-03-15'
+  reg_url: null
+  cluster: c05
+  note: same generic name as r44, other organiser
+- id: c06
+  origin: constructed
+  title: Asian Hackathon for Green Future 2026 – Quỹ Vì tương lai xanh
+  organizer: Quỹ Vì tương lai xanh
+  deadline: '2026-05-17'
+  reg_url: null
+  cluster: asian-hackathon
+  note: organiser's own post
+- id: c07
+  origin: constructed
+  title: 'Video contest: Choose a career, choose the future 2026'
+  organizer: Giao duc & Thoi dai Newspaper
+  deadline: '2026-11-30'
+  reg_url: null
+  cluster: chon-nghe
+  note: English title of r27
+- id: c08
+  origin: constructed
+  title: Cuộc thi Thiết kế vi mạch cho đô thị thông minh lần 4
+  organizer: null
+  deadline: null
+  reg_url: null
+  cluster: c08
+  note: next edition of r24
+- id: c09
+  origin: constructed
+  title: 13th PHODAR Biennial Series Awards
+  organizer: PHODAR Foundation
+  deadline: '2024-12-31'
+  reg_url: null
+  cluster: c09
+  note: previous edition of r00
+- id: c10
+  origin: constructed
+  title: Cuộc thi Minh họa HUION Illustration 2026
+  organizer: HUION
+  deadline: null
+  reg_url: https://medibang.com/contest/huion2026/
+  cluster: huion
+  note: re-post of r14
+- id: c11
+  origin: constructed
+  title: Cuộc thi ảnh Vì Xã Hội 2017
+  organizer: null
+  deadline: null
+  reg_url: null
+  cluster: vi-xa-hoi
+  note: re-post of r48
+- id: c12
+  origin: constructed
+  title: Cuộc thi Khởi nghiệp sinh viên 2026
+  organizer: Trường Đại học Kinh tế TP.HCM
+  deadline: '2026-04-20'
+  reg_url: null
+  cluster: c12
+  note: generic name
+- id: c13
+  origin: constructed
+  title: Cuộc thi Khởi nghiệp sinh viên 2026
+  organizer: Trường Đại học Công nghệ Thông tin
+  deadline: '2026-05-10'
+  reg_url: null
+  cluster: c13
+  note: same generic name as c12, other organiser
+- id: c14
+  origin: constructed
+  title: Olympic Tiếng Anh Học sinh, Sinh viên toàn quốc lần thứ VIII 2026
+  organizer: Trung ương Đoàn TNCS Hồ Chí Minh
+  deadline: '2027-02-28'
+  reg_url: null
+  cluster: olympic-en
+  note: official title of r04
+- id: c15
+  origin: constructed
+  title: AI Agents in Action Competition 2027
+  organizer: Chinese Academy of Sciences
+  deadline: '2027-01-03'
+  reg_url: null
+  cluster: ai-agents
+  note: English post of r05

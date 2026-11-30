@@ -1,0 +1,72 @@
+{
+  "machine": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "python": "3.12.9"
+  },
+  "note": "sequential, client-side wall time, local single uvicorn worker, after warm-up",
+  "rows": [
+    {
+      "endpoint": "GET /api/competitions (browse)",
+      "n": 40,
+      "p50_ms": 16.4,
+      "p95_ms": 21.7,
+      "mean_ms": 17.0
+    },
+    {
+      "endpoint": "GET /api/competitions?q=cuộc thi khởi nghiệp online",
+      "n": 40,
+      "p50_ms": 32.0,
+      "p95_ms": 39.1,
+      "mean_ms": 32.9
+    },
+    {
+      "endpoint": "GET /api/competitions?q=hackathon AI miễn phí cho sinh viên",
+      "n": 40,
+      "p50_ms": 33.7,
+      "p95_ms": 39.8,
+      "mean_ms": 34.2
+    },
+    {
+      "endpoint": "GET /api/competitions?q=thiet ke do hoa",
+      "n": 40,
+      "p50_ms": 31.1,
+      "p95_ms": 35.1,
+      "mean_ms": 31.6
+    },
+    {
+      "endpoint": "GET /api/competitions/{slug}",
+      "n": 40,
+      "p50_ms": 21.1,
+      "p95_ms": 30.2,
+      "mean_ms": 21.8
+    },
+    {
+      "endpoint": "GET /api/skills?q=pyth",
+      "n": 40,
+      "p50_ms": 6.0,
+      "p95_ms": 6.5,
+      "mean_ms": 6.1
+    },
+    {
+      "endpoint": "GET /api/teams/{id}/composer",
+      "n": 40,
+      "p50_ms": 59.9,
+      "p95_ms": 113.2,
+      "mean_ms": 70.9
+    },
+    {
+      "endpoint": "POST composer/evaluate (2 picked)",
+      "n": 40,
+      "p50_ms": 60.4,
+      "p95_ms": 77.7,
+      "mean_ms": 62.2
+    },
+    {
+      "endpoint": "POST composer/optimize (3 alternatives)",
+      "n": 10,
+      "p50_ms": 105.1,
+      "p95_ms": 120.3,
+      "mean_ms": 103.8
+    }
+  ]
+}

@@ -114,7 +114,9 @@ def _classify_links(tree, base_url: str) -> tuple[list[Link], list[Link], list[L
         link = Link(url=url, text=text)
         all_links.append(link)
         ftext, furl = fold(text), url.lower()
-        if any(h in furl for h in _REG_HOSTS) or any(w in ftext for w in _REG_WORDS):
+        # A registration *word* only counts in a short call-to-action anchor ("Đăng ký tại đây"); a long anchor
+        # is a headline of some other post ("Chính thức mở đơn đăng ký ...") and must not become a form URL.
+        if any(h in furl for h in _REG_HOSTS) or (len(text) <= 60 and any(w in ftext for w in _REG_WORDS)):
             reg.append(link)
         if furl.endswith(".pdf") or any(w in ftext for w in _RULES_WORDS):
             rules.append(link)
@@ -160,6 +162,45 @@ def parse_html(res: FetchResult) -> ParsedDocument:
     )
 
 
+_LINE_KEEP_AFTER = re.compile(r"[.:;!?)\]”\"]\s*$")
+_LINE_STARTS_BLOCK = re.compile(r"^\s*(?:[-•+*–]|\d{1,2}(?:\.\d{1,2})*[.)]\s|[IVX]{1,4}\.\s|[a-zđ]\)\s|Điều\s+\d)")
+
+
+def reflow_pdf_text(text: str) -> str:
+    """Undo the hard line wraps of PDF text extraction so a sentence is one line again.
+
+    A line break is kept after sentence punctuation, before a list marker or numbered heading, and around
+    all-caps heading lines; every other break becomes a space ("tối\nđa 05 người" -> "tối đa 05 người").
+    """
+    lines = [ln.rstrip() for ln in text.splitlines()]
+    out: list[str] = []
+    for ln in lines:
+        stripped = ln.strip()
+        if not stripped:
+            if out and out[-1] != "":
+                out.append("")
+            continue
+        if not out or out[-1] == "":
+            out.append(stripped)
+            continue
+        prev = out[-1]
+        if (
+            _LINE_KEEP_AFTER.search(prev)
+            or _LINE_STARTS_BLOCK.match(stripped)
+            or _is_heading(prev)
+            or _is_heading(stripped)
+        ):
+            out.append(stripped)
+        else:
+            out[-1] = f"{prev} {stripped}"
+    return "\n".join(out)
+
+
+def _is_heading(line: str) -> bool:
+    letters = [c for c in line if c.isalpha()]
+    return len(letters) >= 4 and sum(c.isupper() for c in letters) / len(letters) > 0.8
+
+
 def parse_pdf(res: FetchResult) -> ParsedDocument:
     from pypdf import PdfReader
     from pypdf.errors import PdfReadError
@@ -171,7 +212,7 @@ def parse_pdf(res: FetchResult) -> ParsedDocument:
         parts = [(page.extract_text() or "") for page in reader.pages]
     except (PdfReadError, ValueError) as exc:
         raise ValueError(f"cannot read PDF: {exc}") from exc
-    text = nfc("\n".join(parts))[:MAX_TEXT_CHARS]
+    text = reflow_pdf_text(nfc("\n".join(parts)))[:MAX_TEXT_CHARS]
     meta_title = (reader.metadata.title if reader.metadata else None) or None
     first_line = next((ln.strip() for ln in text.splitlines() if len(ln.strip()) > 10), None)
     return ParsedDocument(

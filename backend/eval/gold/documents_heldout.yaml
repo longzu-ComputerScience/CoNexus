@@ -1,0 +1,226 @@
+# Held-out gold set: drawn AFTER the rule changes that followed documents.yaml, from documents not in that
+# sample, so it measures the tuned rules on unseen pages. Same provenance and label definitions as documents.yaml
+# (developer-labelled, one annotator, 2026-11-30). Strata use the predictions stored before the rule changes:
+# random.Random(20261130) drew 20 of the remaining 45 'predicted_positive' and 20 of the remaining 83 'predicted_negative'.
+reference_date: 2026-11-30
+strata:
+  predicted_positive: 45
+  predicted_negative: 83
+documents:
+  - url: https://uii.ueh.edu.vn/en/ueh-college-of-technology-and-design-students-confident-and-reaching-out-to-the-world/
+    stratum: predicted_positive
+    label: other
+    note: 'news: students won a competition'
+  - url: https://ybox.vn/cuoc-thi/toan-quoc-cuoc-thi-anh-chuyen-di-vien-khi-nghe-thuat-cham-den-trai-tim-5aea4dd9d665344aec3c90fd
+    stratum: predicted_positive
+    label: competition
+    note: photo contest (~2016); the window '25/2- 6/3' has no year, so the deadline is unknown
+    fields:
+      deadline: null
+      deadline_time: null
+      team_min: null
+      team_max: null
+      mode: null
+      fee: null
+  - url: https://thanhnien.vn/dai-hoc-cua-viet-nam-duoc-vinh-danh-tai-giai-thuong-quoc-te-ve-phat-trien-ben-vung-185261128155417993.htm
+    stratum: predicted_positive
+    label: other
+    note: award news
+  - url: https://ybox.vn/cuoc-thi/hn-cuoc-thi-sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-do-doan-thanh-nien-truong-dai-hoc-kinh-te-dhqghn-to-chuc-2026-mien-phi-tham-du-6b09ad9e22ab6d6d96b41001
+    stratum: predicted_positive
+    label: competition
+    fields:
+      deadline: '2026-12-11'
+      deadline_time: '23:59'
+      team_min: 1
+      team_max: 5
+      mode: online
+      fee: free
+  - url: https://ybox.vn/cuoc-thi/hn-fbnc-management-trainee-2018-tim-guong-mat-sang-gia-cho-cac-suat-thuc-tap-tai-big4-5aea4fbfb7503c4bdfe00027
+    stratum: predicted_positive
+    label: other
+    note: empty stub post (internship programme)
+  - url: https://ybox.vn/cuoc-thi/hn-bttt-cuoc-thi-guong-mat-than-quen-2017-5aea4e2f6a36c34b1de8dc63
+    stratum: predicted_positive
+    label: other
+    note: progress report after registration closed; invites the audience to the final
+  - url: https://thanhnien.vn/phat-dong-cuoc-thi-sang-tao-video-va-poster-khong-mot-minh-2026-185261126174517209.htm
+    stratum: predicted_positive
+    label: competition
+    note: only a participation window (26.11-21.12.2026) is given
+    fields:
+      deadline: null
+      deadline_time: null
+      team_min: 1
+      team_max: null
+      mode: online
+      fee: null
+  - url: https://vnexpress.net/cong-bo-top-100-du-an-cuoc-thi-sang-kien-sinh-vien-5149687.html
+    stratum: predicted_positive
+    label: other
+    note: results announcement (top 100)
+  - url: https://youth.com.vn/posts/chinh-thuc-mo-ban-ve-chung-ket-marketing-all-star-challenge-2026-the-infinite-legacy
+    stratum: predicted_positive
+    label: other
+    note: ticket sale for a final
+  - url: https://lsvn.vn/phat-dong-cuoc-thi-asian-hackathon-for-green-future-2026-voi-tong-giai-thuong-24-000-usd-a171269.html
+    stratum: predicted_positive
+    label: competition
+    note: same competition as the vneconomy/HaUI posts; registration happens in the preliminary round ending 17/5
+    fields:
+      deadline: '2026-05-17'
+      deadline_time: null
+      team_min: null
+      team_max: 4
+      mode: hybrid
+      fee: null
+  - url: https://ybox.vn/cuoc-thi/8-tuan-kham-pha-dai-hoc-southampton-cung-hoi-dong-anh-viet-nam-2017-5aea4e84ba2bb54b45ed7b44
+    stratum: predicted_positive
+    label: competition
+    note: online quiz; only a participation window is given
+    fields:
+      deadline: null
+      deadline_time: null
+      team_min: null
+      team_max: null
+      mode: online
+      fee: null
+  - url: https://thanhnien.vn/san-choi-bo-ich-tren-khong-gian-mang-doi-voi-sinh-vien-185261129133227717.htm
+    stratum: predicted_positive
+    label: other
+    note: report on a final
+  - url: https://ybox.vn/cuoc-thi/cuoc-thi-nang-cao-nhan-thuc-ve-giai-phap-do-thi-xanh-tai-viet-nam-competition-raising-awareness-on-green-city-solutions-in-vietnam-5aea4f0ac504054b847e3653
+    stratum: predicted_positive
+    label: competition
+    note: URL variant of the green-city post in documents.yaml
+    fields:
+      deadline: '2017-12-03'
+      deadline_time: null
+      team_min: null
+      team_max: null
+      mode: null
+      fee: null
+  - url: https://youth.com.vn/posts/chi-nh-thu-c-mo-don-dang-ky-tham-gia-chung-ke-t-mie-n-ba-c-vsic-2026
+    stratum: predicted_positive
+    label: other
+    note: audience registration for a regional final
+  - url: https://ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-eur2000-tu-cuoc-thi-nhiep-anh-14th-phodar-biennial-series-awards-traces-remain-do-phodar-foundation-to-chuc-2027-mien-phi-tham-du-6ae60e3f6a5bf451a018b3f1
+    stratum: predicted_positive
+    label: competition
+    fields:
+      deadline: '2026-12-31'
+      deadline_time: null
+      team_min: null
+      team_max: null
+      mode: null
+      fee: free
+  - url: https://ybox.vn/cuoc-thi/hn-co-hoi-nhan-8000000-vnd-tai-cuoc-thi-dau-truong-esports-lien-minh-huyen-thoai-do-trung-tam-van-hoa-han-quoc-to-chuc-2026-mien-phi-tham-du-6b01b77aa5c72a48d34dfe96
+    stratum: predicted_positive
+    label: competition
+    fields:
+      deadline: '2026-11-30'
+      deadline_time: null
+      team_min: null
+      team_max: null
+      mode: offline
+      fee: free
+  - url: https://ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-1000-tu-cuoc-thi-new-media-writing-do-new-media-writing-prize-cic-to-chuc-2027-mien-phi-tham-du-6b0af62b332e566d7ebc0056
+    stratum: predicted_positive
+    label: competition
+    note: deadline written as 23:59 GMT 01/02/2027 and as 06:59 02/02/2027 Vietnam time; both accepted
+    fields:
+      deadline: '2027-02-01'
+      deadline_time: '23:59'
+      team_min: 1
+      team_max: null
+      mode: null
+      fee: free
+    alt:
+      deadline: '2027-02-02'
+      deadline_time: 06:59
+  - url: https://www.hoasen.edu.vn/event/en/tourista-saigon-competition-where-passion-for-travel-takes-flight/
+    stratum: predicted_positive
+    label: competition
+    note: extended deadline, still invites new teams
+    fields:
+      deadline: '2026-05-30'
+      deadline_time: null
+      team_min: 3
+      team_max: 5
+      mode: null
+      fee: null
+  - url: https://youth.com.vn/posts/top-4-vua-marketing-2026-nhung-chien-binh-cuoi-cung-da-lo-dien
+    stratum: predicted_positive
+    label: other
+    note: results news
+  - url: https://qlkh.vhu.edu.vn/Resources/Docs/SubDomain/qlkh/VHE_Thong%20bao%20dieu%20chinh%20va%20thay%20doi%20thoi%20gian%20cuoc%20thi%20doi%20moi%20sang%20tao%20cong%20nghe%20-%2016.4.2026.pdf
+    stratum: predicted_positive
+    label: competition
+    note: schedule-change notice that also carries the full rules and registration
+    fields:
+      deadline: '2026-05-04'
+      deadline_time: '23:59'
+      team_min: 1
+      team_max: 5
+      mode: hybrid
+      fee: null
+  - url: https://vnexpress.net/vinuni-vao-nhom-6-truong-dai-hoc-duoc-vinh-danh-tai-iscn-2026-5150032.html
+    stratum: predicted_negative
+    label: other
+  - url: https://vnexpress.net/nuoc-dong-nam-a-nao-nhieu-nguoi-100-tuoi-nhat-5150036.html
+    stratum: predicted_negative
+    label: other
+  - url: https://vnexpress.net/truong-cong-lap-nhu-du-thuyen-5-sao-duoi-chan-nui-ba-vi-5143958.html
+    stratum: predicted_negative
+    label: other
+  - url: https://ybox.vn/cuoc-thi/tre-som-hon-nguoi-khac-mot-vai-nam-co-la-may-man-5aea4e81ba2bb54b45ed7342
+    stratum: predicted_negative
+    label: other
+  - url: https://daihoc.fpt.edu.vn/tin-noi-bat-muc-tin-tuc/15-nam-tai-truong-dai-hoc-fpt-cua-ths-kieu-thi-thu-chung-su-truong-thanh-cua-sinh-vien-la-thuoc-do-hanh-phuc/
+    stratum: predicted_negative
+    label: other
+  - url: https://sao.hcmute.edu.vn/Resources/Docs/SubDomain/sao/Th%C3%B4ng%20b%C3%A1o/2025-2026/KH-T%E1%BB%95%20ch%E1%BB%A9c%20cu%E1%BB%99c%20thi%20s%C3%A1ng%20t%E1%BA%A1o%20video%20clip%20ng%E1%BA%AFn%20tr%E1%BB%B1c%20tuy%E1%BA%BFn%20Ch%E1%BB%A7%20%C4%91%E1%BB%81%20HCM-UTE%20-%20S%E1%BB%91ng%20xanh%20tr%C3%AAn%20kh%C3%B4ng%20gian%20m%E1%BA%A1ng.signed%20-%20Signed%20(2).pdf
+    stratum: predicted_negative
+    label: other
+  - url: https://thanhnien.vn/lop-hoc-xanh-giua-rung-gia-185261126203657348.htm
+    stratum: predicted_negative
+    label: other
+  - url: https://vnexpress.net/de-xuat-phan-loai-truong-cong-theo-huong-tu-chu-o-tp-hcm-5149612.html
+    stratum: predicted_negative
+    label: other
+  - url: https://uii.ueh.edu.vn/en/uii-innovation-talk-blockchain-crypto-assets-under-the-ueh-glo-cal-education-orientation/
+    stratum: predicted_negative
+    label: other
+  - url: https://ybox.vn/cuoc-thi/bui-giang-va-tinh-yeu-con-hoen-mau-5aea4e5a10fb264b31709858
+    stratum: predicted_negative
+    label: other
+  - url: https://thanhnien.vn/khai-giang-lop-y-khoa-trinh-do-dh-cho-106-sinh-vien-nuoc-ngoai-185261128135822787.htm
+    stratum: predicted_negative
+    label: other
+  - url: https://daihoc.fpt.edu.vn/tin-tuc/sinh-vien-fptu-gop-suc-quang-ba-di-san-van-hoa-va-du-lich-viet-nam/
+    stratum: predicted_negative
+    label: other
+  - url: https://thanhnien.vn/mot-dh-mo-lop-thac-si-he-dieu-hanh-cao-cap-tai-vinh-long-185261128144802869.htm
+    stratum: predicted_negative
+    label: other
+  - url: https://youth.com.vn/posts/chinh-thuc-mo-don-dang-ky-chuoi-elite-workshops-elite-case-based-learning-2026
+    stratum: predicted_negative
+    label: other
+  - url: https://vnexpress.net/bac-them-don-canh-sat-21-nam-doi-tre-tan-truong-5149020.html
+    stratum: predicted_negative
+    label: other
+  - url: https://thanhnien.vn/bo-gd-dt-khong-chay-theo-thu-hang-nhung-cung-khong-xem-nhe-xep-hang-dh-185261126183949115.htm
+    stratum: predicted_negative
+    label: other
+  - url: https://thanhnien.vn/sinh-vien-truong-dh-hang-hai-hao-hung-kham-pha-bi-quyet-an-uong-lanh-manh-185261127145440236.htm
+    stratum: predicted_negative
+    label: other
+  - url: https://uii.ueh.edu.vn/en/recap-investment-fundraising-simulation-entrepreneurship-course-project/
+    stratum: predicted_negative
+    label: other
+  - url: https://thanhnien.vn/thong-tin-chinh-thuc-ve-ky-thi-danh-gia-nang-luc-nam-2027-185261127144759166.htm
+    stratum: predicted_negative
+    label: other
+  - url: https://thanhnien.vn/de-xuat-sinh-vien-xay-dung-nhat-ky-su-dung-ai-khi-lam-bai-kiem-tra-185261127232921641.htm
+    stratum: predicted_negative
+    label: other

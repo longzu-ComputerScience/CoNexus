@@ -83,6 +83,16 @@ CALL_TO_ACTION = CueSet(
         ("nhận hồ sơ", 1.0),
         ("call for applications", 1.5),
         ("open for registration", 1.5),
+        ("tiếp nhận tác phẩm", 1.5),
+        ("nhận tác phẩm", 1.5),
+        ("gửi tác phẩm", 1.5),
+        ("nộp tác phẩm", 1.5),
+        ("cách thức đăng ký", 1.5),
+        ("hướng dẫn đăng ký", 1.5),
+        ("hạn cuối", 1.5),
+        ("application period", 1.5),
+        ("how to apply", 1.5),
+        ("how to enter", 1.5),
     ]
 )
 UPDATE = CueSet(
@@ -103,6 +113,21 @@ UPDATE = CueSet(
         ("deadline extension", 3.0),
         ("đăng quang", 2.0),
         ("vinh danh", 1.5),
+        ("finalists", 3.0),
+        ("công bố top", 3.0),
+        ("danh sách thí sinh", 2.0),
+    ]
+)
+
+# Pages that sell or hand out seats in the audience of a competition night are events, not calls to compete.
+AUDIENCE = CueSet(
+    [
+        ("gala", 3.0),
+        ("đêm chung kết", 3.0),
+        ("final night", 3.0),
+        ("vé tham dự", 3.0),
+        ("mua vé", 3.0),
+        ("khán giả", 2.0),
     ]
 )
 NEWS = CueSet(
@@ -216,6 +241,9 @@ def classify(title: str | None, text: str) -> Classification:
 
     if title_neg and not title_comp:
         return Classification(best_neg_label, round(best_neg, 2), neg_r)
+    aud, aud_r, title_aud = d.score(AUDIENCE)
+    if title_aud:
+        return Classification("event", round(aud, 2), ["audience_event", *aud_r])
     if comp >= 6.0 and (title_comp or comp > best_neg * 1.5):
         if title_upd and upd >= 5.0:
             return Classification("competition_update", round(upd + comp / 2, 2), upd_r + comp_r)

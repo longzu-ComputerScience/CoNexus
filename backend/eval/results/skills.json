@@ -1,0 +1,92 @@
+{
+  "items": 42,
+  "methods": {
+    "diacritic_aware": {
+      "precision": 0.975,
+      "recall": 1.0,
+      "f1": 0.987,
+      "tp": 78,
+      "fp": 2,
+      "fn": 0,
+      "false_positives_on_trap_sentences": 0,
+      "errors": [
+        {
+          "text": "Mình thành thạo Python và SQL, từng làm dashboard bằng Power BI.",
+          "missed": [],
+          "spurious": [
+            "data-visualization"
+          ]
+        },
+        {
+          "text": "Biết lập trình C++ và giải thuật cho Olympic tin học.",
+          "missed": [],
+          "spurious": [
+            "software-engineering"
+          ]
+        }
+      ]
+    },
+    "naive_fold": {
+      "precision": 0.927,
+      "recall": 0.974,
+      "f1": 0.95,
+      "tp": 76,
+      "fp": 6,
+      "fn": 2,
+      "false_positives_on_trap_sentences": 3,
+      "errors": [
+        {
+          "text": "Mình thành thạo Python và SQL, từng làm dashboard bằng Power BI.",
+          "missed": [],
+          "spurious": [
+            "data-visualization"
+          ]
+        },
+        {
+          "text": "Ai cũng có thể đăng ký tham gia.",
+          "missed": [],
+          "spurious": [
+            "ai"
+          ]
+        },
+        {
+          "text": "We will go to the final round together.",
+          "missed": [],
+          "spurious": [
+            "go"
+          ]
+        },
+        {
+          "text": "Phòng R&D của nhà tài trợ trao giải đặc biệt.",
+          "missed": [],
+          "spurious": [
+            "r-language"
+          ]
+        },
+        {
+          "text": "Biết lập trình C++ và giải thuật cho Olympic tin học.",
+          "missed": [
+            "cpp"
+          ],
+          "spurious": [
+            "software-engineering"
+          ]
+        },
+        {
+          "text": "Xây dựng mô hình kinh doanh và pitching trước nhà đầu tư.",
+          "missed": [],
+          "spurious": [
+            "investment"
+          ]
+        },
+        {
+          "text": "Làm game bằng Unity, viết C#.",
+          "missed": [
+            "csharp"
+          ],
+          "spurious": []
+        }
+      ]
+    }
+  }
+}

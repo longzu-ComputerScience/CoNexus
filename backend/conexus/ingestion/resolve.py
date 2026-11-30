@@ -55,17 +55,109 @@ _GENERIC = {
     "thong",
     "bao",
 }
-_ROMAN = re.compile(r"\b(i{1,3}|iv|v|vi{1,3}|ix|x{1,3})\b")
+# Roman numerals only count as edition markers after an edition word or at the very end ("vì" folds to "vi").
+_ROMAN_TAIL = re.compile(r"\s(i{1,3}|iv|v|vi{1,3}|ix|x{1,3})\s*$")
+_EDITION = re.compile(
+    r"\b(?:lan thu|lan|mua|season|edition|ky|phien ban)\s*(\d{1,3}|[ivx]{1,5})\b|\b(\d{1,3})(?:st|nd|rd|th)\b"
+)
+_ORG_GENERIC = {
+    "truong",
+    "dai",
+    "hoc",
+    "dh",
+    "khoa",
+    "vien",
+    "university",
+    "faculty",
+    "school",
+    "of",
+    "the",
+    "and",
+    "va",
+    "cong",
+    "ty",
+    "tnhh",
+    "co",
+    "phan",
+    "to",
+    "chuc",
+    "phoi",
+    "hop",
+    "cung",
+    "cac",
+    "don",
+    "vi",
+    "khac",
+    "ban",
+    "doan",
+    "thanh",
+    "nien",
+    "hoi",
+    "sinh",
+    "clb",
+    "cau",
+    "lac",
+    "bo",
+    "club",
+    "tp",
+    "hcm",
+    "ho",
+    "chi",
+    "minh",
+    "viet",
+    "nam",
+    "vietnam",
+    "quoc",
+    "gia",
+}
 _GENERIC_REG_URLS = ("forms.gle", "docs.google.com/forms", "bit.ly")
+
+
+# Announcement wording around a name ("Registration for the ...", "Phát động cuộc thi ...", "... với tổng giải
+# thưởng 24.000 USD") is not part of the competition's identity.
+_ANNOUNCE_PREFIX = re.compile(
+    r"^\s*(registration for|register for|call for (entries|applications|participants)( for)?|launch of|announcing"
+    r"|phat dong|khoi dong|chinh thuc mo (don|cong) dang ky( tham gia| tham du)?|mo (don|cong) dang ky( tham gia)?"
+    r"|thong bao( ve viec)?( to chuc)?)\s+"
+)
+_PROMO_SUFFIX = re.compile(r"\s(voi|with)\s+(tong\s+)?(giai thuong|gia tri|prize|prizes|total|co hoi)\b.*$")
 
 
 def series_key(title: str) -> str:
     f = fold(title)
+    f = _ANNOUNCE_PREFIX.sub("", f)
+    f = _PROMO_SUFFIX.sub("", f)
     f = re.sub(r"\b(19|20)\d{2}\b", " ", f)
-    f = re.sub(r"\b(lan thu|mua|season|edition|ky)\s*\d+\b", " ", f)
-    f = _ROMAN.sub(" ", f)
+    f = _EDITION.sub(" ", f)
+    f = _ROMAN_TAIL.sub(" ", f)
     tokens = [t for t in f.split() if t not in _GENERIC and not t.isdigit()]
     return " ".join(tokens)[:200]
+
+
+_ROMAN_VALUES = {"i": 1, "v": 5, "x": 10}
+
+
+def _roman(s: str) -> int:
+    total, prev = 0, 0
+    for ch in reversed(s):
+        v = _ROMAN_VALUES[ch]
+        total = total - v if v < prev else total + v
+        prev = max(prev, v)
+    return total
+
+
+def edition_number(title: str | None) -> int | None:
+    """ "lần 3", "lần thứ VIII", "mùa 11", "season 3", "14th" -> the ordinal of the edition."""
+    m = _EDITION.search(fold(title or ""))
+    if not m:
+        return None
+    tok = m.group(1) or m.group(2)
+    return int(tok) if tok.isdigit() else _roman(tok)
+
+
+def org_key(name: str | None) -> str:
+    """Distinctive words of an organiser name: "Trường Đại học Kinh tế - Luật" -> "kinh te luat"."""
+    return " ".join(t for t in fold(name or "").split() if t not in _ORG_GENERIC)
 
 
 def title_year(title: str | None) -> int | None:
@@ -120,14 +212,26 @@ def score_pair(
     reg_url: str | None,
     other: Competition,
 ) -> Candidate:
-    sk_a, sk_b = series_key(title), other.series_key or series_key(other.title)
-    title_sim = fuzz.token_set_ratio(sk_a, sk_b) / 100 if sk_a and sk_b else 0.0
+    sk_a, sk_b = series_key(title), series_key(other.title)
+    ta, tb = set(sk_a.split()), set(sk_b.split())
+    osim = None
+    if organizer and other.organizer_name:
+        oa, ob = set(org_key(organizer).split()), set(org_key(other.organizer_name).split())
+        if oa and ob:
+            # Overlap coefficient: "Tôn Đức Thắng" vs "Khoa QTKD – Tôn Đức Thắng" agree, "Kinh tế - Luật" does not.
+            osim = len(oa & ob) / min(len(oa), len(ob))
+    # token_set treats a subset as a perfect match, which is right for "X" vs "X – Organiser" but wrong when the
+    # shorter name is generic after stop words ("khởi nghiệp" is a subset of every startup competition), unless the
+    # organisers agree.
+    if min(len(ta), len(tb)) >= 3 or (osim is not None and osim >= 0.8):
+        title_sim = fuzz.token_set_ratio(sk_a, sk_b) / 100 if sk_a and sk_b else 0.0
+    else:
+        title_sim = fuzz.token_sort_ratio(sk_a, sk_b) / 100 if sk_a and sk_b else 0.0
     full_sim = fuzz.token_sort_ratio(fold(title), fold(other.title)) / 100
     feats: dict = {"series_similarity": round(title_sim, 3), "title_similarity": round(full_sim, 3)}
     score = 0.6 * title_sim + 0.15 * full_sim
     # A repost often adds words (subset), but two titles that EACH carry their own distinctive words
     # ("... UEH" vs "... UIT") usually name different competitions.
-    ta, tb = set(sk_a.split()), set(sk_b.split())
     if ta - tb and tb - ta:
         score -= 0.25
         feats["distinct_tokens"] = sorted((ta - tb) | (tb - ta))[:6]
@@ -135,13 +239,21 @@ def score_pair(
     if ra and rb and ra == rb:
         score += 0.35
         feats["registration_url"] = "equal"
-    if organizer and other.organizer_name:
-        osim = fuzz.token_set_ratio(fold(organizer), fold(other.organizer_name)) / 100
+    if osim is not None:
         feats["organizer_similarity"] = round(osim, 3)
         score += 0.1 * osim
+        if osim < 0.5:
+            # Two named, clearly different organisers. For a generic name this decides it; for a long specific
+            # name it is weak evidence (organiser extraction is noisy and may be in another language).
+            score -= 0.3 if min(len(ta), len(tb)) < 3 else 0.1
+            feats["organizer_conflict"] = True
     other_edition = False
     # Only years written in titles separate editions; years inferred from dates do not (deadlines can straddle
     # New Year within a single edition).
+    na, nb = edition_number(title), edition_number(other.title)
+    if na and nb and na != nb:
+        other_edition = True
+        feats["edition_number"] = f"{nb}≠{na}"
     ya, yb = title_year(title), title_year(other.title)
     if ya and yb:
         if ya == yb:

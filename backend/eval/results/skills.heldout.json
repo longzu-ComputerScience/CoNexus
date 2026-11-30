@@ -1,0 +1,138 @@
+{
+  "items": 22,
+  "methods": {
+    "diacritic_aware": {
+      "precision": 0.917,
+      "recall": 0.759,
+      "f1": 0.83,
+      "tp": 22,
+      "fp": 2,
+      "fn": 7,
+      "false_positives_on_trap_sentences": 1,
+      "errors": [
+        {
+          "text": "Dữ liệu được crawl bằng Scrapy rồi lưu vào MongoDB.",
+          "missed": [
+            "web-scraping"
+          ],
+          "spurious": []
+        },
+        {
+          "text": "Cần một bạn viết kịch bản và quay phim.",
+          "missed": [
+            "motion-video",
+            "writing"
+          ],
+          "spurious": []
+        },
+        {
+          "text": "Có thể dùng Go cho phần server.",
+          "missed": [
+            "backend-development"
+          ],
+          "spurious": []
+        },
+        {
+          "text": "Làm khảo sát người dùng và phỏng vấn sâu.",
+          "missed": [
+            "user-research"
+          ],
+          "spurious": []
+        },
+        {
+          "text": "thiet ke ui tren figma",
+          "missed": [
+            "ui-ux-design"
+          ],
+          "spurious": [
+            "design"
+          ]
+        },
+        {
+          "text": "Giải thưởng do một quỹ đầu tư mạo hiểm tài trợ.",
+          "missed": [],
+          "spurious": [
+            "investment"
+          ]
+        },
+        {
+          "text": "Tôi viết blog về du lịch.",
+          "missed": [
+            "writing"
+          ],
+          "spurious": []
+        }
+      ]
+    },
+    "naive_fold": {
+      "precision": 0.88,
+      "recall": 0.759,
+      "f1": 0.815,
+      "tp": 22,
+      "fp": 3,
+      "fn": 7,
+      "false_positives_on_trap_sentences": 2,
+      "errors": [
+        {
+          "text": "Dữ liệu được crawl bằng Scrapy rồi lưu vào MongoDB.",
+          "missed": [
+            "web-scraping"
+          ],
+          "spurious": []
+        },
+        {
+          "text": "Cần một bạn viết kịch bản và quay phim.",
+          "missed": [
+            "motion-video",
+            "writing"
+          ],
+          "spurious": []
+        },
+        {
+          "text": "Có thể dùng Go cho phần server.",
+          "missed": [
+            "backend-development"
+          ],
+          "spurious": []
+        },
+        {
+          "text": "Nhà đầu tư thiên thần sẽ ngồi ghế giám khảo.",
+          "missed": [],
+          "spurious": [
+            "investment"
+          ]
+        },
+        {
+          "text": "Làm khảo sát người dùng và phỏng vấn sâu.",
+          "missed": [
+            "user-research"
+          ],
+          "spurious": []
+        },
+        {
+          "text": "thiet ke ui tren figma",
+          "missed": [
+            "ui-ux-design"
+          ],
+          "spurious": [
+            "design"
+          ]
+        },
+        {
+          "text": "Giải thưởng do một quỹ đầu tư mạo hiểm tài trợ.",
+          "missed": [],
+          "spurious": [
+            "investment"
+          ]
+        },
+        {
+          "text": "Tôi viết blog về du lịch.",
+          "missed": [
+            "writing"
+          ],
+          "spurious": []
+        }
+      ]
+    }
+  }
+}

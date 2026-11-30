@@ -23,8 +23,9 @@ test("new student registers, completes onboarding without GitHub and adds a skil
   await expect(page.getByRole("heading", { name: "Bạn muốn tham gia cuộc thi thế nào?" })).toBeVisible();
   await page.getByRole("button", { name: "Giành giải" }).click();
   await page.getByRole("button", { name: "Tiếp tục" }).click();
+  await expect(page.getByRole("heading", { name: "Bạn có những kỹ năng nào?" })).toBeVisible();
 
-  await page.getByRole("combobox").fill("nghiên cứu thị trường");
+  await page.getByRole("combobox", { name: "Tìm kỹ năng" }).fill("nghiên cứu thị trường");
   await page.getByRole("option", { name: /Nghiên cứu thị trường/ }).first().click();
   await expect(page.getByText("Nghiên cứu thị trường")).toBeVisible();
   await page.getByRole("button", { name: "Hoàn tất" }).click();

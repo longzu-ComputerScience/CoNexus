@@ -1,0 +1,25 @@
+# Held-out skill-mention set, written AFTER the alias fixes made while looking at skills.yaml, with gold slugs
+# written before running any matcher. SYNTHETIC, developer-written (2026-11-30). Same rules as skills.yaml.
+items:
+  - {text: "Mình có nền tảng Kotlin và đã publish app Android.", gold: [android], kind: positive}
+  - {text: "Thành viên còn lại lo phần marketing và quan hệ công chúng.", gold: [marketing, public-relations], kind: positive}
+  - {text: "Dữ liệu được crawl bằng Scrapy rồi lưu vào MongoDB.", gold: [web-scraping, mongodb], kind: positive}
+  - {text: "Bạn nào biết Tableau thì càng tốt.", gold: [tableau], kind: positive}
+  - {text: "Đội tụi mình thiếu người làm UX research.", gold: [user-research], kind: positive}
+  - {text: "Cần một bạn viết kịch bản và quay phim.", gold: [writing, motion-video], kind: positive}
+  - {text: "Đề tài về thị giác máy tính, dùng OpenCV.", gold: [computer-vision, opencv], kind: positive}
+  - {text: "Toàn bộ đội đều là sinh viên năm hai.", gold: [], kind: trap}
+  - {text: "Có thể dùng Go cho phần server.", gold: [go, backend-development], kind: positive}
+  - {text: "Thuyết trình bằng tiếng Anh trước hội đồng.", gold: [public-speaking, english-communication], kind: positive}
+  - {text: "Xây dựng đội ngũ và lãnh đạo nhóm 6 người.", gold: [leadership], kind: trap}
+  - {text: "Hiểu về blockchain và viết smart contract bằng Solidity.", gold: [blockchain, solidity], kind: positive}
+  - {text: "Nhà đầu tư thiên thần sẽ ngồi ghế giám khảo.", gold: [], kind: trap}
+  - {text: "Phân tích chuỗi cung ứng và logistics cho doanh nghiệp FMCG.", gold: [operations-supply-chain], kind: positive}
+  - {text: "Làm khảo sát người dùng và phỏng vấn sâu.", gold: [user-research, survey-research], kind: positive}
+  - {text: "machine learning co ban, biet dung python", gold: [machine-learning, python], kind: positive}
+  - {text: "thiet ke ui tren figma", gold: [ui-ux-design, figma], kind: positive}
+  - {text: "Kỹ năng Excel nâng cao, có VBA.", gold: [excel], kind: positive}
+  - {text: "Giải thưởng do một quỹ đầu tư mạo hiểm tài trợ.", gold: [], kind: trap}
+  - {text: "Tôi viết blog về du lịch.", gold: [writing], kind: positive}
+  - {text: "Sử dụng Linux và Bash hằng ngày.", gold: [linux], kind: positive}
+  - {text: "Ứng dụng mô hình ngôn ngữ lớn cho chatbot.", gold: [llm-applications], kind: positive}

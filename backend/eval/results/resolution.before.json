@@ -1,0 +1,494 @@
+{
+  "records": 67,
+  "pairs": 2211,
+  "positive_pairs": 16,
+  "methods": {
+    "exact_title": {
+      "precision": 0.75,
+      "recall": 0.188,
+      "f1": 0.3,
+      "tp": 3,
+      "fp": 1,
+      "fn": 13,
+      "positive_pairs_sent_to_review": 0,
+      "negative_pairs_sent_to_review": 0,
+      "errors": [
+        {
+          "a": "r04",
+          "b": "c14",
+          "gold": "same",
+          "decision": "separate",
+          "score": null,
+          "titles": [
+            "Cơ Hội Nhận Giấy Chứng Nhận Và Tham Gia Thi TOEIC Quốc Tế Tại Hội Thi ",
+            "Olympic Tiếng Anh Học sinh, Sinh viên toàn quốc lần thứ VIII 2026"
+          ]
+        },
+        {
+          "a": "r05",
+          "b": "c15",
+          "gold": "same",
+          "decision": "separate",
+          "score": null,
+          "titles": [
+            "Cuộc Thi ''AI Agents In Action''",
+            "AI Agents in Action Competition 2027"
+          ]
+        },
+        {
+          "a": "r14",
+          "b": "c10",
+          "gold": "same",
+          "decision": "separate",
+          "score": null,
+          "titles": [
+            "Cuộc Thi Minh Họa HUION Illustration",
+            "Cuộc thi Minh họa HUION Illustration 2026"
+          ]
+        },
+        {
+          "a": "r27",
+          "b": "c07",
+          "gold": "same",
+          "decision": "separate",
+          "score": null,
+          "titles": [
+            "Cuộc Thi Video ''Chọn Nghề, Chọn Tương Lai''",
+            "Video contest: Choose a career, choose the future 2026"
+          ]
+        },
+        {
+          "a": "r32",
+          "b": "c03",
+          "gold": "same",
+          "decision": "separate",
+          "score": null,
+          "titles": [
+            "''Đọc Sách Dệt Ước Mơ Mùa 11''",
+            "Đọc Sách Dệt Ước Mơ 2026"
+          ]
+        },
+        {
+          "a": "r36",
+          "b": "r38",
+          "gold": "same",
+          "decision": "separate",
+          "score": null,
+          "titles": [
+            "Phát động cuộc thi Asian Hackathon for Green Future 2026 với tổng giải",
+            "Phát động cuộc thi Asian Hackathon for Green Future 2026"
+          ]
+        },
+        {
+          "a": "r36",
+          "b": "r39",
+          "gold": "same",
+          "decision": "separate",
+          "score": null,
+          "titles": [
+            "Phát động cuộc thi Asian Hackathon for Green Future 2026 với tổng giải",
+            "Registration for the “Asian Hackathon for Green Future 2026”"
+          ]
+        },
+        {
+          "a": "r36",
+          "b": "c06",
+          "gold": "same",
+          "decision": "separate",
+          "score": null,
+          "titles": [
+            "Phát động cuộc thi Asian Hackathon for Green Future 2026 với tổng giải",
+            "Asian Hackathon for Green Future 2026 – Quỹ Vì tương lai xanh"
+          ]
+        },
+        {
+          "a": "r38",
+          "b": "r39",
+          "gold": "same",
+          "decision": "separate",
+          "score": null,
+          "titles": [
+            "Phát động cuộc thi Asian Hackathon for Green Future 2026",
+            "Registration for the “Asian Hackathon for Green Future 2026”"
+          ]
+        },
+        {
+          "a": "r38",
+          "b": "c06",
+          "gold": "same",
+          "decision": "separate",
+          "score": null,
+          "titles": [
+            "Phát động cuộc thi Asian Hackathon for Green Future 2026",
+            "Asian Hackathon for Green Future 2026 – Quỹ Vì tương lai xanh"
+          ]
+        },
+        {
+          "a": "r39",
+          "b": "c06",
+          "gold": "same",
+          "decision": "separate",
+          "score": null,
+          "titles": [
+            "Registration for the “Asian Hackathon for Green Future 2026”",
+            "Asian Hackathon for Green Future 2026 – Quỹ Vì tương lai xanh"
+          ]
+        },
+        {
+          "a": "r44",
+          "b": "c04",
+          "gold": "same",
+          "decision": "separate",
+          "score": null,
+          "titles": [
+            "Startup Challenge 2027",
+            "Cuộc thi Startup Challenge 2027 - Đại học Tôn Đức Thắng"
+          ]
+        },
+        {
+          "a": "r48",
+          "b": "c11",
+          "gold": "same",
+          "decision": "separate",
+          "score": null,
+          "titles": [
+            "Vì Xã Hội - Cuộc Thi ảnh Đề Tài Xã Hội, Nâng Cao Nhận Thức Cộng Đồng",
+            "Cuộc thi ảnh Vì Xã Hội 2017"
+          ]
+        },
+        {
+          "a": "c12",
+          "b": "c13",
+          "gold": "different",
+          "decision": "merge",
+          "score": null,
+          "titles": [
+            "Cuộc thi Khởi nghiệp sinh viên 2026",
+            "Cuộc thi Khởi nghiệp sinh viên 2026"
+          ]
+        }
+      ]
+    },
+    "fuzzy_title": {
+      "precision": 0.571,
+      "recall": 0.25,
+      "f1": 0.348,
+      "tp": 4,
+      "fp": 3,
+      "fn": 12,
+      "positive_pairs_sent_to_review": 0,
+      "negative_pairs_sent_to_review": 0,
+      "errors": [
+        {
+          "a": "r04",
+          "b": "c14",
+          "gold": "same",
+          "decision": "separate",
+          "score": null,
+          "titles": [
+            "Cơ Hội Nhận Giấy Chứng Nhận Và Tham Gia Thi TOEIC Quốc Tế Tại Hội Thi ",
+            "Olympic Tiếng Anh Học sinh, Sinh viên toàn quốc lần thứ VIII 2026"
+          ]
+        },
+        {
+          "a": "r05",
+          "b": "c15",
+          "gold": "same",
+          "decision": "separate",
+          "score": null,
+          "titles": [
+            "Cuộc Thi ''AI Agents In Action''",
+            "AI Agents in Action Competition 2027"
+          ]
+        },
+        {
+          "a": "r24",
+          "b": "c08",
+          "gold": "different",
+          "decision": "merge",
+          "score": null,
+          "titles": [
+            "Cuộc thi “Thiết kế vi mạch cho đô thị thông minh” lần 3",
+            "Cuộc thi Thiết kế vi mạch cho đô thị thông minh lần 4"
+          ]
+        },
+        {
+          "a": "r27",
+          "b": "c07",
+          "gold": "same",
+          "decision": "separate",
+          "score": null,
+          "titles": [
+            "Cuộc Thi Video ''Chọn Nghề, Chọn Tương Lai''",
+            "Video contest: Choose a career, choose the future 2026"
+          ]
+        },
+        {
+          "a": "r32",
+          "b": "c03",
+          "gold": "same",
+          "decision": "separate",
+          "score": null,
+          "titles": [
+            "''Đọc Sách Dệt Ước Mơ Mùa 11''",
+            "Đọc Sách Dệt Ước Mơ 2026"
+          ]
+        },
+        {
+          "a": "r34",
+          "b": "c01",
+          "gold": "different",
+          "decision": "merge",
+          "score": null,
+          "titles": [
+            "HSBC Business Case Competition 2027",
+            "HSBC Business Case Competition 2026"
+          ]
+        },
+        {
+          "a": "r36",
+          "b": "r38",
+          "gold": "same",
+          "decision": "separate",
+          "score": null,
+          "titles": [
+            "Phát động cuộc thi Asian Hackathon for Green Future 2026 với tổng giải",
+            "Phát động cuộc thi Asian Hackathon for Green Future 2026"
+          ]
+        },
+        {
+          "a": "r36",
+          "b": "r39",
+          "gold": "same",
+          "decision": "separate",
+          "score": null,
+          "titles": [
+            "Phát động cuộc thi Asian Hackathon for Green Future 2026 với tổng giải",
+            "Registration for the “Asian Hackathon for Green Future 2026”"
+          ]
+        },
+        {
+          "a": "r36",
+          "b": "c06",
+          "gold": "same",
+          "decision": "separate",
+          "score": null,
+          "titles": [
+            "Phát động cuộc thi Asian Hackathon for Green Future 2026 với tổng giải",
+            "Asian Hackathon for Green Future 2026 – Quỹ Vì tương lai xanh"
+          ]
+        },
+        {
+          "a": "r38",
+          "b": "r39",
+          "gold": "same",
+          "decision": "separate",
+          "score": null,
+          "titles": [
+            "Phát động cuộc thi Asian Hackathon for Green Future 2026",
+            "Registration for the “Asian Hackathon for Green Future 2026”"
+          ]
+        },
+        {
+          "a": "r38",
+          "b": "c06",
+          "gold": "same",
+          "decision": "separate",
+          "score": null,
+          "titles": [
+            "Phát động cuộc thi Asian Hackathon for Green Future 2026",
+            "Asian Hackathon for Green Future 2026 – Quỹ Vì tương lai xanh"
+          ]
+        },
+        {
+          "a": "r39",
+          "b": "c06",
+          "gold": "same",
+          "decision": "separate",
+          "score": null,
+          "titles": [
+            "Registration for the “Asian Hackathon for Green Future 2026”",
+            "Asian Hackathon for Green Future 2026 – Quỹ Vì tương lai xanh"
+          ]
+        },
+        {
+          "a": "r44",
+          "b": "c04",
+          "gold": "same",
+          "decision": "separate",
+          "score": null,
+          "titles": [
+            "Startup Challenge 2027",
+            "Cuộc thi Startup Challenge 2027 - Đại học Tôn Đức Thắng"
+          ]
+        },
+        {
+          "a": "r48",
+          "b": "c11",
+          "gold": "same",
+          "decision": "separate",
+          "score": null,
+          "titles": [
+            "Vì Xã Hội - Cuộc Thi ảnh Đề Tài Xã Hội, Nâng Cao Nhận Thức Cộng Đồng",
+            "Cuộc thi ảnh Vì Xã Hội 2017"
+          ]
+        },
+        {
+          "a": "c12",
+          "b": "c13",
+          "gold": "different",
+          "decision": "merge",
+          "score": null,
+          "titles": [
+            "Cuộc thi Khởi nghiệp sinh viên 2026",
+            "Cuộc thi Khởi nghiệp sinh viên 2026"
+          ]
+        }
+      ]
+    },
+    "scorer": {
+      "precision": 0.611,
+      "recall": 0.688,
+      "f1": 0.647,
+      "tp": 11,
+      "fp": 7,
+      "fn": 5,
+      "positive_pairs_sent_to_review": 1,
+      "negative_pairs_sent_to_review": 2,
+      "errors": [
+        {
+          "a": "r10",
+          "b": "c12",
+          "gold": "different",
+          "decision": "merge",
+          "score": 0.83,
+          "titles": [
+            "Cuộc thi Dự án khởi nghiệp tiềm năng Đại học Cần Thơ năm 2026 (CTU Sta",
+            "Cuộc thi Khởi nghiệp sinh viên 2026"
+          ]
+        },
+        {
+          "a": "r10",
+          "b": "c13",
+          "gold": "different",
+          "decision": "merge",
+          "score": 0.83,
+          "titles": [
+            "Cuộc thi Dự án khởi nghiệp tiềm năng Đại học Cần Thơ năm 2026 (CTU Sta",
+            "Cuộc thi Khởi nghiệp sinh viên 2026"
+          ]
+        },
+        {
+          "a": "r13",
+          "b": "c12",
+          "gold": "different",
+          "decision": "merge",
+          "score": 0.8,
+          "titles": [
+            "Cuộc thi khởi nghiệp sinh viên Văn Hiến năm 2026 – VHE startup Challen",
+            "Cuộc thi Khởi nghiệp sinh viên 2026"
+          ]
+        },
+        {
+          "a": "r13",
+          "b": "c13",
+          "gold": "different",
+          "decision": "merge",
+          "score": 0.85,
+          "titles": [
+            "Cuộc thi khởi nghiệp sinh viên Văn Hiến năm 2026 – VHE startup Challen",
+            "Cuộc thi Khởi nghiệp sinh viên 2026"
+          ]
+        },
+        {
+          "a": "r27",
+          "b": "c07",
+          "gold": "same",
+          "decision": "separate",
+          "score": 0.267,
+          "titles": [
+            "Cuộc Thi Video ''Chọn Nghề, Chọn Tương Lai''",
+            "Video contest: Choose a career, choose the future 2026"
+          ]
+        },
+        {
+          "a": "r36",
+          "b": "r39",
+          "gold": "same",
+          "decision": "separate",
+          "score": 0.445,
+          "titles": [
+            "Phát động cuộc thi Asian Hackathon for Green Future 2026 với tổng giải",
+            "Registration for the “Asian Hackathon for Green Future 2026”"
+          ]
+        },
+        {
+          "a": "r36",
+          "b": "c06",
+          "gold": "same",
+          "decision": "separate",
+          "score": 0.451,
+          "titles": [
+            "Phát động cuộc thi Asian Hackathon for Green Future 2026 với tổng giải",
+            "Asian Hackathon for Green Future 2026 – Quỹ Vì tương lai xanh"
+          ]
+        },
+        {
+          "a": "r39",
+          "b": "c06",
+          "gold": "same",
+          "decision": "separate",
+          "score": 0.512,
+          "titles": [
+            "Registration for the “Asian Hackathon for Green Future 2026”",
+            "Asian Hackathon for Green Future 2026 – Quỹ Vì tương lai xanh"
+          ]
+        },
+        {
+          "a": "r44",
+          "b": "c05",
+          "gold": "different",
+          "decision": "merge",
+          "score": 0.957,
+          "titles": [
+            "Startup Challenge 2027",
+            "Cuộc thi Startup Challenge 2027"
+          ]
+        },
+        {
+          "a": "r48",
+          "b": "c11",
+          "gold": "same",
+          "decision": "review",
+          "score": 0.672,
+          "titles": [
+            "Vì Xã Hội - Cuộc Thi ảnh Đề Tài Xã Hội, Nâng Cao Nhận Thức Cộng Đồng",
+            "Cuộc thi ảnh Vì Xã Hội 2017"
+          ]
+        },
+        {
+          "a": "c04",
+          "b": "c05",
+          "gold": "different",
+          "decision": "merge",
+          "score": 0.93,
+          "titles": [
+            "Cuộc thi Startup Challenge 2027 - Đại học Tôn Đức Thắng",
+            "Cuộc thi Startup Challenge 2027"
+          ]
+        },
+        {
+          "a": "c12",
+          "b": "c13",
+          "gold": "different",
+          "decision": "merge",
+          "score": 0.973,
+          "titles": [
+            "Cuộc thi Khởi nghiệp sinh viên 2026",
+            "Cuộc thi Khởi nghiệp sinh viên 2026"
+          ]
+        }
+      ]
+    }
+  }
+}

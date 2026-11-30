@@ -239,10 +239,15 @@ def request_join(
 
 
 def respond(db: Session, app_id: uuid.UUID, actor: User, accept: bool) -> TeamApplication:
-    app = db.scalar(select(TeamApplication).where(TeamApplication.id == app_id).with_for_update())
-    if app is None:
+    # Lock order: team first, then the application. Accepting can cancel the team's other pending applications, so
+    # locking our own application first would deadlock against a concurrent acceptance for the same team.
+    team_id = db.scalar(select(TeamApplication.team_id).where(TeamApplication.id == app_id))
+    if team_id is None:
         raise not_found("Không tìm thấy lời mời")
-    team = db.scalar(select(Team).where(Team.id == app.team_id).with_for_update())
+    team = db.scalar(select(Team).where(Team.id == team_id).with_for_update())
+    app = db.scalar(select(TeamApplication).where(TeamApplication.id == app_id).with_for_update())
+    if app is None or team is None:
+        raise not_found("Không tìm thấy lời mời")
     responder = app.user_id if app.direction == "invite" else team.owner_id
     if actor.id != responder:
         raise not_found("Không tìm thấy lời mời")

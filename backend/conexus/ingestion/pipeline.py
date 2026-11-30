@@ -23,7 +23,7 @@ from conexus.competitions.status import local_now
 from conexus.db import utcnow
 from conexus.ingestion.adapters import list_entries
 from conexus.ingestion.classify import classify
-from conexus.ingestion.extract import Extraction, extract_all
+from conexus.ingestion.extract import Extraction, extract_all, is_letterhead
 from conexus.ingestion.fetch import BlockedByPolicy, Fetcher, FetchError, normalize_url
 from conexus.ingestion.parse import ParsedDocument, parse, parse_plain_text
 from conexus.ingestion.reconcile import reconcile
@@ -182,6 +182,9 @@ def ingest_parsed(
     ex: Extraction = extract_all(parsed, reference=ref, institutions=_institutions(db), site_name=parsed.site_name)
     doc.extraction = ex.as_json()
     title_item = ex.fields.get("title")
+    if title_item is not None and is_letterhead(doc.title):
+        # Official PDFs carry the issuing body as their title; list the source under the competition's name.
+        doc.title = title_item.value[:500]
     if title_item is None:
         doc.state = "needs_review"
         _review(db, "low_confidence", doc, "Không xác định được tên cuộc thi", {"reason": "missing_title"})

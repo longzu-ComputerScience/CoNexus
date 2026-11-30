@@ -1,0 +1,49 @@
+# Skill-mention extraction gold set.
+# Provenance: SYNTHETIC sentences written by the developer on 2026-11-30 to resemble profile bios, project notes and
+# competition requirements. Gold slugs were written from the sentence meaning before running any matcher. Extraction
+# here means "which taxonomy skills does the text mention"; negation and proficiency are out of scope (evidence
+# strength is assigned elsewhere and is never a proficiency score).
+# kind: positive = should yield skills; trap = contains look-alike words that must NOT yield a skill.
+items:
+  - {text: "Mình thành thạo Python và SQL, từng làm dashboard bằng Power BI.", gold: [python, sql, power-bi], kind: positive}
+  - {text: "Em hoàn toàn tự tin với thiết kế đồ họa và Canva.", gold: [graphic-design, canva], kind: trap}
+  - {text: "Kết quả hoàn toàn phụ thuộc vào cả đội.", gold: [], kind: trap}
+  - {text: "Ai cũng có thể đăng ký tham gia.", gold: [], kind: trap}
+  - {text: "Đội cần một bạn mạnh về AI và xử lý ngôn ngữ tự nhiên.", gold: [ai, nlp], kind: positive}
+  - {text: "We will go to the final round together.", gold: [], kind: trap}
+  - {text: "Backend viết bằng Go và PostgreSQL.", gold: [go, postgresql, backend-development], kind: positive}
+  - {text: "Phòng R&D của nhà tài trợ trao giải đặc biệt.", gold: [], kind: trap}
+  - {text: "Phân tích số liệu khảo sát bằng R và SPSS.", gold: [r-language, spss-stata, data-analysis, survey-research], kind: positive}
+  - {text: "minh biet thiet ke do hoa va dung figma", gold: [graphic-design, figma], kind: positive}
+  - {text: "phan tich du lieu bang excel", gold: [data-analysis, excel], kind: positive}
+  - {text: "Frontend dùng JavaScript, còn backend dùng Java Spring Boot.", gold: [frontend-development, javascript, backend-development, java, spring-boot], kind: positive}
+  - {text: "Ứng dụng di động viết bằng React Native.", gold: [mobile-development, react-native], kind: positive}
+  - {text: "Thiết kế UI/UX trên Figma và làm prototype.", gold: [ui-ux-design, figma, prototyping], kind: positive}
+  - {text: "Kỹ năng thuyết trình và tranh biện tốt.", gold: [public-speaking, debate], kind: positive}
+  - {text: "Có kinh nghiệm nghiên cứu thị trường và xây dựng thương hiệu.", gold: [market-research, branding], kind: positive}
+  - {text: "Viết content marketing và làm SEO cho fanpage.", gold: [content-marketing, seo], kind: positive}
+  - {text: "Huấn luyện mô hình deep learning với PyTorch, triển khai bằng Docker.", gold: [deep-learning, pytorch, docker], kind: positive}
+  - {text: "Làm việc với Arduino và thiết kế mạch PCB.", gold: [arduino, pcb-design], kind: positive}
+  - {text: "Dựng video bằng Premiere và After Effects.", gold: [premiere-after-effects, motion-video], kind: positive}
+  - {text: "Quản lý dự án theo Scrum, dùng Git hằng ngày.", gold: [project-management, git], kind: positive}
+  - {text: "Biết lập trình C++ và giải thuật cho Olympic tin học.", gold: [cpp, algorithms], kind: positive}
+  - {text: "Phân tích báo cáo tài chính và định giá doanh nghiệp.", gold: [financial-analysis], kind: positive}
+  - {text: "Kế toán là chuyên ngành của mình.", gold: [accounting], kind: positive}
+  - {text: "Mình chụp ảnh và chỉnh màu bằng Photoshop.", gold: [photography, adobe-photoshop-illustrator], kind: positive}
+  - {text: "Xây dựng mô hình kinh doanh và pitching trước nhà đầu tư.", gold: [business-model, pitching], kind: positive}
+  - {text: "Experience with TensorFlow, scikit-learn and pandas.", gold: [tensorflow, scikit-learn, pandas], kind: positive}
+  - {text: "Built a REST API with FastAPI and a Redis cache.", gold: [rest-api, fastapi, redis], kind: positive}
+  - {text: "Comfortable with Kubernetes and CI/CD pipelines on AWS.", gold: [kubernetes, ci-cd, aws], kind: positive}
+  - {text: "Strong English communication and academic writing.", gold: [english-communication, academic-writing], kind: positive}
+  - {text: "Nghiên cứu khoa học về năng lượng tái tạo.", gold: [research, energy-environment], kind: positive}
+  - {text: "Tổ chức sự kiện cho câu lạc bộ.", gold: [event-planning], kind: positive}
+  - {text: "Thống kê và kinh tế lượng với Stata.", gold: [statistics, economics-research, spss-stata], kind: positive}
+  - {text: "Làm game bằng Unity, viết C#.", gold: [game-development, unity, csharp], kind: positive}
+  - {text: "Biết HTML CSS cơ bản và Tailwind.", gold: [html-css, tailwindcss], kind: positive}
+  - {text: "Bảo mật web, pentest và secure coding.", gold: [cybersecurity, penetration-testing, secure-coding], kind: positive}
+  - {text: "Thiết kế thời trang và vẽ minh họa.", gold: [fashion-design, illustration], kind: positive}
+  - {text: "Cuộc thi dành cho sinh viên từ năm nhất đến năm cuối.", gold: [], kind: trap}
+  - {text: "Giải thưởng gồm tiền mặt và quà tặng.", gold: [], kind: trap}
+  - {text: "Đội thi tối đa 5 người, đăng ký trước ngày 30/11.", gold: [], kind: trap}
+  - {text: "Mọi người đều có cơ hội như nhau.", gold: [], kind: trap}
+  - {text: "Thời gian thi kéo dài 24 giờ liên tục.", gold: [], kind: trap}

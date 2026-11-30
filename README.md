@@ -1,0 +1,90 @@
+<p align="center"><img src="frontend/public/brand/conexus-logo-light.svg" alt="CoNexus" width="320"></p>
+
+# CoNexus
+
+**Nền tảng khám phá cuộc thi và hình thành đội nhóm sinh viên liên trường.** Where talent meets opportunity.
+
+CoNexus collects competition announcements from university, club, organiser and aggregator sources for students
+in Ho Chi Minh City. It keeps per-field provenance and leaves facts unknown when the source does not state them.
+Students get an evidence-based skill profile, and the app helps them form complementary teams with an explainable
+optimiser.
+
+- **Competition intelligence**: registry of 20 sources. The pipeline runs discovery → fetch (robots.txt, SSRF
+  guard, politeness) → parse → classify → extract → resolve → reconcile → publish → monitor. Each field carries
+  its source, evidence quote and time. Moderation states and conflict review are built in.
+- **Search**: Vietnamese natural-language queries with or without diacritics, turned into removable filter chips.
+  Hybrid retrieval (full-text, trigram, multilingual embeddings, topics) fused with RRF. Eligibility is checked
+  deterministically as eligible / ineligible / unknown.
+- **Skill intelligence**: a 167-skill Vietnamese/English taxonomy. Evidence comes from the profile, projects and
+  opt-in GitHub repositories (static manifest/import analysis only, ownership verified). It is shown as evidence
+  strength, never as a proficiency score.
+- **Teams**: lifecycle with capacity and one-team-per-competition enforced in the database and safe under
+  concurrent requests. Includes invitations, join requests, a candidate pool, reciprocal matching, and an
+  **Interactive Team Composer** (coverage matrix, CP-SAT optimisation, alternatives, "why this team").
+- **Organiser and admin consoles** with an audit log. Personal data can be exported and accounts deleted.
+
+## Repository layout
+
+```
+backend/    FastAPI app, ingestion worker, matching engine, Alembic migrations, tests, eval/ (benchmarks + gold data)
+frontend/   Next.js 16 App Router UI (Vietnamese), Playwright end-to-end tests
+docs/       architecture, data sources, evaluation, delivery report
+```
+
+## Run it locally
+
+Requirements: Docker, Python 3.12 with [uv](https://docs.astral.sh/uv/), Node.js 22. The default ports avoid
+3000/8000 (3010 web, 8010 API, 5433 Postgres); change them in `.env` if needed.
+
+```bash
+cp .env.example .env                      # root: used by docker compose
+cp .env.example backend/.env              # backend: used by local runs (set CONEXUS_DATABASE_URL to match)
+docker compose up -d db                   # PostgreSQL 16 + pgvector on 127.0.0.1:5433
+
+cd backend
+uv sync --extra embeddings
+uv run alembic upgrade head
+uv run python -m conexus.cli seed         # taxonomy, institutions, source registry
+uv run python -m conexus.cli sync         # queue a crawl of every active source
+uv run python -m conexus.cli run-jobs     # drain the queue in the foreground (respects crawl delays)
+uv run python -m conexus.cli dev-fixtures # 8 fictional students + admin@example.com; refused in production
+uv run uvicorn conexus.main:app --port 8010
+uv run python -m conexus.worker           # second terminal: job worker + scheduler
+
+cd ../frontend
+npm ci
+npm run dev -- -p 3010                    # http://localhost:3010
+```
+
+Fixture accounts use the password `conexus-dev-2026` (development only, see `backend/conexus/devdata.py`). To
+create a real administrator, run `uv run python -m conexus.cli create-admin --email you@example.org`.
+
+The whole stack can also run in containers: `docker compose --profile full up --build`. The images are defined
+but were not built on the development machine (see the delivery report).
+
+### Other commands
+
+| Command | Purpose |
+|---|---|
+| `uv run python -m conexus.cli submit-seeds [--file f]` | Submit curated URLs (`conexus/data/seed_urls.txt`) as user submissions |
+| `uv run python -m conexus.cli reprocess [--reset]` | Re-run extraction after rule changes (`--reset` rebuilds ingested competitions; not allowed in production) |
+| `uv run python -m conexus.cli reindex` | Rebuild search documents and embeddings |
+| `uv run pytest` | Backend tests (creates an isolated `conexus_test` database) |
+| `uv run ruff check . && uv run ruff format --check .` | Lint |
+| `npm run lint && npm run typecheck && npm run build` | Frontend checks |
+| `PW_CHANNEL=msedge npm run test:e2e` | Playwright desktop + Pixel 7 journeys and axe scans (needs API, web and fixtures running) |
+| `uv run python -m eval.<documents\|resolution\|search\|skills\|matching\|latency>` | Evaluations, see `docs/evaluation.md` |
+
+## API
+
+OpenAPI is served at `http://localhost:8010/api/docs` (`/api/openapi.json`). The browser only talks to the web
+origin: Next.js proxies `/api/*` to the API, so the session cookie stays first-party. State-changing requests need
+the `X-Requested-With: conexus` header and a same-origin `Origin`.
+
+## Documentation
+
+- [docs/architecture.md](docs/architecture.md): system design, data flow, algorithms, security and privacy, decisions
+- [docs/data-sources.md](docs/data-sources.md): competitor and source research, the access policy per source, coverage
+- [docs/evaluation.md](docs/evaluation.md): evaluation protocol and measured results
+- [docs/delivery-report.md](docs/delivery-report.md): final delivery report (Vietnamese)
+- [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md): licenses, and the logo font question for the owner

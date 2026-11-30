@@ -48,7 +48,10 @@ services:
 
   web:
     profiles: ["full"]
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        CONEXUS_API_INTERNAL_URL: http://api:8000
     environment:
       CONEXUS_API_INTERNAL_URL: http://api:8000
     depends_on:

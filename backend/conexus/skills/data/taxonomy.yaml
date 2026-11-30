@@ -60,7 +60,7 @@ skills:
       - slug: databases
         en: Databases
         vi: Cơ sở dữ liệu
-        aliases: [database, cơ sở dữ liệu, csdl, sql]
+        aliases: [database, cơ sở dữ liệu, csdl]
         children:
           - {slug: sql, en: SQL, kind: tool, signals: {languages: [PLpgSQL, TSQL, SQL]}}
           - {slug: postgresql, en: PostgreSQL, kind: tool, aliases: [postgres], signals: {packages: {pypi: [psycopg, psycopg2, psycopg2-binary, asyncpg], npm: [pg]}}}
@@ -106,7 +106,7 @@ skills:
       - slug: game-development
         en: Game Development
         vi: Phát triển game
-        aliases: [game dev, lập trình game]
+        aliases: [game dev, lập trình game, làm game, phát triển game, game development]
         children:
           - {slug: unity, en: Unity, kind: tool, signals: {languages: [ShaderLab], files: ["ProjectSettings/ProjectVersion.txt"]}}
           - {slug: unreal, en: Unreal Engine, kind: tool, signals: {files: ["*.uproject"]}}
@@ -160,11 +160,11 @@ skills:
       - slug: data-analysis
         en: Data Analysis
         vi: Phân tích dữ liệu
-        aliases: [data analytics, phân tích dữ liệu, data analyst]
+        aliases: [data analytics, phân tích dữ liệu, data analyst, phân tích số liệu, xử lý số liệu]
         signals: {packages: {pypi: [pandas, polars, numpy]}, languages: [Jupyter Notebook]}
         children:
           - {slug: pandas, en: pandas, kind: tool, signals: {packages: {pypi: [pandas]}}}
-          - {slug: r-language, en: R, kind: tool, aliases: [r programming, rstudio], signals: {languages: [R]}}
+          - {slug: r-language, en: R, kind: tool, aliases: [r, r programming, rstudio], signals: {languages: [R]}}
           - {slug: excel, en: Excel & Spreadsheets, vi: Excel, kind: tool, aliases: [microsoft excel, google sheets, bảng tính]}
           - {slug: spss-stata, en: SPSS / Stata, kind: tool, aliases: [spss, stata, eviews]}
       - slug: data-visualization
@@ -189,15 +189,15 @@ skills:
       - slug: embedded-systems
         en: Embedded Systems & IoT
         vi: Hệ thống nhúng & IoT
-        aliases: [embedded, iot, internet of things, vi điều khiển, arduino, esp32, hệ thống nhúng]
+        aliases: [embedded, iot, internet of things, vi điều khiển, esp32, hệ thống nhúng]
         signals: {files: [platformio.ini, "*.ino"]}
         children:
           - {slug: arduino, en: Arduino / ESP32, kind: tool, aliases: [esp32, esp8266], signals: {files: ["*.ino", platformio.ini]}}
-          - {slug: pcb-design, en: PCB Design, kind: tool, aliases: [altium, kicad, thiết kế mạch in]}
+          - {slug: pcb-design, en: PCB Design, kind: tool, aliases: [altium, kicad, thiết kế mạch in, thiết kế mạch, mạch pcb, pcb]}
       - {slug: robotics, en: Robotics, vi: Robot, aliases: [robot, ros, robocon, người máy], signals: {files: [package.xml, CMakeLists.txt]}}
       - {slug: electronics, en: Electronics, vi: Điện tử, aliases: [điện tử, mạch điện, circuit design]}
       - {slug: mechanical-design, en: Mechanical Design, vi: Thiết kế cơ khí, aliases: [cad, solidworks, autocad, cơ khí, thiết kế cơ khí]}
-      - {slug: civil-engineering, en: Civil & Structural Engineering, vi: Kỹ thuật xây dựng, aliases: [xây dựng, kết cấu, bim, revit]}
+      - {slug: civil-engineering, en: Civil & Structural Engineering, vi: Kỹ thuật xây dựng, aliases: [kỹ thuật xây dựng, công trình xây dựng, xây dựng dân dụng, kết cấu, bim, revit]}
       - {slug: matlab-simulink, en: MATLAB / Simulink, kind: tool, aliases: [matlab, simulink, mô phỏng], signals: {languages: [MATLAB]}}
       - {slug: energy-environment, en: Energy & Environmental Engineering, vi: Năng lượng & môi trường, aliases: [renewable energy, năng lượng tái tạo, môi trường, environmental engineering, sustainability engineering]}
   - slug: natural-sciences
@@ -236,12 +236,12 @@ skills:
         children:
           - {slug: adobe-photoshop-illustrator, en: Photoshop & Illustrator, kind: tool, aliases: [photoshop, illustrator, adobe, ai/ps]}
           - {slug: canva, en: Canva, kind: tool}
-          - {slug: branding, en: Branding & Visual Identity, vi: Nhận diện thương hiệu, kind: practice, aliases: [brand identity, logo design, nhận diện thương hiệu]}
+          - {slug: branding, en: Branding & Visual Identity, vi: Nhận diện thương hiệu, kind: practice, aliases: [brand identity, logo design, nhận diện thương hiệu, xây dựng thương hiệu]}
           - {slug: illustration, en: Illustration, vi: Minh họa, kind: practice, aliases: [vẽ minh họa, digital painting]}
       - slug: motion-video
         en: Video & Motion
         vi: Dựng phim & chuyển động
-        aliases: [video editing, dựng phim, edit video, motion graphics, quay dựng]
+        aliases: [video editing, dựng phim, edit video, motion graphics, quay dựng, dựng video, biên tập video]
         children:
           - {slug: premiere-after-effects, en: Premiere Pro & After Effects, kind: tool, aliases: [premiere, after effects, capcut, davinci resolve]}
       - {slug: 3d-modeling, en: 3D Modeling, vi: Dựng hình 3D, aliases: [blender, 3d, cinema 4d, dựng 3d], signals: {files: ["*.blend"]}}
@@ -292,7 +292,7 @@ skills:
       - {slug: accounting, en: Accounting, vi: Kế toán, aliases: [kế toán, kiểm toán, auditing]}
       - {slug: investment, en: Investment & Trading, vi: Đầu tư, aliases: [đầu tư, chứng khoán, stock, trading, quỹ]}
       - {slug: fintech, en: Fintech, aliases: [fintech, công nghệ tài chính, digital banking, ngân hàng số]}
-      - {slug: economics-research, en: Economics, vi: Kinh tế học, aliases: [kinh tế học, macroeconomics, microeconomics, chính sách kinh tế]}
+      - {slug: economics-research, en: Economics, vi: Kinh tế học, aliases: [kinh tế học, macroeconomics, microeconomics, chính sách kinh tế, kinh tế lượng, econometrics]}
 
   # ------------------------------------------------------------------ marketing & communication
   - slug: marketing
@@ -302,7 +302,7 @@ skills:
     aliases: [marketing, tiếp thị, mkt]
     children:
       - {slug: digital-marketing, en: Digital Marketing, vi: Marketing số, aliases: [digital marketing, social media marketing, ads, quảng cáo, facebook ads, tiktok]}
-      - {slug: content-marketing, en: Content Creation, vi: Sáng tạo nội dung, aliases: [content, content creator, viết content, copywriting, sáng tạo nội dung]}
+      - {slug: content-marketing, en: Content Creation, vi: Sáng tạo nội dung, aliases: [content, content creator, viết content, content marketing, viết content marketing, copywriting, sáng tạo nội dung]}
       - {slug: brand-marketing, en: Brand Marketing, vi: Marketing thương hiệu, aliases: [brand, thương hiệu, brand management, imc]}
       - {slug: seo, en: SEO, aliases: [search engine optimization, tối ưu công cụ tìm kiếm]}
       - {slug: consumer-insight, en: Consumer Insight, vi: Thấu hiểu khách hàng, aliases: [insight, hành vi người tiêu dùng, consumer behavior]}
@@ -314,7 +314,7 @@ skills:
     aliases: [truyền thông, communications, pr]
     children:
       - {slug: public-speaking, en: Public Speaking & Presentation, vi: Thuyết trình, kind: practice, aliases: [presentation, thuyết trình, mc, public speaking, hùng biện]}
-      - {slug: writing, en: Writing & Editing, vi: Viết & biên tập, kind: practice, aliases: [viết, biên tập, báo chí, journalism, storytelling]}
+      - {slug: writing, en: Writing & Editing, vi: Viết & biên tập, kind: practice, aliases: [viết lách, viết bài, kỹ năng viết, biên tập, báo chí, journalism, storytelling, copyediting]}
       - {slug: english-communication, en: English Communication, vi: Tiếng Anh giao tiếp, aliases: [english, tiếng anh, ielts, toeic, ngoại ngữ]}
       - {slug: debate, en: Debate, vi: Tranh biện, aliases: [tranh biện, debating]}
       - {slug: public-relations, en: Public Relations, vi: Quan hệ công chúng, aliases: [pr, quan hệ công chúng]}
@@ -370,6 +370,16 @@ related:
   - [mysql, sql, 0.8]
 
 # Role templates used for competition requirement profiles and team recruitment.
+# Phrases that contain an alias but never mean the skill. They consume their words without producing a mention.
+blockers:
+  - nhà đầu tư
+  - các nhà đầu tư
+  - r&d
+  - xây dựng đội
+  - xây dựng cộng đồng
+  - go to
+  - go through
+
 roles:
   - key: ml_engineer
     en: AI/ML Engineer
