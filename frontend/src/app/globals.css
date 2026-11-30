@@ -16,7 +16,7 @@
   --line-strong: #cbcbc4;
   --ink: #16181d;
   --ink-2: #474b54;
-  --ink-3: #6b6f78;
+  --ink-3: #62666f;
   --brand: #0d9488;
   --brand-ink: #0f766e;
   --brand-strong: #0b6b63;
@@ -56,8 +56,8 @@
     --ink-3: #91959d;
     --brand: #25998d;
     --brand-ink: #5cc6b9;
-    --brand-strong: #14877c;
-    --brand-strong-hover: #1a988c;
+    --brand-strong: #117a70;
+    --brand-strong-hover: #0f6e65;
     --brand-soft: #16302d;
     --accent: #e3a65c;
     --accent-soft: #2e2417;
@@ -91,8 +91,8 @@
   --ink-3: #91959d;
   --brand: #25998d;
   --brand-ink: #5cc6b9;
-  --brand-strong: #14877c;
-  --brand-strong-hover: #1a988c;
+  --brand-strong: #117a70;
+  --brand-strong-hover: #0f6e65;
   --brand-soft: #16302d;
   --accent: #e3a65c;
   --accent-soft: #2e2417;
@@ -140,49 +140,51 @@
   --breakpoint-xs: 30rem;
 }
 
-html {
-  background: var(--paper);
-  -webkit-text-size-adjust: 100%;
-}
+@layer base {
+  html {
+    background: var(--paper);
+    -webkit-text-size-adjust: 100%;
+  }
 
-body {
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--font-sans);
-  font-size: 15px;
-  line-height: 1.55;
-  font-feature-settings: "ss01" 0;
-  text-rendering: optimizeLegibility;
-}
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 1.55;
+    font-feature-settings: "ss01" 0;
+    text-rendering: optimizeLegibility;
+  }
 
-:where(a) {
-  color: inherit;
-  text-decoration: none;
-}
+  :where(a) {
+    color: inherit;
+    text-decoration: none;
+  }
 
-.link {
-  color: var(--brand-ink);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-}
+  .link {
+    color: var(--brand-ink);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
 
-.link:hover {
-  text-decoration-thickness: 2px;
-}
+  .link:hover {
+    text-decoration-thickness: 2px;
+  }
 
-.tabular {
-  font-variant-numeric: tabular-nums;
-}
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
 
-:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
 
-::selection {
-  background: var(--brand-soft);
+  ::selection {
+    background: var(--brand-soft);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

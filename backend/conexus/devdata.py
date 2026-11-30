@@ -272,16 +272,12 @@ def load(db: Session) -> dict:
             db.flush()
             _project_evidence(db, user.id, p, f"{title} {role} {desc}", skills)
         for comp in active[:6]:
-            if db.get(CompetitionInterest, (user.id, comp.id)) is None:
-                db.add(
-                    CompetitionInterest(
-                        user_id=user.id,
-                        competition_id=comp.id,
-                        status="seeking_team",
-                        visible_in_pool=True,
-                        desired_roles=s["roles"][:2],
-                    )
-                )
+            interest = db.get(CompetitionInterest, (user.id, comp.id))
+            if interest is None:
+                interest = CompetitionInterest(user_id=user.id, competition_id=comp.id)
+                db.add(interest)
+            # Idempotent reset so repeated test runs start from the same pool.
+            interest.status, interest.visible_in_pool, interest.desired_roles = "seeking_team", True, s["roles"][:2]
     db.commit()
     return {
         "created": created,

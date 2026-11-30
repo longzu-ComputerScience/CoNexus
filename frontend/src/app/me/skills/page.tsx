@@ -89,12 +89,12 @@ function SkillsPage({ me }: { me: Me }) {
         )}
       </section>
 
-      <div className="mt-10 grid gap-8 lg:grid-cols-2">
+      <div className="mt-10 grid gap-8 lg:grid-cols-2 [&>*]:min-w-0">
         <SelfSkills skills={skills?.skills ?? []} onChanged={reload} />
         <Projects projects={projects?.projects} onChanged={reload} />
       </div>
 
-      <div className="mt-10 grid gap-8 lg:grid-cols-2">
+      <div className="mt-10 grid gap-8 lg:grid-cols-2 [&>*]:min-w-0">
         <section aria-labelledby="github">
           <SectionTitle id="github">GitHub</SectionTitle>
           <Panel className="p-4"><GitHubPanel onChanged={reload} /></Panel>

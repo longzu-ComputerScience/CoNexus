@@ -134,9 +134,23 @@ def _where(db: Session, f: Filters, today: date):
     return conds, st
 
 
-def _tsquery(terms: list[str]) -> str:
-    safe = [t for t in (fold(x).replace("'", "") for x in terms) if t and t.isalnum()]
-    return " | ".join(f"{t}:*" for t in safe[:20])
+def _phrase(p: str) -> str | None:
+    words = [w for w in fold(p).split() if w.isalnum()]
+    if not words:
+        return None
+    return " <-> ".join(words[:-1] + [f"{words[-1]}:*"])
+
+
+def _tsquery(groups: list[list[str]], conjunctive: bool = True) -> str:
+    parts = []
+    for g in groups[:12]:
+        alts = [a for a in (_phrase(x) for x in g) if a]
+        if alts:
+            parts.append("(" + " | ".join(alts) + ")")
+    return (" & " if conjunctive else " | ").join(parts)
+
+
+SEMANTIC_MAX_DISTANCE = 0.55
 
 
 def search(
@@ -172,17 +186,20 @@ def search(
             r["score"] += 1.0 / (RRF_K + rank + 1)
             r["by"].append(list_name)
 
-    words = parsed.expanded or parsed.terms
-    if method in ("hybrid", "hybrid_nodense", "lexical") and words:
-        tsq = func.to_tsquery("simple", _tsquery(words))
-        rank = func.ts_rank_cd(Competition.search_document, tsq, 32)
-        ids = db.scalars(
-            select(Competition.id)
-            .where(*conds, Competition.search_document.op("@@")(tsq))
-            .order_by(rank.desc())
-            .limit(CANDIDATES)
-        ).all()
-        add("lexical", ids)
+    if method in ("hybrid", "hybrid_nodense", "lexical") and parsed.groups:
+        # Every concept must match. Only if nothing does is any single concept accepted ("lexical_partial").
+        for conjunctive in (True, False):
+            tsq = func.to_tsquery("simple", _tsquery(parsed.groups, conjunctive))
+            rank = func.ts_rank_cd(Competition.search_document, tsq, 32)
+            ids = db.scalars(
+                select(Competition.id)
+                .where(*conds, Competition.search_document.op("@@")(tsq))
+                .order_by(rank.desc())
+                .limit(CANDIDATES)
+            ).all()
+            if ids or len(parsed.groups) == 1:
+                break
+        add("lexical" if conjunctive else "lexical_partial", ids)
     if method in ("hybrid", "hybrid_nodense", "trigram") and parsed.terms:
         qtext = " ".join(parsed.terms)
         title = func.lower(func.unaccent(Competition.title))
@@ -195,7 +212,7 @@ def search(
             dist = Competition.embedding.cosine_distance(vec)
             ids = db.scalars(
                 select(Competition.id)
-                .where(*conds, Competition.embedding.is_not(None), dist < 0.75)
+                .where(*conds, Competition.embedding.is_not(None), dist < SEMANTIC_MAX_DISTANCE)
                 .order_by(dist)
                 .limit(CANDIDATES // 2)
             ).all()

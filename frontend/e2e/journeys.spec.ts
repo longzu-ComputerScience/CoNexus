@@ -1,0 +1,92 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+import { activeCompetitionWithPool, api, apiLogin, login } from "./helpers";
+
+const FIXTURE_EMAIL: Record<string, string> = {
+  "Nguyễn Minh Anh": "minhanh", "Trần Thảo Vy": "thaovy", "Lê Quốc Huy": "quochuy", "Võ Gia Bảo": "giabao",
+  "Đỗ Phương Linh": "phuonglinh", "Hoàng Đức Trí": "ductri", "Bùi Mai Khanh": "maikhanh",
+};
+
+test("new student registers, completes onboarding without GitHub and adds a skill", async ({ page }) => {
+  const email = `e2e${Date.now()}@example.com`;
+  await page.goto("/register");
+  await page.getByLabel("Tên hiển thị").fill("Sinh viên E2E");
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Mật khẩu").fill("e2e-password-2026");
+  await page.getByRole("button", { name: "Tạo tài khoản" }).click();
+  await expect(page).toHaveURL(/\/onboarding/);
+
+  await page.getByLabel("Chuyên ngành").fill("Quản trị kinh doanh");
+  await page.getByRole("button", { name: "Kinh doanh", exact: true }).click();
+  await page.getByRole("button", { name: "Tiếp tục" }).click();
+  await expect(page.getByRole("heading", { name: "Bạn muốn tham gia cuộc thi thế nào?" })).toBeVisible();
+  await page.getByRole("button", { name: "Giành giải" }).click();
+  await page.getByRole("button", { name: "Tiếp tục" }).click();
+
+  await page.getByRole("combobox").fill("nghiên cứu thị trường");
+  await page.getByRole("option", { name: /Nghiên cứu thị trường/ }).first().click();
+  await expect(page.getByText("Nghiên cứu thị trường")).toBeVisible();
+  await page.getByRole("button", { name: "Hoàn tất" }).click();
+  await expect(page).toHaveURL("/");
+
+  await page.goto("/me/skills");
+  await expect(page.getByRole("heading", { name: "Hồ sơ năng lực" })).toBeVisible();
+  await expect(page.getByText("Nghiên cứu thị trường").first()).toBeVisible();
+  const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).exclude(".react-flow").analyze();
+  expect(axe.violations.filter((v) => v.impact === "critical").map((v) => v.id)).toEqual([]);
+});
+
+test("team owner composes a team, invites, and the invitee accepts", async ({ page, request, browser, playwright }) => {
+  await apiLogin(request, "ngochan@example.com");
+  const slug = await activeCompetitionWithPool(request);
+  const mine = await api<{ teams: { id: string; competition: { slug: string } }[] }>(request, "GET", "/api/me/teams");
+  for (const t of mine.teams.filter((x) => x.competition.slug === slug)) await api(request, "POST", `/api/teams/${t.id}/leave`);
+  const teamName = `E2E ${Date.now() % 100000}`;
+  const team = await api<{ id: string }>(request, "POST", "/api/teams", {
+    competition_slug: slug, name: teamName, max_members: 3, use_suggested_roles: false,
+  });
+  const skill = await api<{ items: { id: number }[] }>(request, "GET", `/api/skills?q=${encodeURIComponent("thuyết trình")}`);
+  await api(request, "PUT", `/api/teams/${team.id}/roles`, {
+    roles: [{ title: "Thuyết trình", slots: 1, skills: [{ skill_id: skill.items[0].id, importance: "critical" }] }],
+  });
+
+  await login(page, "ngochan@example.com");
+  await page.goto(`/teams/${team.id}?tab=composer`);
+  await expect(page.getByText("Độ bao phủ kỹ năng")).toBeVisible();
+  await page.getByRole("button", { name: "Gợi ý phương án" }).click();
+  await expect(page.getByRole("heading", { name: "Phương án gợi ý" })).toBeVisible();
+  await page.getByRole("button", { name: "Xem phương án này" }).first().click();
+  await expect(page.getByRole("heading", { name: "Vì sao phương án này" })).toBeVisible();
+  await page.getByRole("button", { name: /Gửi lời mời/ }).click();
+  await expect(page.getByText(/Đã gửi \d lời mời/)).toBeVisible();
+
+  const detail = await api<{ pending: { direction: string; user: { display_name: string; user_id: string } }[] }>(request, "GET", `/api/teams/${team.id}`);
+  const invited = detail.pending.find((p) => p.direction === "invite");
+  expect(invited).toBeTruthy();
+
+  const ctx = await browser.newContext();
+  const p2 = await ctx.newPage();
+  await login(p2, `${FIXTURE_EMAIL[invited!.user.display_name]}@example.com`);
+  await p2.goto("/me/invitations");
+  await p2.locator("li", { hasText: teamName }).getByRole("button", { name: "Đồng ý" }).click();
+  await expect(p2.getByText(/Bạn đã vào đội/)).toBeVisible();
+  await ctx.close();
+
+  await page.goto(`/teams/${team.id}`);
+  await expect(page.getByRole("link", { name: invited!.user.display_name })).toBeVisible();
+  // Leave the fixtures as they were: remove the member, put them back in the pool, disband the team.
+  await api(request, "POST", `/api/teams/${team.id}/remove-member`, { user_id: invited!.user.user_id });
+  await api(request, "POST", `/api/teams/${team.id}/leave`);
+  const inviteeApi = await playwright.request.newContext({ baseURL: test.info().project.use.baseURL });
+  await apiLogin(inviteeApi, `${FIXTURE_EMAIL[invited!.user.display_name]}@example.com`);
+  await api(inviteeApi, "PUT", `/api/competitions/${slug}/interest`, { status: "seeking_team", visible_in_pool: true });
+  await inviteeApi.dispose();
+});
+
+test("protected pages ask anonymous visitors to sign in", async ({ page }) => {
+  await page.goto("/me/skills");
+  await expect(page.getByText("Vui lòng đăng nhập")).toBeVisible();
+  await page.goto("/admin");
+  await expect(page.getByText("Vui lòng đăng nhập")).toBeVisible();
+});

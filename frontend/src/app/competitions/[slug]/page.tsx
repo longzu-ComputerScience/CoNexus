@@ -23,7 +23,7 @@ import { serverGet } from "@/lib/server-api";
 import type { CompetitionDetail } from "@/lib/types";
 
 async function load(slug: string) {
-  return serverGet<CompetitionDetail>(`/api/competitions/${encodeURIComponent(slug)}`);
+  return serverGet<CompetitionDetail>(`/api/competitions/${encodeURIComponent(decodeURIComponent(slug))}`);
 }
 
 export async function generateMetadata(props: PageProps<"/competitions/[slug]">): Promise<Metadata> {

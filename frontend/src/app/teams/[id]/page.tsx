@@ -155,7 +155,7 @@ function TeamPage() {
             </aside>
           </div>
         </TabPanel>
-        <TabPanel value="composer">{tab === "composer" && <Composer team={team} onInvited={() => mutate()} />}</TabPanel>
+        <TabPanel value="composer">{tab === "composer" && is_member && <Composer team={team} onInvited={() => mutate()} />}</TabPanel>
         <TabPanel value="applications"><Applications team={team} onChanged={() => mutate()} /></TabPanel>
       </Tabs>
 

@@ -108,9 +108,9 @@ export function SkillGraphView({ graph, evidence, handle }: { graph: Graph; evid
     typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches ? "list" : "graph");
   return (
     <div>
-      <div className="mb-3 flex items-center justify-between gap-3">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <Legend />
-        <div className="flex rounded-md border border-line p-0.5" role="group" aria-label="Kiểu hiển thị">
+        <div className="flex shrink-0 rounded-md border border-line p-0.5 whitespace-nowrap" role="group" aria-label="Kiểu hiển thị">
           <button aria-pressed={view === "graph"} onClick={() => setView("graph")} className={clsx("flex items-center gap-1.5 rounded px-2.5 py-1 text-[13px]", view === "graph" ? "bg-surface-2 font-medium" : "text-ink-3")}>
             <Network className="size-3.5" /> Đồ thị
           </button>

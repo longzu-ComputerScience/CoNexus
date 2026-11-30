@@ -83,6 +83,26 @@ STOP = {
     "mot",
     "voi",
     "can",
+    # Vietnamese/English function words: frequent in every announcement, useless for matching.
+    "khong",
+    "nay",
+    "do",
+    "tu",
+    "den",
+    "trong",
+    "khi",
+    "se",
+    "da",
+    "dang",
+    "ban",
+    "hay",
+    "nhu",
+    "cua",
+    "of",
+    "to",
+    "with",
+    "on",
+    "by",
 }
 
 
@@ -91,6 +111,8 @@ class ParsedQuery:
     raw: str
     terms: list[str] = field(default_factory=list)
     expanded: list[str] = field(default_factory=list)
+    # Conjunctive query: every group must match; alternatives inside a group are synonyms (phrases allowed).
+    groups: list[list[str]] = field(default_factory=list)
     categories: list[str] = field(default_factory=list)
     modes: list[str] = field(default_factory=list)
     cities: list[str] = field(default_factory=list)
@@ -183,6 +205,30 @@ def parse_query(q: str, institutions: list[tuple[str, str | None, list[str]]]) -
             for g in group:
                 expanded.update(g.split())
     pq.expanded = sorted(expanded - STOP)
+    pq.groups = _groups(tokens)
     if pq.categories:
         pq.chips.insert(0, {"key": "topic", "label": ", ".join(pq.categories), "soft": True})
     return pq
+
+
+def _groups(tokens: list[str]) -> list[list[str]]:
+    """Group tokens into AND-ed concepts: a synonym phrase found in the query becomes one group whose
+    alternatives are all phrases of its synonym set; every other token is its own group."""
+    out: list[list[str]] = []
+    i = 0
+    phrases = sorted({p for g in SYNONYMS for p in g}, key=lambda x: -len(x.split()))
+    while i < len(tokens):
+        hit = None
+        for ph in phrases:
+            words = ph.split()
+            if tokens[i : i + len(words)] == words:
+                hit = (ph, len(words))
+                break
+        if hit:
+            group = next(g for g in SYNONYMS if hit[0] in g)
+            out.append(sorted(group, key=lambda x: (x != hit[0], x)))
+            i += hit[1]
+        else:
+            out.append([tokens[i]])
+            i += 1
+    return out

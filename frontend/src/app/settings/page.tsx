@@ -49,7 +49,7 @@ function Settings() {
   if (!profile) return null;
   return (
     <div className="mx-auto grid max-w-5xl gap-8 px-4 pb-16 pt-8 sm:px-6 lg:grid-cols-[12rem_1fr]">
-      <nav aria-label="Mục cài đặt" className="lg:sticky lg:top-20 lg:self-start">
+      <nav aria-label="Mục cài đặt" className="min-w-0 lg:sticky lg:top-20 lg:self-start">
         <h1 className="mb-3 text-[22px] font-semibold tracking-tight">Cài đặt</h1>
         <ul className="flex gap-1 overflow-x-auto lg:flex-col">
           {SECTIONS.map((s) => (

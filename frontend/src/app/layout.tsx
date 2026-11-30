@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Be_Vietnam_Pro } from "next/font/google";
 import Link from "next/link";
+import Script from "next/script";
 
 import { Header } from "@/components/header";
 import { Providers } from "@/components/providers";
@@ -34,10 +35,8 @@ const themeScript = `try{var t=localStorage.getItem("conexus-theme");if(t==="dar
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="vi" className={font.variable} suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-      </head>
       <body className="flex min-h-dvh flex-col antialiased">
+        <Script id="theme" strategy="beforeInteractive">{themeScript}</Script>
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2">
           Bỏ qua điều hướng
         </a>

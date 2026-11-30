@@ -31,6 +31,8 @@ def squash_ws(text: str) -> str:
 
 def slugify(text: str, max_len: int = 80) -> str:
     slug = fold(text).replace(" ", "-")
+    # URLs stay ASCII: scripts without a Latin transliteration (e.g. Chinese) are dropped from the slug.
+    slug = re.sub(r"[^a-z0-9-]", "", slug)
     slug = re.sub(r"-+", "-", slug).strip("-")
     return slug[:max_len].rstrip("-") or "item"
 
