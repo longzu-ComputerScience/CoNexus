@@ -225,3 +225,22 @@ def test_github_evidence_strength_rules():
     # Language share below 10% is ignored; language never becomes a proficiency number.
     items, _ = derive_evidence(facts(), "me")
     assert not any(i.slug == "linux" for i in items)
+
+
+def test_retry_skips_job_that_already_has_an_active_duplicate(db):
+    from conexus import jobs
+    from conexus.models import Job
+
+    key = f"test-retry:{uuid.uuid4()}"
+    assert jobs.enqueue(db, "housekeeping", {}, dedupe_key=key)
+    db.commit()
+    first = db.scalar(select(Job).where(Job.dedupe_key == key))
+    first.status = "dead"
+    db.commit()
+    assert jobs.retry(db, first) is True  # nothing else active: requeued
+    first.status = "dead"
+    db.commit()
+    assert jobs.enqueue(db, "housekeeping", {}, dedupe_key=key)  # a newer equivalent job is queued
+    db.commit()
+    assert jobs.retry(db, first) is False  # previously: unique-index violation (HTTP 500 in the admin console)
+    assert first.status == "dead"

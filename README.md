@@ -36,6 +36,8 @@ docs/       architecture, data sources, evaluation, delivery report
 Requirements: Docker, Python 3.12 with [uv](https://docs.astral.sh/uv/), Node.js 22. The default ports avoid
 3000/8000 (3010 web, 8010 API, 5433 Postgres); change them in `.env` if needed.
 
+**First time only** (installs dependencies and loads data):
+
 ```bash
 cp .env.example .env                      # root: used by docker compose
 cp .env.example backend/.env              # backend: used by local runs (set CONEXUS_DATABASE_URL to match)
@@ -48,13 +50,31 @@ uv run python -m conexus.cli seed         # taxonomy, institutions, source regis
 uv run python -m conexus.cli sync         # queue a crawl of every active source
 uv run python -m conexus.cli run-jobs     # drain the queue in the foreground (respects crawl delays)
 uv run python -m conexus.cli dev-fixtures # 8 fictional students + admin@example.com; refused in production
-uv run uvicorn conexus.main:app --port 8010
-uv run python -m conexus.worker           # second terminal: job worker + scheduler
 
 cd ../frontend
 npm ci
-npm run dev -- -p 3010                    # http://localhost:3010
 ```
+
+**Every day, one command from the repository root:**
+
+```bash
+npm run dev:all
+```
+
+This starts the Postgres container if it is not running and applies migrations. It then runs the API (8010),
+the job worker with its scheduler, and the web app (3010) in one terminal, with each log line prefixed by
+`[api]`, `[worker]` or `[web]`. "CoNexus is ready" is printed once everything answers. Ctrl+C stops all of it,
+and if one service crashes the others are stopped too. Root `package.json` has no dependencies.
+
+| Variant | Effect |
+|---|---|
+| `npm run dev:all -- --no-worker` | No worker, so no background crawling or emails |
+| `npm run dev:all -- --reload` | API restarts on Python changes (`uvicorn --reload`) |
+| `npm run dev:all -- --no-db` | Use your own Postgres instead of the container |
+| `npm run dev:api`, `dev:worker`, `dev:web`, `dev:db` | A single service |
+
+Ports follow `CONEXUS_WEB_PORT`, `CONEXUS_API_PORT` and `CONEXUS_DB_PORT`. If a port is taken, the script says
+which one and stops instead of starting a half-working stack.
 
 Fixture accounts use the password `conexus-dev-2026` (development only, see `backend/conexus/devdata.py`). To
 create a real administrator, run `uv run python -m conexus.cli create-admin --email you@example.org`.

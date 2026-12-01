@@ -1158,17 +1158,48 @@ def extract_links(doc: ParsedDocument, ex: Extraction) -> None:
             and "facebook.com" not in ln.url
         ]
         if generic:
-            ex.set("registration_url", generic[-1].url, f"Liên kết “{generic[-1].text}”", 0.45)
-    if doc.registration_links:
-        best = sorted(
-            doc.registration_links,
-            key=lambda link: 0 if any(h in link.url for h in ("forms.gle", "docs.google.com/forms")) else 1,
-        )[0]
-        ex.set("registration_url", best.url, f"Liên kết “{best.text or best.url}”", 0.7)
-    if doc.rules_links:
-        ex.set(
-            "rules_url", doc.rules_links[0].url, f"Liên kết “{doc.rules_links[0].text or doc.rules_links[0].url}”", 0.6
-        )
+            ex.set("registration_url", clean_link(generic[-1].url), f"Liên kết “{generic[-1].text}”", 0.45)
+    reg = [(url, link) for link in doc.registration_links if (url := clean_link(link.url))]
+    if reg:
+        # Prefer an actual form over a landing page.
+        url, best = min(reg, key=lambda x: 0 if any(h in x[0] for h in ("forms.gle", "docs.google.com/forms")) else 1)
+        ex.set("registration_url", url, f"Liên kết “{best.text or url}”", 0.7)
+    rules = [(url, link) for link in doc.rules_links if (url := clean_link(link.url))]
+    if rules:
+        url, first = rules[0]
+        ex.set("rules_url", url, f"Liên kết “{first.text or url}”", 0.6)
+
+
+_REDIRECTORS = {
+    "l.facebook.com": "u",
+    "lm.facebook.com": "u",
+    "www.google.com": "q",
+    "google.com": "q",
+}
+_TRACKING = re.compile(r"^(utm_[a-z]+|fbclid|gclid|igshid|mc_cid|mc_eid|_hsenc|_hsmi)$", re.I)
+MAX_URL_LENGTH = 600  # competitions.registration_url / rules_url
+
+
+def clean_link(url: str | None) -> str | None:
+    """Unwrap click-tracking redirectors (l.facebook.com/l.php?u=…), drop tracking parameters, and refuse URLs that
+    are still too long to be a stable identifier."""
+    from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+    if not url:
+        return None
+    for _ in range(2):  # a redirector can wrap another one
+        parts = urlsplit(url)
+        param = _REDIRECTORS.get((parts.hostname or "").lower())
+        if not param or (parts.hostname or "").endswith("google.com") and parts.path != "/url":
+            break
+        target = dict(parse_qsl(parts.query)).get(param)
+        if not target or not target.startswith(("http://", "https://")):
+            break
+        url = target
+    parts = urlsplit(url)
+    query = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if not _TRACKING.match(k)]
+    url = urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query), parts.fragment))
+    return url if len(url) <= MAX_URL_LENGTH else None
 
 
 def extract_skills(doc: ParsedDocument, ex: Extraction) -> None:

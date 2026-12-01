@@ -8,7 +8,7 @@ from datetime import date
 import pytest
 
 from conexus.ingestion.classify import classify
-from conexus.ingestion.extract import clean_title, extract_all, find_dates, parse_vnd
+from conexus.ingestion.extract import clean_link, clean_title, extract_all, find_dates, parse_vnd
 from conexus.ingestion.parse import parse_plain_text
 from conexus.skills.taxonomy import match_skills
 from conexus.text import fold, slugify
@@ -156,3 +156,11 @@ def test_title_cleaning_for_aggregator_headlines():
         == 'Cuộc Thi "Startup Challenge" 2027'
     )
     assert clean_title("CUỘC THI KHỞI NGHIỆP SINH VIÊN UEH 2026") == "Cuộc thi khởi nghiệp sinh viên UEH 2026"
+
+
+def test_clean_link_unwraps_redirectors_and_drops_tracking():
+    fb = "https://l.facebook.com/l.php?u=https%3A%2F%2Fforms.gle%2FabcDEF%3Ffbclid%3DXYZ&h=AT0"
+    assert clean_link(fb) == "https://forms.gle/abcDEF"
+    assert clean_link("https://example.org/f?id=3&utm_source=x&fbclid=y") == "https://example.org/f?id=3"
+    assert clean_link("https://www.google.com/search?q=hackathon") == "https://www.google.com/search?q=hackathon"
+    assert clean_link("https://example.org/" + "a" * 700) is None

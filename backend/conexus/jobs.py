@@ -6,7 +6,7 @@ import random
 from collections.abc import Callable
 from datetime import datetime, timedelta
 
-from sqlalchemy import text, update
+from sqlalchemy import select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -117,9 +117,16 @@ def recover_stale(db: Session) -> int:
     return res.rowcount or 0
 
 
-def retry(db: Session, job: Job) -> None:
+def retry(db: Session, job: Job) -> bool:
+    """Requeue a failed or dead job. Returns False when an equivalent job (same dedupe key) is already queued or
+    running, in which case there is nothing to retry."""
+    if job.dedupe_key and db.scalar(
+        select(Job.id).where(Job.dedupe_key == job.dedupe_key, Job.status.in_(("queued", "running")), Job.id != job.id)
+    ):
+        return False
     job.status = "queued"
     job.run_after = utcnow()
     job.attempts = 0
     job.finished_at = None
     db.commit()
+    return True

@@ -189,8 +189,9 @@ def retry_job(job_id: uuid.UUID, request: Request, user: User = Depends(moderato
     if job is None or job.status not in ("failed", "dead"):
         raise AppError(422, "not_retryable", "Chỉ thử lại được tác vụ đã thất bại.")
     audit(db, request, user, "job.retried", "job", str(job.id))
-    jobs.retry(db, job)
-    return {"ok": True}
+    requeued = jobs.retry(db, job)
+    db.commit()  # keep the audit record even when an equivalent job is already queued
+    return {"ok": True, "requeued": requeued}
 
 
 # ----------------------------------------------------------------------------------------------- review queue

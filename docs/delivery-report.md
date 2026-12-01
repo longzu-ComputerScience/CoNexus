@@ -202,8 +202,10 @@ Kiến trúc, luồng dữ liệu và thuật toán: `docs/architecture.md`. Tó
 
 ## 6. Bàn giao
 
-- **Chạy:** làm theo `README.md`. Các bước: Docker Postgres ở cổng 5433, `uv sync`, `alembic upgrade head`,
-  `cli seed`, `cli sync`, `cli run-jobs`, `cli dev-fixtures`, API ở cổng 8010, worker, rồi `npm run dev -- -p 3010`.
+- **Chạy:**
+  - Lần đầu: cài đặt và nạp dữ liệu theo `README.md`.
+  - Hằng ngày: bật Docker Desktop rồi chạy `npm run dev:all` ở thư mục gốc. Lệnh này tự bật Postgres, chạy
+    migration, rồi khởi động API (8010), worker và web (3010) trong một terminal. Ctrl+C dừng tất cả.
 - **Cấu hình:** `.env.example` liệt kê mọi biến `CONEXUS_*`. Không commit `.env`.
 - **URL:** chỉ chạy local, chưa có triển khai công khai.
 - **Git:** nhánh `main`, commit cuối là commit chứa báo cáo này (`git log -1`). Chưa push lên remote nào.

@@ -1,0 +1,16 @@
+{
+  "name": "conexus",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CoNexus development scripts. The backend lives in backend/, the web app in frontend/.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev:all": "node scripts/dev-all.mjs",
+    "dev:api": "node scripts/dev-all.mjs --only=api",
+    "dev:worker": "node scripts/dev-all.mjs --only=worker",
+    "dev:web": "node scripts/dev-all.mjs --only=web",
+    "dev:db": "docker compose up -d db"
+  }
+}
