@@ -266,37 +266,98 @@ searches 35–41 ms, optimize 98 ms). The detail endpoint, whose code did not ch
 which points to the measuring conditions. The one added cost was measured in-process, A/B on the same database:
 the browse handler takes 8.6 ms without `category_counts` and 10.6 ms with it (p50, 60 runs).
 
+**After the completion update** (same script, machine and day; `eval/results/web-vitals.2026-12-03-evening.json`;
+no approved posters in the data, so no image is loaded on these pages):
+
+| Page (lab, mobile) | LCP | CLS | TBT | INP≈ |
+|---|---|---|---|---|
+| Discovery `/` | 0.99 s → 0.98 s | 0 | 334 → 311 ms | 120 → 128 ms |
+| Competition hub | 0.92 s → 0.94 s | 0 | 131 → 183 ms | 72 → 128 ms |
+| Search results | 0.89 s → 0.92 s | 0 | 250 → 230 ms | – |
+| Login | 2.22 s → 2.24 s | 0 | 79 → 89 ms | 16 → 16 ms |
+
+The competition hub regressed on phones: about 50 ms more blocking time and a slower interaction proxy, from the
+client components added to it (eligibility verdict, role section with its radar, poster header). It stays inside
+the "good" thresholds in this lab setting, but it is a real cost; splitting the role section out of the first
+bundle is the next thing to try. Desktop numbers are unchanged within noise (all LCP under 220 ms, TBT under 5 ms).
+
 ## 8. Assistant
 
-`eval/assistant.py` runs 15 representative requests (`eval/gold/assistant.yaml`, written for this purpose, not
-collected from users) against the development database and checks which tool answered each one.
+`eval/assistant.py <set>` runs representative requests against the development database and checks which tool
+answered each one. Three sets, all written for this purpose (not collected from users): `assistant` (development,
+15), `assistant_heldout` (15, written before the router revision but seen while revising it) and `assistant_fresh`
+(15, written after the revision and run once, untouched since).
 
-| Path | Tool chosen correctly | Answer grounded in tool data (cards) | Tool errors | p50 / p95 ms |
+| Path, router | Development | Held-out (seen) | Fresh (unseen) | p50 / p95 ms (fresh) |
 |---|---|---|---|---|
-| Direct (no model, keyword routing) | 12 / 15 (0.80) | 14 / 15 | 2 | 45 / 869 |
+| Direct, keyword router (first version) | 12 / 15 | 7 / 15 | not run | |
+| Direct, slot router with page context (current) | 14 / 15 | 15 / 15 | **13 / 15** | 35 / 531 |
 | Model (tool calling) | not run: no provider key on this machine | | | |
 
-The three direct-path misses are questions about the competition being viewed ("Hạn đăng ký… khi nào?", "Giải
-thưởng bao nhiêu?", "…có cho sinh viên năm nhất tham gia không?"), which the keyword router sends to search. The
-router was not tuned on these tasks afterwards, so the figure stays an honest baseline for the fallback. The two
-tool errors are expected: the fixture user already has a team, and `find_teams` declines for people who have one.
-The p95 is the first call that loads the embedding model.
+The fresh-set result is the one that speaks to generalisation. Root cause of the first version's misses: it ignored
+the page context, so questions about the competition being viewed ("Lệ phí bao nhiêu?") became searches, and its
+whole-phrase keywords broke on paraphrases; folding also made "đang" (currently) and "đăng" (post) the same word,
+which sent "Đội nào đang tuyển…" to recruitment drafting. Remaining misses: "nộp hồ sơ dự thi" (an application
+file, read as the person's profile), "nên tham gia cuộc thi nào" (not recognised as a request for
+recommendations) and, on the development set, "có cho sinh viên năm nhất tham gia không", which the router answers
+with the competition's facts (its conditions included) rather than the person's own check, a deliberate choice for
+questions that do not mention the person. The p95 is the first call that loads the embedding model. Tool errors
+on these sets are expected: the fixture user already has a team, and `find_teams` declines for people who have one.
 
 The model path has unit tests with a scripted provider and mocked HTTP transports, but **no live provider call
 was made**, so there is no measured accuracy, latency, token use or cost for it yet. To measure it, set
-`CONEXUS_LLM_PROVIDER`, `CONEXUS_LLM_MODEL` and the key, then run `python -m eval.assistant`; results go to
-`eval/results/assistant.json` next to the direct-path numbers.
+`CONEXUS_LLM_PROVIDER`, `CONEXUS_LLM_MODEL` and the key, then run `python -m eval.assistant <set>`.
 
-**Recommendations.** `tests/test_recommendation.py` checks the ordering on fixtures built for it: an eligible
-competition ranks above "needs checking" ones even when one of those has a much larger prize (and so a higher raw
-score), an ineligible one is left out, the reason for "needs checking" is stated, and "personalisation off"
-returns nothing. There is no graded relevance benchmark for personalised recommendations yet, so no nDCG is
-reported for them; the search numbers in section 4 measure search, not recommendation.
+## 9. Personalised recommendations
 
-## 9. Functional tests
+`eval/recommendation.py` builds a fixed synthetic corpus (24 competitions: different fields, online and in person
+in three cities, conditions by year and city, conditions unstated) and 12 synthetic profiles (technology, AI/data,
+business, design, finance, research, marketing, engineering, programming; complete, sparse and empty; online-only
+and outside TP.HCM) inside a transaction that is rolled back. Relevance (2 strong, 1 plausible) was judged by one
+annotator from each person's situation before the changes were written; profiles are split 6 development / 6 test.
+Rankings are restricted to the benchmark competitions.
+
+| Method | Test nDCG@5 | Test P@5 | Test R@10 | Coverage (test) | Dev nDCG@5 | Ineligible in top 10 |
+|---|---|---|---|---|---|---|
+| Category overlap (simple alternative) | 0.425 | 0.40 | 0.744 | 5/6 | 0.674 | 0 |
+| Weighted score, eligibility tiers (before) | 0.743 | 0.50 | 0.833 | 5/6 | 0.724 | 0 |
+| **Proposed (current)** | **0.915** | **0.70** | **0.967** | **6/6** | **0.767** | 0 |
+| Proposed without mode/location fit | 0.888 | 0.633 | 0.967 | 6/6 | 0.746 | 0 |
+| Proposed without major-derived fields | 0.823 | 0.633 | 0.967 | 6/6 | 0.767 | 0 |
+| Proposed without cold-start candidates | 0.915 | 0.70 | 0.967 | 6/6 | 0.745 (5/6 covered) | 0 |
+
+Each addition helps on at least one split: where it happens (both), the typed major (test, the sparse business
+profile), cold start (development, the empty profile, which had no recommendation at all before). Latency per call
+on the development database (24 benchmark plus about 20 real competitions): 15 ms p50, 36 ms p95, at most 12 SQL
+statements, the same as before because rules and roles are now loaded in one query each for both versions.
+Limits: synthetic people and competitions, one annotator, a small corpus; this compares methods on clear cases and
+says nothing about real-user benefit. `tests/test_recommendation.py` covers the ordering, place fit, cold start and
+"personalisation off".
+
+## 10. Poster candidates and team chat
+
+**Poster candidates** (`eval/images.py`, `eval/gold/image_candidates.yaml`). The 42 declared images collected by
+2026-12-03 were labelled by looking at each once: 26 are the competition's own poster or banner; 16 are not (4
+logos, 3 previous editions, 3 event photos, 3 news photos, 2 decorative photos, 1 site default image).
+
+| Filter | Kept | Precision | Recall |
+|---|---|---|---|
+| Keep every declared image (before) | 42 | 0.619 | 1.00 |
+| URL rules now in `ingestion/parse.py` | 39 | 0.667 | 1.00 |
+| + large 3:2 camera photo (needs a download; not used) | 37 | 0.703 | 1.00 |
+
+The rules were derived on this same set, so these are development figures. Image sizes on this set: 101 KB median,
+553 KB p90, 1.5 MB max, which motivated the resized copies (WebP, 288 px for cards).
+
+**Team chat cost** (`eval/chat.py`, in-process, 60 polls and sends on the fixture team): empty poll 15.4 ms p50 and
+7 SQL statements before, 13.0 ms and 5 after dropping unread bookkeeping from cursor polls; send 23 ms, 10
+statements. Per open chat tab the client makes 15 requests per minute while active, 5 after a quiet minute and
+none while hidden. Delivery delay is at most one poll interval plus a request.
+
+## 11. Functional tests
 
 | Suite | Command | Result (2026-12-03) |
 |---|---|---|
-| Backend unit and API tests | `uv run pytest` | 112 passed (90 before the assistant update, 83 before the 2026-12-03 product update). New in the assistant update: empty rule lists are unknown, eligibility-first recommendations and "personalisation off", the assistant loop with a scripted provider, unknown tools and smuggled ids refused, injected source text stays data, provider fallback order and bounded rounds, OpenAI and Anthropic adapter parsing and error mapping (mocked transports), recruitment drafts for leaders only, role coverage access, role notes kept, team chat access, history from joining, idempotent sends and revocation, message reports, accepting an old invitation after a block or a disband, members-only teams never recommended to outsiders, CV field suggestions. Covers extraction, matching optimality vs exhaustive, API security (IDOR, privacy, CSRF, rate limits), 4-way concurrent acceptance for 1 seat, and the ingestion pipeline |
+| Backend unit and API tests | `uv run pytest` | 127 passed (112 before the completion update, 90 before the assistant update, 83 before the 2026-12-03 product update). New in the assistant update: empty rule lists are unknown, eligibility-first recommendations and "personalisation off", the assistant loop with a scripted provider, unknown tools and smuggled ids refused, injected source text stays data, provider fallback order and bounded rounds, OpenAI and Anthropic adapter parsing and error mapping (mocked transports), recruitment drafts for leaders only, role coverage access, role notes kept, team chat access, history from joining, idempotent sends and revocation, message reports, accepting an old invitation after a block or a disband, members-only teams never recommended to outsiders, CV field suggestions. New in the completion update: eligibility requirement and gap per rule and a verdict basis that is "verified" only when every met condition is, place fit and cold start in recommendations, context routing in the assistant, tool-less text generation, recruitment drafts per role with leader-typed preferences and conflict-safe saving, profile suggestions from own evidence, chat through join requests, removal and rejoining, poster rendering and serving. Covers extraction, matching optimality vs exhaustive, API security (IDOR, privacy, CSRF, rate limits), 4-way concurrent acceptance for 1 seat, and the ingestion pipeline |
 | Lint | `ruff check`, `ruff format --check`, `eslint`, `tsc --noEmit` | clean |
-| End-to-end (Playwright, Edge) | `PW_CHANNEL=msedge npm run test:e2e` | 16 passed in 1.1 min, with the API started with `CONEXUS_RATE_LIMITS_ENABLED=false` as `playwright.config.ts` says (13 before the assistant update; new: the assistant answering from the database with real links and an axe scan, eligibility from a competition page, and two signed-in browsers chatting in one team room until one leaves). Earlier: the phone test goes through the filter sheet. Desktop: search and provenance, empty results, filters, axe WCAG 2.2 AA scans on 5 pages, registration → onboarding without GitHub, compose → optimise → invite → accept, protected pages. Pixel 7: menu, filters, signed-in pages without horizontal overflow |
+| End-to-end (Playwright, Edge) | `PW_CHANNEL=msedge npm run test:e2e` | 18 passed in 1.3 min (16 before the completion update; new: poster frame, header expand and collapse, reduced motion and a broken image; a role recruitment note drafted, edited, saved and kept through a roles edit), with the API started with `CONEXUS_RATE_LIMITS_ENABLED=false` as `playwright.config.ts` says (13 before the assistant update; new: the assistant answering from the database with real links and an axe scan, eligibility from a competition page, and two signed-in browsers chatting in one team room until one leaves). Earlier: the phone test goes through the filter sheet. Desktop: search and provenance, empty results, filters, axe WCAG 2.2 AA scans on 5 pages, registration → onboarding without GitHub, compose → optimise → invite → accept, protected pages. Pixel 7: menu, filters, signed-in pages without horizontal overflow |

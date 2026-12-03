@@ -111,7 +111,7 @@ export function CompetitionCard({ c, priority, children }: { c: Card; priority?:
         "has-[.card-link:focus-visible]:outline-2 has-[.card-link:focus-visible]:outline-offset-2 has-[.card-link:focus-visible]:outline-[var(--focus)]",
       )}
     >
-      {c.image && <PosterTint src={c.image.url} className="inset-x-0 top-0 h-36" />}
+      {c.image && <PosterTint src={c.image.thumb_url ?? c.image.url} className="inset-x-0 top-0 h-36" />}
       {c.image && <PosterThumb image={c.image} priority={priority} className="absolute right-4 top-4 h-24 w-[72px] shadow-sm" />}
       <div className="relative flex flex-1 flex-col p-4">
         {/* With a poster, the top block keeps clear of the 72x96 frame and is at least as tall as it. */}

@@ -17,8 +17,18 @@ from conexus.ingestion import pipeline
 from conexus.matching.build import competition_rules, person_facts
 from conexus.matching.eligibility import check_person
 from conexus.matching.recommend import recommend_competitions, recommend_teams
-from conexus.models import Competition, CompetitionInterest, Profile, Team, TeamMember, User, Watch
+from conexus.models import (
+    Competition,
+    CompetitionInterest,
+    PosterRendition,
+    Profile,
+    Team,
+    TeamMember,
+    User,
+    Watch,
+)
 from conexus.models.community import INTEREST_STATUSES
+from conexus.models.competitions import DISPLAYABLE_IMAGE_RIGHTS
 from conexus.search.retrieval import Filters, category_counts, search
 from conexus.security import rate_limit
 from conexus.services.privacy import can_view_profile, is_blocked
@@ -121,6 +131,20 @@ def get_detail(slug: str, db: Session = Depends(get_db), viewer: User | None = D
             "team": {"id": str(my_team.id), "name": my_team.name, "slug": my_team.slug} if my_team else None,
         }
     return out
+
+
+@router.get("/competitions/{slug}/poster/{size}")
+def poster(slug: str, size: Literal["thumb", "large"], db: Session = Depends(get_db)):
+    """A stored, resized copy of a displayable poster. Never fetches anything: not an image proxy."""
+    c = get_competition(db, slug)
+    r = db.get(PosterRendition, (c.id, size))
+    if r is None or c.image_rights not in DISPLAYABLE_IMAGE_RIGHTS or r.source_url != c.image_url:
+        raise not_found("Không có ảnh")
+    return Response(
+        content=r.data,
+        media_type=r.mime,
+        headers={"Cache-Control": "public, max-age=604800, immutable", "Content-Disposition": "inline"},
+    )
 
 
 @router.get("/competitions/{slug}/provenance")

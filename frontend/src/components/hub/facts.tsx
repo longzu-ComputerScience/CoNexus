@@ -96,8 +96,7 @@ export function FactList({ competition: c }: { competition: CompetitionDetail })
         )}
       </dl>
       <p className="mt-2 text-[12px] leading-relaxed text-ink-3">
-        Biểu tượng <FileSearch className="inline size-3" aria-hidden /> cho biết câu trích dẫn, nguồn và cách lấy từng thông tin.
-        CoNexus không tự suy đoán điều nguồn không nêu. Hãy hỏi ban tổ chức nếu điều đó quan trọng với bạn.
+        Bấm <FileSearch className="inline size-3" aria-label="biểu tượng nguồn" /> để xem nguồn và câu trích dẫn. Điều nguồn chưa nêu được để trống, không suy đoán.
       </p>
     </section>
   );

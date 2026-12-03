@@ -1,0 +1,86 @@
+{
+  "base": "http://127.0.0.1:3011",
+  "runs_per_page": 3,
+  "results": [
+    {
+      "profile": "desktop",
+      "page": "discovery",
+      "lcp_ms": 188,
+      "cls": 0,
+      "tbt_ms": 0,
+      "inp_ms": 24
+    },
+    {
+      "profile": "desktop",
+      "page": "search",
+      "lcp_ms": 216,
+      "cls": 0,
+      "tbt_ms": 4,
+      "inp_ms": null
+    },
+    {
+      "profile": "desktop",
+      "page": "competition hub",
+      "lcp_ms": 164,
+      "cls": 0,
+      "tbt_ms": 0,
+      "inp_ms": 24
+    },
+    {
+      "profile": "desktop",
+      "page": "data sources",
+      "lcp_ms": 104,
+      "cls": 0,
+      "tbt_ms": 0,
+      "inp_ms": null
+    },
+    {
+      "profile": "desktop",
+      "page": "login",
+      "lcp_ms": 168,
+      "cls": 0,
+      "tbt_ms": 0,
+      "inp_ms": 16
+    },
+    {
+      "profile": "mobile",
+      "page": "discovery",
+      "lcp_ms": 976,
+      "cls": 0,
+      "tbt_ms": 311,
+      "inp_ms": 128
+    },
+    {
+      "profile": "mobile",
+      "page": "search",
+      "lcp_ms": 916,
+      "cls": 0,
+      "tbt_ms": 230,
+      "inp_ms": null
+    },
+    {
+      "profile": "mobile",
+      "page": "competition hub",
+      "lcp_ms": 940,
+      "cls": 0,
+      "tbt_ms": 183,
+      "inp_ms": 128
+    },
+    {
+      "profile": "mobile",
+      "page": "data sources",
+      "lcp_ms": 924,
+      "cls": 0,
+      "tbt_ms": 86,
+      "inp_ms": null
+    },
+    {
+      "profile": "mobile",
+      "page": "login",
+      "lcp_ms": 2236,
+      "cls": 0,
+      "tbt_ms": 89,
+      "inp_ms": 16
+    }
+  ]
+}

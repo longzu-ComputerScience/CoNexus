@@ -79,7 +79,18 @@ def image_json(c: Competition) -> dict | None:
     """The cover image, only when there is a recorded right to show it."""
     if not c.image_url or c.image_rights not in DISPLAYABLE_IMAGE_RIGHTS:
         return None
-    return {"url": c.image_url, "alt": c.image_alt or c.title, "origin": c.image_origin}
+    out = {
+        "url": c.image_url,
+        "alt": c.image_alt or c.title,
+        "origin": c.image_origin,
+        "thumb_url": None,
+        "full_url": None,
+    }
+    if c.image_cached_at:  # resized copies stored by competitions/posters.py; the version busts browser caches
+        v = int(c.image_cached_at.timestamp())
+        out["thumb_url"] = f"/api/competitions/{c.slug}/poster/thumb?v={v}"
+        out["full_url"] = f"/api/competitions/{c.slug}/poster/large?v={v}"
+    return out
 
 
 def counts(db: Session, ids: list) -> tuple[dict, dict]:

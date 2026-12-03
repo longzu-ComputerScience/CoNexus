@@ -332,7 +332,14 @@ def test_cover_image_is_shown_only_with_a_basis_for_reuse(make_user, anon, compe
     ok = {"url": "https://cdn.example.org/poster.jpg", "alt": "Poster cuộc thi", "rights": "permission_granted"}
     assert mod.patch(f"/api/admin/competitions/{comp_id}", json={"image": ok}).status_code == 200
     shown = anon.get(f"/api/competitions/{competition}").json()["image"]
-    assert shown == {"url": ok["url"], "alt": "Poster cuộc thi", "origin": "moderator"}
+    # Resized copies appear once the worker has made them (tests/test_posters.py); until then the original is used.
+    assert shown == {
+        "url": ok["url"],
+        "alt": "Poster cuộc thi",
+        "origin": "moderator",
+        "thumb_url": None,
+        "full_url": None,
+    }
     listed = anon.get("/api/competitions?status=all&page_size=50").json()["items"]
     assert next(i for i in listed if i["slug"] == competition)["image"]["url"] == ok["url"]
 

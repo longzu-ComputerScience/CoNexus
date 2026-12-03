@@ -15,6 +15,7 @@ from datetime import timedelta
 
 from sqlalchemy import select
 
+import conexus.competitions.posters  # noqa: F401  (registers the poster rendition job)
 import conexus.ingestion.pipeline  # noqa: F401  (registers ingestion job handlers)
 import conexus.tasks  # noqa: F401  (registers remaining job handlers)
 from conexus import jobs

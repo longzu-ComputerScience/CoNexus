@@ -14,7 +14,8 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
  * depend on the image.
  */
 
-type Img = { url: string; alt: string; origin?: string };
+// thumb_url / full_url: resized copies served by the API once the worker has made them; until then the original.
+type Img = { url: string; alt: string; origin?: string; thumb_url?: string | null; full_url?: string | null };
 
 function Raw({ src, alt, priority, className, onError }: { src: string; alt: string; priority?: boolean; className?: string; onError?: () => void }) {
   // A server-rendered image can fail before React attaches onError; check once on mount.
@@ -65,7 +66,7 @@ export function PosterThumb({ image, priority, className }: { image: Img; priori
   const [failed, setFailed] = useState(false);
   return (
     <div className={clsx("overflow-hidden rounded-md border border-line bg-surface-2/80", className)}>
-      {!failed && <Raw src={image.url} alt={image.alt} priority={priority} onError={() => setFailed(true)} className="size-full object-contain" />}
+      {!failed && <Raw src={image.thumb_url ?? image.url} alt={image.alt} priority={priority} onError={() => setFailed(true)} className="size-full object-contain" />}
     </div>
   );
 }
@@ -94,7 +95,7 @@ export function PosterHeader({ image, children, actions }: { image: Img | null; 
 
   return (
     <div className="relative">
-      <PosterTint src={image.url} softSides className="-inset-x-4 -top-14 h-60 sm:-inset-x-6" />
+      <PosterTint src={image.thumb_url ?? image.url} softSides className="-inset-x-4 -top-14 h-60 sm:-inset-x-6" />
       <div className="relative flex items-start gap-6">
         <div className="min-w-0 flex-1">{children}</div>
         <button
@@ -129,7 +130,7 @@ export function PosterHeader({ image, children, actions }: { image: Img | null; 
       >
         <div className="min-h-0 overflow-hidden">
           <figure ref={figure} tabIndex={-1} aria-label="Poster cuộc thi" className="relative mt-5 rounded-lg border border-line bg-surface-2 p-3 focus:outline-none">
-            <Raw src={image.url} alt={image.alt} className="mx-auto max-h-[75vh] w-auto max-w-full object-contain" />
+            <Raw src={image.full_url ?? image.url} alt={image.alt} className="mx-auto max-h-[75vh] w-auto max-w-full object-contain" />
             <figcaption className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[12.5px] text-ink-3">
               <span>
                 {ORIGIN_NOTE[image.origin ?? ""] ?? ORIGIN_NOTE.moderator} ·{" "}

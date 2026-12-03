@@ -167,6 +167,9 @@ def apply_edit(db: Session, comp: Competition, body: CompetitionEdit, *, origin:
         changes.append(record_human_value(db, comp, "team_size", data["team_size"], origin=origin, user_id=user_id))
     if "image" in data:
         set_image(comp, body.image, origin=origin)
+        from conexus.competitions import posters
+
+        posters.schedule(db, comp)  # resized copies for a displayable image; old copies dropped either way
     if body.rounds is not None:
         comp.rounds.clear()
         db.flush()

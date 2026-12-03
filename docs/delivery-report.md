@@ -194,7 +194,7 @@ Kiến trúc, luồng dữ liệu và thuật toán: `docs/architecture.md`. Tó
   - Cảnh báo dev "Encountered a script tag" trên trang 404 chỉ xuất hiện ở chế độ dev.
 - **Cần chủ dự án quyết định:**
   1. Logo dùng nét chữ Segoe UI đã chuyển thành path: cần xác nhận quyền sử dụng, hoặc vẽ lại bằng Be Vietnam Pro
-     (xem `THIRD_PARTY_NOTICES.md`).
+     (xem `docs/THIRD_PARTY_NOTICES.md`).
   2. Có commit ba file gốc (`initialization-prompt.md`, `logo-prompt.md`, ảnh logo tham chiếu) vào repo không?
      Hiện để ngoài git, không xóa.
   3. Có xin phép Meta/Devpost/Ybox để mở rộng nguồn không?
@@ -275,3 +275,39 @@ Kiến trúc, luồng dữ liệu và thuật toán: `docs/architecture.md`. Tó
 - **Chưa làm trong đợt này:** thiết kế lại thẻ và đầu trang theo poster (chưa có ảnh nào được duyệt để đánh giá),
   nhận diện poster bằng AI, lưu trữ và thu nhỏ ảnh, benchmark có chấm điểm liên quan cho gợi ý cá nhân hoá, đo
   trợ lý với nhà cung cấp thật.
+
+## 9. Cập nhật 2026-12-03 (đêm): hoàn thiện các yêu cầu còn thiếu
+
+- **Poster và header:** poster hiển thị nguyên ảnh trong khung nhỏ cạnh tiêu đề (không cắt), kèm lớp màu mờ lấy từ
+  poster phía sau phần đầu thẻ. Đã so sánh trên trình duyệt với dải ảnh 16:9 bằng poster thử nghiệm dọc, ngang,
+  vuông, sáng, tối, nhiều chữ: dải 16:9 cắt mất tiêu đề poster dọc và làm thẻ có ảnh cao hơn hẳn thẻ không ảnh.
+  Trang cuộc thi có nút "Xem poster" mở poster đầy đủ ngay dưới tiêu đề và nút, đóng bằng "Thu gọn" hoặc Esc.
+  Không dùng cử chỉ kéo hay cuộn để mở (trùng với kéo để tải lại trên điện thoại, khó phát hiện, không dùng được
+  bằng bàn phím). Ảnh lỗi giữ nguyên khung, không làm nhảy bố cục. Máy chủ tạo bản thu nhỏ WebP cho ảnh đã có
+  quyền hiển thị (poster thực đo được trung vị 101 KB, tối đa 1,5 MB cho khung 96 px).
+- **Gợi ý cuộc thi:** thêm ba điều chỉnh có đo trên bộ đánh giá riêng (24 cuộc thi, 12 hồ sơ, tách dev/test):
+  giảm điểm cuộc thi trực tiếp ở thành phố khác, dùng ngành học đã nhập khi chưa chọn lĩnh vực, và vẫn gợi ý cho
+  hồ sơ trống (ghi rõ chưa cá nhân hóa). Trên tập test: nDCG@5 từ 0,743 lên 0,915; mọi hồ sơ đều có gợi ý; không
+  cuộc thi không đủ điều kiện nào lọt vào top 10. Dữ liệu và nhãn là tổng hợp, một người gán nhãn.
+- **Điều kiện tham gia:** kết luận ngắn ("Bạn đáp ứng điều kiện tham gia", "Bạn không đáp ứng…", "Chưa xác định
+  đủ điều kiện"), mỗi điều kiện một dòng Đạt / Không đạt / Chưa rõ, bỏ trích dẫn nguồn lặp lại. Sửa lỗi: chỉ ghi
+  "theo hồ sơ đã xác minh" khi mọi điều kiện đạt đều đã xác minh (trước đây một điều kiện xác minh là đủ).
+  Trường hợp chưa rõ nói rõ vì sao: hồ sơ thiếu, nguồn chưa nêu, hay cần đối chiếu thể lệ.
+- **Trợ lý:** hiểu cuộc thi đang xem (câu hỏi về hạn, phí, giải… trả về thẻ thông tin chính), mở từ trang hồ sơ và
+  Team Composer với câu hỏi sẵn. Đường không dùng mô hình chọn đúng công cụ 13/15 trên bộ câu hỏi mới chưa từng dùng
+  để chỉnh (trước là 12/15 trên bộ phát triển và 7/15 trên bộ held-out). Vẫn chưa chạy với nhà cung cấp thật.
+- **Hồ sơ:** khối "Hoàn thiện hồ sơ" đề xuất lĩnh vực học từ ngành đã nhập và vai trò từ dự án hoặc bằng chứng kỹ
+  năng (kèm căn cứ, cần xác nhận). Mục tiêu, lịch rảnh và lĩnh vực quan tâm chỉ được nhắc là còn thiếu.
+- **Tuyển thành viên:** "Soạn mô tả tuyển" cho cả đội hoặc từng vai trò, từ kỹ năng đội còn thiếu và các ưu tiên
+  do trưởng nhóm nhập (bắt buộc hoặc ưu tiên). Không tự thêm yêu cầu. Lưu từ chối ghi đè nếu nội dung đã được sửa
+  sau khi tạo bản nháp.
+- **Vai trò và kỹ năng:** một khu vực duy nhất. Chưa có đội: radar chỉ có trục vai trò gợi ý, không vẽ số liệu.
+  Có đội: độ phủ thật, kỹ năng còn thiếu, số chỗ còn trống.
+- **Chat đội:** kiểm thử thêm tham gia qua yêu cầu, bị xóa khỏi đội và tham gia lại; tần suất kiểm tra tin mới
+  giãn ra khi phòng im lặng và dừng khi tab ẩn.
+- **Lỗi phát hiện khi làm:** component Tabs làm cuộn cả trang (đã sửa); ảnh lỗi trước khi trang sẵn sàng vẫn hiện
+  ảnh vỡ (đã sửa); trợ lý hiểu "đang tuyển" thành "đăng tuyển" (đã sửa).
+- **Hiệu năng:** trang cuộc thi trên điện thoại chậm hơn khoảng 50 ms thời gian chặn (TBT 131 → 183 ms, số đo lab)
+  do thêm các khối tương tác; vẫn trong ngưỡng "good" nhưng là chi phí thật.
+- **Chưa làm:** nhận diện poster bằng mô hình thị giác (sẽ gửi ảnh chưa có quyền sử dụng ra ngoài; máy không có
+  OCR cục bộ), đo trợ lý và soạn tin tuyển với nhà cung cấp LLM thật (chưa có key), kiểm thử với người dùng thật.

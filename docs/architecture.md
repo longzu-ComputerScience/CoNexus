@@ -119,7 +119,22 @@ Recommendations (`matching/recommend.py`) are eligibility-first: competitions wh
 meets come before those that need checking, whatever the relevance score, and ineligible ones are left out of
 recommendations (they stay browsable). Within a tier the existing score orders: 0.35 topic + 0.35 role fit + 0.15
 goals + 0.15 timing. Each "needs checking" item says why (conditions not stated, or which profile fact is missing).
-Rules for all candidate competitions are loaded in one query.
+Rules and suggested roles for all candidate competitions are loaded in one query each.
+
+Three changes on top of that score, each checked by an ablation in `eval/recommendation.py` (see
+`docs/evaluation.md`, section 8): an in-person event in another city is scaled down (x0.7, or x0.5 for someone who
+takes part online only) and says where it happens; when fields of study are not chosen yet, the major the person
+typed is mapped to them; a profile with no topic signal at all (no interests, fields or skills) gets the open
+competitions it can enter, marked as not personalised, instead of nothing. `version="baseline"` keeps the earlier
+scoring for comparison.
+
+Each rule result also carries `requirement` (what it asks for, in a few words) and `gap` for an unknown one:
+`profile` (the person can add the fact), `source` (conditions not stated) or `organizer` (a condition rules
+cannot evaluate). The verdict's `basis` is `verified` only when every met condition was checked on verified data;
+one declared fact makes it `declared`. The competition page shows the conclusion first, one line per condition
+(Đạt / Không đạt / Chưa rõ), only the failed ones for an ineligible verdict, and the next step for an unknown
+one. Source quotes stay in the page's Sources section, except for conditions rules cannot evaluate, whose wording
+is the condition itself.
 
 ## Skill intelligence
 
@@ -177,14 +192,26 @@ current-member credit per skill, the same credit the optimiser uses. It is evide
 assignment or a chance of winning; one member can raise several roles but leads only one, so `filled` (who took
 the role) is reported separately. Officially required skills are added to every suggested role, so suggested
 roles share those axes; coverage is computed per role and never summed across roles. The competition page draws
-it as a radar for 3+ roles, always with the list beside it as the text equivalent, and only when the viewer has a
-team (no team, no polygon).
+it as a radar for 3+ roles, always with the list beside it as the text equivalent. Without a team the radar shows
+the suggested roles as axes only (no polygon, no numbers) next to each role's key skills; with a team it shows the
+team's coverage, plotted as is (0 stays at the centre). Fewer than 3 roles: the list alone. A failed load says so.
+
+**Recruitment text** (`services/recruitment.py`). The leader drafts text for the whole team (`Team.looking_for`)
+or one role (`TeamRole.notes`) from the team page ("Soạn mô tả tuyển"), also reached from the coverage panel.
+Facts come from coverage (gaps, open slots); preferences such as language or meeting place come only from what the
+leader types, each marked required or preferred. With a model configured it rewrites those facts (no tools, an
+instruction not to add requirements); otherwise a fixed template is used and labelled as such. Nothing is saved by
+drafting. Saving sends the text the draft was based on and is refused (409) if the stored text changed since, so
+an old draft cannot overwrite a newer edit. The roles editor keeps notes when roles are edited.
 
 **Team chat** (`services/chat.py`). One room per team, readable only by active members; accepting an invitation or
 request is what grants access and leaving or removal revokes it on the next request. A member sees messages from
 the time they joined. Delivery is polling every 4 s with a sequence cursor while the tab is visible: stateless,
-safe with several API processes, no new service. At 4 s per open chat tab that is 15 small requests per minute
-per reader; a WebSocket or Postgres LISTEN/NOTIFY can replace it if usage grows. Sends are idempotent on
+safe with several API processes, no new service. The client polls every 4 s while the room is active, every 12 s
+after a quiet minute, not at all while the tab is hidden, and at once when the reader returns: 15 requests per
+minute per active tab, 5 idle, 0 hidden. Measured in-process (`eval/chat.py`): an empty poll is 13 ms p50 and 5 SQL
+statements (it skips unread bookkeeping), a send 23 ms and 10. A WebSocket or Postgres LISTEN/NOTIFY can replace
+polling if usage grows. Sends are idempotent on
 `(team, sender, client_id)` so a retry after a lost response posts once. Bodies are plain text rendered as text.
 Members can report a message; the report stores the text as it was for moderators. Join and leave events are
 posted as system messages. No end-to-end encryption is claimed.
@@ -221,15 +248,59 @@ provider and an explicit model id are required, so no unverified model is assume
 it, the server-side refusal fallback is enabled. A secondary provider receives the same request data as the
 primary, so list both in the privacy notice before enabling one.
 
-**Without a provider** the assistant still works: a keyword router sends the request to one tool and answers with
-fixed wording, labelled in the UI as not coming from a model ("Trả lời bằng câu mẫu, không qua mô hình AI").
-`eval/assistant.py` measures both paths on 15 representative requests.
+**Without a provider** the assistant still works: a router sends the request to one tool and answers with fixed
+wording, labelled in the UI as not coming from a model ("Trả lời bằng câu mẫu, không qua mô hình AI"). The router
+reads slots on folded text with whole-word matches (who: the person or their team; what: eligibility, teams,
+coverage, recruitment, profile, recommendation) and uses the page context: on a competition page, a question that
+does not ask for other competitions is about that one and is answered with its key facts. `eval/assistant.py`
+measures it on three request sets (development, held-out, fresh).
+
+**Context hand-off.** Other screens open the assistant with the context it needs instead of asking the person to
+retype it: `/assistant?c=<slug>` from a competition, `&q=` with a question from the profile and Team Composer pages;
+the question is asked once on arrival.
+
+**Profile completion** ("Hoàn thiện hồ sơ" on "Hồ sơ năng lực", `GET /api/me/profile/suggestions`,
+`skills/profile_suggest.py`) proposes values from what the person already gave: study fields from the major they
+typed ("fact") and desired roles whose key skills their projects or GitHub show, or that a project names
+("inferred", needs confirmation), each with its evidence. Goals, availability and interests are only listed as
+missing, never inferred. Applying is an ordinary profile update; dismissing is remembered in the browser.
 
 **Profile autofill from a CV** reuses the CV upload on "Hồ sơ năng lực". Besides skill evidence, the same text
 yields profile field suggestions (`skills/cv_fields.py`): institution, major, study year and study disciplines,
 each with the CV line it came from and a conflict flag when the profile already has a different value. Nothing is
 applied until the person ticks fields and applies them; conflicting fields start unticked. Date of birth, gender,
 address, phone and other personal data are never extracted. The CV is not stored.
+
+## Competition posters
+
+Cards and the competition header show a poster only with a recorded right to show it. Layout, chosen after
+comparing it with a 16:9 cover band in the browser on portrait, landscape, square, dark, light and busy test posters
+(`frontend/e2e/fixtures/posters`, synthetic): the whole poster in a small fixed frame (72x96 on cards, 93x124 in
+the header), never cropped, plus a faint blurred tint of it behind the top of the card or header. The cover band
+cropped portrait posters to the point of cutting their titles and made cards with a poster almost half as tall
+again as cards without, leaving rows unbalanced; the frame keeps card heights equal and text on a plain surface.
+A failed image leaves its frame empty (also when it fails before hydration), so nothing moves.
+
+The header opens the full poster below the title and actions with "Xem poster", and closes with "Thu gọn" or Esc;
+the panel is inert when closed and has no transition under reduced motion. A scroll- or pull-driven reveal was
+considered and not used: pulling at the top of a page is pull-to-refresh on phones, `overscroll-behavior` (which
+could disable it) is not Baseline, scroll-driven animations (`animation-timeline`) only became Baseline in October
+2026, and a gesture is not discoverable or keyboard-accessible; wheel or touch handlers would hijack scrolling.
+
+Declared images (og:image, JSON-LD) found while crawling are only candidates for a moderator (see "Cover images"
+above). Two URL patterns that are never a competition's own poster (a site-wide `thumbnail.png`, news-photo crops)
+are dropped at discovery; logos, event photos and previous editions still need a person to look
+(`eval/images.py`). Classifying candidates with a vision model was not built: it would send images with no right
+to use them yet to an outside provider, and no local OCR or vision model is installed.
+
+**Resized copies** (`competitions/posters.py`). Declared posters measured 101 KB median and up to 1.5 MB, for a
+96 px frame. When an image becomes displayable, the worker fetches it once through the crawler's Fetcher (public
+addresses only, before and after connecting and on every redirect; robots.txt; 8 MB cap), checks it decodes as
+JPEG, PNG, WebP or GIF within 40 megapixels, and stores WebP copies (288 px and 1600 px on the longest side) in
+`poster_renditions`. Cards and the header then load `/api/competitions/{slug}/poster/{thumb|large}` (versioned
+URL, cached for a week) and fall back to the original until the copies exist. The endpoint serves only stored
+copies of displayable images; it never fetches, so it is not an image proxy. Changing or removing the image drops
+the copies.
 
 ## Security and privacy
 
@@ -273,6 +344,9 @@ address, phone and other personal data are never extracted. The CV is not stored
 | Two thin provider adapters (Anthropic SDK, OpenAI-compatible HTTP) | LiteLLM | Covers Anthropic, OpenAI, Gemini and gateways with one small dependency already present; tool-call shapes and error kinds stay explicit and tested |
 | Chat by polling with a sequence cursor | WebSocket / SSE / Redis pub-sub | Works across API processes and restarts with no new service; enough for small team rooms. Revisit with usage data |
 | Assistant tools read-only, drafts saved by the person | Letting the model save or invite | Excessive agency: writes that touch other people need a human decision |
+| Poster in a fixed frame next to the title | 16:9 cover band; poster as card background behind text | Band crops portrait posters and unbalances the grid; text over a poster depends on the image for contrast |
+| Explicit "Xem poster" control | Pull- or scroll-to-expand header | Conflicts with pull-to-refresh, not discoverable, not keyboard-accessible |
+| Weighted score kept, three measured additions | Learning-to-rank, embeddings | No interaction data to train on; additions each beat their ablation on the benchmark |
 | Hybrid lexical + trigram + dense with RRF | Dense-only semantic search | Dense alone scored nDCG@10 0.28 on the judged set; lexical carries Vietnamese queries |
 | CP-SAT with exhaustive verification | Pure greedy / similarity ranking | Similarity ranking ignores complementarity (15–27 % lower objective on the benchmark); CP-SAT was optimal on every instance where the optimum is computable |
 | Evidence strength labels | Proficiency percentages | Repository bytes or keyword counts do not measure proficiency |

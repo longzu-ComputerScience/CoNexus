@@ -118,7 +118,7 @@ and `uv run python -m eval.assistant` measures tool selection on 15 representati
 | `uv run ruff check . && uv run ruff format --check .` | Lint |
 | `npm run lint && npm run typecheck && npm run build` | Frontend checks |
 | `PW_CHANNEL=msedge npm run test:e2e` | Playwright desktop + Pixel 7 journeys and axe scans (needs API, web and fixtures running) |
-| `uv run python -m eval.<documents\|resolution\|search\|skills\|matching\|latency\|assistant>` | Evaluations, see `docs/evaluation.md` |
+| `uv run python -m eval.<documents\|resolution\|search\|skills\|matching\|latency\|assistant\|recommendation\|images\|chat>` | Evaluations, see `docs/evaluation.md` |
 
 ## API
 
@@ -132,4 +132,4 @@ the `X-Requested-With: conexus` header and a same-origin `Origin`.
 - [docs/data-sources.md](docs/data-sources.md): competitor and source research, the access policy per source, coverage
 - [docs/evaluation.md](docs/evaluation.md): evaluation protocol and measured results
 - [docs/delivery-report.md](docs/delivery-report.md): final delivery report (Vietnamese)
-- [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md): licenses, and the logo font question for the owner
+- [docs/THIRD_PARTY_NOTICES.md](docs/THIRD_PARTY_NOTICES.md): licenses, and the logo font question for the owner
