@@ -1,0 +1,20 @@
+# Fresh assistant requests, written on 2026-12-03 AFTER the router revision and run once without further changes.
+# This is the generalisation check for the revised router (assistant_heldout.yaml was seen while revising it).
+focus_slug: startup-challenge-2027
+user: ngochan@example.com
+tasks:
+  - {id: f1, text: "Khi nào hết hạn nộp hồ sơ dự thi?", tool: get_competition_details, focus: true}
+  - {id: f2, text: "Cuộc thi này có mất phí không?", tool: get_competition_details, focus: true}
+  - {id: f3, text: "Giải nhất được bao nhiêu tiền?", tool: get_competition_details, focus: true}
+  - {id: f4, text: "Tôi có đủ điều kiện dự thi không?", tool: check_eligibility, focus: true, login: true}
+  - {id: f5, text: "Liệt kê các cuộc thi lập trình đang mở đăng ký", tool: search_competitions}
+  - {id: f6, text: "Có cuộc thi nào về môi trường ở Hà Nội không?", tool: search_competitions}
+  - {id: f7, text: "Mình nên tham gia cuộc thi nào?", tool: recommend_competitions, login: true}
+  - {id: f8, text: "Nhóm của tôi còn thiếu kỹ năng nào?", tool: team_coverage, focus: true, login: true}
+  - {id: f9, text: "Soạn giúp tin tuyển thêm thành viên làm thiết kế", tool: draft_recruitment, focus: true, login: true}
+  - {id: f10, text: "Mình muốn tìm đồng đội cho cuộc thi này", tool: find_teams, focus: true, login: true}
+  - {id: f11, text: "Hồ sơ của mình còn thiếu gì để được gợi ý tốt hơn?", tool: suggest_profile_updates, login: true}
+  - {id: f12, text: "Cuộc thi case study cho sinh viên kinh tế", tool: search_competitions}
+  - {id: f13, text: "Đề thi gồm những vòng nào?", tool: get_competition_details, focus: true}
+  - {id: f14, text: "Có cuộc thi khác tương tự không?", tool: search_competitions, focus: true}
+  - {id: f15, text: "Đề xuất giúp mình vài cuộc thi phù hợp", tool: recommend_competitions, login: true}

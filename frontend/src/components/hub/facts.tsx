@@ -67,12 +67,17 @@ export function FactList({ competition: c }: { competition: CompetitionDetail })
     { field: "prize_total_vnd", label: "Tổng giải thưởng", value: formatVND(c.prize_total_vnd) },
     { field: "organizer_name", label: "Tổ chức bởi", value: c.organizer },
   ];
+  const entriesOf = (field: string) => p[field] ?? (field === "venue_city" ? p.venue_detail : undefined) ?? [];
+  // A field the sources do not state gets no row of its own (a column of "unknown" buries what is known), unless
+  // there is something to inspect: a conflict or a candidate value.
+  const shown = rows.filter((r) => r.value || entriesOf(r.field).length > 0);
+  const missing = rows.filter((r) => !shown.includes(r));
   return (
     <section aria-labelledby="facts">
       <SectionTitle id="facts">Thông tin chính</SectionTitle>
       <dl className="divide-y divide-line rounded-lg border border-line bg-surface px-3.5">
-        {rows.map((r) => {
-          const entries = p[r.field] ?? (r.field === "venue_city" ? p.venue_detail : undefined) ?? [];
+        {shown.map((r) => {
+          const entries = entriesOf(r.field);
           return (
             <div key={r.field} className="grid grid-cols-[7.5rem_1fr] gap-3 py-2.5 text-[14px]">
               <dt className="text-ink-3">{r.label}</dt>
@@ -83,10 +88,16 @@ export function FactList({ competition: c }: { competition: CompetitionDetail })
             </div>
           );
         })}
+        {missing.length > 0 && (
+          <div className="grid grid-cols-[7.5rem_1fr] gap-3 py-2.5 text-[14px]">
+            <dt className="text-ink-3">Nguồn chưa nêu</dt>
+            <dd className="text-ink-2">{missing.map((r) => r.label.toLowerCase()).join(", ")}</dd>
+          </div>
+        )}
       </dl>
       <p className="mt-2 text-[12px] leading-relaxed text-ink-3">
         Biểu tượng <FileSearch className="inline size-3" aria-hidden /> cho biết câu trích dẫn, nguồn và cách lấy từng thông tin.
-        “Chưa xác định” nghĩa là nguồn không nêu — CoNexus không tự suy đoán.
+        CoNexus không tự suy đoán điều nguồn không nêu. Hãy hỏi ban tổ chức nếu điều đó quan trọng với bạn.
       </p>
     </section>
   );

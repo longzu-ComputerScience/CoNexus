@@ -9,11 +9,11 @@ ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 WORKDIR /app
 # Dependencies first so source edits do not invalidate the layer.
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev --no-install-project --extra embeddings
+RUN uv sync --frozen --no-dev --no-install-project --extra embeddings --extra llm
 COPY conexus ./conexus
 COPY alembic ./alembic
 COPY alembic.ini ./
-RUN uv sync --frozen --no-dev --extra embeddings
+RUN uv sync --frozen --no-dev --extra embeddings --extra llm
 
 FROM python:3.12-slim-bookworm
 RUN useradd --create-home --uid 10001 conexus

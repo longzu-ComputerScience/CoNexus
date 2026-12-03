@@ -163,10 +163,28 @@ def test_team_eligibility_size_and_same_institution():
     statuses = {r.kind: r.status for r in res.rules}
     assert statuses["cross_university"] == "not_met" and res.status == "ineligible"
     same = facts(institution_id=a.institution_id)
+    student = [{"kind": "student_status", "params": {"levels": ["undergraduate"]}}]
     assert (
-        check_team([], [a, same], team_min=1, team_max=2, cross_university="same_institution_only").status == "eligible"
+        check_team(student, [a, same], team_min=1, team_max=2, cross_university="same_institution_only").status
+        == "eligible"
     )
     assert check_team([], [a, same, facts()], team_min=1, team_max=2, cross_university="allowed").status == "ineligible"
+    # Without any individual condition the team cannot be called eligible: the sources simply did not say.
+    unstated = check_team([], [a, same], team_min=1, team_max=2, cross_university="same_institution_only")
+    assert unstated.status == "unknown" and not unstated.rules_stated
+    assert [r.kind for r in unstated.rules if r.status == "unknown"] == ["rules_unstated"]
+
+
+def test_empty_rule_list_is_unknown_not_eligible():
+    res = check_person([], facts())
+    assert res.status == "unknown" and not res.rules_stated
+    assert res.person_status == "unstated"
+    # Team-level rules alone say nothing about the individual either.
+    res = check_person([{"kind": "team_size", "params": {"min": 2, "max": 3}}], facts())
+    assert res.status == "unknown" and res.rules[0].kind == "rules_unstated"
+    # A stated rule the profile cannot answer stays a person-level unknown.
+    res = check_person([{"kind": "study_year_range", "params": {"min": 2, "max": 4}}], facts(study_year=None))
+    assert res.status == "unknown" and res.rules_stated and res.person_status == "unknown"
 
 
 @pytest.mark.parametrize(
@@ -212,3 +230,33 @@ def test_status(now, kw, expected):
         )
         == expected
     )
+
+
+def test_verdict_basis_is_verified_only_when_every_met_condition_is():
+    rules = [
+        {"kind": "student_status", "params": {"levels": ["undergraduate"]}},
+        {"kind": "study_year_range", "params": {"min": 2, "max": 4}},
+    ]
+    # Verified student status, but the study year is only declared: the verdict rests on declared data.
+    mixed = check_person(rules, facts(student_verified=True))
+    assert mixed.status == "eligible"
+    assert [r.basis for r in mixed.rules] == ["verified", "declared"]
+    assert mixed.basis == "declared" and mixed.as_json()["basis"] == "declared"
+    only_verified = check_person(rules[:1], facts(student_verified=True))
+    assert only_verified.basis == "verified"
+    assert check_person([], facts()).basis is None
+
+
+def test_rule_results_say_what_is_required_and_why_unknown():
+    rules = [
+        {"kind": "study_year_range", "params": {"min": 1, "max": 2}},
+        {"kind": "other", "params": {}, "raw_text": "Có thư giới thiệu của khoa"},
+        {"kind": "age_range", "params": {"min": 18, "max": 23}},
+    ]
+    res = check_person(rules, facts(study_year=3, date_of_birth=None))
+    by_kind = {r.kind: r for r in res.rules}
+    assert res.status == "ineligible"
+    assert by_kind["study_year_range"].requirement == "Sinh viên năm 1–2"
+    assert by_kind["other"].gap == "organizer" and by_kind["other"].requirement == "Có thư giới thiệu của khoa"
+    assert by_kind["age_range"].gap == "profile" and by_kind["age_range"].requirement == "Độ tuổi 18–23"
+    assert check_person([], facts()).rules[0].gap == "source"

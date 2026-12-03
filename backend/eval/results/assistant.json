@@ -1,0 +1,32 @@
+{
+  "gold": "eval/gold/assistant.yaml",
+  "results": [
+    {
+      "path": "direct",
+      "tasks": 15,
+      "tool_selection_accuracy": 0.933,
+      "grounded_share": 0.933,
+      "tool_errors": 2,
+      "latency_ms": {
+        "n": 15,
+        "p50_ms": 25.7,
+        "p95_ms": 636.3,
+        "mean_ms": 148.5
+      },
+      "tokens": null,
+      "misses": [
+        {
+          "id": "e2",
+          "expected": "check_eligibility",
+          "called": [
+            "get_competition_details"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "llm",
+      "not_run": "no provider configured on this machine"
+    }
+  ]
+}

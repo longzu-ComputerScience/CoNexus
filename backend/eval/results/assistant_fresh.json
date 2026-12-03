@@ -1,0 +1,40 @@
+{
+  "gold": "eval/gold/assistant_fresh.yaml",
+  "results": [
+    {
+      "path": "direct",
+      "tasks": 15,
+      "tool_selection_accuracy": 0.867,
+      "grounded_share": 1.0,
+      "tool_errors": 2,
+      "latency_ms": {
+        "n": 15,
+        "p50_ms": 34.8,
+        "p95_ms": 530.5,
+        "mean_ms": 135.0
+      },
+      "tokens": null,
+      "misses": [
+        {
+          "id": "f1",
+          "expected": "get_competition_details",
+          "called": [
+            "suggest_profile_updates",
+            "search_competitions"
+          ]
+        },
+        {
+          "id": "f7",
+          "expected": "recommend_competitions",
+          "called": [
+            "search_competitions"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "llm",
+      "not_run": "no provider configured on this machine"
+    }
+  ]
+}

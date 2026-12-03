@@ -124,10 +124,12 @@ def roles_for_team(db: Session, team: Team, comp: Competition) -> list[Role]:
     return roles_for_competition(db, comp)
 
 
-def roles_for_competition(db: Session, comp: Competition) -> list[Role]:
+def roles_for_competition(db: Session, comp: Competition, reqs: list | None = None) -> list[Role]:
+    """Suggested roles of a competition. `reqs` may be passed preloaded (one query for many competitions)."""
     tax = load_taxonomy()
     slug_to_id, _ = skill_maps()
-    reqs = db.scalars(select(CompetitionRequirement).where(CompetitionRequirement.competition_id == comp.id)).all()
+    if reqs is None:
+        reqs = db.scalars(select(CompetitionRequirement).where(CompetitionRequirement.competition_id == comp.id)).all()
     roles = []
     for r in reqs:
         if r.role_key and r.role_key in tax.roles:
@@ -222,7 +224,7 @@ def candidate_pool(
         if elig.status == "ineligible":
             counts["ineligible"] += 1
             continue
-        p = person(db, prof, eligibility=elig.status)
+        p = person(db, prof, eligibility=elig.person_status)
         if interest.desired_roles:
             p.desired_roles = list(dict.fromkeys([*interest.desired_roles, *p.desired_roles]))
         pool.candidates.append(p)
@@ -276,7 +278,7 @@ def team_problem(
                     person(
                         db,
                         prof,
-                        eligibility=check_person(competition_rules(db, comp.id), person_facts(db, prof)).status,
+                        eligibility=check_person(competition_rules(db, comp.id), person_facts(db, prof)).person_status,
                     )
                 )
     open_slots = max(0, team.max_members - len(members))

@@ -313,3 +313,97 @@ def test_rate_limit_on_login(app, monkeypatch):
         c.post("/api/auth/login", json={"email": email, "password": "wrong-password-1"}).status_code for _ in range(10)
     ]
     assert codes[:8] == [401] * 8 and codes[-1] == 429
+
+
+def test_cover_image_is_shown_only_with_a_basis_for_reuse(make_user, anon, competition):
+    with session_factory()() as db:
+        c = db.query(Competition).filter_by(slug=competition).one()
+        # What ingestion records from a page's og:image: a candidate, never public.
+        c.image_url, c.image_origin, c.image_rights = "https://cdn.example.org/poster.jpg", "source", "unreviewed"
+        c.managed_by_user_id = None
+        comp_id = str(c.id)
+        db.commit()
+    assert anon.get(f"/api/competitions/{competition}").json()["image"] is None
+    mod = make_user("Mod", role="moderator")
+    assert mod.get(f"/api/admin/competitions/{comp_id}").json()["image_record"]["rights"] == "unreviewed"
+
+    bad = {"url": "https://127.0.0.1/x.png", "alt": "Poster", "rights": "permission_granted"}
+    assert mod.patch(f"/api/admin/competitions/{comp_id}", json={"image": bad}).status_code == 422
+    ok = {"url": "https://cdn.example.org/poster.jpg", "alt": "Poster cuộc thi", "rights": "permission_granted"}
+    assert mod.patch(f"/api/admin/competitions/{comp_id}", json={"image": ok}).status_code == 200
+    shown = anon.get(f"/api/competitions/{competition}").json()["image"]
+    assert shown == {"url": ok["url"], "alt": "Poster cuộc thi", "origin": "moderator"}
+    listed = anon.get("/api/competitions?status=all&page_size=50").json()["items"]
+    assert next(i for i in listed if i["slug"] == competition)["image"]["url"] == ok["url"]
+
+    # An organizer can only vouch for their own material, whatever basis they send.
+    org = make_user("Org")
+    with session_factory()() as db:
+        db.query(Competition).filter_by(slug=competition).one().managed_by_user_id = uuid.UUID(org.user["id"])
+        db.commit()
+    r = org.patch(f"/api/organizer/competitions/{competition}", json={"image": ok})
+    assert r.status_code == 200, r.text
+    with session_factory()() as db:
+        c = db.query(Competition).filter_by(slug=competition).one()
+        assert (c.image_origin, c.image_rights) == ("organizer", "organizer_provided")
+    assert org.patch(f"/api/organizer/competitions/{competition}", json={"image": None}).status_code == 200
+    assert anon.get(f"/api/competitions/{competition}").json()["image"] is None
+
+
+def test_category_counts_follow_the_other_filters(anon, competition):
+    browse = anon.get("/api/competitions?category=design").json()
+    counts = browse["category_counts"]
+    assert counts["startup"] >= 1  # the selected category filter itself is not applied to the counts
+    assert anon.get("/api/competitions?status=ended").json()["category_counts"].get("startup", 0) < counts["startup"]
+    assert anon.get("/api/competitions?q=khởi nghiệp").json()["category_counts"] is None
+
+
+def test_role_notes_survive_edits_and_coverage_is_members_only(make_user, competition):
+    owner = make_user("Owner")
+    team = make_team(owner, competition, max_members=3)
+    skill = owner.get("/api/skills?q=pitching").json()["items"][0]
+    role = {
+        "title": "Thuyết trình",
+        "slots": 1,
+        "notes": "Ưu tiên từng thuyết trình bằng tiếng Anh.",
+        "skills": [{"skill_id": skill["id"], "importance": "critical"}],
+    }
+    owner.put(f"/api/teams/{team}/roles", json={"roles": [role]})
+    saved = owner.get(f"/api/teams/{team}").json()["roles"][0]
+    assert saved["notes"] == role["notes"]
+
+    cov = owner.get(f"/api/teams/{team}/coverage").json()
+    assert cov["roles_source"] == "team" and [r["role"] for r in cov["roles"]] == ["Thuyết trình"]
+    assert cov["roles"][0]["coverage"] == 0 and cov["roles"][0]["gaps"]
+    owner.post("/api/me/skills", json={"skill_id": skill["id"], "self_level": "advanced"})
+    cov = owner.get(f"/api/teams/{team}/coverage").json()
+    assert cov["roles"][0]["coverage"] > 0 and cov["roles"][0]["filled"] == 0
+    assert make_user("Outsider").get(f"/api/teams/{team}/coverage").status_code == 403
+
+
+def test_members_only_teams_are_never_recommended_to_outsiders(make_user, competition):
+    skill = None
+    teams = {}
+    for visibility in ("public", "members"):
+        owner = make_user(f"Owner {visibility}")
+        skill = skill or owner.get("/api/skills?q=pitching").json()["items"][0]
+        r = owner.post(
+            "/api/teams",
+            json={
+                "competition_slug": competition,
+                "name": f"Đội {visibility}",
+                "max_members": 3,
+                "visibility": visibility,
+            },
+        )
+        teams[visibility] = r.json()["id"]
+        owner.put(
+            f"/api/teams/{teams[visibility]}/roles",
+            json={
+                "roles": [{"title": "Thuyết trình", "skills": [{"skill_id": skill["id"], "importance": "critical"}]}]
+            },
+        )
+    seeker = make_user("Seeker")
+    seeker.post("/api/me/skills", json={"skill_id": skill["id"], "self_level": "advanced"})
+    ids = {i["team"]["id"] for i in seeker.get(f"/api/competitions/{competition}/recommended-teams").json()["items"]}
+    assert teams["public"] in ids and teams["members"] not in ids

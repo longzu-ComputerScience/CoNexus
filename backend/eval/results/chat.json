@@ -1,0 +1,21 @@
+{
+  "poll_empty": {
+    "n": 60,
+    "p50_ms": 13.0,
+    "p95_ms": 17.1,
+    "mean_ms": 14.3
+  },
+  "send": {
+    "n": 60,
+    "p50_ms": 23.2,
+    "p95_ms": 27.6,
+    "mean_ms": 23.9
+  },
+  "statements_per_poll": 5,
+  "statements_per_send": 10,
+  "requests_per_minute_per_open_tab": {
+    "fixed_4s": 15,
+    "adaptive (4 s, 12 s after 60 s without new messages, none while hidden)": "15 active, 5 idle, 0 hidden"
+  },
+  "delivery_delay_s": "at most the poll interval plus one request: about 4 s active, 12 s idle; immediate when the reader returns to the tab"
+}

@@ -8,7 +8,7 @@ from datetime import date
 import pytest
 
 from conexus.ingestion.classify import classify
-from conexus.ingestion.extract import clean_link, clean_title, extract_all, find_dates, parse_vnd
+from conexus.ingestion.extract import clean_link, clean_title, detect_cities, extract_all, find_dates, parse_vnd
 from conexus.ingestion.parse import parse_plain_text
 from conexus.skills.taxonomy import match_skills
 from conexus.text import fold, slugify
@@ -156,6 +156,31 @@ def test_title_cleaning_for_aggregator_headlines():
         == 'Cuộc Thi "Startup Challenge" 2027'
     )
     assert clean_title("CUỘC THI KHỞI NGHIỆP SINH VIÊN UEH 2026") == "Cuộc thi khởi nghiệp sinh viên UEH 2026"
+
+
+def test_city_detection_ignores_asia_pacific_and_the_youth_union():
+    assert detect_cities(fold("[Châu Á – Thái Bình Dương] Cuộc thi AIGC")) == []
+    assert detect_cities(fold("Đoàn Thanh Niên Cộng Sản HCM phối hợp")) == []
+    assert detect_cities(fold("Chung kết tại Bình Dương")) == ["Bình Dương"]
+    assert detect_cities(fold("[HCM] Cuộc thi ý tưởng")) == ["TP.HCM"]
+
+
+def test_title_cleaning_drops_announcement_wording_and_stray_punctuation():
+    assert clean_title("''Đọc Sách Dệt Ước Mơ Mùa 11''") == "Đọc Sách Dệt Ước Mơ Mùa 11"
+    assert clean_title("Cuộc Thi ''AI Agents In Action''") == 'Cuộc Thi "AI Agents In Action"'
+    assert clean_title("Registration for the “Asian Hackathon for Green Future 2026”") == (
+        "Asian Hackathon for Green Future 2026"
+    )
+    assert clean_title("Chính thức mở đơn vòng 1 cuộc thi MASTERMIND 2026") == "Cuộc thi MASTERMIND 2026"
+    assert clean_title(
+        "Cơ Hội Nhận Giấy Chứng Nhận Và Tham Gia Thi TOEIC Quốc Tế Tại Hội Thi Olympic Tiếng Anh Lần Thứ VIII 2026"
+    ) == ("Hội Thi Olympic Tiếng Anh Lần Thứ VIII 2026")
+    assert (
+        clean_title("Sáng tạo Video – Bản đồ số “Hành trình Ký ức”.") == "Sáng tạo Video – Bản đồ số “Hành trình Ký ức”"
+    )
+    # Names are kept when the wording is the name itself or ends in an abbreviation.
+    assert clean_title("Mở đơn") == "Mở đơn"
+    assert clean_title("Giải thưởng sáng tạo Samsung Co.") == "Giải thưởng sáng tạo Samsung Co."
 
 
 def test_clean_link_unwraps_redirectors_and_drops_tracking():

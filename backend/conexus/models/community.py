@@ -2,10 +2,12 @@ import uuid
 from datetime import datetime
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Identity,
     Index,
     SmallInteger,
     String,
@@ -199,7 +201,7 @@ class Block(Base):
     created_at: Mapped[datetime] = ts_created()
 
 
-REPORT_TARGETS = ("user", "team", "competition", "application")
+REPORT_TARGETS = ("user", "team", "competition", "application", "message")
 
 
 class Report(Base):
@@ -239,3 +241,34 @@ class Notification(Base):
     dedupe_key: Mapped[str] = mapped_column(String(200))
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = ts_created()
+
+
+class TeamMessage(Base):
+    """A message in a team's own chat. Only active members can read or write; a member sees messages from the
+    moment they joined (see conexus/services/chat.py). System messages record membership events."""
+
+    __tablename__ = "team_messages"
+    __table_args__ = (
+        choice("kind", ("text", "system")),
+        # A client retry with the same id returns the stored message instead of posting it twice.
+        UniqueConstraint("team_id", "sender_id", "client_id", name="uq_team_messages_client"),
+        Index("ix_team_messages_team_seq", "team_id", "seq"),
+        CheckConstraint("char_length(body) BETWEEN 1 AND 2000", name="body_length"),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    seq: Mapped[int] = mapped_column(BigInteger, Identity(), unique=True)
+    team_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("teams.id", ondelete="CASCADE"))
+    sender_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    kind: Mapped[str] = mapped_column(String(8), default="text")
+    body: Mapped[str] = mapped_column(Text)
+    client_id: Mapped[uuid.UUID | None] = mapped_column()
+    created_at: Mapped[datetime] = ts_created()
+
+
+class TeamChatRead(Base):
+    __tablename__ = "team_chat_reads"
+
+    team_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("teams.id", ondelete="CASCADE"), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    last_read_seq: Mapped[int] = mapped_column(BigInteger, default=0)

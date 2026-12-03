@@ -56,7 +56,7 @@ export default async function RecruitmentPage(props: PageProps<"/r/[slug]">) {
         </div>
       )}
       <div className="mt-14 flex items-center gap-2 border-t border-line pt-5 text-[13px] text-ink-3">
-        <Logo className="h-4 w-auto text-ink-2" /> <span>— tìm cuộc thi và đồng đội liên trường</span>
+        <Logo className="h-4 w-auto text-ink-2" /> <span>Tìm cuộc thi và đồng đội liên trường</span>
       </div>
     </div>
   );

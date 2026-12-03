@@ -2,6 +2,9 @@
 
 Result per rule: met / not_met / unknown, with the basis of a "met" (declared vs verified data).
 Overall: any not_met -> ineligible; else any unknown -> unknown; else eligible.
+No rule at all is not evidence of eligibility: it means the sources did not state conditions, so the result is
+unknown with the reason "rules_unstated". That gap belongs to the competition, not to the person, so the team
+optimiser uses `person_status`, which does not count it against an individual candidate.
 No model decides eligibility; free-text conditions ("other") are always reported as unknown with their text.
 """
 
@@ -34,15 +37,96 @@ class RuleResult:
     message: str
     basis: str | None = None
     raw_text: str | None = None
+    # What the rule asks for, in a few words ("Sinh viên năm 1–2"), so a UI can show it without quoting the source.
+    requirement: str | None = None
+    # Why an "unknown" is unknown: profile (the person can add the fact), source (conditions not stated),
+    # organizer (a condition rules cannot evaluate; check it in the official rules).
+    gap: str | None = None
+
+
+TEAM_LEVEL_KINDS = frozenset({"team_size", "cross_university"})
+KNOWN_KINDS = frozenset(
+    {"student_status", "institution_in", "city_in", "study_year_range", "discipline_in", "age_range"}
+)
+DISCIPLINE_VI = {
+    "technology": "Công nghệ",
+    "ai_data": "AI và dữ liệu",
+    "engineering": "Kỹ thuật",
+    "business": "Kinh doanh",
+    "finance": "Tài chính",
+    "marketing": "Marketing",
+    "design": "Thiết kế",
+    "research": "Nghiên cứu",
+    "communication": "Truyền thông",
+    "science": "Khoa học tự nhiên",
+    "law": "Luật",
+    "health": "Y dược",
+    "education": "Sư phạm",
+}
+
+
+def _range(lo, hi, unit: str) -> str:
+    if lo is not None and hi is not None:
+        return f"{unit} {lo}–{hi}" if lo != hi else f"{unit} {lo}"
+    if lo is not None:
+        return f"{unit} từ {lo} trở lên"
+    if hi is not None:
+        return f"{unit} tối đa {hi}"
+    return unit
+
+
+def requirement(rule: dict) -> str | None:
+    kind, p = rule["kind"], rule.get("params") or {}
+    if kind == "student_status":
+        levels = p.get("levels", ["undergraduate"])
+        if "high_school" in levels:
+            return "Học sinh, sinh viên"
+        if "graduate" in levels and "undergraduate" in levels:
+            return "Sinh viên đại học và sau đại học"
+        return "Sinh viên đại học, cao đẳng" if "undergraduate" in levels else "Học viên sau đại học"
+    if kind == "institution_in":
+        return "Sinh viên các trường: " + ", ".join(p.get("institutions", []))
+    if kind == "city_in":
+        return "Học tập tại " + ", ".join(c for c in p.get("cities", []) if c)
+    if kind == "study_year_range":
+        return "Sinh viên " + _range(p.get("min"), p.get("max"), "năm").replace("năm từ", "từ năm")
+    if kind == "discipline_in":
+        return "Ngành " + ", ".join(DISCIPLINE_VI.get(d, d) for d in p.get("disciplines", []))
+    if kind == "age_range":
+        return _range(p.get("min"), p.get("max"), "Độ tuổi")
+    return rule.get("raw_text")
+
+
+RULES_UNSTATED = RuleResult("rules_unstated", "unknown", "Nguồn chưa nêu điều kiện tham gia.", gap="source")
 
 
 @dataclass
 class EligibilityResult:
     status: str  # eligible | ineligible | unknown
     rules: list[RuleResult] = field(default_factory=list)
+    rules_stated: bool = True
+
+    @property
+    def person_status(self) -> str:
+        """Status for comparing people: 'unstated' when only the competition's conditions are missing."""
+        return self.status if self.rules_stated else "unstated"
+
+    @property
+    def basis(self) -> str | None:
+        """'verified' only when every met condition was checked against verified data; one declared fact is enough
+        to make the whole verdict rest on what the person declared."""
+        met = [r for r in self.rules if r.status == "met"]
+        if not met:
+            return None
+        return "verified" if all(r.basis == "verified" for r in met) else "declared"
 
     def as_json(self) -> dict:
-        return {"status": self.status, "rules": [r.__dict__ for r in self.rules]}
+        return {
+            "status": self.status,
+            "rules_stated": self.rules_stated,
+            "basis": self.basis,
+            "rules": [r.__dict__ for r in self.rules],
+        }
 
 
 def _overall(results: list[RuleResult]) -> str:
@@ -65,6 +149,8 @@ def _norm_city(c: str | None) -> str | None:
 def check_person(rules: list[dict], p: PersonFacts, *, today: date | None = None) -> EligibilityResult:
     out: list[RuleResult] = []
     today = today or date.today()
+    if not any(r["kind"] not in TEAM_LEVEL_KINDS for r in rules):
+        return EligibilityResult("unknown", [RULES_UNSTATED], rules_stated=False)
     for r in rules:
         kind, params, raw = r["kind"], r.get("params") or {}, r.get("raw_text")
         if kind == "student_status":
@@ -144,10 +230,15 @@ def check_person(rules: list[dict], p: PersonFacts, *, today: date | None = None
                 )
                 ok = (lo is None or age >= lo) and (hi is None or age <= hi)
                 out.append(RuleResult(kind, "met" if ok else "not_met", f"Độ tuổi {age}.", "declared", raw))
-        elif kind in ("team_size", "cross_university"):
+        elif kind in TEAM_LEVEL_KINDS:
             continue  # team-level
         else:
             out.append(RuleResult(kind, "unknown", "Điều kiện cần tự kiểm tra trong thể lệ.", None, raw))
+    individual = [r for r in rules if r["kind"] not in TEAM_LEVEL_KINDS]
+    for r, res in zip(individual, out, strict=True):
+        res.requirement = requirement(r)
+        if res.status == "unknown":
+            res.gap = "profile" if r["kind"] in KNOWN_KINDS else "organizer"
     return EligibilityResult(_overall(out), out)
 
 
@@ -181,7 +272,10 @@ def check_team(
             out.append(RuleResult("cross_university", "met", "Các thành viên cùng trường."))
     elif cross_university == "unknown" and len({m.institution_id for m in members if m.institution_id}) > 1:
         out.append(RuleResult("cross_university", "unknown", "Đội liên trường; thể lệ chưa nêu rõ có cho phép."))
-    for m in members:
+    stated = any(r["kind"] not in TEAM_LEVEL_KINDS for r in rules)
+    if not stated:
+        out.append(RULES_UNSTATED)
+    for m in members if stated else []:
         res = check_person(rules, m)
         if res.status != "eligible":
             worst = "not_met" if res.status == "ineligible" else "unknown"
@@ -190,4 +284,4 @@ def check_team(
                     "member", worst, f"Một thành viên có điều kiện {'không đạt' if worst == 'not_met' else 'chưa rõ'}."
                 )
             )
-    return EligibilityResult(_overall(out), out)
+    return EligibilityResult(_overall(out), out, rules_stated=stated)

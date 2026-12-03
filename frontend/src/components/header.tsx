@@ -18,6 +18,7 @@ const NAV = [
   { href: "/", label: "Cuộc thi", match: (p: string) => p === "/" || p.startsWith("/competitions") },
   { href: "/me/teams", label: "Đội của tôi", match: (p: string) => p.startsWith("/me/teams") || p.startsWith("/teams") },
   { href: "/me/skills", label: "Hồ sơ năng lực", match: (p: string) => p.startsWith("/me/skills") },
+  { href: "/assistant", label: "Trợ lý", match: (p: string) => p.startsWith("/assistant") },
 ];
 
 function useTheme() {
@@ -68,7 +69,7 @@ export function Header() {
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/85">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4 sm:px-6">
-        <Link href="/" className="shrink-0 text-ink" aria-label="CoNexus — trang chủ">
+        <Link href="/" className="shrink-0 text-ink" aria-label="CoNexus, trang chủ">
           <Logo className="h-6 w-auto" />
         </Link>
         <nav className="hidden items-center gap-1 md:flex" aria-label="Điều hướng chính">
@@ -210,7 +211,7 @@ function VerifyBanner() {
       <p className="mx-auto max-w-6xl px-4 py-2 text-[13px] text-ink-2 sm:px-6">
         Xác nhận email để gửi lời mời, tham gia danh sách tìm đội và gửi thông tin cuộc thi.{" "}
         {sent ? (
-          <span className="text-ink-3">Đã gửi — kiểm tra hộp thư của bạn.</span>
+          <span className="text-ink-3">Đã gửi. Kiểm tra hộp thư của bạn.</span>
         ) : (
           <button onClick={resend} className="link">Gửi lại email xác nhận</button>
         )}

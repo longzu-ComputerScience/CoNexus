@@ -48,6 +48,11 @@ PUBLICATION_STATES = ("draft", "review", "published", "disputed", "archived")
 VERIFICATION_STATES = ("unverified", "source_verified", "organizer_verified")
 LIFECYCLE_FLAGS = ("none", "cancelled", "postponed")
 DATA_ORIGINS = ("ingested", "organizer", "community", "moderator")
+# A public URL is not a licence. An image is shown only with a recorded basis for reuse; images found on a source
+# page are kept as unreviewed candidates for a moderator.
+IMAGE_ORIGINS = ("organizer", "moderator", "source")
+IMAGE_RIGHTS = ("organizer_provided", "permission_granted", "unreviewed", "rejected")
+DISPLAYABLE_IMAGE_RIGHTS = ("organizer_provided", "permission_granted")
 
 
 class Organization(Base):
@@ -71,6 +76,8 @@ class Competition(Base):
         choice("verification", VERIFICATION_STATES),
         choice("lifecycle_flag", LIFECYCLE_FLAGS),
         choice("data_origin", DATA_ORIGINS),
+        choice("image_origin", IMAGE_ORIGINS),
+        choice("image_rights", IMAGE_RIGHTS),
         Index("ix_competitions_search", "search_document", postgresql_using="gin"),
         Index("ix_competitions_deadline", "registration_deadline_on"),
         Index("ix_competitions_series", "series_key", "edition_year"),
@@ -111,6 +118,15 @@ class Competition(Base):
     official_url: Mapped[str | None] = mapped_column(String(600))
     registration_url: Mapped[str | None] = mapped_column(String(600))
     rules_url: Mapped[str | None] = mapped_column(String(600))
+    # Cover image (official poster): see IMAGE_RIGHTS.
+    image_url: Mapped[str | None] = mapped_column(String(600))
+    image_alt: Mapped[str | None] = mapped_column(String(300))
+    image_source_url: Mapped[str | None] = mapped_column(String(1000))
+    image_origin: Mapped[str | None] = mapped_column(String(16))
+    image_rights: Mapped[str | None] = mapped_column(String(24))
+    image_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Set when resized copies of the current image are stored (PosterRendition); cleared whenever the image changes.
+    image_cached_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     publication_state: Mapped[str] = mapped_column(String(16), default="draft")
     verification: Mapped[str] = mapped_column(String(24), default="unverified")
     data_origin: Mapped[str] = mapped_column(String(16), default="ingested")
@@ -361,3 +377,21 @@ class OrganizerClaim(Base):
     review_note: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = ts_created()
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class PosterRendition(Base):
+    """A resized WebP copy of a competition's displayable image, made once by the worker (competitions/posters.py)."""
+
+    __tablename__ = "poster_renditions"
+    __table_args__ = (choice("size", ("thumb", "large")),)
+
+    competition_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("competitions.id", ondelete="CASCADE"), primary_key=True
+    )
+    size: Mapped[str] = mapped_column(String(8), primary_key=True)
+    mime: Mapped[str] = mapped_column(String(32))
+    width: Mapped[int] = mapped_column(Integer)
+    height: Mapped[int] = mapped_column(Integer)
+    data: Mapped[bytes] = mapped_column(LargeBinary)
+    source_url: Mapped[str] = mapped_column(String(600))
+    created_at: Mapped[datetime] = ts_created()

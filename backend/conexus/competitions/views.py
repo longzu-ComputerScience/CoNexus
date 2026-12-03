@@ -17,6 +17,7 @@ from conexus.models import (
     SourceDocument,
     Team,
 )
+from conexus.models.competitions import DISPLAYABLE_IMAGE_RIGHTS
 from conexus.skills.taxonomy import load_taxonomy
 
 KEY_FIELDS = [
@@ -70,7 +71,15 @@ def card(
         "last_checked_at": c.last_checked_at.isoformat() if c.last_checked_at else None,
         "teams_recruiting": teams_recruiting,
         "pool_size": pool_size,
+        "image": image_json(c),
     }
+
+
+def image_json(c: Competition) -> dict | None:
+    """The cover image, only when there is a recorded right to show it."""
+    if not c.image_url or c.image_rights not in DISPLAYABLE_IMAGE_RIGHTS:
+        return None
+    return {"url": c.image_url, "alt": c.image_alt or c.title, "origin": c.image_origin}
 
 
 def counts(db: Session, ids: list) -> tuple[dict, dict]:

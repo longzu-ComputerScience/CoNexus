@@ -1,0 +1,21 @@
+# Representative assistant requests and the tool that should answer each one. Written for this evaluation
+# (2026-12-03) against the development fixtures; not collected from real users.
+# focus: the competition page the request is asked from; login: whether the fixture user is signed in.
+focus_slug: startup-challenge-2027
+user: ngochan@example.com
+tasks:
+  - {id: s1, text: "Tìm cuộc thi AI online còn hạn đăng ký", tool: search_competitions}
+  - {id: s2, text: "Có cuộc thi khởi nghiệp nào cho sinh viên TP.HCM không?", tool: search_competitions}
+  - {id: s3, text: "Cuộc thi thiết kế miễn phí", tool: search_competitions}
+  - {id: s4, text: "Cuộc thi trực tuyến về marketing", tool: search_competitions, focus: true}
+  - {id: r1, text: "Gợi ý cuộc thi phù hợp với mình", tool: recommend_competitions, login: true}
+  - {id: r2, text: "Mình nên thi gì trong tháng này?", tool: recommend_competitions, login: true}
+  - {id: e1, text: "Mình có đủ điều kiện tham gia không?", tool: check_eligibility, focus: true, login: true}
+  - {id: e2, text: "Cuộc thi này có cho sinh viên năm nhất tham gia không?", tool: check_eligibility, focus: true, login: true}
+  - {id: d1, text: "Hạn đăng ký của cuộc thi này là khi nào?", tool: get_competition_details, focus: true}
+  - {id: d2, text: "Giải thưởng bao nhiêu?", tool: get_competition_details, focus: true}
+  - {id: t1, text: "Đội nào đang tuyển hợp với mình?", tool: find_teams, focus: true, login: true}
+  - {id: t2, text: "Tìm đồng đội cho cuộc thi này", tool: find_teams, focus: true, login: true}
+  - {id: c1, text: "Đội mình còn thiếu kỹ năng gì?", tool: team_coverage, focus: true, login: true}
+  - {id: w1, text: "Soạn mô tả tuyển thành viên cho đội", tool: draft_recruitment, focus: true, login: true}
+  - {id: p1, text: "Hồ sơ của mình nên bổ sung gì?", tool: suggest_profile_updates, login: true}

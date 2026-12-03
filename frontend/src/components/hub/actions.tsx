@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, Bell, BellOff, Flag, Plus, UserCheck, Users } from "lucide-react";
+import { ArrowUpRight, Bell, BellOff, Flag, MessageSquare, Plus, UserCheck, Users } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import useSWR from "swr";
@@ -77,6 +77,9 @@ export function CompetitionActions({ competition: c }: { competition: Competitio
         {watching ? <BellOff className="size-4" /> : <Bell className="size-4" />}
         {watching ? "Đang theo dõi" : "Theo dõi"}
       </Button>
+      <ButtonLink href={`/assistant?c=${c.slug}`} variant="secondary">
+        <MessageSquare className="size-4" /> Hỏi trợ lý
+      </ButtonLink>
       {c.registration_url && (
         <a href={c.registration_url} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-1.5 px-2 text-sm text-brand-ink hover:underline">
           Đăng ký với ban tổ chức <ArrowUpRight className="size-4" />
@@ -164,7 +167,7 @@ function InterestDialog({ competition: c, onClose, emailVerified }: { competitio
             disabled={!emailVerified}
             onChange={(e) => setVisible(e.target.checked)}
             label="Hiển thị tôi trong danh sách người đang tìm đội của cuộc thi này"
-            description={emailVerified ? "Người khác thấy tên, chuyên ngành và kỹ năng công khai — không thấy thông tin liên hệ." : "Cần xác nhận email trước."}
+            description={emailVerified ? "Người khác thấy tên, chuyên ngành và kỹ năng công khai, không thấy thông tin liên hệ." : "Cần xác nhận email trước."}
           />
           <Field label="Vai trò bạn muốn đảm nhận" htmlFor="roles" optional>
             <Select

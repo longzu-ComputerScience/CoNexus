@@ -7,11 +7,11 @@ import useSWR from "swr";
 import { Dialog } from "@/components/overlay";
 import { SkillPicker } from "@/components/profile-fields";
 import { useToast } from "@/components/toast";
-import { Button, Input, Select } from "@/components/ui";
+import { Button, Input, Select, Textarea } from "@/components/ui";
 import { apiSend } from "@/lib/api";
 import type { Role, TeamView } from "@/lib/types";
 
-type Draft = { title: string; role_key: string | null; slots: number; skills: { skill_id: number; name: string; importance: string }[] };
+type Draft = { title: string; role_key: string | null; slots: number; notes: string; skills: { skill_id: number; name: string; importance: string }[] };
 
 export const IMPORTANCE_LABEL: Record<string, string> = { critical: "Bắt buộc", important: "Quan trọng", nice: "Nên có" };
 
@@ -23,7 +23,7 @@ export function RolesEditor(props: { team: TeamView; open: boolean; onOpenChange
 function RolesEditorBody({ team, open, onOpenChange, onSaved }: { team: TeamView; open: boolean; onOpenChange: (o: boolean) => void; onSaved: () => void }) {
   const toast = useToast();
   const { data: templates } = useSWR<{ items: Role[] }>("/api/roles");
-  const [roles, setRoles] = useState<Draft[]>(() => team.roles.map((r) => ({ title: r.title, role_key: r.role_key, slots: r.slots, skills: r.skills.map((s) => ({ skill_id: s.skill_id, name: s.name ?? String(s.skill_id), importance: s.importance })) })));
+  const [roles, setRoles] = useState<Draft[]>(() => team.roles.map((r) => ({ title: r.title, role_key: r.role_key, slots: r.slots, notes: r.notes ?? "", skills: r.skills.map((s) => ({ skill_id: s.skill_id, name: s.name ?? String(s.skill_id), importance: s.importance })) })));
   const [busy, setBusy] = useState(false);
 
   const update = (i: number, patch: Partial<Draft>) => setRoles((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)));
@@ -38,7 +38,7 @@ function RolesEditorBody({ team, open, onOpenChange, onSaved }: { team: TeamView
     setBusy(true);
     try {
       await apiSend("PUT", `/api/teams/${team.id}/roles`, {
-        roles: roles.filter((r) => r.title.trim()).map((r) => ({ title: r.title.trim(), role_key: r.role_key, slots: r.slots, skills: r.skills.map((s) => ({ skill_id: s.skill_id, importance: s.importance })) })),
+        roles: roles.filter((r) => r.title.trim()).map((r) => ({ title: r.title.trim(), role_key: r.role_key, slots: r.slots, notes: r.notes.trim() || null, skills: r.skills.map((s) => ({ skill_id: s.skill_id, importance: s.importance })) })),
       });
       toast("good", "Đã lưu vai trò.");
       onOpenChange(false);
@@ -79,13 +79,22 @@ function RolesEditorBody({ team, open, onOpenChange, onSaved }: { team: TeamView
                 </li>
               ))}
             </ul>
+            <Textarea
+              aria-label={`Ghi chú tuyển cho vai trò ${r.title || i + 1}`}
+              placeholder="Ghi chú tuyển, không bắt buộc. Ví dụ: ưu tiên người từng thuyết trình bằng tiếng Anh."
+              className="mt-2"
+              rows={2}
+              maxLength={1000}
+              value={r.notes}
+              onChange={(e) => update(i, { notes: e.target.value })}
+            />
             <div className="mt-2">
               <SkillPicker exclude={r.skills.map((s) => s.skill_id)} onPick={(s) => update(i, { skills: [...r.skills, { skill_id: s.id, name: s.name_vi ?? s.name, importance: "important" }] })} />
             </div>
           </fieldset>
         ))}
         {roles.length < 10 && (
-          <Button variant="secondary" size="sm" onClick={() => setRoles([...roles, { title: "", role_key: null, slots: 1, skills: [] }])}><Plus className="size-3.5" /> Thêm vai trò</Button>
+          <Button variant="secondary" size="sm" onClick={() => setRoles([...roles, { title: "", role_key: null, slots: 1, notes: "", skills: [] }])}><Plus className="size-3.5" /> Thêm vai trò</Button>
         )}
       </div>
     </Dialog>

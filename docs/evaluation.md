@@ -246,10 +246,57 @@ interaction. These are **lab numbers, not field data**; there are no real-user m
 All pages are inside the "good" Core Web Vitals thresholds (LCP ≤ 2.5 s, CLS ≤ 0.1, INP ≤ 200 ms) in this lab
 setting. The mobile login LCP is the slowest and the closest to the limit.
 
-## 8. Functional tests
+**Re-measured after the 2026-12-03 product update** (card grid, filter sheet, category counts, cover image slot):
+`eval/results/latency.2026-12-03.json` and `web-vitals.2026-12-03.json`. Same scripts and machine, but not the
+same conditions. The corpus has 49 competitions (34 published), the API ran under `npm run dev:all`, and another
+project's servers were running on the machine.
 
-| Suite | Command | Result (2026-11-30) |
+| Page (lab) | Desktop LCP | Mobile LCP | CLS | Mobile TBT | Mobile INP≈ |
+|---|---|---|---|---|---|
+| Discovery `/` | 164 ms | 0.99 s | 0 | 334 ms | 120 ms |
+| Search results | 164 ms | 0.89 s | 0 | 250 ms | – |
+| Competition hub | 148 ms | 0.92 s | 0 | 131 ms | 72 ms |
+| Data sources | 100 ms | 0.89 s | 0 | 83 ms | – |
+| Login | 136 ms | 2.22 s | 0 | 79 ms | 16 ms |
+
+Everything stays "good". The discovery INP proxy rose from 72 to 120 ms. On phones the scripted interaction now
+opens the filter sheet before toggling "Miễn phí", where it used to toggle an inline button, so the two numbers
+measure different interactions. API p50 over HTTP was higher across the board (browse 33.1 ms, detail 27.1 ms,
+searches 35–41 ms, optimize 98 ms). The detail endpoint, whose code did not change, slowed by a similar ratio,
+which points to the measuring conditions. The one added cost was measured in-process, A/B on the same database:
+the browse handler takes 8.6 ms without `category_counts` and 10.6 ms with it (p50, 60 runs).
+
+## 8. Assistant
+
+`eval/assistant.py` runs 15 representative requests (`eval/gold/assistant.yaml`, written for this purpose, not
+collected from users) against the development database and checks which tool answered each one.
+
+| Path | Tool chosen correctly | Answer grounded in tool data (cards) | Tool errors | p50 / p95 ms |
+|---|---|---|---|---|
+| Direct (no model, keyword routing) | 12 / 15 (0.80) | 14 / 15 | 2 | 45 / 869 |
+| Model (tool calling) | not run: no provider key on this machine | | | |
+
+The three direct-path misses are questions about the competition being viewed ("Hạn đăng ký… khi nào?", "Giải
+thưởng bao nhiêu?", "…có cho sinh viên năm nhất tham gia không?"), which the keyword router sends to search. The
+router was not tuned on these tasks afterwards, so the figure stays an honest baseline for the fallback. The two
+tool errors are expected: the fixture user already has a team, and `find_teams` declines for people who have one.
+The p95 is the first call that loads the embedding model.
+
+The model path has unit tests with a scripted provider and mocked HTTP transports, but **no live provider call
+was made**, so there is no measured accuracy, latency, token use or cost for it yet. To measure it, set
+`CONEXUS_LLM_PROVIDER`, `CONEXUS_LLM_MODEL` and the key, then run `python -m eval.assistant`; results go to
+`eval/results/assistant.json` next to the direct-path numbers.
+
+**Recommendations.** `tests/test_recommendation.py` checks the ordering on fixtures built for it: an eligible
+competition ranks above "needs checking" ones even when one of those has a much larger prize (and so a higher raw
+score), an ineligible one is left out, the reason for "needs checking" is stated, and "personalisation off"
+returns nothing. There is no graded relevance benchmark for personalised recommendations yet, so no nDCG is
+reported for them; the search numbers in section 4 measure search, not recommendation.
+
+## 9. Functional tests
+
+| Suite | Command | Result (2026-12-03) |
 |---|---|---|
-| Backend unit and API tests | `uv run pytest` | 81 passed. Covers extraction, matching optimality vs exhaustive, API security (IDOR, privacy, CSRF, rate limits), 4-way concurrent acceptance for 1 seat, and the ingestion pipeline |
+| Backend unit and API tests | `uv run pytest` | 112 passed (90 before the assistant update, 83 before the 2026-12-03 product update). New in the assistant update: empty rule lists are unknown, eligibility-first recommendations and "personalisation off", the assistant loop with a scripted provider, unknown tools and smuggled ids refused, injected source text stays data, provider fallback order and bounded rounds, OpenAI and Anthropic adapter parsing and error mapping (mocked transports), recruitment drafts for leaders only, role coverage access, role notes kept, team chat access, history from joining, idempotent sends and revocation, message reports, accepting an old invitation after a block or a disband, members-only teams never recommended to outsiders, CV field suggestions. Covers extraction, matching optimality vs exhaustive, API security (IDOR, privacy, CSRF, rate limits), 4-way concurrent acceptance for 1 seat, and the ingestion pipeline |
 | Lint | `ruff check`, `ruff format --check`, `eslint`, `tsc --noEmit` | clean |
-| End-to-end (Playwright, Edge) | `PW_CHANNEL=msedge npm run test:e2e` | 13 passed in 44 s. Desktop: search and provenance, empty results, filters, axe WCAG 2.2 AA scans on 5 pages, registration → onboarding without GitHub, compose → optimise → invite → accept, protected pages. Pixel 7: menu, filters, signed-in pages without horizontal overflow |
+| End-to-end (Playwright, Edge) | `PW_CHANNEL=msedge npm run test:e2e` | 16 passed in 1.1 min, with the API started with `CONEXUS_RATE_LIMITS_ENABLED=false` as `playwright.config.ts` says (13 before the assistant update; new: the assistant answering from the database with real links and an axe scan, eligibility from a competition page, and two signed-in browsers chatting in one team room until one leaves). Earlier: the phone test goes through the filter sheet. Desktop: search and provenance, empty results, filters, axe WCAG 2.2 AA scans on 5 pages, registration → onboarding without GitHub, compose → optimise → invite → accept, protected pages. Pixel 7: menu, filters, signed-in pages without horizontal overflow |

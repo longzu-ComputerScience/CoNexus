@@ -161,7 +161,7 @@ def reconcile(
         if _norm(cur_value) == _norm(item.value):
             new.state = "accepted"  # corroborating source
             continue
-        if cur_value is None:
+        if cur_value in (None, [], "unknown"):  # nothing known yet: a first value is not a change
             new.state = "accepted"
             apply_field(comp, name, item.value)
             out.accepted.append(name)
@@ -210,7 +210,54 @@ def reconcile(
             _review_conflict(db, comp, name, cur_value, item.value, doc, note="equal_authority_disagreement")
             continue
         new.state = "candidate"  # lower-authority source disagrees; kept for the record
+    _retract_unstated(db, comp, doc, ex, out)
     return out
+
+
+# What "the source does not say" looks like for columns that are not nullable.
+UNKNOWN_VALUE = {
+    "participation_mode": "unknown",
+    "geographic_scope": "unknown",
+    "cross_university": "unknown",
+    "categories": [],
+}
+
+
+def _retract_unstated(
+    db: Session, comp: Competition, doc: SourceDocument, ex: Extraction, out: ReconcileResult
+) -> None:
+    """A value that only this document supported, and that this document no longer states, goes back to unknown.
+
+    This happens when an extraction rule is corrected (the earlier value was a misreading, e.g. "Châu Á – Thái Bình
+    Dương" read as the province Bình Dương) or when the page itself dropped the statement. A value corroborated by
+    another document, or entered by an organizer or moderator, is kept.
+    """
+    for name in sorted(FIELD_NAMES - set(ex.fields) - {"title"}):
+        accepted = db.scalars(
+            select(FieldValue).where(
+                FieldValue.competition_id == comp.id, FieldValue.field_name == name, FieldValue.state == "accepted"
+            )
+        ).all()
+        if not accepted or any(fv.origin != "extracted" or fv.source_document_id != doc.id for fv in accepted):
+            continue
+        old = current_value(comp, name)
+        for fv in accepted:
+            fv.state = "superseded"
+        unknown = UNKNOWN_VALUE.get(name)
+        apply_field(comp, name, unknown)
+        if old not in (None, [], "unknown"):
+            ch = CompetitionChange(
+                competition_id=comp.id,
+                field_name=name,
+                kind="field_updated",
+                old_value=old,
+                new_value=None,
+                field_value_id=accepted[0].id,
+                # A correction of our own reading, not news from the organizer: no notification.
+                is_significant=False,
+            )
+            db.add(ch)
+            out.changes.append(ch)
 
 
 def _review_conflict(db: Session, comp: Competition, name: str, old, new, doc: SourceDocument, note: str) -> None:

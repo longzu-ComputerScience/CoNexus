@@ -4,27 +4,46 @@ import clsx from "clsx";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState, useTransition } from "react";
+import { createContext, type ReactNode, type TransitionStartFunction, useContext, useState, useTransition } from "react";
 
-import { CATEGORY_LABEL } from "@/lib/format";
+import { CATEGORY_LABEL, MODE_LABEL } from "@/lib/format";
+import { Sheet } from "./overlay";
 import { Button, Select } from "./ui";
 
 const CATEGORIES = ["hackathon", "ai_data", "programming", "startup", "case_study", "business", "marketing", "finance",
   "design", "research", "engineering", "science", "communication", "social_impact"];
 
-export function DiscoveryControls({
-  initialQuery,
-  understood,
-}: {
-  initialQuery: string;
-  understood: { key: string; label: string; soft?: boolean }[];
-}) {
+const STATUS_OPTIONS: [string, string][] = [
+  ["active", "Còn hạn đăng ký"],
+  ["closing_soon", "Sắp hết hạn (≤ 7 ngày)"],
+  ["upcoming", "Sắp mở đăng ký"],
+  ["ended", "Đã kết thúc"],
+  ["all", "Tất cả"],
+];
+const SIZE_OPTIONS: [string, string][] = [["1", "Thi cá nhân"], ["2", "Đội 2 người"], ["3", "Đội 3 người"], ["4", "Đội 4 người"], ["5", "Đội 5 người"]];
+
+// Filter changes are URL navigations inside one transition, so the results can show that they are updating.
+const Pending = createContext<{ pending: boolean; start: TransitionStartFunction }>({ pending: false, start: (fn) => fn() });
+
+export function DiscoveryProvider({ children }: { children: ReactNode }) {
+  const [pending, start] = useTransition();
+  return <Pending.Provider value={{ pending, start }}>{children}</Pending.Provider>;
+}
+
+export function ResultsRegion({ children }: { children: ReactNode }) {
+  const { pending } = useContext(Pending);
+  return (
+    <div aria-busy={pending} className={clsx("transition-opacity duration-150", pending && "pointer-events-none opacity-55")}>
+      {children}
+    </div>
+  );
+}
+
+function useFilters() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const [q, setQ] = useState(initialQuery);
-  const [pending, start] = useTransition();
-  const [showFilters, setShowFilters] = useState(false);
+  const { pending, start } = useContext(Pending);
 
   function update(mutate: (sp: URLSearchParams) => void) {
     const sp = new URLSearchParams(params.toString());
@@ -37,16 +56,55 @@ export function DiscoveryControls({
   const cats = params.getAll("category");
   const status = params.get("status") ?? "active";
   const mode = params.get("mode") ?? "";
-  const activeCount = cats.length + (mode ? 1 : 0) + (status !== "active" ? 1 : 0) +
-    (params.get("free") ? 1 : 0) + (params.get("recruiting") ? 1 : 0) + (params.get("team_size") ? 1 : 0);
+  const size = params.get("team_size") ?? "";
+  const free = Boolean(params.get("free"));
+  const recruiting = Boolean(params.get("recruiting"));
+  const set = (key: string, value: string | null) => update((sp) => (value ? sp.set(key, value) : sp.delete(key)));
+  const toggleCategory = (c: string) =>
+    update((sp) => {
+      const next = cats.includes(c) ? cats.filter((x) => x !== c) : [...cats, c];
+      sp.delete("category");
+      next.forEach((x) => sp.append("category", x));
+    });
+
+  // Every active filter as a removable chip, in the order the controls appear.
+  const active: { key: string; label: string; remove: () => void }[] = [
+    ...(status !== "active" ? [{ key: "status", label: STATUS_OPTIONS.find(([v]) => v === status)?.[1] ?? status, remove: () => set("status", null) }] : []),
+    ...cats.map((c) => ({ key: `c-${c}`, label: CATEGORY_LABEL[c] ?? c, remove: () => toggleCategory(c) })),
+    ...(mode ? [{ key: "mode", label: MODE_LABEL[mode] ?? mode, remove: () => set("mode", null) }] : []),
+    ...(size ? [{ key: "size", label: SIZE_OPTIONS.find(([v]) => v === size)?.[1] ?? size, remove: () => set("team_size", null) }] : []),
+    ...(free ? [{ key: "free", label: "Miễn phí", remove: () => set("free", null) }] : []),
+    ...(recruiting ? [{ key: "rec", label: "Có đội đang tuyển", remove: () => set("recruiting", null) }] : []),
+  ];
+  const q = params.get("q") ?? "";
+  const clearHref = q ? `/?q=${encodeURIComponent(q)}` : "/";
+  return { update, set, toggleCategory, cats, status, mode, size, free, recruiting, active, clearHref, pending };
+}
+
+type Filters = ReturnType<typeof useFilters>;
+
+export function DiscoveryControls({
+  initialQuery,
+  understood,
+  categoryCounts,
+  total,
+}: {
+  initialQuery: string;
+  understood: { key: string; label: string; soft?: boolean }[];
+  categoryCounts: Record<string, number> | null;
+  total: number | null;
+}) {
+  const f = useFilters();
+  const [q, setQ] = useState(initialQuery);
+  const [sheet, setSheet] = useState(false);
 
   return (
-    <div className="mt-5" aria-busy={pending}>
+    <div className="mt-5">
       <form
         role="search"
         onSubmit={(e) => {
           e.preventDefault();
-          update((sp) => (q.trim() ? sp.set("q", q.trim()) : sp.delete("q")));
+          f.set("q", q.trim() || null);
         }}
         className="flex gap-2"
       >
@@ -55,10 +113,11 @@ export function DiscoveryControls({
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" aria-hidden />
           <input
             id="q"
+            type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Ví dụ: cuộc thi AI cho sinh viên UIT, online hoặc tại TP.HCM"
-            className="h-11 w-full rounded-md border border-line-strong bg-surface pl-9 pr-9 text-[15px] placeholder:text-ink-3 hover:border-ink-3 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
+            className="h-11 w-full rounded-md border border-line-strong bg-surface pl-9 pr-9 text-[15px] placeholder:text-ink-3 hover:border-ink-3 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25 [&::-webkit-search-cancel-button]:hidden"
             autoComplete="off"
             enterKeyHint="search"
           />
@@ -66,29 +125,28 @@ export function DiscoveryControls({
             <button
               type="button"
               aria-label="Xóa từ khóa"
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-ink-3 hover:text-ink"
+              className="absolute right-1.5 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded text-ink-3 hover:text-ink"
               onClick={() => {
                 setQ("");
-                update((sp) => sp.delete("q"));
+                f.set("q", null);
               }}
             >
               <X className="size-4" />
             </button>
           )}
         </div>
-        <Button type="submit" size="lg" loading={pending} className="hidden sm:inline-flex">Tìm</Button>
+        <Button type="submit" size="lg" loading={f.pending} className="max-sm:hidden">Tìm</Button>
         <Button
           type="button"
           variant="secondary"
           size="lg"
-          className="sm:hidden"
-          aria-expanded={showFilters}
-          aria-controls="filters"
-          onClick={() => setShowFilters((s) => !s)}
-          aria-label="Bộ lọc"
+          className="px-3.5 sm:hidden"
+          aria-haspopup="dialog"
+          onClick={() => setSheet(true)}
+          aria-label={f.active.length ? `Bộ lọc, đang bật ${f.active.length}` : "Bộ lọc"}
         >
           <SlidersHorizontal className="size-4" />
-          {activeCount > 0 && <span className="tabular text-[12px]">{activeCount}</span>}
+          {f.active.length > 0 && <span className="tabular grid size-5 place-items-center rounded-full bg-brand-strong text-[11px] text-white">{f.active.length}</span>}
         </Button>
       </form>
 
@@ -104,69 +162,123 @@ export function DiscoveryControls({
         </p>
       )}
 
-      <div id="filters" className={clsx("mt-4 space-y-3", !showFilters && "hidden sm:block")}>
-        <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-          <div className="flex gap-1.5 sm:flex-wrap" role="group" aria-label="Lĩnh vực">
-            {CATEGORIES.map((c) => {
-              const on = cats.includes(c);
-              return (
-                <button
-                  key={c}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() =>
-                    update((sp) => {
-                      const next = on ? cats.filter((x) => x !== c) : [...cats, c];
-                      sp.delete("category");
-                      next.forEach((x) => sp.append("category", x));
-                    })
-                  }
-                  className={clsx(
-                    "h-8 shrink-0 rounded-full border px-3 text-[13px] transition-colors",
-                    on ? "border-brand bg-brand-soft font-medium text-brand-ink" : "border-line-strong bg-surface text-ink-2 hover:border-ink-3",
-                  )}
-                >
-                  {CATEGORY_LABEL[c]}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+      {/* Wide screens: every control in view. */}
+      <div className="mt-4 hidden space-y-3 sm:block">
+        <CategoryChips f={f} counts={categoryCounts} />
         <div className="flex flex-wrap items-center gap-2">
-          <label className="sr-only" htmlFor="f-status">Trạng thái</label>
-          <Select id="f-status" value={status} className="h-9 w-auto text-sm" onChange={(e) => update((sp) => (e.target.value === "active" ? sp.delete("status") : sp.set("status", e.target.value)))}>
-            <option value="active">Còn hạn đăng ký</option>
-            <option value="closing_soon">Sắp hết hạn (≤ 7 ngày)</option>
-            <option value="upcoming">Sắp mở đăng ký</option>
-            <option value="ended">Đã kết thúc</option>
-            <option value="all">Tất cả</option>
-          </Select>
-          <label className="sr-only" htmlFor="f-mode">Hình thức</label>
-          <Select id="f-mode" value={mode} className="h-9 w-auto text-sm" onChange={(e) => update((sp) => (e.target.value ? sp.set("mode", e.target.value) : sp.delete("mode")))}>
-            <option value="">Mọi hình thức</option>
-            <option value="online">Trực tuyến</option>
-            <option value="offline">Trực tiếp</option>
-            <option value="hybrid">Kết hợp</option>
-          </Select>
-          <label className="sr-only" htmlFor="f-size">Quy mô đội</label>
-          <Select id="f-size" value={params.get("team_size") ?? ""} className="h-9 w-auto text-sm" onChange={(e) => update((sp) => (e.target.value ? sp.set("team_size", e.target.value) : sp.delete("team_size")))}>
-            <option value="">Mọi quy mô</option>
-            <option value="1">Thi cá nhân</option>
-            <option value="2">Đội 2 người</option>
-            <option value="3">Đội 3 người</option>
-            <option value="4">Đội 4 người</option>
-            <option value="5">Đội 5 người</option>
-          </Select>
-          <Toggle label="Có đội đang tuyển" on={Boolean(params.get("recruiting"))} onChange={(v) => update((sp) => (v ? sp.set("recruiting", "true") : sp.delete("recruiting")))} />
-          <Toggle label="Miễn phí" on={Boolean(params.get("free"))} onChange={(v) => update((sp) => (v ? sp.set("free", "true") : sp.delete("free")))} />
-          {activeCount > 0 && (
-            <Link href={q ? `/?q=${encodeURIComponent(q)}` : "/"} className="ml-1 text-[13px] text-ink-3 underline underline-offset-4 hover:text-ink">
-              Xóa bộ lọc
-            </Link>
+          <FilterSelects f={f} />
+          <Toggle label="Có đội đang tuyển" on={f.recruiting} onChange={(v) => f.set("recruiting", v ? "true" : null)} />
+          <Toggle label="Miễn phí" on={f.free} onChange={(v) => f.set("free", v ? "true" : null)} />
+          {f.active.length > 0 && (
+            <Link href={f.clearHref} className="ml-1 text-[13px] text-ink-3 underline underline-offset-4 hover:text-ink">Xóa bộ lọc</Link>
           )}
         </div>
       </div>
+
+      {/* Phones: the controls live in a sheet; what is active stays visible and removable here. */}
+      {f.active.length > 0 && (
+        <div className="mt-3 flex flex-wrap items-center gap-1.5 sm:hidden" aria-label="Bộ lọc đang bật">
+          {f.active.map((a) => (
+            <button
+              key={a.key}
+              type="button"
+              onClick={a.remove}
+              className="inline-flex h-8 items-center gap-1 rounded-full border border-brand bg-brand-soft pl-3 pr-2 text-[13px] font-medium text-brand-ink"
+              aria-label={`Bỏ lọc: ${a.label}`}
+            >
+              {a.label}
+              <X className="size-3.5" aria-hidden />
+            </button>
+          ))}
+          <Link href={f.clearHref} className="px-1.5 text-[13px] text-ink-3 underline underline-offset-4">Xóa tất cả</Link>
+        </div>
+      )}
+      <Sheet
+        open={sheet}
+        onOpenChange={setSheet}
+        title="Bộ lọc"
+        footer={
+          <div className="flex gap-2">
+            {f.active.length > 0 && (
+              <Link href={f.clearHref} onClick={() => setSheet(false)} className="inline-flex h-11 items-center px-3 text-sm text-ink-2 underline underline-offset-4">Xóa tất cả</Link>
+            )}
+            <Button size="lg" className="flex-1" loading={f.pending} onClick={() => setSheet(false)}>
+              {total === null ? "Xem kết quả" : `Xem ${total} cuộc thi`}
+            </Button>
+          </div>
+        }
+      >
+        <div className="space-y-5">
+          <fieldset>
+            <legend className="mb-2 text-[13px] font-medium text-ink-2">Lĩnh vực</legend>
+            <CategoryChips f={f} counts={categoryCounts} />
+          </fieldset>
+          <fieldset className="grid gap-3">
+            <legend className="mb-2 text-[13px] font-medium text-ink-2">Thời hạn, hình thức, quy mô</legend>
+            <FilterSelects f={f} stacked />
+          </fieldset>
+          <div className="flex flex-wrap gap-2">
+            <Toggle label="Có đội đang tuyển" on={f.recruiting} onChange={(v) => f.set("recruiting", v ? "true" : null)} />
+            <Toggle label="Miễn phí" on={f.free} onChange={(v) => f.set("free", v ? "true" : null)} />
+          </div>
+        </div>
+      </Sheet>
     </div>
+  );
+}
+
+function CategoryChips({ f, counts }: { f: Filters; counts: Record<string, number> | null }) {
+  // While browsing, a category with no competition under the other filters is hidden: it can only lead to an
+  // empty page. With a free-text query there are no counts and every category stays available.
+  const shown = CATEGORIES.filter((c) => counts === null || (counts[c] ?? 0) > 0 || f.cats.includes(c));
+  if (shown.length === 0) return null;
+  return (
+    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Lĩnh vực">
+      {shown.map((c) => {
+        const on = f.cats.includes(c);
+        const n = counts?.[c];
+        return (
+          <button
+            key={c}
+            type="button"
+            aria-pressed={on}
+            onClick={() => f.toggleCategory(c)}
+            className={clsx(
+              "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] transition-colors",
+              on ? "border-brand bg-brand-soft font-medium text-brand-ink" : "border-line-strong bg-surface text-ink-2 hover:border-ink-3",
+            )}
+          >
+            {CATEGORY_LABEL[c]}
+            {n !== undefined && <span className={clsx("tabular text-[12px]", on ? "text-brand-ink" : "text-ink-3")}>{n}</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function FilterSelects({ f, stacked }: { f: Filters; stacked?: boolean }) {
+  const cls = clsx("h-9 text-sm", stacked ? "w-full h-11" : "w-auto");
+  const id = (s: string) => `${stacked ? "m" : "d"}-${s}`;
+  return (
+    <>
+      <label className="sr-only" htmlFor={id("status")}>Trạng thái đăng ký</label>
+      <Select id={id("status")} value={f.status} className={cls} onChange={(e) => f.set("status", e.target.value === "active" ? null : e.target.value)}>
+        {STATUS_OPTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+      </Select>
+      <label className="sr-only" htmlFor={id("mode")}>Hình thức</label>
+      <Select id={id("mode")} value={f.mode} className={cls} onChange={(e) => f.set("mode", e.target.value || null)}>
+        <option value="">Mọi hình thức</option>
+        <option value="online">Trực tuyến</option>
+        <option value="offline">Trực tiếp</option>
+        <option value="hybrid">Kết hợp</option>
+      </Select>
+      <label className="sr-only" htmlFor={id("size")}>Quy mô đội</label>
+      <Select id={id("size")} value={f.size} className={cls} onChange={(e) => f.set("team_size", e.target.value || null)}>
+        <option value="">Mọi quy mô</option>
+        {SIZE_OPTIONS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+      </Select>
+    </>
   );
 }
 
@@ -198,7 +310,7 @@ export function Pagination({ page, pageSize, total }: { page: number; pageSize: 
     return s ? `${pathname}?${s}` : pathname;
   };
   return (
-    <nav className="mt-6 flex items-center justify-between border-t border-line pt-4 text-sm" aria-label="Phân trang">
+    <nav className="mt-8 flex items-center justify-between border-t border-line pt-4 text-sm" aria-label="Phân trang">
       {page > 1 ? <Link className="link" href={href(page - 1)}>← Trang trước</Link> : <span />}
       <span className="tabular text-ink-3">Trang {page}/{pages}</span>
       {page < pages ? <Link className="link" href={href(page + 1)}>Trang sau →</Link> : <span />}

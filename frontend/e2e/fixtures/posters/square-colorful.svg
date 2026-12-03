@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 1000 1000">
+<rect width="1000" height="1000" fill="#ec4899"/><rect y="200" width="1000" height="200" fill="#8b5cf6"/><rect y="400" width="1000" height="200" fill="#06b6d4"/><rect y="600" width="1000" height="200" fill="#22c55e"/><rect y="800" width="1000" height="200" fill="#eab308"/>
+<circle cx="760" cy="300" r="180" fill="#ffffff" opacity="0.35"/><circle cx="240" cy="720" r="220" fill="#000000" opacity="0.2"/>
+<text x="70" y="520" font-family="Arial" font-size="110" fill="#ffffff" font-weight="900">DESIGN JAM</text>
+<text x="70" y="600" font-family="Arial" font-size="44" fill="#ffffff">Thiết kế sản phẩm số · 48 giờ</text>
+<text x="70" y="960" font-family="Arial" font-size="24" fill="#ffffff">ẢNH THỬ NGHIỆM · KHÔNG PHẢI POSTER THẬT</text>
+</svg>

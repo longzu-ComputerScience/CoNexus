@@ -10,8 +10,15 @@ async function noHorizontalOverflow(page: import("@playwright/test").Page) {
 test("discovery works on a phone: menu, filters and results", async ({ page }) => {
   await page.goto("/");
   await noHorizontalOverflow(page);
+  // Filters open in a bottom sheet; choosing one updates the results behind it and stays removable outside it.
   await page.getByRole("button", { name: "Bộ lọc" }).click();
-  await expect(page.getByRole("button", { name: "Miễn phí" })).toBeVisible();
+  const sheet = page.getByRole("dialog", { name: "Bộ lọc" });
+  await sheet.getByRole("button", { name: "Miễn phí" }).click();
+  await expect(page).toHaveURL(/free=true/);
+  await sheet.getByRole("button", { name: /^Xem \d+ cuộc thi$/ }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page.getByRole("button", { name: "Bỏ lọc: Miễn phí" })).toBeVisible();
+  await noHorizontalOverflow(page);
   await page.getByRole("button", { name: "Mở menu" }).click();
   await expect(page.getByRole("navigation", { name: "Điều hướng" }).getByRole("link", { name: "Hồ sơ năng lực" })).toBeVisible();
 });

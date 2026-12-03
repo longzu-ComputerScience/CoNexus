@@ -38,7 +38,7 @@ export function GitHubPanel({ onChanged }: { onChanged: () => void }) {
     return (
       <div className="space-y-3">
         <p className="text-sm text-ink-2">
-          Không bắt buộc. CoNexus chỉ đọc repository công khai bạn chọn, phân tích tĩnh (thư viện, cấu hình, câu lệnh import, tỷ lệ commit của bạn) —
+          Không bắt buộc. CoNexus chỉ đọc repository công khai bạn chọn, phân tích tĩnh (thư viện, cấu hình, câu lệnh import, tỷ lệ commit của bạn),
           không chạy mã, không đọc file bí mật và không gửi mã nguồn cho bên thứ ba.
         </p>
         <div className="flex flex-col gap-2 sm:flex-row">

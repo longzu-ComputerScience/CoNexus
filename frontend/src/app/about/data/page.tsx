@@ -18,7 +18,7 @@ export default async function DataPage() {
       <div className="mt-4 max-w-3xl space-y-3 text-[15px] leading-relaxed text-ink-2">
         <p>
           CoNexus đọc thông báo cuộc thi từ các nguồn công khai, trích xuất từng trường thông tin (hạn đăng ký, quy mô đội, đối tượng…) và lưu lại
-          câu trích dẫn làm bằng chứng cho từng giá trị. Thông tin nào nguồn không nêu được hiển thị là <em>chưa xác định</em> — hệ thống không tự đoán.
+          câu trích dẫn làm bằng chứng cho từng giá trị. Thông tin nào nguồn không nêu được hiển thị là <em>chưa xác định</em>; hệ thống không tự đoán.
         </p>
         <p>
           Khi nhiều nguồn mâu thuẫn, nguồn chính thức được ưu tiên hơn trang tổng hợp; các nguồn ngang hàng mâu thuẫn được chuyển cho người kiểm duyệt

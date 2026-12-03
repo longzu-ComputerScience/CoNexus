@@ -9,6 +9,8 @@ import useSWR from "swr";
 
 import { ReportDialog } from "@/components/hub/actions";
 import { Dialog, Tabs, TabPanel } from "@/components/overlay";
+import { TeamChat } from "@/components/team/chat";
+import { RecruitmentDialog } from "@/components/team/recruitment";
 import { RolesEditor } from "@/components/team/roles-editor";
 import { useToast } from "@/components/toast";
 import { Avatar, Badge, Button, EmptyState, Field, Note, SectionTitle, Select, Skeleton, Textarea } from "@/components/ui";
@@ -31,6 +33,7 @@ function TeamPage() {
   const [tab, setTab] = useState(params.get("tab") ?? "overview");
   const [joinOpen, setJoinOpen] = useState(false);
   const [rolesOpen, setRolesOpen] = useState(false);
+  const [recruitOpen, setRecruitOpen] = useState(params.get("recruit") === "1");
   const [report, setReport] = useState(false);
 
   if (error) return <div className="mx-auto max-w-lg px-4 py-16"><EmptyState title="Không tìm thấy đội">{(error as ApiError).status === 404 ? "Đội không tồn tại hoặc chỉ hiển thị với thành viên." : (error as Error).message}</EmptyState></div>;
@@ -49,6 +52,7 @@ function TeamPage() {
   }
   const tabs = [
     { value: "overview", label: "Tổng quan" },
+    ...(is_member ? [{ value: "chat", label: "Trò chuyện", count: team.viewer.chat_unread || undefined }] : []),
     ...(is_member ? [{ value: "composer", label: "Team Composer" }] : []),
     ...(is_owner ? [{ value: "applications", label: "Ứng viên", count: team.pending?.length }] : []),
   ];
@@ -83,6 +87,13 @@ function TeamPage() {
       </div>
 
       <Tabs value={tab} onValueChange={setTab} items={tabs} className="mt-6">
+        {is_member && (
+          <TabPanel value="chat">
+            <div className="max-w-3xl">
+              <TeamChat teamId={team.id} onRead={() => mutate()} />
+            </div>
+          </TabPanel>
+        )}
         <TabPanel value="overview">
           <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
             <div className="space-y-8">
@@ -94,7 +105,18 @@ function TeamPage() {
                 </section>
               )}
               <section>
-                <SectionTitle action={is_owner && <Button size="sm" variant="secondary" onClick={() => setRolesOpen(true)}>Chỉnh vai trò</Button>}>Vai trò cần có</SectionTitle>
+                <SectionTitle
+                  action={
+                    is_owner && (
+                      <div className="flex gap-2">
+                        <Button size="sm" variant="secondary" onClick={() => setRecruitOpen(true)}>Soạn mô tả tuyển</Button>
+                        <Button size="sm" variant="secondary" onClick={() => setRolesOpen(true)}>Chỉnh vai trò</Button>
+                      </div>
+                    )
+                  }
+                >
+                  Vai trò cần có
+                </SectionTitle>
                 {team.roles.length === 0 ? (
                   <p className="text-sm text-ink-3">Đội chưa khai báo vai trò.{is_owner && " Thêm vai trò để Team Composer gợi ý đúng người."}</p>
                 ) : (
@@ -106,6 +128,7 @@ function TeamPage() {
                           <span className="tabular text-[13px] text-ink-3">{r.filled}/{r.slots}</span>
                         </p>
                         <p className="mt-1 text-[13px] text-ink-3">{r.skills.map((s) => s.name).filter(Boolean).join(" · ")}</p>
+                        {r.notes && <p className="mt-1.5 whitespace-pre-line text-[13px] text-ink-2">{r.notes}</p>}
                       </li>
                     ))}
                   </ul>
@@ -155,12 +178,22 @@ function TeamPage() {
             </aside>
           </div>
         </TabPanel>
-        <TabPanel value="composer">{tab === "composer" && is_member && <Composer team={team} onInvited={() => mutate()} />}</TabPanel>
+        <TabPanel value="composer">
+          {tab === "composer" && is_member && (
+            <>
+              <p className="mb-3 text-[13px] text-ink-3">
+                <Link className="link" href={`/assistant?c=${team.competition.slug}&q=${encodeURIComponent("Đội của mình còn thiếu kỹ năng gì?")}`}>Hỏi trợ lý</Link> về kỹ năng đội còn thiếu và cách tuyển thêm.
+              </p>
+              <Composer team={team} onInvited={() => mutate()} />
+            </>
+          )}
+        </TabPanel>
         <TabPanel value="applications"><Applications team={team} onChanged={() => mutate()} /></TabPanel>
       </Tabs>
 
       <JoinDialog team={team} open={joinOpen} onOpenChange={setJoinOpen} onDone={() => mutate()} />
       {is_owner && <RolesEditor team={team} open={rolesOpen} onOpenChange={setRolesOpen} onSaved={() => mutate()} />}
+      {is_owner && <RecruitmentDialog team={team} open={recruitOpen} onOpenChange={setRecruitOpen} onSaved={() => mutate()} />}
       <ReportDialog open={report} onOpenChange={setReport} targetType="team" targetId={team.id} />
     </div>
   );

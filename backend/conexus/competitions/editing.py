@@ -11,6 +11,7 @@ from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from conexus.competitions.service import build_summary, refresh_search
+from conexus.db import utcnow
 from conexus.ingestion.reconcile import record_human_value
 from conexus.models import Competition, CompetitionRequirement, CompetitionRound, EligibilityRule
 from conexus.models.competitions import CATEGORIES, ELIGIBILITY_KINDS
@@ -55,7 +56,25 @@ class RequirementIn(BaseModel):
     rationale: str | None = Field(default=None, max_length=500)
 
 
+class ImageIn(BaseModel):
+    """A cover image the editor has the right to show (their own poster, or reuse permission on record)."""
+
+    url: str = Field(max_length=600, pattern=r"^https://[^\s/@]+\.[^\s/@]+/\S+$")
+    alt: str = Field(min_length=3, max_length=300)
+    rights: Literal["organizer_provided", "permission_granted"]
+    source_url: str | None = Field(default=None, max_length=1000, pattern=r"^https?://\S+$")
+
+    @field_validator("url")
+    @classmethod
+    def _public_host(cls, v):
+        host = v.split("/", 3)[2].split(":")[0].lower()
+        if host == "localhost" or host.endswith((".local", ".internal")) or host.replace(".", "").isdigit():
+            raise ValueError("image must be served from a public host name")
+        return v
+
+
 class CompetitionEdit(BaseModel):
+    image: ImageIn | None = None
     title: str | None = Field(default=None, min_length=4, max_length=300)
     organizer_name: str | None = Field(default=None, max_length=300)
     categories: list[str] | None = None
@@ -114,6 +133,20 @@ SCALARS = (
 DATES = ("registration_opens_on", "event_starts_on", "event_ends_on")
 
 
+def set_image(comp: Competition, image: ImageIn | None, *, origin: str) -> None:
+    """Set or clear the cover image. An organizer can only vouch for their own material."""
+    if image is None and comp.image_rights == "unreviewed":
+        # Declining a suggestion is remembered, so the next crawl of the same page does not suggest it again.
+        comp.image_rights = "rejected"
+    elif image is None:
+        comp.image_url = comp.image_alt = comp.image_source_url = comp.image_origin = comp.image_rights = None
+    else:
+        comp.image_url, comp.image_alt, comp.image_source_url = image.url, image.alt.strip(), image.source_url
+        comp.image_origin = "organizer" if origin == "organizer" else "moderator"
+        comp.image_rights = "organizer_provided" if origin == "organizer" else image.rights
+    comp.image_updated_at = utcnow()
+
+
 def apply_edit(db: Session, comp: Competition, body: CompetitionEdit, *, origin: str, user_id: uuid.UUID) -> list:
     data = body.model_dump(exclude_unset=True)
     changes = []
@@ -132,6 +165,8 @@ def apply_edit(db: Session, comp: Competition, body: CompetitionEdit, *, origin:
         changes.append(record_human_value(db, comp, "registration_deadline", v, origin=origin, user_id=user_id))
     if "team_size" in data:
         changes.append(record_human_value(db, comp, "team_size", data["team_size"], origin=origin, user_id=user_id))
+    if "image" in data:
+        set_image(comp, body.image, origin=origin)
     if body.rounds is not None:
         comp.rounds.clear()
         db.flush()

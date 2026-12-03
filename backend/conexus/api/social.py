@@ -261,12 +261,23 @@ def report(body: ReportIn, user: User = Depends(current_user), db: Session = Dep
     if body.target_type not in REPORT_TARGETS:
         raise AppError(422, "invalid_target", "Loại báo cáo không hợp lệ.")
     rate_limit(db, f"report:{user.id}", limit=20, window_s=86400)
+    details = body.details
+    if body.target_type == "message":
+        # Only someone who can read the message may report it; moderators get the text as it was at that time.
+        from conexus.models import TeamMessage
+        from conexus.services.teams import membership
+
+        msg = db.get(TeamMessage, body.target_id)
+        m = membership(db, msg.team_id, user.id) if msg else None
+        if msg is None or m is None or msg.created_at < m.joined_at:
+            raise AppError(404, "not_found", "Không tìm thấy tin nhắn.")
+        details = " | ".join(x for x in (details, f"Nội dung tin nhắn: {msg.body}") if x)[:2000]
     r = Report(
         reporter_id=user.id,
         target_type=body.target_type,
         target_id=body.target_id,
         reason=body.reason,
-        details=body.details,
+        details=details,
     )
     db.add(r)
     db.commit()

@@ -109,6 +109,25 @@ def get_profile(user: User = Depends(current_user), db: Session = Depends(get_db
     return profile_payload(db, db.get(Profile, user.id), full=True)
 
 
+@router.get("/profile/suggestions")
+def profile_suggestions(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Proposed profile values from the person's own evidence (projects, skills, entered fields), plus the facts
+    only they can state. Read-only; accepted values are saved with PATCH /api/me/profile."""
+    from conexus.assistant.tools import Ctx, _profile_gaps
+    from conexus.skills.profile_suggest import suggestions
+
+    prof = db.get(Profile, user.id)
+    pending = db.scalar(
+        select(func.count())
+        .select_from(SkillEvidence)
+        .where(SkillEvidence.user_id == user.id, SkillEvidence.status == "suggested")
+    )
+    proposals = suggestions(db, prof)
+    proposed = {p["field"] for p in proposals}
+    missing = [g for g in _profile_gaps(Ctx(db=db, user=user), prof) if g["field"] not in proposed]
+    return {"proposals": proposals, "pending_skill_suggestions": pending, "missing": missing}
+
+
 @router.patch("/profile")
 def update_profile(body: ProfileIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     prof = db.get(Profile, user.id)
@@ -285,7 +304,7 @@ def extract_from_text(body: ExtractIn, user: User = Depends(current_user), db: S
     rate_limit(db, f"extract:{user.id}", limit=30, window_s=3600)
     found = _store_text_suggestions(db, user, body.text, body.source, None)
     db.commit()
-    return {"suggestions": len(found)}
+    return {"suggestions": len(found), "profile_suggestions": _profile_suggestions(db, user, body.text)}
 
 
 @router.post("/skills/extract-file")
@@ -312,7 +331,35 @@ async def extract_from_file(
         raise AppError(422, "no_text", "Không trích xuất được văn bản (có thể là ảnh scan).")
     found = _store_text_suggestions(db, user, text, "cv", None)
     db.commit()
-    return {"suggestions": len(found)}
+    # The CV text is used for this response only and is not stored; field suggestions are applied by the person.
+    return {"suggestions": len(found), "profile_suggestions": _profile_suggestions(db, user, text)}
+
+
+def _profile_suggestions(db: Session, user: User, text: str) -> list[dict]:
+    from conexus.skills import cv_fields
+
+    prof = db.get(Profile, user.id)
+    insts = db.execute(select(Institution.id, Institution.name, Institution.short_name, Institution.aliases)).all()
+    out = []
+    for s in cv_fields.suggest(text, [tuple(r) for r in insts]):
+        current = getattr(prof, s.field)
+        if s.field == "institution_id":
+            if current and str(current) == s.value:
+                continue
+            current = db.get(Institution, current).name if current else None
+        if current == s.value or (isinstance(current, list) and set(current) == set(s.value)):
+            continue  # nothing to change
+        out.append(
+            {
+                "field": s.field,
+                "suggested": s.value,
+                "display": s.display,
+                "current": current if current not in (None, [], "") else None,
+                "evidence": s.evidence,
+                "conflict": current not in (None, [], ""),
+            }
+        )
+    return out
 
 
 # ----------------------------------------------------------------------------------------------- projects

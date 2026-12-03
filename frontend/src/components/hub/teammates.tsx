@@ -20,7 +20,7 @@ type Rec = { team: { id: string; slug: string; name: string; idea: string | null
 export function TeammateTabs({ competition: c }: { competition: CompetitionDetail }) {
   const { loggedIn } = useMe();
   const [tab, setTab] = useState("teams");
-  const { data: teams } = useSWR<{ teams: TeamItem[] }>(`/api/competitions/${c.slug}/teams`);
+  const { data: teams, error: teamsError } = useSWR<{ teams: TeamItem[] }>(`/api/competitions/${c.slug}/teams`);
   const items = [
     { value: "teams", label: "Đội đang tuyển", count: teams?.teams.filter((t) => t.recruitment_open).length },
     { value: "people", label: "Người đang tìm đội", count: c.pool_size ?? undefined },
@@ -30,7 +30,13 @@ export function TeammateTabs({ competition: c }: { competition: CompetitionDetai
     <section aria-labelledby="teammates">
       <SectionTitle id="teammates">Tìm đồng đội</SectionTitle>
       <Tabs value={tab} onValueChange={setTab} items={items}>
-        <TabPanel value="teams"><TeamList teams={teams?.teams} competition={c} /></TabPanel>
+        <TabPanel value="teams">
+          {teamsError ? (
+            <p className="text-sm text-bad">Không tải được danh sách đội. Vui lòng tải lại trang.</p>
+          ) : (
+            <TeamList teams={teams?.teams} competition={c} />
+          )}
+        </TabPanel>
         <TabPanel value="people"><PeopleList competition={c} enabled={tab === "people"} /></TabPanel>
         <TabPanel value="forme"><ForMe competition={c} enabled={tab === "forme"} /></TabPanel>
       </Tabs>

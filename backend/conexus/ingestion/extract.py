@@ -558,11 +558,17 @@ def extract_money(doc: ParsedDocument, ex: Extraction) -> None:
 
 # --------------------------------------------------------------------------------------------- places/mode
 CITY_PATTERNS = [
-    ("TP.HCM", r"tp\.? ?hcm|tp\.? ?ho chi minh|thanh pho ho chi minh|ho chi minh city|hcmc|sai gon|\bhcm\b"),
+    # "Đoàn TNCS Hồ Chí Minh" / "Cộng sản HCM" is the youth union, not the city.
+    (
+        "TP.HCM",
+        r"tp\.? ?hcm|tp\.? ?ho chi minh|thanh pho ho chi minh|ho chi minh city|hcmc|sai gon"
+        r"|(?<!cong san )(?<!tncs )\bhcm\b",
+    ),
     ("Hà Nội", r"\bha noi\b|\bhanoi\b"),
     ("Đà Nẵng", r"\bda nang\b"),
     ("Cần Thơ", r"\bcan tho\b"),
-    ("Bình Dương", r"\bbinh duong\b"),
+    # "Châu Á – Thái Bình Dương" is Asia-Pacific.
+    ("Bình Dương", r"(?<!thai )\bbinh duong\b"),
     ("Đồng Nai", r"\bdong nai\b"),
     ("Huế", r"\bthua thien hue\b|\bthanh pho hue\b"),
     ("Nha Trang", r"\bnha trang\b"),
@@ -853,6 +859,38 @@ REGION_SCOPES = {
     "mien bac": "regional",
 }
 _TITLE_PREFIX = re.compile(r"^\s*\[(?:thông báo|tb|news|tin tức|hot|mới)\]\s*", re.I)
+# Headline wording that announces a competition rather than naming it.
+_ANNOUNCE_LEAD = re.compile(
+    r"^\s*(?:(?:registration|register|apply) for(?: the)?|call for (?:entries|applications|participants)(?: for| to)?"
+    r"(?: the)?|(?:chính thức )?mở (?:đơn|cổng)(?: đăng ký)?(?: tham gia| tham dự)?(?: vòng \d+)?(?: cho)?)\s+",
+    re.I,
+)
+# "Cơ hội nhận 2.000.000 VNĐ tại cuộc thi ..." when the name is not quoted.
+_OPPORTUNITY_LEAD = re.compile(
+    r"^\s*cơ hội (?:nhận|giành|săn|trúng)\b.{0,140}?\s+tại\s+(?=(?:cuộc thi|hội thi|giải thưởng|chương trình)\b)", re.I
+)
+_INNER_PAREN = re.compile(r"\s*\((?:miễn phí[^)]*|free[^)]*)\)", re.I)
+_WRAPPED = re.compile(r'^(["“‘\']{1,2})(.+?)(["”’\']{1,2})$')
+_ABBREVIATION_END = re.compile(r"(?:^|\s)(?:[A-Z][a-z]{0,3}|[A-Z](?:\.[A-Z])+)\.$")
+
+
+def _tidy_title(t: str) -> str:
+    """Display clean-up that keeps the name: announcement leads, doubled quotes, wrapping quotes, final full stop."""
+    for lead in (_OPPORTUNITY_LEAD, _ANNOUNCE_LEAD):
+        rest = lead.sub("", t, count=1)
+        if rest != t and len(rest) >= 8:
+            t = rest[0].upper() + rest[1:]
+    t = _INNER_PAREN.sub("", t)
+    # Aggregators write quotes as two apostrophes: ''Sáng Tạo''.
+    t = re.sub(r"''|‘‘|’’", '"', t)
+    wrapped = _WRAPPED.match(t)
+    if wrapped and not re.search(r'["“”]', wrapped.group(2)):
+        t = wrapped.group(2).strip()
+    if t.endswith(".") and not t.endswith("..") and not _ABBREVIATION_END.search(t):
+        t = t[:-1].rstrip()
+    return t
+
+
 ACRONYMS = {
     "ai",
     "it",
@@ -962,7 +1000,7 @@ def clean_title(raw: str | None, site_name: str | None = None) -> str | None:
                     lw[:1].upper() + lw[1:] if i == 0 or (words and words[-1].endswith((":", "–", "-", '"'))) else lw
                 )
         t = " ".join(words)
-    return t[:300]
+    return _tidy_title(t)[:300]
 
 
 # --------------------------------------------------------------------------------------------- categories

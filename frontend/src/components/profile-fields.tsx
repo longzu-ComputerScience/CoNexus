@@ -106,8 +106,8 @@ export function StudyFields({ draft, set }: { draft: ProfileDraft; set: (p: Prof
           value={draft.institution_id ?? draft.institution?.id ?? ""}
           onChange={(e) => set({ institution_id: e.target.value || null })}
         >
-          <option value="">— Chọn trường —</option>
-          {data?.items.map((i) => <option key={i.id} value={i.id}>{i.short_name ? `${i.short_name} — ${i.name}` : i.name}</option>)}
+          <option value="">Chọn trường</option>
+          {data?.items.map((i) => <option key={i.id} value={i.id}>{i.short_name ? `${i.short_name} · ${i.name}` : i.name}</option>)}
         </Select>
       </Field>
       {!(draft.institution_id ?? draft.institution?.id) && (
@@ -121,7 +121,7 @@ export function StudyFields({ draft, set }: { draft: ProfileDraft; set: (p: Prof
         </Field>
         <Field label="Năm học" htmlFor="study_year" optional>
           <Select id="study_year" value={draft.study_year ?? ""} onChange={(e) => set({ study_year: e.target.value ? Number(e.target.value) : null })}>
-            <option value="">—</option>
+            <option value="">Chưa chọn</option>
             {[1, 2, 3, 4, 5, 6].map((y) => <option key={y} value={y}>Năm {y}</option>)}
           </Select>
         </Field>

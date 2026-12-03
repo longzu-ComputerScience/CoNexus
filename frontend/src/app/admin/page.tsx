@@ -6,6 +6,7 @@ import { useState } from "react";
 import useSWR from "swr";
 
 import { CompetitionEditor } from "@/components/competition-editor";
+import { ImagePanel, type ImageRecord } from "@/components/image-panel";
 import { Dialog, Tabs, TabPanel } from "@/components/overlay";
 import { RequireLogin } from "@/components/require-login";
 import { useToast } from "@/components/toast";
@@ -218,7 +219,7 @@ function Competitions() {
 
 function CompetitionModeration({ id, onClose }: { id: string; onClose: () => void }) {
   const act = useAction();
-  const { data, mutate } = useSWR<CompetitionDetail & { documents: { id: string; url: string; title: string | null; state: string; match_score: number | null; match_method: string | null }[] }>(`/api/admin/competitions/${id}`);
+  const { data, mutate } = useSWR<CompetitionDetail & { image_record: ImageRecord | null; documents: { id: string; url: string; title: string | null; state: string; match_score: number | null; match_method: string | null }[] }>(`/api/admin/competitions/${id}`);
   const [split, setSplit] = useState<string[]>([]);
   const [target, setTarget] = useState("");
   const setState = (body: object, ok: string) => act(() => apiSend("POST", `/api/admin/competitions/${id}/state`, body), ok, () => mutate());
@@ -237,6 +238,9 @@ function CompetitionModeration({ id, onClose }: { id: string; onClose: () => voi
             <Button size="sm" variant="danger" onClick={() => setState({ lifecycle_flag: "cancelled" }, "Đã đánh dấu hủy và thông báo người theo dõi.")}>Đánh dấu hủy</Button>
             <Button size="sm" variant="secondary" onClick={() => setState({ lifecycle_flag: "postponed" }, "Đã đánh dấu tạm hoãn.")}>Tạm hoãn</Button>
           </div>
+          <Panel className="p-4">
+            <ImagePanel key={data.image_record?.url ?? "none"} record={data.image_record} endpoint={`/api/admin/competitions/${id}`} mode="moderator" onSaved={() => mutate()} />
+          </Panel>
           <Panel className="p-4">
             <CompetitionEditor competition={data} onSubmit={async (patch) => act(() => apiSend("PATCH", `/api/admin/competitions/${id}`, patch), "Đã lưu (nguồn: người kiểm duyệt).", () => mutate())} />
           </Panel>

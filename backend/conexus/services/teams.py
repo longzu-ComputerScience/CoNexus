@@ -269,6 +269,17 @@ def respond(db: Session, app_id: uuid.UUID, actor: User, accept: bool) -> TeamAp
         )
         return app
     _check_capacity(db, team)  # team row is locked: concurrent acceptances serialise here
+    # Re-check what may have changed since the invitation or request was sent.
+    if team.status == "disbanded":
+        app.status, app.responded_at = "cancelled", utcnow()
+        db.flush()
+        raise conflict("team_disbanded", "Đội này đã giải tán.")
+    members = active_members(db, team.id)
+    if any(is_blocked(db, app.user_id, m.user_id) for m in members):
+        raise forbidden("Không thể tham gia đội này.")
+    elig = check_person(competition_rules(db, team.competition_id), person_facts(db, db.get(Profile, app.user_id)))
+    if elig.status == "ineligible":
+        raise AppError(422, "ineligible", "Người này chưa đáp ứng điều kiện tham gia cuộc thi.", elig.as_json())
     role = db.get(TeamRole, app.team_role_id) if app.team_role_id else None
     db.add(
         TeamMember(
@@ -306,6 +317,9 @@ def respond(db: Session, app_id: uuid.UUID, actor: User, accept: bool) -> TeamAp
             .values(status="cancelled", responded_at=utcnow())
         )
     joined = db.get(Profile, app.user_id)
+    from conexus.services.chat import system_message
+
+    system_message(db, team, f"{joined.display_name} đã tham gia đội")
     for m in active_members(db, team.id):
         if m.user_id != app.user_id:
             notify(
@@ -348,6 +362,10 @@ def leave(db: Session, team: Team, user: User) -> None:
     if team.owner_id == user.id and others:
         raise AppError(422, "transfer_first", "Hãy chuyển quyền trưởng nhóm trước khi rời đội.")
     m.status, m.left_at = "left", utcnow()
+    if others:
+        from conexus.services.chat import system_message
+
+        system_message(db, team, f"{db.get(Profile, user.id).display_name} đã rời đội")
     if not others:
         team.status, team.recruitment_open = "disbanded", False
     elif team.status == "complete":
@@ -363,6 +381,9 @@ def remove_member(db: Session, team: Team, owner: User, user_id: uuid.UUID) -> N
     if m is None:
         raise not_found("Không tìm thấy thành viên")
     m.status, m.left_at = "removed", utcnow()
+    from conexus.services.chat import system_message
+
+    system_message(db, team, f"{db.get(Profile, user_id).display_name} không còn trong đội")
     if team.status == "complete":
         team.status = "forming"
     _reset_interest(db, user_id, team.competition_id)

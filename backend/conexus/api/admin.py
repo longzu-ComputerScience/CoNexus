@@ -337,6 +337,17 @@ def admin_competition(comp_id: uuid.UUID, _: User = Depends(moderator), db: Sess
     return {
         **detail(db, comp),
         "provenance": provenance(db, comp, include_candidates=True),
+        # Including an unreviewed candidate found on a source page, which the public API never returns.
+        "image_record": {
+            "url": comp.image_url,
+            "alt": comp.image_alt,
+            "source_url": comp.image_source_url,
+            "origin": comp.image_origin,
+            "rights": comp.image_rights,
+            "updated_at": comp.image_updated_at.isoformat() if comp.image_updated_at else None,
+        }
+        if comp.image_url
+        else None,
         "documents": [
             {
                 "id": str(d.id),

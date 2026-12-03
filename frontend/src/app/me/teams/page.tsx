@@ -4,7 +4,7 @@ import { Crown } from "lucide-react";
 import Link from "next/link";
 import useSWR from "swr";
 
-import { StatusLabel } from "@/components/competition-row";
+import { StatusLabel } from "@/components/competition-card";
 import { RequireLogin } from "@/components/require-login";
 import { ButtonLink, EmptyState, Skeleton } from "@/components/ui";
 import { formatDeadline } from "@/lib/format";

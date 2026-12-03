@@ -19,7 +19,7 @@ from conexus.matching.eligibility import check_person
 from conexus.matching.recommend import recommend_competitions, recommend_teams
 from conexus.models import Competition, CompetitionInterest, Profile, Team, TeamMember, User, Watch
 from conexus.models.community import INTEREST_STATUSES
-from conexus.search.retrieval import Filters, search
+from conexus.search.retrieval import Filters, category_counts, search
 from conexus.security import rate_limit
 from conexus.services.privacy import can_view_profile, is_blocked
 from conexus.skills.profile import summarize
@@ -90,6 +90,9 @@ def list_competitions(
         "page": page,
         "page_size": page_size,
         "understood": parsed.chips,
+        # Counts per category under the other filters, so chips that lead nowhere can be hidden. Only for browsing:
+        # with a free-text query the result set is ranked, and counts of the unranked set would not match it.
+        "category_counts": None if (q or "").strip() else category_counts(db, f),
     }
 
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import math
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 
 from sqlalchemy import and_, case, exists, func, literal, not_, or_, select
@@ -265,6 +265,15 @@ def search(
     total = len(hits)
     start = (page - 1) * page_size
     return hits[start : start + page_size], total, parsed
+
+
+def category_counts(db: Session, filters: Filters, today: date | None = None) -> dict[str, int]:
+    """How many competitions each category would show under the other active filters (for the category chips)."""
+    f = replace(filters, categories=[])
+    conds, _ = _where(db, f, today or local_now().date())
+    cat = func.unnest(Competition.categories).label("cat")
+    sub = select(cat).where(*conds).subquery()
+    return {k: n for k, n in db.execute(select(sub.c.cat, func.count()).group_by(sub.c.cat)).all()}
 
 
 def _unconfirmed(c: Competition, f: Filters) -> list[str]:

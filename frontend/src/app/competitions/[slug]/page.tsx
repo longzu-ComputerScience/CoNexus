@@ -7,7 +7,8 @@ import { CompetitionActions } from "@/components/hub/actions";
 import { EligibilityPanel } from "@/components/hub/eligibility";
 import { FactList } from "@/components/hub/facts";
 import { TeammateTabs } from "@/components/hub/teammates";
-import { StatusLabel } from "@/components/competition-row";
+import { StatusLabel } from "@/components/competition-card";
+import { PosterHeader } from "@/components/cover-image";
 import { Badge, Note, SectionTitle } from "@/components/ui";
 import {
   CATEGORY_LABEL,
@@ -19,6 +20,7 @@ import {
   relativeDeadline,
   timeAgo,
 } from "@/lib/format";
+import { RoleSection } from "@/components/hub/role-coverage";
 import { serverGet } from "@/lib/server-api";
 import type { CompetitionDetail } from "@/lib/types";
 
@@ -65,6 +67,7 @@ export default async function CompetitionPage(props: PageProps<"/competitions/[s
       </nav>
 
       <header className="mt-4">
+        <PosterHeader image={c.image} actions={<CompetitionActions competition={c} />}>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <StatusLabel status={c.status} />
           <span className="tabular text-[13px] text-ink-2">
@@ -80,7 +83,7 @@ export default async function CompetitionPage(props: PageProps<"/competitions/[s
             <span key={k} className="rounded-sm bg-surface-2 px-1.5 py-0.5 text-[12px]">{CATEGORY_LABEL[k] ?? k}</span>
           ))}
         </p>
-        <CompetitionActions competition={c} />
+        </PosterHeader>
       </header>
 
       {c.publication_state === "disputed" && (
@@ -91,8 +94,13 @@ export default async function CompetitionPage(props: PageProps<"/competitions/[s
       )}
       {c.status === "cancelled" && <Note tone="bad" className="mt-5" title="Cuộc thi đã bị hủy theo thông báo mới nhất." />}
 
-      <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="min-w-0 space-y-10">
+      {/* Phones read top to bottom: the key facts come right after the header, sources at the very end. Wide screens
+          keep both in the right column. */}
+      <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr]">
+        <aside className="space-y-4 lg:col-start-2 lg:row-start-1" aria-label="Thông tin chính">
+          <FactList competition={c} />
+        </aside>
+        <div className="min-w-0 space-y-10 lg:col-start-1 lg:row-span-2 lg:row-start-1">
           <section aria-labelledby="overview">
             <SectionTitle id="overview">Tổng quan</SectionTitle>
             {c.summary && <p className="text-[15px] leading-relaxed text-ink">{c.summary}</p>}
@@ -137,44 +145,17 @@ export default async function CompetitionPage(props: PageProps<"/competitions/[s
             </section>
           )}
 
-          {(c.suggested_roles.length > 0 || c.skill_requirements.length > 0) && (
+          {(c.suggested_roles.length > 0 || c.skill_requirements.some((s) => s.origin === "official") || c.me?.team) && (
             <section aria-labelledby="roles">
               <SectionTitle id="roles">Vai trò và kỹ năng nên có trong đội</SectionTitle>
-              {c.skill_requirements.some((s) => s.origin === "official") && (
-                <div className="mb-4">
-                  <p className="text-[13px] font-medium text-ink-3">Ban tổ chức yêu cầu</p>
-                  <div className="mt-1.5 flex flex-wrap gap-1.5">
-                    {c.skill_requirements.filter((s) => s.origin === "official").map((s) => (
-                      <span key={s.skill_id} className="rounded-sm border border-line-strong px-2 py-0.5 text-[13px]" title={s.evidence ?? undefined}>{s.name}</span>
-                    ))}
-                  </div>
-                </div>
-              )}
-              {c.suggested_roles.length > 0 && (
-                <>
-                  <p className="text-[13px] text-ink-3">
-                    Gợi ý từ thể loại cuộc thi — không phải yêu cầu của ban tổ chức. Đội có thể điều chỉnh theo ý tưởng riêng.
-                  </p>
-                  <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-                    {c.suggested_roles.map((r) => (
-                      <li key={r.role_key} className="rounded-md border border-line bg-surface px-3.5 py-3">
-                        <p className="text-[15px] font-medium">{r.name}</p>
-                        <p className="mt-1 text-[13px] text-ink-3">
-                          {r.skills.filter((s) => s.importance !== "nice").map((s) => s.name).join(" · ")}
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
+              <RoleSection competition={c} />
             </section>
           )}
 
           <TeammateTabs competition={c} />
         </div>
 
-        <aside className="space-y-8 lg:sticky lg:top-20 lg:self-start" aria-label="Thông tin chính và nguồn">
-          <FactList competition={c} />
+        <aside className="space-y-8 lg:col-start-2 lg:row-start-2" aria-label="Nguồn và thay đổi">
           <section aria-labelledby="sources">
             <SectionTitle id="sources">Nguồn</SectionTitle>
             {c.sources.length === 0 && <p className="text-sm text-ink-3">Thông tin do ban tổ chức hoặc cộng đồng cung cấp.</p>}

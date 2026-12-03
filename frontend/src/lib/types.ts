@@ -38,6 +38,8 @@ export type CompetitionCard = {
   last_checked_at: string | null;
   teams_recruiting: number | null;
   pool_size: number | null;
+  /** Only present when there is a recorded right to show it (organizer-provided or permission granted). */
+  image: { url: string; alt: string; origin: "organizer" | "moderator" } | null;
   matched_by?: string[];
   unconfirmed?: string[];
   reasons?: string[];
@@ -48,7 +50,7 @@ export type CompetitionCard = {
 
 export type EligibilityStatus = "eligible" | "ineligible" | "unknown";
 
-export type RuleResult = { kind: string; status: "met" | "not_met" | "unknown"; message: string; basis: string | null; raw_text: string | null };
+export type RuleResult = { kind: string; status: "met" | "not_met" | "unknown"; message: string; basis: string | null; raw_text: string | null; requirement?: string | null; gap?: "profile" | "source" | "organizer" | null };
 
 export type ProvenanceEntry = {
   id: string;
@@ -213,7 +215,7 @@ export type TeamView = {
   competition: CompetitionCard;
   members: TeamMemberView[];
   roles: { id: string; title: string; role_key: string | null; role_name: string | null; slots: number; notes: string | null; filled: number; skills: { skill_id: number; name: string | null; importance: string }[] }[];
-  viewer: { is_member: boolean; is_owner: boolean; logged_in?: boolean };
+  viewer: { is_member: boolean; is_owner: boolean; logged_in?: boolean; chat_unread?: number };
   pending?: ApplicationView[];
   eligibility?: { status: EligibilityStatus; rules: RuleResult[] };
 };

@@ -24,3 +24,6 @@ frontend/playwright-report/
 Thumbs.db
 .vscode/
 .idea/
+
+# docs
+docs/

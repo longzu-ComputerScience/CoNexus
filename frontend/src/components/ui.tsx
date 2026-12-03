@@ -214,7 +214,7 @@ export function EmptyState({ title, children, action }: { title: string; childre
 
 export function SectionTitle({ children, action, id }: { children: ReactNode; action?: ReactNode; id?: string }) {
   return (
-    <div className="mb-3 flex items-baseline justify-between gap-4">
+    <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
       <h2 id={id} className="text-[17px] font-semibold tracking-tight text-ink">
         {children}
       </h2>

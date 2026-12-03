@@ -1,8 +1,10 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+LLMProvider = Literal["none", "anthropic", "openai", "gemini", "openai_compatible"]
 
 
 class Settings(BaseSettings):
@@ -39,9 +41,26 @@ class Settings(BaseSettings):
     github_token: str | None = Field(default=None, description="Server token for public GitHub API reads")
     github_oauth_client_id: str | None = None
     github_oauth_client_secret: str | None = None
-    llm_provider: Literal["none", "anthropic"] = "none"
-    anthropic_api_key: str | None = None
-    llm_model: str = "claude-sonnet-5-5"
+    # Assistant LLM. Provider and model are both required to enable it; nothing is assumed. The base URL of each
+    # provider is fixed here (operators may set one for "openai_compatible"); clients can never choose it.
+    llm_provider: LLMProvider = "none"
+    llm_model: str | None = None
+    llm_fallback_provider: LLMProvider = "none"
+    llm_fallback_model: str | None = None
+    llm_base_url: str | None = Field(default=None, description="Only for llm_provider=openai_compatible")
+    anthropic_api_key: str | None = Field(
+        default=None, validation_alias=AliasChoices("CONEXUS_ANTHROPIC_API_KEY", "ANTHROPIC_API_KEY")
+    )
+    openai_api_key: str | None = Field(
+        default=None, validation_alias=AliasChoices("CONEXUS_OPENAI_API_KEY", "OPENAI_API_KEY")
+    )
+    gemini_api_key: str | None = Field(
+        default=None, validation_alias=AliasChoices("CONEXUS_GEMINI_API_KEY", "GEMINI_API_KEY")
+    )
+    llm_api_key: str | None = Field(default=None, description="Key for llm_provider=openai_compatible")
+    llm_timeout_s: float = 25.0
+    assistant_max_tool_rounds: int = 4
+    assistant_max_output_tokens: int = 1500
     embeddings_enabled: bool = True
     embedding_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
     embedding_cache_dir: str | None = None

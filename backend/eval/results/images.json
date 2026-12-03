@@ -1,0 +1,26 @@
+{
+  "candidates": 42,
+  "posters": 26,
+  "keep_all": {
+    "kept": 42,
+    "precision": 0.619,
+    "recall": 1.0
+  },
+  "url_rules": {
+    "kept": 39,
+    "precision": 0.667,
+    "recall": 1.0
+  },
+  "url_rules_plus_camera_photo_size": {
+    "kept": 37,
+    "precision": 0.703,
+    "recall": 1.0
+  },
+  "remaining_non_posters": {
+    "decorative photo": 2,
+    "event photo": 1,
+    "logo": 4,
+    "news photo": 1,
+    "previous edition": 3
+  }
+}

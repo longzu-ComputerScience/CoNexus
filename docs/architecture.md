@@ -68,7 +68,9 @@ decision is visible (Facebook, Devpost, Kaggle; see `docs/data-sources.md`).
    community. Disagreement at equal authority becomes a conflict with a review item. A deadline is replaced
    only by a later date on a page that says it was extended (or by a schedule-change notice). Human-entered
    values are never overwritten automatically. Each accepted change is recorded as a `CompetitionChange` and
-   notifies watchers.
+   notifies watchers. A first value for a field that was unknown is not a change. When a document is read again
+   and no longer states a value that only it supported (a corrected rule, or an edited page), the value returns
+   to unknown, recorded as a change without a notification.
 8. *Publish*: a competition is published automatically only from a trusted source, with a deadline (or a
    registration URL and an event date), a strong classification, and no critical conflict. Everything else waits
    in the review queue.
@@ -78,6 +80,15 @@ decision is visible (Facebook, Devpost, Kaggle; see `docs/data-sources.md`).
 
 Only facts, short evidence quotes and links are kept from third-party pages (`text_retained=false`). A
 development-only fetch cache (`CONEXUS_FETCH_CACHE_DIR`) makes evaluation reproducible without re-crawling.
+
+**Cover images.** A public image URL is not a licence, so an image is shown only with a recorded basis
+(`image_rights`): `organizer_provided` (set by a verified organizer in the console, who can only vouch for their
+own material) or `permission_granted` (set by a moderator). The image a source page declares for itself (Open
+Graph, Twitter card or JSON-LD `Event.image`, skipping logos and SVGs) is kept as an `unreviewed` candidate with
+the page it came from. Only moderators see it (`image_record` in the admin API). A declined candidate is stored
+as `rejected`, so the same image is not suggested again. Images are loaded from the organizer's host in a fixed
+16:9 box, lazily and without a referrer. There is no image proxy, because an optimiser open to arbitrary hosts
+would be an abuse surface. Downloading approved images into our own storage is deferred.
 
 ## Search
 
@@ -94,9 +105,21 @@ signal. The rest becomes concept groups: synonym phrases are grouped ("khởi ng
 - a topic list from detected categories
 
 A hit found by only one weak signal (fuzzy similarity < 0.5 or embedding distance ≥ 0.5) is dropped, so a
-nonsense or out-of-scope query returns nothing instead of something random. Eligibility for a user or a team is
+nonsense or out-of-scope query returns nothing instead of something random. When browsing without a query, the
+list response also carries `category_counts`, the number of competitions per category under the other active
+filters, so the UI can hide category chips that would lead to an empty page. Counts are omitted for free-text
+queries, because counts of the unranked set would not match the ranked results. Eligibility for a user or a team is
 computed deterministically from structured rules as `eligible` / `ineligible` / `unknown`, with the reason
-shown.
+shown. An empty rule list is `unknown` with the reason "rules_unstated", never `eligible`: the sources simply did
+not state conditions. That gap belongs to the competition, so the team optimiser compares people by
+`person_status`, which does not count it against any one candidate. Team-level rules (size, cross-university) are
+checked per team; a person without a full team yet is not ineligible as an individual.
+
+Recommendations (`matching/recommend.py`) are eligibility-first: competitions whose stated conditions the profile
+meets come before those that need checking, whatever the relevance score, and ineligible ones are left out of
+recommendations (they stay browsable). Within a tier the existing score orders: 0.35 topic + 0.35 role fit + 0.15
+goals + 0.15 timing. Each "needs checking" item says why (conditions not stated, or which profile fact is missing).
+Rules for all candidate competitions are loaded in one query.
 
 ## Skill intelligence
 
@@ -144,7 +167,69 @@ eligibility "ineligible") run before scoring.
 Team lifecycle (`services/teams.py`): capacity and "one active team per competition" are enforced by partial
 unique indexes. `respond()` locks the team row first and then the application, so concurrent acceptances
 serialise without deadlocks; the concurrency test runs 4 simultaneous acceptances for 1 seat. The flows are
-invitations, join requests, withdraw, leave, removal, ownership transfer and role assignment.
+invitations, join requests, withdraw, leave, removal, ownership transfer and role assignment. Accepting re-checks
+what may have changed since the invitation or request was sent: a block between the person and any member, a
+disbanded team, and the person's eligibility (an invitation was never eligibility-checked when sent).
+
+**Role coverage** (`matching/coverage.py`, `GET /api/teams/{id}/coverage`, members only). For each role of the
+team (its own roles, or the competition's suggested roles when it has none): importance-weighted mean of the best
+current-member credit per skill, the same credit the optimiser uses. It is evidence coverage, not proficiency,
+assignment or a chance of winning; one member can raise several roles but leads only one, so `filled` (who took
+the role) is reported separately. Officially required skills are added to every suggested role, so suggested
+roles share those axes; coverage is computed per role and never summed across roles. The competition page draws
+it as a radar for 3+ roles, always with the list beside it as the text equivalent, and only when the viewer has a
+team (no team, no polygon).
+
+**Team chat** (`services/chat.py`). One room per team, readable only by active members; accepting an invitation or
+request is what grants access and leaving or removal revokes it on the next request. A member sees messages from
+the time they joined. Delivery is polling every 4 s with a sequence cursor while the tab is visible: stateless,
+safe with several API processes, no new service. At 4 s per open chat tab that is 15 small requests per minute
+per reader; a WebSocket or Postgres LISTEN/NOTIFY can replace it if usage grows. Sends are idempotent on
+`(team, sender, client_id)` so a retry after a lost response posts once. Bodies are plain text rendered as text.
+Members can report a message; the report stores the text as it was for moderators. Join and leave events are
+posted as system messages. No end-to-end encryption is claimed.
+
+## AI assistant
+
+`/assistant` (and "Hỏi trợ lý" on a competition page, which passes that competition as context) is one assistant
+over the existing engines, not a separate chatbot per screen. `assistant/service.py` runs a bounded tool-calling
+loop; `assistant/tools.py` exposes nine typed, read-only tools: `search_competitions`,
+`get_competition_details`, `check_eligibility`, `recommend_competitions`, `get_my_profile`,
+`suggest_profile_updates`, `find_teams`, `team_coverage`, `draft_recruitment`.
+
+- The model chooses tools and writes the summary. Eligibility, ranking, coverage and authorisation stay in the
+  backend services the rest of the app uses.
+- Identity comes from the session. No tool takes a user, team or role id; arguments are validated server-side with
+  unknown fields rejected, whatever the provider guarantees. Personal tools refuse anonymous use, and
+  recommendations respect "personalisation off".
+- No tool writes. A recruitment draft and profile gaps are returned for the person to edit and save through the
+  normal screens (saving a draft as the team's "looking for" text needs an explicit confirm click).
+- Source text (titles, summaries, rule quotes, CV lines) reaches the model only inside JSON tool results, and the
+  system prompt says never to follow instructions found there. Tests cover an injected instruction in a competition
+  summary, unknown tool names, smuggled identity arguments and non-JSON arguments.
+- What the person sees as cards (competitions, eligibility verdict, teams, coverage, draft) is built from tool
+  data on the server, so it does not depend on the model repeating facts correctly.
+- Limits per request: 4 model calls, 4 tool calls per round and 8 in total, 1,500 output tokens per call, a 45 s
+  budget, 40 requests per hour per user (15 per IP anonymous). Prompts and replies are not logged.
+
+**Providers** (`assistant/providers.py`). Anthropic through the official SDK (`conexus[llm]`), and OpenAI
+chat-completions over HTTPS for OpenAI, Google Gemini (its OpenAI-compatible endpoint) and an operator-set
+`openai_compatible` gateway (https only). Base URLs are fixed on the server; clients cannot pick one. Both a
+provider and an explicit model id are required, so no unverified model is assumed. Errors are mapped to
+`auth`, `rate_limit`, `quota`, `timeout`, `unavailable`, `unsupported`, `bad_request`, `refused`,
+`invalid_output`. Order: primary → configured secondary → deterministic path. With Anthropic models that support
+it, the server-side refusal fallback is enabled. A secondary provider receives the same request data as the
+primary, so list both in the privacy notice before enabling one.
+
+**Without a provider** the assistant still works: a keyword router sends the request to one tool and answers with
+fixed wording, labelled in the UI as not coming from a model ("Trả lời bằng câu mẫu, không qua mô hình AI").
+`eval/assistant.py` measures both paths on 15 representative requests.
+
+**Profile autofill from a CV** reuses the CV upload on "Hồ sơ năng lực". Besides skill evidence, the same text
+yields profile field suggestions (`skills/cv_fields.py`): institution, major, study year and study disciplines,
+each with the CV line it came from and a conflict flag when the profile already has a different value. Nothing is
+applied until the person ticks fields and applies them; conflicting fields start unticked. Date of birth, gender,
+address, phone and other personal data are never extracted. The CV is not stored.
 
 ## Security and privacy
 
@@ -163,10 +248,11 @@ invitations, join requests, withdraw, leave, removal, ownership transfer and rol
   submissions, GitHub actions, invitations, join requests, reports and exports.
 - **Secrets**: GitHub tokens are encrypted with Fernet (`CONEXUS_TOKEN_ENCRYPTION_KEY`). No secret is
   committed, and `.env*` files are ignored.
-- **Prompt injection**: no language model is in the pipeline. Crawled pages, PDFs, READMEs and CVs are treated
-  as data and only parsed by rules. The optional `llm` extra is declared but not wired in. Adding it would need
-  evidence-grounded validation (every extracted value must appear in the source text), and no secrets or whole
-  repositories may be sent.
+- **Prompt injection**: no language model is in the ingestion pipeline. Crawled pages, PDFs, READMEs and CVs are
+  parsed by rules. The assistant is the only place a model runs; there, source text is passed as JSON data, every
+  tool is read-only, identity comes from the session and arguments are validated server-side (see "AI
+  assistant"). Adding a model to extraction would need evidence-grounded validation (every extracted value must
+  appear in the source text), and no secrets or whole repositories may be sent.
 - **Privacy** (designed with Vietnam's Personal Data Protection Law 91/2025/QH15 in mind; this is **not** a claim
   of legal compliance):
   - data minimisation
@@ -184,6 +270,9 @@ invitations, join requests, withdraw, leave, removal, ownership transfer and rol
 |---|---|---|
 | Rule-based classification and extraction with evidence | LLM extraction as default | Auditable, free to run, no data leaves the server. Measured accuracy is adequate (`docs/evaluation.md`); an LLM can be added later behind grounding checks |
 | Postgres queue | Celery + Redis | One fewer service; SKIP LOCKED is enough at this volume |
+| Two thin provider adapters (Anthropic SDK, OpenAI-compatible HTTP) | LiteLLM | Covers Anthropic, OpenAI, Gemini and gateways with one small dependency already present; tool-call shapes and error kinds stay explicit and tested |
+| Chat by polling with a sequence cursor | WebSocket / SSE / Redis pub-sub | Works across API processes and restarts with no new service; enough for small team rooms. Revisit with usage data |
+| Assistant tools read-only, drafts saved by the person | Letting the model save or invite | Excessive agency: writes that touch other people need a human decision |
 | Hybrid lexical + trigram + dense with RRF | Dense-only semantic search | Dense alone scored nDCG@10 0.28 on the judged set; lexical carries Vietnamese queries |
 | CP-SAT with exhaustive verification | Pure greedy / similarity ranking | Similarity ranking ignores complementarity (15–27 % lower objective on the benchmark); CP-SAT was optimal on every instance where the optimum is computable |
 | Evidence strength labels | Proficiency percentages | Repository bytes or keyword counts do not measure proficiency |

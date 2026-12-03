@@ -21,6 +21,13 @@ optimiser.
 - **Teams**: lifecycle with capacity and one-team-per-competition enforced in the database and safe under
   concurrent requests. Includes invitations, join requests, a candidate pool, reciprocal matching, and an
   **Interactive Team Composer** (coverage matrix, CP-SAT optimisation, alternatives, "why this team").
+- **AI assistant** (`/assistant`, and "Hỏi trợ lý" on each competition): finds competitions, checks the signed-in
+  student's eligibility, recommends competitions (eligible first), finds teams, shows a team's skill gaps by role
+  and drafts a recruitment post. The model calls typed, read-only tools over the same engines; eligibility,
+  ranking and permissions stay in the backend. Works with Anthropic, OpenAI, Gemini or an OpenAI-compatible
+  gateway, falls back to a second provider and then to a labelled no-model path.
+- **Team chat** per team, for its current members only, plus role-coverage charts and CV-based profile
+  suggestions that the student reviews before anything is saved.
 - **Organiser and admin consoles** with an audit log. Personal data can be exported and accounts deleted.
 
 ## Repository layout
@@ -82,6 +89,24 @@ create a real administrator, run `uv run python -m conexus.cli create-admin --em
 The whole stack can also run in containers: `docker compose --profile full up --build`. The images are defined
 but were not built on the development machine (see the delivery report).
 
+### AI assistant configuration
+
+The assistant needs no key to run: without one it answers from the database through a keyword router and labels
+those replies as not coming from a model. To enable a model, set in `backend/.env` (or the server environment):
+
+```bash
+CONEXUS_LLM_PROVIDER=anthropic            # anthropic | openai | gemini | openai_compatible
+CONEXUS_LLM_MODEL=claude-opus-5-5         # required; use a model id your account can call
+ANTHROPIC_API_KEY=...                     # or OPENAI_API_KEY / GEMINI_API_KEY; CONEXUS_-prefixed names work too
+# optional second provider, tried when the first fails (it receives the same request data):
+CONEXUS_LLM_FALLBACK_PROVIDER=openai
+CONEXUS_LLM_FALLBACK_MODEL=...
+```
+
+Install the Anthropic SDK with `uv sync --extra embeddings --extra llm` (the Docker image includes it). Keys are read
+on the server only and never sent to the browser. `GET /api/assistant/status` shows whether a model is configured,
+and `uv run python -m eval.assistant` measures tool selection on 15 representative requests for both paths.
+
 ### Other commands
 
 | Command | Purpose |
@@ -93,7 +118,7 @@ but were not built on the development machine (see the delivery report).
 | `uv run ruff check . && uv run ruff format --check .` | Lint |
 | `npm run lint && npm run typecheck && npm run build` | Frontend checks |
 | `PW_CHANNEL=msedge npm run test:e2e` | Playwright desktop + Pixel 7 journeys and axe scans (needs API, web and fixtures running) |
-| `uv run python -m eval.<documents\|resolution\|search\|skills\|matching\|latency>` | Evaluations, see `docs/evaluation.md` |
+| `uv run python -m eval.<documents\|resolution\|search\|skills\|matching\|latency\|assistant>` | Evaluations, see `docs/evaluation.md` |
 
 ## API
 

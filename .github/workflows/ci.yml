@@ -31,7 +31,7 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           version: "0.13.9"
-      - run: uv sync --frozen
+      - run: uv sync --frozen --extra llm
       - run: uv run ruff check conexus eval tests
       - run: uv run ruff format --check conexus eval tests
       - run: uv run pytest -q

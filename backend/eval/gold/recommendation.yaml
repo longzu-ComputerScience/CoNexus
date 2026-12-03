@@ -1,0 +1,57 @@
+# Personalised recommendation benchmark (synthetic, written on 2026-12-03).
+# The corpus and the profiles are invented for this benchmark; they are created inside a transaction that is rolled
+# back, never stored. Relevance was judged by one annotator (the agent) from each person's situation, before the
+# proposed changes were written: 2 = a strong fit worth showing first, 1 = plausible, unlisted = not a fit.
+# Profiles are split into dev (used while designing changes) and test (only read for the final comparison).
+# deadline: days from today. mode: online | offline | hybrid. rules: eligibility rules in the product's format.
+competitions:
+  c1: {title: "Hackathon AI cho sinh viên", categories: [hackathon, ai_data], mode: online, deadline: 20, team: [2, 4], prize: 50000000, roles: [ml_engineer, backend_engineer, frontend_engineer], rules: [student]}
+  c2: {title: "Thử thách Khoa học Dữ liệu", categories: [ai_data], mode: online, deadline: 15, team: [1, 3], roles: [data_analyst, ml_engineer], rules: [student]}
+  c3: {title: "Cuộc thi Khởi nghiệp Sinh viên TP.HCM", categories: [startup, business], mode: offline, city: TP.HCM, deadline: 30, team: [3, 5], prize: 100000000, roles: [strategist, pitcher, product_manager], rules: [student]}
+  c4: {title: "Giải Case Study Kinh doanh", categories: [case_study, business], mode: offline, city: TP.HCM, deadline: 25, team: [3, 4], roles: [strategist, business_analyst, pitcher], rules: [student]}
+  c5: {title: "Cuộc thi Thiết kế UI/UX", categories: [design], mode: online, deadline: 18, team: [1, 3], roles: [product_designer, graphic_designer], rules: [student]}
+  c6: {title: "Thiết kế Poster Môi trường", categories: [design, communication], mode: online, deadline: 10, team: [1, 1], roles: [graphic_designer], rules: [student]}
+  c7: {title: "Thử thách Tài chính Sinh viên", categories: [finance, case_study], mode: offline, city: TP.HCM, deadline: 22, team: [3, 4], prize: 30000000, roles: [finance_lead, business_analyst], rules: [student]}
+  c8: {title: "Cuộc thi Lập kế hoạch Marketing", categories: [marketing, communication], mode: offline, city: TP.HCM, deadline: 28, team: [3, 5], roles: [marketer, content_creator], rules: [student]}
+  c9: {title: "Cuộc thi Robot Sinh viên", categories: [engineering], mode: offline, city: TP.HCM, deadline: 40, team: [3, 5], roles: [engineer_mech, hardware_engineer], rules: [student]}
+  c10: {title: "Olympic Tin học Sinh viên", categories: [programming], mode: offline, city: TP.HCM, deadline: 12, team: [1, 1], roles: [competitive_programmer], rules: [student]}
+  c11: {title: "Giải thưởng Nghiên cứu Khoa học Sinh viên", categories: [research, science], mode: online, deadline: 35, team: [1, 3], roles: [researcher], rules: [student]}
+  c12: {title: "Đổi mới Sáng tạo Hà Nội", categories: [startup], mode: offline, city: Hà Nội, deadline: 25, team: [2, 5], roles: [strategist, product_manager], rules: [student, {city: [Hà Nội]}]}
+  c13: {title: "Hackathon Sinh viên Năm cuối", categories: [hackathon, programming], mode: online, deadline: 21, team: [2, 4], roles: [backend_engineer, frontend_engineer], rules: [student, {year: [3, 5]}]}
+  c14: {title: "Cuộc thi Video Truyền thông", categories: [communication], mode: online, deadline: 14, team: [1, 3], roles: [content_creator], rules: [student]}
+  c15: {title: "Dự án Tác động Xã hội", categories: [social_impact, startup], mode: online, deadline: 45, team: [3, 5], roles: [project_lead, marketer], rules: [student]}
+  c16: {title: "Fintech Hackathon", categories: [hackathon, finance, ai_data], mode: offline, city: TP.HCM, deadline: 16, team: [3, 5], prize: 80000000, roles: [backend_engineer, ml_engineer, finance_lead], rules: [student]}
+  c17: {title: "Cuộc thi Ứng dụng Di động", categories: [programming], mode: online, deadline: 26, team: [2, 4], roles: [mobile_engineer, frontend_engineer], rules: [student]}
+  c18: {title: "CTF An toàn Thông tin", categories: [programming], mode: online, deadline: 9, team: [1, 4], roles: [security_engineer], rules: [student]}
+  c19: {title: "Hội chợ Khoa học Đà Nẵng", categories: [science], mode: offline, city: Đà Nẵng, deadline: 30, team: [1, 3], roles: [scientist], rules: [student]}
+  c20: {title: "Cuộc thi Viết Truyện", categories: [other, communication], mode: online, deadline: 60, team: [1, 1], roles: [content_creator], rules: []}
+  c21: {title: "Kế hoạch Kinh doanh Đà Nẵng", categories: [startup], mode: offline, city: Đà Nẵng, deadline: 33, team: [3, 5], roles: [strategist], rules: [student]}
+  c22: {title: "AI cho Giáo dục", categories: [ai_data, social_impact], mode: online, deadline: 38, team: [2, 4], roles: [ml_engineer, product_manager], rules: []}
+  c23: {title: "Design Hackathon Hà Nội", categories: [design, hackathon], mode: offline, city: Hà Nội, deadline: 19, team: [2, 4], roles: [product_designer], rules: [student]}
+  c24: {title: "Trực quan hóa Dữ liệu", categories: [ai_data, design], mode: online, deadline: 2, team: [1, 2], roles: [data_analyst], rules: [student]}
+
+profiles:
+  p1: {split: dev, major: "Khoa học máy tính", disciplines: [technology, ai_data], interests: [ai_data], goals: [awards, learning], skills: [python, machine-learning], city: TP.HCM, work_mode: any, year: 3,
+       relevant: {c1: 2, c2: 2, c22: 2, c16: 1, c24: 1, c13: 1, c17: 1}}
+  p2: {split: dev, major: "Quản trị kinh doanh", disciplines: [business], interests: [startup, case_study], goals: [startup], skills: [market-research, strategy], city: TP.HCM, work_mode: any, year: 3,
+       relevant: {c3: 2, c4: 2, c15: 1, c7: 1, c8: 1}}
+  p3: {split: dev, major: "Thiết kế đồ họa", disciplines: [design], interests: [design], goals: [portfolio], skills: [figma, ui-ux-design], city: TP.HCM, work_mode: any, year: 2,
+       relevant: {c5: 2, c6: 2, c14: 1, c24: 1}}
+  p4: {split: dev, cold: true, city: TP.HCM, work_mode: any, year: 1,
+       relevant: {c5: 1, c6: 1, c14: 1, c20: 1, c15: 1}}
+  p5: {split: dev, major: "Tài chính ngân hàng", disciplines: [finance], interests: [finance], goals: [awards], skills: [financial-analysis, excel], city: TP.HCM, work_mode: any, year: 3,
+       relevant: {c7: 2, c16: 2, c4: 1, c3: 1}}
+  p6: {split: dev, major: "Sinh học", disciplines: [science, research], interests: [research], goals: [research], skills: [research], city: Hà Nội, work_mode: online, year: 3,
+       relevant: {c11: 2, c22: 1, c2: 1}}
+  p7: {split: test, major: "Hệ thống thông tin", disciplines: [ai_data, business], interests: [ai_data], goals: [learning], skills: [sql, data-analysis], city: TP.HCM, work_mode: any, year: 3,
+       relevant: {c2: 2, c24: 2, c22: 1, c1: 1, c4: 1}}
+  p8: {split: test, major: "Marketing", disciplines: [marketing], interests: [marketing, communication], goals: [networking], skills: [content-marketing], city: TP.HCM, work_mode: any, year: 2,
+       relevant: {c8: 2, c14: 2, c15: 1, c3: 1, c20: 1, c6: 1}}
+  p9: {split: test, major: "Kỹ thuật cơ điện tử", disciplines: [engineering], interests: [engineering], goals: [awards], skills: [robotics, mechanical-design], city: TP.HCM, work_mode: any, year: 3,
+       relevant: {c9: 2}}
+  p10: {split: test, major: "Khoa học máy tính", disciplines: [technology], interests: [programming], goals: [awards], skills: [algorithms, cpp], city: TP.HCM, work_mode: any, year: 2,
+       relevant: {c10: 2, c18: 1, c17: 1, c1: 1}}
+  p11: {split: test, cold: true, major: "Quản trị kinh doanh", city: TP.HCM, work_mode: any, year: 2,
+       relevant: {c4: 1, c3: 1, c7: 1, c8: 1, c15: 1}}
+  p12: {split: test, major: "Kỹ thuật phần mềm", disciplines: [technology], interests: [hackathon], goals: [learning], skills: [mobile-development], city: Đà Nẵng, work_mode: online, year: 3,
+       relevant: {c1: 2, c17: 2, c18: 1, c2: 1, c22: 1}}

@@ -72,7 +72,9 @@ function layout(nodes: GraphNode[], edges: GraphEdge[]) {
   const projects = nodes.filter((n) => n.type === "project");
   const groups = nodes.filter((n) => n.type === "skill_group");
   const ROW = 52;
-  skills.forEach((n, i) => (pos[n.id] = { x: 620, y: i * ROW }));
+  // Columns sit just far enough apart for edges to read (nodes are 180-220 px wide): a wide layout forces fitView
+  // to zoom out until labels are unreadable.
+  skills.forEach((n, i) => (pos[n.id] = { x: 520, y: i * ROW }));
   const height = Math.max(skills.length, projects.length, 1) * ROW;
   // Projects sit at the mean height of the skills they use, then are spread to avoid overlap.
   const pY = projects.map((p) => {
@@ -82,13 +84,13 @@ function layout(nodes: GraphNode[], edges: GraphEdge[]) {
   let last = -Infinity;
   pY.forEach((p) => {
     const y = Math.max(p.y, last + 64);
-    pos[p.id] = { x: 300, y };
+    pos[p.id] = { x: 240, y };
     last = y;
   });
   pos.me = { x: 0, y: Math.max(height / 2 - 24, 0) };
   groups.forEach((g) => {
     const ys = edges.filter((e) => e.target === g.id && pos[e.source]).map((e) => pos[e.source].y);
-    pos[g.id] = { x: 900, y: ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : 0 };
+    pos[g.id] = { x: 790, y: ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : 0 };
   });
   return pos;
 }
@@ -168,6 +170,9 @@ function GraphCanvas({ graph, evidence, handle }: { graph: Graph; evidence?: Rec
   }, [graph, domain, showAll]);
 
   const pos = useMemo(() => layout(visible.nodes, visible.edges), [visible]);
+  // The canvas follows the content: a short graph in a tall box is mostly empty space.
+  const rows = Math.max(...Object.values(pos).map((p) => p.y), 0) + 52;
+  const canvasHeight = Math.min(560, Math.max(320, rows + 96));
   const focus = selected ? neighbours(selected, visible.edges) : null;
   const nodes: Node<Data>[] = visible.nodes.map((g) => ({
     id: g.id, type: g.type, position: pos[g.id] ?? { x: 0, y: 0 },
@@ -212,7 +217,7 @@ function GraphCanvas({ graph, evidence, handle }: { graph: Graph; evidence?: Rec
             <button key={d} onClick={() => setDomain(d === domain ? null : d)} aria-pressed={d === domain} className={clsx("h-8 rounded-full px-2.5 text-[12px]", d === domain ? "bg-brand-soft font-medium text-brand-ink" : "text-ink-2 hover:bg-surface-2")}>{DOMAIN_LABEL[d] ?? d}</button>
           ))}
         </div>
-        <div className="h-[520px]" aria-label="Đồ thị kỹ năng: sinh viên, dự án và kỹ năng có bằng chứng" role="figure">
+        <div style={{ height: canvasHeight }} aria-label="Đồ thị kỹ năng: sinh viên, dự án và kỹ năng có bằng chứng" role="figure">
           <ReactFlow
             nodes={nodes}
             edges={edges}
@@ -222,7 +227,7 @@ function GraphCanvas({ graph, evidence, handle }: { graph: Graph; evidence?: Rec
             nodesDraggable={false}
             nodesConnectable={false}
             fitView
-            fitViewOptions={{ padding: 0.15 }}
+            fitViewOptions={{ padding: 0.08, maxZoom: 1 }}
             minZoom={0.3}
             maxZoom={1.6}
             proOptions={{ hideAttribution: true }}

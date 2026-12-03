@@ -216,3 +216,62 @@ Kiến trúc, luồng dữ liệu và thuật toán: `docs/architecture.md`. Tó
   - `cli create-admin --email …` tạo quản trị viên thật.
   - Fixture dev (`dev-fixtures`, mật khẩu `conexus-dev-2026`) bị từ chối khi `CONEXUS_ENV=production`.
   - Đánh giá lại: `uv run python -m eval.<…>` (xem `docs/evaluation.md`).
+
+## 7. Cập nhật 2026-12-03: nâng cấp giao diện và chất lượng dữ liệu
+
+- **Khám phá cuộc thi:**
+  - Danh sách dạng dòng được thay bằng lưới thẻ: 3 cột trên desktop, 2 cột trên tablet, 1 cột trên điện thoại.
+  - Mỗi thẻ có ô ngày làm điểm nhìn chính, vì hạn đăng ký là thông tin để quyết định. Màu ô theo mức gấp: sắp hết
+    hạn, đang mở, đã đóng.
+  - Thông tin tin cậy chỉ hiện khi khác mặc định: ban tổ chức xác nhận, dữ liệu kiểm tra đã lâu, hoặc nguồn chưa
+    nêu một điều kiện đang lọc.
+  - Chip lĩnh vực có số lượng; chip nào không còn kết quả dưới các bộ lọc khác thì ẩn.
+  - Trên điện thoại, bộ lọc nằm trong bottom sheet. Bộ lọc đang bật hiện thành chip gỡ được ngay dưới ô tìm kiếm.
+- **Trang cuộc thi:**
+  - Trên điện thoại, "Thông tin chính" đưa lên ngay sau phần đầu trang (trước đây nằm cuối trang).
+  - Các trường nguồn không nêu được gộp thành một dòng "Nguồn chưa nêu".
+- **Ảnh bìa:**
+  - Có mô hình dữ liệu và quy trình cấp quyền. Chỉ hiển thị ảnh do ban tổ chức cung cấp hoặc đã được phép.
+  - Ảnh khai báo trên trang nguồn (`og:image`…) chỉ là đề xuất để người kiểm duyệt xem trong `/admin`.
+- **Sửa lỗi dữ liệu:**
+  - Tiêu đề kiểu tin rao ("Chính thức mở đơn…", "Registration for the…", "Cơ hội nhận… tại…"), dấu `''` và dấu
+    chấm thừa.
+  - "Châu Á – Thái Bình Dương" và "Đoàn TNCS … HCM" từng bị đọc thành tỉnh Bình Dương và TP.HCM.
+  - Giá trị mà chính nguồn của nó không còn nêu nay trở về "chưa rõ".
+  - Lần đầu biết một trường từng "chưa rõ" không còn bị ghi thành "thay đổi quan trọng".
+- **Team Composer:** phương án gợi ý cũ được đánh dấu khi trọng số hoặc danh sách loại trừ đổi sau lần tính.
+- **Cần chủ dự án quyết định thêm:** duyệt ảnh bìa nào. Mỗi ảnh cần cơ sở sử dụng: ban tổ chức gửi, hoặc đã xin
+  phép. Hiện chưa ảnh nào được duyệt, nên mọi thẻ đang hiển thị không ảnh.
+
+## 8. Cập nhật 2026-12-03 (tối): AI Assistant, điều kiện tham gia và cộng tác trong đội
+
+- **Trợ lý AI** (`/assistant`, nút "Hỏi trợ lý" trên mỗi cuộc thi):
+  - Một trợ lý dùng chung, gọi 9 công cụ chỉ đọc trên các engine sẵn có: tìm cuộc thi, xem chi tiết, kiểm tra điều
+    kiện, gợi ý theo hồ sơ, đọc hồ sơ, gợi ý bổ sung hồ sơ, tìm đội, độ phủ kỹ năng của đội, soạn tin tuyển.
+  - Kết quả hiển thị bằng thẻ dựng từ dữ liệu của server (cuộc thi, kết luận điều kiện, đội, độ phủ, bản nháp),
+    không phụ thuộc mô hình chép lại đúng.
+  - Không công cụ nào ghi dữ liệu. Bản nháp tuyển thành viên chỉ được lưu khi trưởng nhóm bấm xác nhận.
+  - Hỗ trợ Anthropic, OpenAI, Gemini và cổng tương thích OpenAI; có nhà cung cấp dự phòng, rồi đến đường không dùng
+    mô hình (trả lời bằng câu mẫu và ghi rõ trên giao diện).
+  - **Chưa gọi thử nhà cung cấp thật nào**: máy phát triển không có key. Vòng gọi công cụ được kiểm thử bằng nhà
+    cung cấp giả lập và HTTP giả lập.
+- **Điều kiện tham gia:**
+  - Danh sách điều kiện rỗng nay là "cần kiểm tra" (nguồn chưa nêu), không còn bị tính là "đủ điều kiện".
+  - Gợi ý cuộc thi xếp nhóm đủ điều kiện trước nhóm cần kiểm tra, loại nhóm không đủ điều kiện, và nói rõ vì sao
+    cần kiểm tra.
+  - Trang cuộc thi chỉ hiện điều cần làm (điều kiện chưa đạt hoặc còn thiếu thông tin); chi tiết từng điều kiện và
+    trích dẫn nguồn nằm trong phần mở rộng.
+- **Lập đội:**
+  - Biểu đồ độ phủ kỹ năng theo vai trò của đội trên trang cuộc thi (chỉ khi người xem đã có đội).
+  - Ghi chú tuyển cho từng vai trò; trước đây mỗi lần sửa vai trò thì ghi chú bị xoá.
+  - Chấp nhận lời mời cũ nay kiểm tra lại việc chặn, đội đã giải tán và điều kiện tham gia.
+  - Đội để chế độ "chỉ thành viên" không còn bị gợi ý cho người ngoài (lỗi có từ trước, lộ qua trợ lý).
+- **Trò chuyện trong đội:** một phòng cho mỗi đội, chỉ thành viên hiện tại đọc được, thấy tin từ lúc tham gia, có
+  báo cáo tin nhắn. Tin mới được lấy bằng polling 4 giây.
+- **Tự điền hồ sơ từ CV:** cùng lần tải CV ở "Hồ sơ năng lực" nay đề xuất trường, ngành, năm học, lĩnh vực học,
+  kèm dòng CV làm căn cứ. Chỉ áp dụng các mục người dùng chọn; không trích ngày sinh, giới tính, địa chỉ hay số
+  điện thoại.
+- **Nội dung giao diện:** bỏ câu giới thiệu trên trang Khám phá, bỏ dấu gạch ngang dài trong nội dung tự viết.
+- **Chưa làm trong đợt này:** thiết kế lại thẻ và đầu trang theo poster (chưa có ảnh nào được duyệt để đánh giá),
+  nhận diện poster bằng AI, lưu trữ và thu nhỏ ảnh, benchmark có chấm điểm liên quan cho gợi ý cá nhân hoá, đo
+  trợ lý với nhà cung cấp thật.

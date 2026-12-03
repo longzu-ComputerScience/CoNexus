@@ -64,6 +64,9 @@ class ParsedDocument:
     rules_links: list[Link] = field(default_factory=list)
     links: list[Link] = field(default_factory=list)
     kind: str = "html"
+    # Cover image the page declares for itself (Open Graph / Twitter card / schema.org Event). Only a candidate for
+    # a moderator: the page's own metadata does not grant a right to reuse the image.
+    image_url: str | None = None
 
 
 def _to_dt(value) -> datetime | None:
@@ -123,6 +126,33 @@ def _classify_links(tree, base_url: str) -> tuple[list[Link], list[Link], list[L
     return all_links, reg, rules
 
 
+# File names that are not a competition's own poster: site chrome, a site-wide default share image ("thumbnail.png"),
+# and news-photo crops ("...-crop-1795...jpg" on Vietnamese news CDNs). Measured on the 42 declared images collected
+# by 2026-12-03 (eval/gold/image_candidates.yaml): the two added patterns remove 3 non-posters and no poster.
+_NOT_A_POSTER = re.compile(
+    r"(logo|favicon|icon|avatar|placeholder|default|blank|sprite)[^/]*$|\.svg(\?|$)|(^|/)thumbnail\.\w+$|-crop-\d",
+    re.I,
+)
+
+
+def _declared_image(tree, events: list[dict], base_url: str) -> str | None:
+    candidates = [
+        *tree.xpath('//meta[@property="og:image" or @property="og:image:secure_url"]/@content'),
+        *tree.xpath('//meta[@name="twitter:image" or @name="twitter:image:src"]/@content'),
+    ]
+    for ev in events:
+        img = ev.get("image")
+        img = img[0] if isinstance(img, list) and img else img
+        img = img.get("url") if isinstance(img, dict) else img
+        if isinstance(img, str):
+            candidates.insert(0, img)
+    for raw in candidates:
+        url = urljoin(base_url, raw.strip())
+        if url.startswith("https://") and len(url) <= 600 and not _NOT_A_POSTER.search(urlsplit(url).path):
+            return url
+    return None
+
+
 def _guess_language(text: str) -> str:
     sample = text[:3000]
     vi_chars = len(re.findall(r"[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]", sample.lower()))
@@ -140,10 +170,11 @@ def parse_html(res: FetchResult) -> ParsedDocument:
     title = nfc(meta.title) if meta and meta.title else None
     published = _to_dt(meta.date) if meta and meta.date else None
     site_name = meta.sitename if meta else None
-    events, links, reg, rules = [], [], [], []
+    events, links, reg, rules, image = [], [], [], [], None
     if tree is not None:
         events = _jsonld_events(tree)
         links, reg, rules = _classify_links(tree, res.final_url)
+        image = _declared_image(tree, events, res.final_url)
         if not title:
             t = tree.findtext(".//title")
             title = squash_ws(t) if t else None
@@ -159,6 +190,7 @@ def parse_html(res: FetchResult) -> ParsedDocument:
         registration_links=reg,
         rules_links=rules,
         links=links,
+        image_url=image,
     )
 
 

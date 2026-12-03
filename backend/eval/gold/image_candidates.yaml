@@ -1,0 +1,47 @@
+# Declared images (og:image / JSON-LD) collected as poster candidates by 2026-12-03, labelled by looking at each
+# image once (one annotator). poster = the competition's own announcement poster or banner. Images are not stored
+# here, only their URLs and pixel sizes. Used by eval/images.py; the URL rules in ingestion/parse.py were derived
+# from this same set, so its figures are development-set figures, not a held-out measurement.
+candidates:
+  - {url: "https://static.ybox.vn/2026/10/6/1793461750183-img8632.jpg", width: 700, height: 400, label: decorative photo}
+  - {url: "https://static.ybox.vn/2026/11/1/1793634762311-geminigeneratedimageiugrmoiugrmoiugr.jpg", width: 1200, height: 686, label: logo}
+  - {url: "https://static.ybox.vn/2026/11/5/1795773507517-1795773470189-329869532736573347-4437536952092782757-0b17c15b6d9bcaca3bf0337aa0af2e58.jpg", width: 1200, height: 687, label: poster}
+  - {url: "https://static.ybox.vn/2017/2/26/634cff52-fbd3-11e6-860d-2e995a9a3302.jpg", width: 960, height: 355, label: previous edition}
+  - {url: "https://storage.googleapis.com/youth-media//post-thumbnails/KFZC22yFBCl0b1nypauIKDPRgZ828jqmchqluOc7.jpg", width: 945, height: 945, label: poster}
+  - {url: "https://static.ybox.vn/2017/4/29/71e4cf26-2cdf-11e7-a510-2e995a9a3302.jpg", width: 2069, height: 766, label: poster}
+  - {url: "https://static.ybox.vn/2026/11/4/1795699502005-thiet-ke-chua-co-ten-2026-11-26t202445-493.jpg", width: 700, height: 400, label: poster}
+  - {url: "https://static.ybox.vn/2026/11/2/1795522189429-thiet-ke-chua-co-ten-46.jpg", width: 700, height: 400, label: poster}
+  - {url: "https://static.ybox.vn/2026/11/4/1794494480165-geminigeneratedimage5crtf55crtf55crt.jpg", width: 1200, height: 670, label: logo}
+  - {url: "https://static.ybox.vn/2026/11/5/1795797488914-untitled-design.jpg", width: 700, height: 400, label: poster}
+  - {url: "https://static.ybox.vn/2017/3/31/cd77b270-15da-11e7-bc7b-cac091044fd5.jpg", width: 1575, height: 2363, label: poster}
+  - {url: "https://static.ybox.vn/2017/6/4/5a019fee-4939-11e7-9518-cac091044fd5.jpg", width: 595, height: 292, label: decorative photo}
+  - {url: "https://static.ybox.vn/2026/11/2/1793717893053-thietkechuacoten20261103t215802979.jpg", width: 700, height: 400, label: poster}
+  - {url: "https://static.ybox.vn/2026/11/5/1795186994588-1795186974418-329869532736573347-4437536952092782757-c515e123dbdd092d831fbcb9ac7e52f3.jpg", width: 1024, height: 585, label: poster}
+  - {url: "https://static.ybox.vn/2016/12/21/27d013b4-c790-11e6-b6a7-cac091044fd5.png", width: 960, height: 355, label: previous edition}
+  - {url: "https://static.ybox.vn/2026/11/3/1795001867532-1795001850811-329869532736573347-4437536952092782757-90eeb92cb77b0973da10f276ea9c5a45.jpg", width: 1024, height: 584, label: poster}
+  - {url: "https://static.ybox.vn/2017/4/18/7bbc3d7a-23f9-11e7-bfe2-cac091044fd5.png", width: 1800, height: 666, label: poster}
+  - {url: "https://phys.hcmus.edu.vn/be/uploads/73d0a5dc-7467-48a4-a3e8-f76acb21a1de.png", width: 878, height: 325, label: poster}
+  - {url: "https://images2.thanhnien.vn/zoom/1200_630/528068263637045248/2026/11/26/dsc07117-17956901124102144101054-83-0-1333-2000-crop-1795690142031100522169.jpg", width: 1200, height: 630, label: news photo}
+  - {url: "https://storage.googleapis.com/youth-media//post-thumbnails/rhRTOI2ortiIgYmVFjUWZXqbwOyRk1zXpj4t2Xw1.jpg", width: 2048, height: 1365, label: event photo}
+  - {url: "https://www.hoasen.edu.vn/event/wp-content/uploads/sites/9/2026/05/tourista-saigon-co-hoi-cho-thi-sinh-dam-me-du-lich-compressed-1.jpg", width: 1920, height: 1080, label: poster}
+  - {url: "https://static.ybox.vn/2026/11/0/1795361591551-gemini-generated-image-du2uo5du2uo5du2u.jpg", width: 1200, height: 670, label: poster}
+  - {url: "https://static.ybox.vn/2026/11/5/1795796372039-thiet-ke-chua-co-ten.jpg", width: 700, height: 400, label: poster}
+  - {url: "https://www.rmit.edu.au/assets/vn/en/assets-for-production/images/events/student-site/2026/hsbc-2027/hsbc-27-thumb.jpg", width: 1200, height: 800, label: poster}
+  - {url: "https://static.ybox.vn/2018/3/29/0d9a269c-3369-11e8-90d2-2e995a9a3302.png", width: 2048, height: 758, label: previous edition}
+  - {url: "https://www.haui.edu.vn/media/114/t114456.jpg", width: 1200, height: 900, label: poster}
+  - {url: "https://www.haui.edu.vn/media/115/t115759.jpg", width: 1200, height: 900, label: event photo}
+  - {url: "https://static.ybox.vn/2026/11/6/1795876385104-blue-tech-panel-on-tik-tok-tobacco-prevention17958763491795876356.jpg", width: 829, height: 474, label: news photo}
+  - {url: "https://static.ybox.vn/2026/11/5/1794552793934-anhybox20261113t135303059.jpg", width: 700, height: 400, label: poster}
+  - {url: "https://static.ybox.vn/2026/11/0/1795928719153-geoid-discovery-science-contest-poster.jpg", width: 1200, height: 686, label: poster}
+  - {url: "https://static.ybox.vn/2026/11/3/1795605677500-hong-kong-ai-agents-challenge.jpg", width: 1200, height: 687, label: poster}
+  - {url: "https://static.ybox.vn/2026/11/1/1794791967370-untitleddesign.jpg", width: 700, height: 400, label: poster}
+  - {url: "https://static.ybox.vn/2026/11/4/1795060658161-anh-ybox-8.jpg", width: 700, height: 400, label: poster}
+  - {url: "https://static.ybox.vn/2026/11/4/1793846966162-thietkechuacoten3.jpg", width: 700, height: 400, label: logo}
+  - {url: "https://static.ybox.vn/2026/11/6/1795274603649-thiet-ke-chua-co-ten-43.jpg", width: 700, height: 400, label: poster}
+  - {url: "https://static.ybox.vn/2026/11/6/1795880468055-thiet-ke-chua-co-ten-2026-11-28t224059-737.jpg", width: 700, height: 400, label: logo}
+  - {url: "https://static.ybox.vn/2017/11/29/cb2d31d0-d4f1-11e7-80f1-56c566ee3692.JPG", width: 1067, height: 1509, label: poster}
+  - {url: "https://static.ybox.vn/2017/9/19/83c3028e-9d29-11e7-812b-56c566ee3692.png", width: 1200, height: 900, label: poster}
+  - {url: "https://youth.com.vn/images/thumbnail.png", width: 1600, height: 778, label: site default image}
+  - {url: "https://images2.thanhnien.vn/zoom/1200_630/528068263637045248/2026/11/28/tnw-dsc03143-179583726178271697416-25-0-1275-2000-crop-1795837275884491881063-17958372851611415907927.jpg", width: 1200, height: 630, label: news photo}
+  - {url: "https://storage.googleapis.com/youth-media//post-thumbnails/RfmyJzKvTv4MpBy0MV2vJYg0lEGj1JOC0Iydej9O.jpg", width: 2048, height: 1365, label: event photo}
+  - {url: "https://storage.googleapis.com/youth-media//post-thumbnails/5c642ec2da294d21b6e7d09a1d9e3531.jpg", width: 1600, height: 857, label: poster}

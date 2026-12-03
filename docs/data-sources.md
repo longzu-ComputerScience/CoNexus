@@ -30,6 +30,10 @@ What CoNexus does differently, and none of the products studied do:
   personal accounts or CAPTCHA solving.
 - Crawl delay is the larger of robots.txt `Crawl-delay` and the registry delay (5–10 s), applied per host.
 - No profile is ever created from GitHub or social media for someone who has not registered and opted in.
+- **Images follow the same rule.** A poster found on a page is only a candidate for a moderator. It is shown once
+  the organizer provides it, or a moderator records that the owner permitted its use. Among the first 38
+  candidates were press photos (for example from thanhnien.vn), which may not be reused just because they
+  illustrate an article.
 
 ### Decisions on specific sources
 

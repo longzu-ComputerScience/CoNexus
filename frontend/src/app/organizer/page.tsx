@@ -5,7 +5,8 @@ import { useState } from "react";
 import useSWR from "swr";
 
 import { CompetitionEditor } from "@/components/competition-editor";
-import { StatusLabel } from "@/components/competition-row";
+import { ImagePanel } from "@/components/image-panel";
+import { StatusLabel } from "@/components/competition-card";
 import { Dialog } from "@/components/overlay";
 import { RequireLogin } from "@/components/require-login";
 import { useToast } from "@/components/toast";
@@ -109,9 +110,14 @@ function ManagedRow({ c, onEdit }: { c: CompetitionCard; onEdit: () => void }) {
 
 function EditDialog({ slug, onClose }: { slug: string; onClose: () => void }) {
   const toast = useToast();
-  const { data } = useSWR<CompetitionDetail>(`/api/competitions/${slug}`);
+  const { data, mutate } = useSWR<CompetitionDetail>(`/api/competitions/${slug}`);
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()} wide title="Cập nhật thông tin chính thức" description="Thay đổi quan trọng (hạn, địa điểm, quy mô đội) sẽ được thông báo cho người theo dõi.">
+      {data && (
+        <div className="mb-6 border-b border-line pb-6">
+          <ImagePanel key={data.image?.url ?? "none"} record={data.image} endpoint={`/api/organizer/competitions/${slug}`} mode="organizer" onSaved={() => mutate()} />
+        </div>
+      )}
       {data && <CompetitionEditor competition={data} onSubmit={async (patch) => {
         try {
           await apiSend("PATCH", `/api/organizer/competitions/${slug}`, patch);

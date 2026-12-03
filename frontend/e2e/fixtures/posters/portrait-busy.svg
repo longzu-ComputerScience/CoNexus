@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="1000" viewBox="0 0 700 1000">
+<rect width="700" height="1000" fill="#fafafa"/>
+<g opacity="0.9"><rect x="0" y="0" width="350" height="500" fill="#ef4444"/><rect x="350" y="0" width="350" height="500" fill="#3b82f6"/><rect x="0" y="500" width="350" height="500" fill="#10b981"/><rect x="350" y="500" width="350" height="500" fill="#f97316"/></g>
+<circle cx="350" cy="500" r="260" fill="#fafafa"/>
+<text x="350" y="430" text-anchor="middle" font-family="Arial" font-size="56" fill="#111827" font-weight="800">OLYMPIC</text>
+<text x="350" y="500" text-anchor="middle" font-family="Arial" font-size="56" fill="#111827" font-weight="800">DỮ LIỆU</text>
+<text x="350" y="560" text-anchor="middle" font-family="Arial" font-size="26" fill="#374151">Phân tích · Trực quan hóa · Mô hình</text>
+<text x="350" y="610" text-anchor="middle" font-family="Arial" font-size="22" fill="#374151">Vòng 1 online · Vòng 2 tại trường</text>
+<text x="350" y="960" text-anchor="middle" font-family="Arial" font-size="20" fill="#ffffff">ẢNH THỬ NGHIỆM · KHÔNG PHẢI POSTER THẬT</text>
+</svg>

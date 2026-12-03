@@ -244,3 +244,83 @@ def test_retry_skips_job_that_already_has_an_active_duplicate(db):
     db.commit()
     assert jobs.retry(db, first) is False  # previously: unique-index violation (HTTP 500 in the admin console)
     assert first.status == "dead"
+
+
+def test_declared_page_image_becomes_an_unreviewed_candidate_only():
+    from conexus.ingestion.fetch import FetchResult
+    from conexus.ingestion.parse import parse_html
+    from conexus.ingestion.pipeline import note_image_candidate
+
+    html = (
+        '<html><head><meta property="og:image" content="/assets/site-logo.png">'
+        '<meta name="twitter:image" content="https://cdn.example.org/poster-2026.jpg"></head>'
+        "<body><p>Cuộc thi kiểm thử</p></body></html>"
+    )
+    parsed = parse_html(
+        FetchResult(
+            url="https://ex.org/a",
+            final_url="https://ex.org/a",
+            status=200,
+            content_type="text/html",
+            body=html.encode(),
+        )
+    )
+    assert parsed.image_url == "https://cdn.example.org/poster-2026.jpg"  # the logo is skipped
+
+    c = Competition(slug="x", title="x")
+    note_image_candidate(c, parsed.image_url, "https://agg.example/a", "aggregator")
+    assert (c.image_rights, c.image_origin) == ("unreviewed", "source")
+    note_image_candidate(c, "https://other.example/p.jpg", "https://agg2.example/b", "aggregator")
+    assert c.image_url == parsed.image_url  # an aggregator does not replace a candidate
+    note_image_candidate(c, "https://org.example/poster.jpg", "https://org.example/news", "official")
+    assert c.image_url == "https://org.example/poster.jpg"
+    c.image_rights = "permission_granted"
+    note_image_candidate(c, "https://org.example/new.jpg", "https://org.example/news2", "official")
+    assert c.image_url == "https://org.example/poster.jpg"  # a reviewed image is never replaced
+
+
+def test_declined_image_candidate_is_not_suggested_again():
+    from conexus.competitions.editing import set_image
+    from conexus.ingestion.pipeline import note_image_candidate
+
+    c = Competition(slug="y", title="y")
+    note_image_candidate(c, "https://agg.example/p.jpg", "https://agg.example/a", "aggregator")
+    set_image(c, None, origin="moderator")
+    assert c.image_rights == "rejected"
+    note_image_candidate(c, "https://agg.example/p.jpg", "https://agg.example/a", "aggregator")
+    assert c.image_rights == "rejected"
+    note_image_candidate(c, "https://org.example/new.jpg", "https://org.example/n", "aggregator")
+    assert (c.image_url, c.image_rights) == ("https://org.example/new.jpg", "unreviewed")
+
+
+def test_value_no_longer_stated_by_its_only_source_returns_to_unknown():
+    name = f"Sáng tạo Trẻ {uuid.uuid4().hex[:5]}"
+    mode = "Hình thức thi: trực tuyến."
+    with session_factory()() as db:
+        doc, out = ingest(db, announcement(name, D, mode), source(db, "official"))
+        comp = db.get(Competition, uuid.UUID(out["competition_id"]))
+        assert comp.participation_mode == "online"
+        # The same page read again without that statement (a corrected rule or an edited page).
+        ingest_parsed(db, doc, parse_plain_text(announcement(name, D), doc.url))
+        db.commit()
+        db.refresh(comp)
+        assert comp.participation_mode == "unknown"
+        assert (comp.team_min, comp.team_max) == (2, 4)  # still stated, untouched
+        changes = db.scalars(
+            select(CompetitionChange).where(
+                CompetitionChange.competition_id == comp.id, CompetitionChange.field_name == "participation_mode"
+            )
+        ).all()
+        # The first reading (unknown -> online) is not a change; the retraction is one, without a notification.
+        assert [(c.new_value, c.is_significant) for c in changes] == [(None, False)]
+
+
+def test_site_default_images_and_news_photo_crops_are_not_poster_candidates():
+    from conexus.ingestion.parse import _NOT_A_POSTER
+
+    assert _NOT_A_POSTER.search("/images/thumbnail.png")
+    assert _NOT_A_POSTER.search(
+        "/2026/12/1/photo-17956901124102144101054-83-0-1333-2000-crop-1795690142031100522169.jpg"
+    )
+    assert not _NOT_A_POSTER.search("/2026/11/0/1795928719153-geoid-discovery-science-contest-poster.jpg")
+    assert not _NOT_A_POSTER.search("/youth-media/post-thumbnails/5c642ec2da294d21b6e7d09a1d9e3531.jpg")

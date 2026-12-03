@@ -8,12 +8,13 @@ import useSWR from "swr";
 import { Dialog } from "@/components/overlay";
 import { SkillPicker } from "@/components/profile-fields";
 import { RequireLogin } from "@/components/require-login";
+import { ProfileCompletion } from "@/components/profile-completion";
 import { SkillGraphView } from "@/components/skill-graph";
 import { GitHubPanel } from "@/components/skills/github-panel";
 import { useToast } from "@/components/toast";
 import { Button, EmptyState, Field, Input, Panel, SectionTitle, Select, Skeleton, Textarea } from "@/components/ui";
 import { apiSend } from "@/lib/api";
-import { SOURCE_LABEL } from "@/lib/format";
+import { DISCIPLINE_LABEL, SOURCE_LABEL } from "@/lib/format";
 import type { Evidence, Me, SkillGraph, SkillSummary } from "@/lib/types";
 
 type Project = { id: string; title: string; description: string | null; url: string | null; user_role: string | null; team_size: number | null; source: string; is_hidden: boolean; started_on: string | null; ended_on: string | null };
@@ -50,16 +51,18 @@ function SkillsPage({ me }: { me: Me }) {
         <div>
           <h1 className="text-[26px] font-semibold tracking-tight">Hồ sơ năng lực</h1>
           <p className="mt-1 max-w-2xl text-[15px] text-ink-2">
-            Mỗi kỹ năng đi kèm bằng chứng: tự khai báo, dự án, CV hoặc repository. CoNexus không chấm điểm năng lực — chỉ cho thấy kỹ năng được chứng minh đến đâu.
+            Kỹ năng kèm bằng chứng từ dự án, CV hoặc GitHub. Đây là mức bằng chứng, không phải điểm năng lực.
           </p>
         </div>
         {me.handle && <Link href={`/u/${me.handle}`} className="link text-sm">Xem như người khác thấy</Link>}
       </div>
 
+      <ProfileCompletion />
+
       {suggestions.length > 0 && (
         <Panel className="mt-6 p-4">
           <SectionTitle>Cần bạn xác nhận ({suggestions.length})</SectionTitle>
-          <p className="-mt-2 mb-3 text-[13px] text-ink-3">Gợi ý được tìm thấy tự động. Xác nhận nếu đúng, từ chối nếu sai, hoặc ẩn khỏi hồ sơ công khai.</p>
+          <p className="-mt-2 mb-3 text-[13px] text-ink-3">Tìm thấy trong dự án, CV hoặc GitHub. Xác nhận nếu đúng; gợi ý bạn đánh dấu sai sẽ không được dùng.</p>
           <ul className="divide-y divide-line">
             {suggestions.slice(0, 12).map(({ s, e }) => (
               <li key={e.id} className="flex flex-col gap-2 py-2.5 sm:flex-row sm:items-center">
@@ -76,7 +79,7 @@ function SkillsPage({ me }: { me: Me }) {
               </li>
             ))}
           </ul>
-          {suggestions.length > 12 && <p className="mt-2 text-[13px] text-ink-3">Còn {suggestions.length - 12} gợi ý khác — xử lý xong những mục trên để xem tiếp.</p>}
+          {suggestions.length > 12 && <p className="mt-2 text-[13px] text-ink-3">Còn {suggestions.length - 12} gợi ý khác. Xử lý xong những mục trên để xem tiếp.</p>}
         </Panel>
       )}
 
@@ -157,7 +160,7 @@ function Projects({ projects, onChanged }: { projects?: Project[]; onChanged: ()
       const r = editing.id
         ? await apiSend<Project>("PATCH", `/api/me/projects/${editing.id}`, body)
         : await apiSend<Project & { suggestions: number }>("POST", "/api/me/projects", body);
-      toast("good", "suggestions" in r && r.suggestions ? `Đã lưu. Tìm thấy ${r.suggestions} kỹ năng trong mô tả — hãy xác nhận ở trên.` : "Đã lưu dự án.");
+      toast("good", "suggestions" in r && r.suggestions ? `Đã lưu. Tìm thấy ${r.suggestions} kỹ năng trong mô tả, hãy xác nhận ở trên.` : "Đã lưu dự án.");
       setEditing(null);
       onChanged();
     } catch (e) {
@@ -176,7 +179,7 @@ function Projects({ projects, onChanged }: { projects?: Project[]; onChanged: ()
           <li key={p.id} className="flex items-start gap-2 px-3.5 py-2.5">
             <div className="min-w-0 flex-1 text-sm">
               <p className="font-medium">{p.title}{p.source === "github" && <span className="ml-1.5 text-[12px] font-normal text-ink-3">GitHub</span>}</p>
-              {(p.user_role || p.description) && <p className="line-clamp-2 text-[13px] text-ink-3">{[p.user_role, p.description].filter(Boolean).join(" — ")}</p>}
+              {(p.user_role || p.description) && <p className="line-clamp-2 text-[13px] text-ink-3">{[p.user_role, p.description].filter(Boolean).join(" · ")}</p>}
             </div>
             {p.source === "manual" && (
               <>
@@ -205,15 +208,76 @@ function Projects({ projects, onChanged }: { projects?: Project[]; onChanged: ()
   );
 }
 
+type FieldSuggestion = { field: string; suggested: unknown; display: string; current: unknown; evidence: string; conflict: boolean };
+const FIELD_NAME: Record<string, string> = { institution_id: "Trường", major: "Ngành học", study_year: "Năm học", disciplines: "Lĩnh vực học" };
+
+function shown(field: string, v: unknown, display?: string): string {
+  if (v === null || v === undefined) return "Chưa có";
+  if (field === "disciplines" && Array.isArray(v)) return v.map((x) => DISCIPLINE_LABEL[x] ?? x).join(", ");
+  if (field === "study_year") return `Năm ${v}`;
+  if (field === "institution_id") return display ?? String(v);
+  return String(v);
+}
+
+/** Fields read from the CV, previewed side by side with the profile. Nothing changes until the person applies. */
+function ProfileSuggestions({ items, onDone }: { items: FieldSuggestion[]; onDone: () => void }) {
+  const toast = useToast();
+  const [chosen, setChosen] = useState<Record<string, boolean>>(() => Object.fromEntries(items.map((i) => [i.field, !i.conflict])));
+  const [saving, setSaving] = useState(false);
+  async function apply() {
+    const body = Object.fromEntries(items.filter((i) => chosen[i.field]).map((i) => [i.field, i.suggested]));
+    setSaving(true);
+    try {
+      await apiSend("PATCH", "/api/me/profile", body);
+      toast("good", "Đã cập nhật hồ sơ.");
+      onDone();
+    } catch (e) {
+      toast("bad", (e as Error).message);
+    } finally {
+      setSaving(false);
+    }
+  }
+  return (
+    <div className="rounded-md border border-line">
+      <p className="border-b border-line px-3.5 py-2.5 text-sm font-medium">Thông tin hồ sơ tìm thấy trong CV</p>
+      <ul className="divide-y divide-line">
+        {items.map((i) => (
+          <li key={i.field} className="flex gap-3 px-3.5 py-2.5 text-sm">
+            <input
+              type="checkbox"
+              id={`sugg-${i.field}`}
+              className="mt-1 size-4 accent-[var(--brand)]"
+              checked={chosen[i.field] ?? false}
+              onChange={(e) => setChosen({ ...chosen, [i.field]: e.target.checked })}
+            />
+            <label htmlFor={`sugg-${i.field}`} className="min-w-0 flex-1">
+              <span className="text-ink-3">{FIELD_NAME[i.field] ?? i.field}: </span>
+              <span className="font-medium text-ink">{shown(i.field, i.suggested, i.display)}</span>
+              {i.conflict && <span className="block text-[13px] text-accent">Khác với hồ sơ hiện tại ({shown(i.field, i.current)}). Chỉ thay khi bạn chọn.</span>}
+              <span className="mt-0.5 block line-clamp-2 text-[13px] text-ink-3">Trong CV: “{i.evidence}”</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+      <div className="flex flex-wrap gap-2 border-t border-line px-3.5 py-2.5">
+        <Button size="sm" loading={saving} disabled={!Object.values(chosen).some(Boolean)} onClick={apply}>Áp dụng các mục đã chọn</Button>
+        <Button size="sm" variant="ghost" onClick={onDone}>Giữ nguyên hồ sơ</Button>
+      </div>
+    </div>
+  );
+}
+
 function CvImport({ onChanged }: { onChanged: () => void }) {
   const toast = useToast();
   const [text, setText] = useState("");
+  const [fields, setFields] = useState<FieldSuggestion[]>([]);
   const [busy, setBusy] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   async function submitText() {
     setBusy(true);
     try {
-      const r = await apiSend<{ suggestions: number }>("POST", "/api/me/skills/extract", { text, source: "cv" });
+      const r = await apiSend<{ suggestions: number; profile_suggestions?: FieldSuggestion[] }>("POST", "/api/me/skills/extract", { text, source: "cv" });
+      setFields(r.profile_suggestions ?? []);
       toast("good", r.suggestions ? `Tìm thấy ${r.suggestions} kỹ năng gợi ý.` : "Chưa nhận ra kỹ năng nào.");
       setText("");
       onChanged();
@@ -228,7 +292,8 @@ function CvImport({ onChanged }: { onChanged: () => void }) {
     const fd = new FormData();
     fd.append("file", f);
     try {
-      const r = await apiSend<{ suggestions: number }>("POST", "/api/me/skills/extract-file", fd);
+      const r = await apiSend<{ suggestions: number; profile_suggestions?: FieldSuggestion[] }>("POST", "/api/me/skills/extract-file", fd);
+      setFields(r.profile_suggestions ?? []);
       toast("good", r.suggestions ? `Tìm thấy ${r.suggestions} kỹ năng gợi ý từ CV.` : "Chưa nhận ra kỹ năng nào trong CV.");
       onChanged();
     } catch (e) {
@@ -249,6 +314,7 @@ function CvImport({ onChanged }: { onChanged: () => void }) {
         </label>
         <Textarea rows={4} placeholder="Hoặc dán nội dung CV / portfolio" aria-label="Nội dung CV" value={text} onChange={(e) => setText(e.target.value)} maxLength={30000} />
         <Button size="sm" variant="secondary" loading={busy} disabled={text.trim().length < 20} onClick={submitText}>Tìm kỹ năng</Button>
+        {fields.length > 0 && <ProfileSuggestions key={fields.map((f) => f.field).join()} items={fields} onDone={() => setFields([])} />}
       </Panel>
     </section>
   );

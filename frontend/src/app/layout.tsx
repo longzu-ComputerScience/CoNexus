@@ -16,7 +16,7 @@ const font = Be_Vietnam_Pro({
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.CONEXUS_PUBLIC_WEB_URL ?? "http://localhost:3000"),
-  title: { default: "CoNexus — Khám phá cuộc thi và tìm đồng đội", template: "%s · CoNexus" },
+  title: { default: "CoNexus: Khám phá cuộc thi và tìm đồng đội", template: "%s · CoNexus" },
   description: "Nền tảng khám phá cuộc thi và hình thành đội nhóm sinh viên liên trường.",
   applicationName: "CoNexus",
   openGraph: { siteName: "CoNexus", locale: "vi_VN", type: "website" },

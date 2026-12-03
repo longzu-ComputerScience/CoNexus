@@ -2,6 +2,9 @@
 
 User -> competition: hard filters (published, still open, not ineligible), then a transparent score:
   0.35 topic affinity + 0.35 best role fit (evidence-weighted) + 0.15 goal fit + 0.15 timing.
+Ranking is eligibility-first: competitions whose stated conditions the profile meets come before those that still
+need checking ("unknown"), whatever the score. Within a tier the score orders. Unknown results say why: either the
+sources did not state conditions, or the profile lacks a fact a stated rule needs.
 User -> team (reciprocal): harmonic mean of the team-side fit (best open role) and the user's preference.
 Each reason string is produced from the same numbers that create the score.
 """
@@ -9,6 +12,7 @@ Each reason string is produced from the same numbers that create the score.
 from __future__ import annotations
 
 import uuid
+from collections import defaultdict
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -16,7 +20,6 @@ from sqlalchemy.orm import Session
 from conexus.competitions.service import CATEGORY_LABELS_VI
 from conexus.competitions.status import ACTIVE_STATUSES, local_now, status_of, status_sql
 from conexus.matching.build import (
-    competition_rules,
     person,
     person_facts,
     relations,
@@ -24,9 +27,10 @@ from conexus.matching.build import (
     roles_for_team,
     skill_names,
 )
-from conexus.matching.eligibility import check_person
+from conexus.matching.eligibility import _norm_city, check_person
 from conexus.matching.engine import Problem, assignment
-from conexus.models import Competition, Profile, Team, TeamMember
+from conexus.models import Competition, CompetitionRequirement, EligibilityRule, Profile, Team, TeamMember
+from conexus.skills.cv_fields import disciplines_from_major
 
 DISCIPLINE_CATEGORIES = {
     "technology": {"hackathon", "programming", "ai_data", "engineering"},
@@ -43,13 +47,13 @@ DISCIPLINE_CATEGORIES = {
 GOAL_CATEGORIES = {"startup": {"startup"}, "research": {"research", "science"}}
 
 
-def _topic_affinity(prof: Profile, comp: Competition) -> tuple[float, str | None]:
+def _topic_affinity(prof: Profile, comp: Competition, disciplines: list[str] | None = None) -> tuple[float, str | None]:
     cats = set(comp.categories or [])
     explicit = set(prof.interest_categories or []) & cats
     if explicit:
         return 1.0, "Thuộc lĩnh vực bạn quan tâm: " + ", ".join(CATEGORY_LABELS_VI.get(x, x) for x in explicit)
     implied = set()
-    for d in prof.disciplines or []:
+    for d in (prof.disciplines or []) if disciplines is None else disciplines:
         implied |= DISCIPLINE_CATEGORIES.get(d, set())
     hit = implied & cats
     if hit:
@@ -57,10 +61,33 @@ def _topic_affinity(prof: Profile, comp: Competition) -> tuple[float, str | None
     return 0.0, None
 
 
-def recommend_competitions(db: Session, user_id: uuid.UUID, limit: int = 12) -> list[dict]:
+def _place_fit(prof: Profile, comp: Competition) -> tuple[float, str | None]:
+    """1 when the person can take part where and how it happens; lower for an in-person event in another city."""
+    if comp.participation_mode == "online" or not comp.venue_city:
+        return 1.0, None
+    mine = _norm_city(prof.city)
+    if mine is None or _norm_city(comp.venue_city) == mine:
+        return 1.0, None
+    caution = f"Thi trực tiếp tại {comp.venue_city}"
+    return (0.0 if prof.work_mode == "online" else 0.4), caution
+
+
+def recommend_competitions(
+    db: Session,
+    user_id: uuid.UUID,
+    limit: int = 12,
+    *,
+    version: str = "proposed",
+    ablate: frozenset[str] | set[str] = frozenset(),
+) -> list[dict]:
+    """version="baseline" reproduces the 2026-12-03 scoring exactly (used by eval/recommendation.py); `ablate`
+    switches off single parts of the proposed version ("place", "cold_start", "major") for the ablation study."""
     prof = db.get(Profile, user_id)
     if prof is None or not prof.personalization_enabled:
         return []
+    proposed = version == "proposed"
+    use_place = proposed and "place" not in ablate
+    use_major = proposed and "major" not in ablate
     today = local_now().date()
     comps = (
         db.execute(
@@ -73,16 +100,32 @@ def recommend_competitions(db: Session, user_id: uuid.UUID, limit: int = 12) -> 
     )
     me = person(db, prof)
     facts = person_facts(db, prof)
+    rules_by_comp: dict = defaultdict(list)
+    if comps:
+        for r in db.scalars(select(EligibilityRule).where(EligibilityRule.competition_id.in_([c.id for c in comps]))):
+            rules_by_comp[r.competition_id].append({"kind": r.kind, "params": r.params, "raw_text": r.raw_text})
+    reqs_by_comp: dict = defaultdict(list)
+    if comps:
+        for r in db.scalars(
+            select(CompetitionRequirement).where(CompetitionRequirement.competition_id.in_([c.id for c in comps]))
+        ):
+            reqs_by_comp[r.competition_id].append(r)
+    disciplines = list(prof.disciplines or [])
+    if use_major and not disciplines and prof.major:
+        disciplines = disciplines_from_major(prof.major)  # the major the person typed, before they pick fields
+    # A profile with no topic signal at all (no interests, fields of study or skills) gets the open competitions it
+    # can enter, with a plain note that they are not personalised yet, instead of an empty list.
+    cold = proposed and "cold_start" not in ablate and not (prof.interest_categories or disciplines or me.skills)
     out = []
     for comp in comps:
-        elig = check_person(competition_rules(db, comp.id), facts)
+        elig = check_person(rules_by_comp[comp.id], facts)
         if elig.status == "ineligible":
             continue
         reasons, cautions = [], []
-        topic, why = _topic_affinity(prof, comp)
+        topic, why = _topic_affinity(prof, comp, disciplines if proposed else None)
         if why:
             reasons.append(why)
-        roles = roles_for_competition(db, comp)
+        roles = roles_for_competition(db, comp, reqs_by_comp[comp.id])
         fit, best_role, brought = 0.0, None, []
         if roles and me.skills:
             need = {s for r in roles for s in r.skills}
@@ -117,8 +160,17 @@ def recommend_competitions(db: Session, user_id: uuid.UUID, limit: int = 12) -> 
         else:
             cautions.append("Chưa xác định hạn đăng ký")
         if elig.status == "unknown":
-            cautions.append("Cần kiểm tra thêm điều kiện tham gia")
+            cautions.append(unknown_reason(elig))
         score = 0.35 * topic + 0.35 * fit + 0.15 * goal + 0.15 * timing
+        if use_place:
+            place, caution = _place_fit(prof, comp)
+            score *= 0.5 + 0.5 * place
+            if caution:
+                cautions.append(caution)
+        if not reasons and cold:
+            days = (comp.registration_deadline_on - today).days if comp.registration_deadline_on else None
+            reasons.append(f"Đang mở đăng ký, còn {days} ngày" if days is not None else "Đang mở đăng ký")
+            cautions.append("Hồ sơ chưa có lĩnh vực quan tâm nên gợi ý chưa được cá nhân hóa")
         if not reasons:
             continue
         out.append(
@@ -128,19 +180,33 @@ def recommend_competitions(db: Session, user_id: uuid.UUID, limit: int = 12) -> 
                 "reasons": reasons,
                 "cautions": cautions,
                 "eligibility": elig.status,
+                "tier": 0 if elig.status == "eligible" else 1,
                 "best_role": best_role.title if best_role else None,
                 "status": status_of(comp),
             }
         )
-    out.sort(key=lambda d: -d["score"])
+    out.sort(key=lambda d: (d["tier"], -d["score"]))
     return out[:limit]
+
+
+def unknown_reason(elig) -> str:
+    """Why an eligibility result is unknown, in a form the person can act on."""
+    if not elig.rules_stated:
+        return "Nguồn chưa nêu điều kiện tham gia"
+    missing = [r.message for r in elig.rules if r.status == "unknown"]
+    return "Cần kiểm tra: " + missing[0] if len(missing) == 1 else f"Cần kiểm tra {len(missing)} điều kiện"
 
 
 def recommend_teams(db: Session, user_id: uuid.UUID, comp: Competition, limit: int = 10) -> list[dict]:
     prof = db.get(Profile, user_id)
     me = person(db, prof)
     teams = db.scalars(
-        select(Team).where(Team.competition_id == comp.id, Team.recruitment_open.is_(True), Team.status == "forming")
+        select(Team).where(
+            Team.competition_id == comp.id,
+            Team.recruitment_open.is_(True),
+            Team.status == "forming",
+            Team.visibility == "public",  # members-only teams are not shown to people outside them
+        )
     ).all()
     out = []
     for team in teams:

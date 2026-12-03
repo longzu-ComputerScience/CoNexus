@@ -77,7 +77,7 @@ function Wizard() {
     setBusy(true);
     try {
       const r = await apiSend<{ suggestions: number }>("POST", "/api/me/skills/extract", { text: cv, source: "cv" });
-      toast("good", r.suggestions ? `Tìm thấy ${r.suggestions} kỹ năng gợi ý — xác nhận trong Hồ sơ năng lực.` : "Chưa nhận ra kỹ năng nào trong đoạn này.");
+      toast("good", r.suggestions ? `Tìm thấy ${r.suggestions} kỹ năng gợi ý. Xác nhận trong Hồ sơ năng lực.` : "Chưa nhận ra kỹ năng nào trong đoạn này.");
       setCv("");
       reloadSkills();
     } catch (e) {
@@ -107,7 +107,7 @@ function Wizard() {
       <p className="mt-1 text-[15px] text-ink-2">
         {step === 0 && "Thông tin này dùng để kiểm tra điều kiện tham gia và gợi ý cuộc thi. Năm học không bắt buộc."}
         {step === 1 && "Giúp CoNexus gợi ý đội và người có cùng mục tiêu, lịch làm việc phù hợp."}
-        {step === 2 && "Thêm vài kỹ năng bạn tự tin. Bạn có thể bổ sung bằng chứng từ dự án hoặc GitHub sau — GitHub không bắt buộc."}
+        {step === 2 && "Thêm vài kỹ năng bạn tự tin. Bạn có thể bổ sung bằng chứng từ dự án hoặc GitHub sau, GitHub không bắt buộc."}
       </p>
       <div className="mt-6 rounded-lg border border-line bg-surface p-5">
         {error && <Note tone="bad" className="mb-4">{error}</Note>}

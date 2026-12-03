@@ -3,7 +3,7 @@ from __future__ import annotations
 import uuid
 from typing import Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -12,7 +12,7 @@ from conexus.api.deps import current_user, optional_user, verified_user
 from conexus.competitions.views import card
 from conexus.db import get_db
 from conexus.errors import AppError, not_found
-from conexus.matching import engine
+from conexus.matching import coverage, engine
 from conexus.matching.build import (
     competition_rules,
     person_facts,
@@ -22,6 +22,8 @@ from conexus.matching.build import (
 )
 from conexus.matching.eligibility import check_team
 from conexus.models import Competition, Profile, Skill, Team, TeamApplication, TeamMember, TeamRole, User
+from conexus.security import rate_limit
+from conexus.services import chat, recruitment
 from conexus.services import teams as svc
 from conexus.services.privacy import can_view_contact
 from conexus.skills.taxonomy import load_taxonomy
@@ -113,6 +115,8 @@ def team_payload(db: Session, team: Team, viewer: User | None) -> dict:
         out["eligibility"] = check_team(
             rules, facts, team_min=comp.team_min, team_max=comp.team_max, cross_university=comp.cross_university
         ).as_json()
+        m = svc.membership(db, team.id, viewer.id)
+        out["viewer"]["chat_unread"] = chat.unread_count(db, team.id, viewer.id, m) if m else 0
     return out
 
 
@@ -512,6 +516,79 @@ def _member_matrix(prob: engine.Problem, people: list[engine.Person]) -> list[di
         {"user_id": str(p.user_id), "credits": {str(s): round(prob.credit(p, s), 3) for s in prob.required}}
         for p in people
     ]
+
+
+class MessageIn(BaseModel):
+    body: str = Field(min_length=1, max_length=2000)
+    client_id: uuid.UUID
+
+
+class ReadIn(BaseModel):
+    seq: int = Field(ge=0)
+
+
+@router.get("/teams/{team_id}/messages")
+def team_messages(
+    team_id: str,
+    after: int | None = Query(default=None, ge=0),
+    before: int | None = Query(default=None, ge=0),
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
+):
+    return chat.list_messages(db, get_team(db, team_id), user, after=after, before=before)
+
+
+@router.post("/teams/{team_id}/messages", status_code=201)
+def send_message(team_id: str, body: MessageIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    return chat.post(db, get_team(db, team_id), user, body.body, body.client_id)
+
+
+@router.post("/teams/{team_id}/messages/read", status_code=204)
+def read_messages(team_id: str, body: ReadIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    chat.mark_read(db, get_team(db, team_id), user, body.seq)
+    db.commit()
+    return Response(status_code=204)
+
+
+class PreferenceIn(BaseModel):
+    text: str = Field(min_length=2, max_length=200)
+    required: bool = False
+
+
+class DraftIn(BaseModel):
+    role_id: uuid.UUID | None = None
+    preferences: list[PreferenceIn] = Field(default_factory=list, max_length=6)
+    use_model: bool = True
+
+
+class RecruitmentIn(BaseModel):
+    role_id: uuid.UUID | None = None
+    text: str = Field(max_length=1000)
+    base: str | None = Field(default=None, max_length=1000)
+
+
+@router.post("/teams/{team_id}/recruitment/draft")
+def recruitment_draft(team_id: str, body: DraftIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    rate_limit(db, f"recruit-draft:{user.id}", limit=30, window_s=3600)
+    prefs = [recruitment.Preference(p.text.strip(), p.required) for p in body.preferences]
+    return recruitment.draft(
+        db, get_team(db, team_id), user, role_id=body.role_id, prefs=prefs, use_model=body.use_model
+    )
+
+
+@router.put("/teams/{team_id}/recruitment")
+def recruitment_save(
+    team_id: str, body: RecruitmentIn, user: User = Depends(current_user), db: Session = Depends(get_db)
+):
+    return recruitment.save(db, get_team(db, team_id), user, role_id=body.role_id, text=body.text, base=body.base)
+
+
+@router.get("/teams/{team_id}/coverage")
+def team_role_coverage(team_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Role-level coverage of the current members only (no candidate pool), for the competition page chart."""
+    team = get_team(db, team_id)
+    svc.require_member(db, team, user)
+    return coverage.team_coverage(db, team, db.get(Competition, team.competition_id))
 
 
 @router.get("/teams/{team_id}/composer")

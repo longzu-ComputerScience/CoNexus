@@ -23,6 +23,7 @@
   --brand-strong-hover: #095c55;
   --brand-soft: #e6f3f1;
   --accent: #b45309;
+  --accent-ink: #92400e; /* accent text on --accent-soft: 6.35:1 */
   --accent-soft: #fbf1e4;
   --good: #15803d;
   --good-soft: #e8f5ec;
@@ -60,6 +61,7 @@
     --brand-strong-hover: #0f6e65;
     --brand-soft: #16302d;
     --accent: #e3a65c;
+    --accent-ink: #e3a65c;
     --accent-soft: #2e2417;
     --good: #57c27a;
     --good-soft: #17291d;
@@ -95,6 +97,7 @@
   --brand-strong-hover: #0f6e65;
   --brand-soft: #16302d;
   --accent: #e3a65c;
+  --accent-ink: #e3a65c;
   --accent-soft: #2e2417;
   --good: #57c27a;
   --good-soft: #17291d;
@@ -128,6 +131,7 @@
   --color-brand-soft: var(--brand-soft);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
   --color-good: var(--good);
   --color-good-soft: var(--good-soft);
   --color-bad: var(--bad);
@@ -211,6 +215,21 @@
 
 .animate-in {
   animation: fade-in 160ms ease-out;
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.sheet {
+  animation: sheet-up 180ms ease-out;
 }
 
 @keyframes shimmer {

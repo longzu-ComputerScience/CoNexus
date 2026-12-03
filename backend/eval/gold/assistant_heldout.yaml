@@ -1,0 +1,20 @@
+# Held-out assistant requests, written on 2026-12-03 BEFORE the router change that followed the first evaluation,
+# and not used to tune it. Same fixtures and conventions as assistant.yaml.
+focus_slug: startup-challenge-2027
+user: ngochan@example.com
+tasks:
+  - {id: h1, text: "Cuộc thi này thi online hay offline?", tool: get_competition_details, focus: true}
+  - {id: h2, text: "Lệ phí tham gia là bao nhiêu?", tool: get_competition_details, focus: true}
+  - {id: h3, text: "Ai tổ chức cuộc thi này?", tool: get_competition_details, focus: true}
+  - {id: h4, text: "Mình có tham gia được cuộc thi này không?", tool: check_eligibility, focus: true, login: true}
+  - {id: h5, text: "Có cuộc thi nào khác về khởi nghiệp không?", tool: search_competitions, focus: true}
+  - {id: h6, text: "Tìm hackathon cho sinh viên năm nhất", tool: search_competitions}
+  - {id: h7, text: "Cuộc thi nào hợp với kỹ năng của mình?", tool: recommend_competitions, login: true}
+  - {id: h8, text: "Đội của mình đang thiếu vai trò nào?", tool: team_coverage, focus: true, login: true}
+  - {id: h9, text: "Viết giúp bài tuyển người cho đội", tool: draft_recruitment, focus: true, login: true}
+  - {id: h10, text: "Có nhóm nào cần thêm người không?", tool: find_teams, focus: true, login: true}
+  - {id: h11, text: "Mình nên cập nhật gì trong hồ sơ?", tool: suggest_profile_updates, login: true}
+  - {id: h12, text: "Những cuộc thi thiết kế đồ họa sắp hết hạn", tool: search_competitions}
+  - {id: h13, text: "Vòng chung kết diễn ra ở đâu?", tool: get_competition_details, focus: true}
+  - {id: h14, text: "Có giới hạn số thành viên mỗi đội không?", tool: get_competition_details, focus: true}
+  - {id: h15, text: "Gợi ý vài cuộc thi về tài chính cho mình", tool: search_competitions, login: true}

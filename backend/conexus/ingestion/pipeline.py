@@ -273,6 +273,7 @@ def ingest_parsed(
     result = reconcile(db, comp, doc, ex, reliability=reliability, is_update_doc=is_update)
     if title_item.value != comp.title and title_item.value not in (comp.aliases or []):
         comp.aliases = [*(comp.aliases or []), title_item.value][:10]
+    note_image_candidate(comp, parsed.image_url, doc.url, reliability)
     if ex.eligibility and (not comp.eligibility_rules or reliability in ("official", "semi_official")):
         replace_eligibility(db, comp, ex.eligibility)
     if ex.rounds and (not comp.rounds or reliability in ("official", "semi_official")):
@@ -306,6 +307,20 @@ def ingest_parsed(
         "changes": [c.kind for c in result.changes],
         "publication": comp.publication_state,
     }
+
+
+def note_image_candidate(comp: Competition, image_url: str | None, page_url: str, reliability: str) -> None:
+    """Keep the image a source page declares as an unreviewed candidate (never shown until a moderator records a
+    basis for reuse). An official page's image replaces an aggregator's; an approved image is never touched, and a
+    declined one is only replaced by a different image."""
+    if not image_url or comp.image_rights not in (None, "unreviewed", "rejected"):
+        return
+    if comp.image_rights == "unreviewed" and comp.image_url and reliability not in ("official", "semi_official"):
+        return
+    if comp.image_url != image_url:
+        comp.image_url, comp.image_source_url = image_url, page_url
+        comp.image_origin, comp.image_rights, comp.image_alt = "source", "unreviewed", None
+        comp.image_updated_at = utcnow()
 
 
 def process_document(

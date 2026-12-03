@@ -72,6 +72,10 @@ export function Composer({ team, onInvited }: { team: TeamView; onInvited: () =>
   const [result, setResult] = useState<EvalResult | null>(null);
   const [evaluating, setEvaluating] = useState(false);
   const [configs, setConfigs] = useState<Config[] | null>(null);
+  // What the suggestions were computed for: once weights, role importance or exclusions change, they no longer
+  // answer the current question and must not be presented as if they did.
+  const [configsFor, setConfigsFor] = useState("");
+  const optimizeRun = useRef(0);
   const [optimizing, setOptimizing] = useState(false);
   const [view, setView] = useState<"bars" | "matrix">("bars");
   const abort = useRef<AbortController | null>(null);
@@ -115,18 +119,25 @@ export function Composer({ team, onInvited }: { team: TeamView; onInvited: () =>
     return () => clearTimeout(t);
   }, [evaluate, state, weights]);
 
+  const optimizeKey = JSON.stringify([weights, roleWeights, [...excluded].sort()]);
+  const configsStale = configs !== null && configsFor !== optimizeKey;
+
   async function optimize() {
+    const run = ++optimizeRun.current;
+    const key = optimizeKey;
     setOptimizing(true);
     try {
       const r = await apiSend<{ configurations: Config[]; status: string; message: string | null }>("POST", `/api/teams/${team.id}/composer/optimize`, {
         weights, role_weights: roleWeights, exclude: excluded, alternatives: 3,
       });
+      if (run !== optimizeRun.current) return; // a newer run was started; its answer wins
       setConfigs(r.configurations);
+      setConfigsFor(key);
       if (r.message) toast(r.configurations.length ? "good" : "bad", r.message);
     } catch (e) {
       toast("bad", (e as Error).message);
     } finally {
-      setOptimizing(false);
+      if (run === optimizeRun.current) setOptimizing(false);
     }
   }
 
@@ -187,14 +198,14 @@ export function Composer({ team, onInvited }: { team: TeamView; onInvited: () =>
             <p className="mt-1.5 leading-relaxed">
               Với mỗi kỹ năng cần có, CoNexus lấy bằng chứng mạnh nhất trong đội: tự khai báo ≈ 35%, được nhắc đến ≈ 45%, có trong dự án ≈ 55%,
               đã sử dụng ≈ 80%, có minh chứng ≈ 95%; kỹ năng gần (ví dụ PyTorch cho Học sâu) được tính một phần. Độ bao phủ là trung bình có
-              trọng số theo mức Bắt buộc ×3, Quan trọng ×2, Nên có ×1. Đây là mức độ đội có bằng chứng cho các kỹ năng — không phải điểm năng lực hay khả năng đạt giải.
+              trọng số theo mức Bắt buộc ×3, Quan trọng ×2, Nên có ×1. Đây là mức độ đội có bằng chứng cho các kỹ năng, không phải điểm năng lực hay khả năng đạt giải.
             </p>
           </details>
         </Panel>
 
         <section aria-labelledby="coverage">
           <SectionTitle id="coverage" action={
-            <div className="flex rounded-md border border-line p-0.5 text-[13px]" role="group" aria-label="Kiểu biểu đồ">
+            <div className="flex shrink-0 whitespace-nowrap rounded-md border border-line p-0.5 text-[13px]" role="group" aria-label="Kiểu biểu đồ">
               <button aria-pressed={view === "bars"} onClick={() => setView("bars")} className={clsx("rounded px-2.5 py-1", view === "bars" ? "bg-surface-2 font-medium" : "text-ink-3")}>Theo kỹ năng</button>
               <button aria-pressed={view === "matrix"} onClick={() => setView("matrix")} className={clsx("rounded px-2.5 py-1", view === "matrix" ? "bg-surface-2 font-medium" : "text-ink-3")}>Ma trận thành viên</button>
             </div>
@@ -213,8 +224,13 @@ export function Composer({ team, onInvited }: { team: TeamView; onInvited: () =>
         {configs && (
           <section aria-labelledby="alts">
             <SectionTitle id="alts">Phương án gợi ý</SectionTitle>
+            {configsStale && (
+              <Note tone="warn" className="mb-3" action={<Button size="sm" variant="secondary" loading={optimizing} onClick={optimize}>Tính lại</Button>}>
+                Trọng số hoặc danh sách loại trừ đã thay đổi sau lần gợi ý này. Các phương án bên dưới tính theo cấu hình cũ.
+              </Note>
+            )}
             {configs.length === 0 ? <p className="text-sm text-ink-3">Không tìm được phương án nào với các ràng buộc hiện tại.</p> : (
-              <ul className="grid gap-3 lg:grid-cols-3">
+              <ul className={clsx("grid gap-3 lg:grid-cols-3", configsStale && "opacity-60")}>
                 {configs.map((c, i) => (
                   <li key={i} className="flex flex-col rounded-lg border border-line bg-surface p-4">
                     <p className="text-[13px] text-ink-3">Phương án {i + 1}{i === 0 && c.status === "optimal" ? " · tối ưu theo mục tiêu" : ""}</p>
@@ -487,7 +503,7 @@ function Explanation({ cfg, eligibility, overCapacity }: { cfg: Config; eligibil
               <p className="mt-1 text-[13px] text-ink-2">{cfg.remaining_gaps.map((g) => g.name).join(", ")}</p>
             </>
           )}
-          <p className="mt-4 text-[12px] text-ink-3">Gợi ý dựa trên bằng chứng kỹ năng và lựa chọn của mỗi người — không dự đoán khả năng phối hợp hay đạt giải.</p>
+          <p className="mt-4 text-[12px] text-ink-3">Gợi ý dựa trên bằng chứng kỹ năng và lựa chọn của mỗi người, không dự đoán khả năng phối hợp hay đạt giải.</p>
         </Panel>
       </div>
     </section>
