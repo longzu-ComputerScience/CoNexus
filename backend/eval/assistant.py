@@ -43,6 +43,7 @@ def run_path(name: str, db, user, gold: dict, call) -> dict:
                 "grounded": bool(out["blocks"]),
                 "tool_errors": sum(1 for x in out["tools"] if not x["ok"]),
                 "usage": out.get("usage"),
+                "mode": out.get("mode"),
             }
         )
         db.rollback()
@@ -53,6 +54,8 @@ def run_path(name: str, db, user, gold: dict, call) -> dict:
         "tasks": n,
         "tool_selection_accuracy": round(sum(r["correct"] for r in rows) / n, 3),
         "grounded_share": round(sum(r["grounded"] for r in rows) / n, 3),
+        # Model path only: how many answers really came from the model rather than the deterministic fallback.
+        "answered_by_model": sum(1 for r in rows if r["mode"] == "llm"),
         "tool_errors": sum(r["tool_errors"] for r in rows),
         "latency_ms": summary_ms(times),
         "tokens": {
