@@ -6,7 +6,7 @@ import random
 from collections.abc import Callable
 from datetime import datetime, timedelta
 
-from sqlalchemy import select, text, update
+from sqlalchemy import delete, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -61,8 +61,19 @@ def enqueue(
             index_elements=["dedupe_key"],
             index_where=text("status IN ('queued', 'running') AND dedupe_key IS NOT NULL"),
         )
-    res = db.execute(stmt)
-    return bool(res.rowcount)
+    # rowcount is -1 for this statement under psycopg 3, so ask for the inserted id instead.
+    return db.execute(stmt.returning(Job.id)).first() is not None
+
+
+def enqueue_periodic(db: Session, kind: str, period: str, payload: dict | None = None) -> bool:
+    """Enqueue `kind` at most once for `period` (for example an hour stamp), whatever happened to earlier runs.
+
+    `enqueue` alone only dedupes while a job is queued or running, so a finished periodic job would be enqueued
+    again on the next scheduler tick."""
+    key = f"{kind}:{period}"
+    if db.scalar(select(Job.id).where(Job.dedupe_key == key).limit(1)) is not None:
+        return False
+    return enqueue(db, kind, payload, dedupe_key=key)
 
 
 def claim(db: Session, worker_id: str, kinds: list[str] | None = None) -> Job | None:
@@ -80,7 +91,8 @@ def claim(db: Session, worker_id: str, kinds: list[str] | None = None) -> Job | 
         {"w": worker_id, "kinds": kinds},
     ).first()
     db.commit()
-    return db.get(Job, row[0]) if row else None
+    # populate_existing: the session may already hold this job with values from before the UPDATE.
+    return db.get(Job, row[0], populate_existing=True) if row else None
 
 
 def complete(db: Session, job: Job, result: dict | None) -> None:
@@ -108,13 +120,30 @@ def fail(db: Session, job: Job, error: str, *, permanent: bool = False) -> None:
 
 
 def recover_stale(db: Session) -> int:
-    res = db.execute(
+    """Requeue jobs whose worker vanished (crash, kill, sleep). A job that has already used all its attempts is
+    marked dead instead, so a job that keeps killing its worker does not loop forever."""
+    stale = (Job.status == "running", Job.locked_at < utcnow() - STALE_AFTER)
+    dead = db.execute(
         update(Job)
-        .where(Job.status == "running", Job.locked_at < utcnow() - STALE_AFTER)
-        .values(status="queued", locked_by=None, last_error="lock expired; requeued")
-    )
+        .where(*stale, Job.attempts >= Job.max_attempts)
+        .values(status="dead", locked_by=None, finished_at=utcnow(), last_error="lock expired after the last attempt")
+    ).rowcount
+    requeued = db.execute(
+        update(Job).where(*stale).values(status="queued", locked_by=None, last_error="lock expired; requeued")
+    ).rowcount
     db.commit()
-    return res.rowcount or 0
+    return (dead or 0) + (requeued or 0)
+
+
+FINISHED_RETENTION = {"succeeded": timedelta(days=14), "failed": timedelta(days=60), "dead": timedelta(days=60)}
+
+
+def prune_finished(db: Session) -> int:
+    """Delete old finished jobs. Failures are kept longer so operators can still inspect and retry them."""
+    n = 0
+    for status, keep in FINISHED_RETENTION.items():
+        n += db.execute(delete(Job).where(Job.status == status, Job.finished_at < utcnow() - keep)).rowcount or 0
+    return n
 
 
 def retry(db: Session, job: Job) -> bool:

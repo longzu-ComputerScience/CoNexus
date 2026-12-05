@@ -24,6 +24,8 @@ class Job(Base):
             unique=True,
             postgresql_where=text("status IN ('queued', 'running') AND dedupe_key IS NOT NULL"),
         ),
+        # Periodic jobs run once per period: the scheduler looks a key up whatever its status.
+        Index("ix_jobs_dedupe_key", "dedupe_key", postgresql_where=text("dedupe_key IS NOT NULL")),
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()

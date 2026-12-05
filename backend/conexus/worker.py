@@ -13,7 +13,7 @@ import time
 import traceback
 from datetime import timedelta
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 import conexus.competitions.posters  # noqa: F401  (registers the poster rendition job)
 import conexus.ingestion.pipeline  # noqa: F401  (registers ingestion job handlers)
@@ -32,8 +32,15 @@ def _stop(*_):
     _running = False
 
 
+SCHEDULE_LOCK = 0x0C0E_5C4E  # pg advisory lock id: one scheduler tick at a time across workers
+
+
 def schedule(db) -> int:
-    """Enqueue periodic work. Dedupe keys make this safe to call from every worker on every tick."""
+    """Enqueue periodic work. Safe to call from every worker on every tick: one tick runs at a time (advisory
+    lock), a source sync is deduped while active, and reminders/housekeeping run once per hour."""
+    if not db.scalar(text("SELECT pg_try_advisory_xact_lock(:k)"), {"k": SCHEDULE_LOCK}):
+        db.rollback()
+        return 0
     n = 0
     now = utcnow()
     for src in db.scalars(
@@ -42,9 +49,9 @@ def schedule(db) -> int:
         due = src.last_run_at is None or now - src.last_run_at >= timedelta(hours=src.update_interval_hours)
         if due and jobs.enqueue(db, "source.sync", {"source_id": str(src.id)}, dedupe_key=f"sync:{src.id}"):
             n += 1
-    hour_key = now.strftime("%Y%m%d")
-    n += jobs.enqueue(db, "reminders.deadlines", {}, dedupe_key=f"reminders:{hour_key}")
-    n += jobs.enqueue(db, "housekeeping", {}, dedupe_key=f"housekeeping:{hour_key}")
+    hour = now.strftime("%Y%m%d%H")
+    n += jobs.enqueue_periodic(db, "reminders.deadlines", hour)
+    n += jobs.enqueue_periodic(db, "housekeeping", hour)
     db.commit()
     return n
 
@@ -79,9 +86,11 @@ def main() -> None:
     log.info("worker %s started", worker_id)
     while _running:
         with Session() as db:
-            if settings.scheduler_enabled and time.monotonic() - last_schedule > 60:
-                jobs.recover_stale(db)
-                schedule(db)
+            if time.monotonic() - last_schedule > 60:
+                if recovered := jobs.recover_stale(db):
+                    log.warning("recovered %s stale job(s)", recovered)
+                if settings.scheduler_enabled:
+                    schedule(db)
                 last_schedule = time.monotonic()
             job = jobs.claim(db, worker_id)
             if job is None:

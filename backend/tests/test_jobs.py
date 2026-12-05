@@ -1,0 +1,158 @@
+"""Job queue and scheduler: enqueue/dedupe, SKIP LOCKED claiming, retry/backoff, dead letters, stale-lock
+recovery, once-per-period scheduling and pruning. Runs against the isolated test database."""
+
+from datetime import timedelta
+
+import pytest
+from sqlalchemy import delete, func, select, update
+
+from conexus import jobs
+from conexus.db import session_factory, utcnow
+from conexus.models import Job
+
+
+@pytest.fixture
+def q(db):
+    db.execute(delete(Job))
+    db.commit()
+    yield db
+    db.rollback()
+    db.execute(delete(Job))
+    db.commit()
+
+
+@pytest.fixture
+def test_handlers():
+    calls = []
+
+    @jobs.handler("test.ok")
+    def ok(db, payload):
+        calls.append(payload)
+        return {"echo": payload.get("n")}
+
+    @jobs.handler("test.flaky")
+    def flaky(db, payload):
+        raise RuntimeError("temporary")
+
+    @jobs.handler("test.broken")
+    def broken(db, payload):
+        raise jobs.PermanentError("bad input")
+
+    yield calls
+    for k in ("test.ok", "test.flaky", "test.broken"):
+        jobs.HANDLERS.pop(k, None)
+
+
+def count(db, **where) -> int:
+    stmt = select(func.count()).select_from(Job)
+    for k, v in where.items():
+        stmt = stmt.where(getattr(Job, k) == v)
+    return db.scalar(stmt)
+
+
+def test_enqueue_dedupes_only_while_active(q):
+    assert jobs.enqueue(q, "test.ok", {}, dedupe_key="k1")
+    assert not jobs.enqueue(q, "test.ok", {}, dedupe_key="k1")
+    q.commit()
+    job = jobs.claim(q, "w1")
+    assert not jobs.enqueue(q, "test.ok", {}, dedupe_key="k1")  # running still counts
+    jobs.complete(q, job, {})
+    # A finished job does not block new work with the same key (e.g. re-processing a document later).
+    assert jobs.enqueue(q, "test.ok", {}, dedupe_key="k1")
+
+
+def test_periodic_job_runs_once_per_period(q):
+    assert jobs.enqueue_periodic(q, "test.ok", "2026120510")
+    q.commit()
+    jobs.complete(q, jobs.claim(q, "w1"), {})
+    # Regression: the scheduler used to re-enqueue a finished periodic job on every tick (once a minute).
+    assert not jobs.enqueue_periodic(q, "test.ok", "2026120510")
+    assert jobs.enqueue_periodic(q, "test.ok", "2026120511")
+
+
+def test_schedule_tick_is_idempotent_within_an_hour(q):
+    from conexus.worker import schedule
+
+    schedule(q)
+    for job in q.scalars(select(Job).where(Job.kind.in_(("reminders.deadlines", "housekeeping")))):
+        job.status, job.finished_at = "succeeded", utcnow()
+    q.commit()
+    schedule(q)
+    assert count(q, kind="reminders.deadlines") == 1
+    assert count(q, kind="housekeeping") == 1
+    syncs = count(q, kind="source.sync")
+    schedule(q)  # active source syncs are not duplicated either
+    assert count(q, kind="source.sync") == syncs
+
+
+def test_concurrent_claims_never_take_the_same_job(q):
+    for n in range(3):
+        jobs.enqueue(q, "test.ok", {"n": n})
+    q.commit()
+    other = session_factory()()
+    try:
+        a, b = jobs.claim(q, "w1"), jobs.claim(other, "w2")
+        assert a and b and a.id != b.id
+        assert {a.locked_by, b.locked_by} == {"w1", "w2"}
+    finally:
+        other.close()
+
+
+def test_success_retry_dead_and_permanent_failure(q, test_handlers):
+    from conexus.worker import run_one
+
+    jobs.enqueue(q, "test.ok", {"n": 7})
+    jobs.enqueue(q, "test.flaky", {}, max_attempts=2)
+    jobs.enqueue(q, "test.broken", {})
+    jobs.enqueue(q, "test.unknown", {})
+    q.commit()
+    for _ in range(4):
+        run_one(q, jobs.claim(q, "w1"))
+
+    ok = q.scalar(select(Job).where(Job.kind == "test.ok"))
+    assert ok.status == "succeeded" and ok.result == {"echo": 7} and test_handlers == [{"n": 7}]
+    assert q.scalar(select(Job.status).where(Job.kind == "test.broken")) == "failed"
+    assert q.scalar(select(Job.status).where(Job.kind == "test.unknown")) == "failed"
+
+    flaky = q.scalar(select(Job).where(Job.kind == "test.flaky"))
+    assert flaky.status == "queued" and flaky.run_after > utcnow()  # backed off, not retried at once
+    assert "temporary" in flaky.last_error
+    flaky.run_after = utcnow() - timedelta(seconds=1)
+    q.commit()
+    run_one(q, jobs.claim(q, "w1"))
+    q.refresh(flaky)
+    assert flaky.status == "dead" and flaky.attempts == 2
+
+    assert jobs.retry(q, flaky)  # an operator can requeue a dead job
+    assert flaky.status == "queued" and flaky.attempts == 0
+
+
+def test_stale_locks_are_requeued_or_buried(q):
+    jobs.enqueue(q, "test.ok", {}, max_attempts=3)
+    jobs.enqueue(q, "test.ok", {}, max_attempts=1)
+    q.commit()
+    first, second = jobs.claim(q, "gone"), jobs.claim(q, "gone")
+    q.execute(update(Job).values(locked_at=utcnow() - jobs.STALE_AFTER - timedelta(minutes=1)))
+    q.commit()
+    assert jobs.recover_stale(q) == 2
+    q.refresh(first)
+    q.refresh(second)
+    by_max = {j.max_attempts: j for j in (first, second)}
+    assert by_max[3].status == "queued" and by_max[3].locked_by is None
+    # Its single attempt was used by the worker that disappeared: it must not loop forever.
+    assert by_max[1].status == "dead" and by_max[1].finished_at is not None
+
+
+def test_housekeeping_prunes_old_finished_jobs(q):
+    from conexus.tasks import housekeeping
+
+    long_ago = utcnow() - timedelta(days=30)
+    for status in ("succeeded", "dead", "queued"):
+        q.add(Job(kind="test.ok", payload={}, status=status, finished_at=long_ago, result={}))
+    q.add(Job(kind="test.ok", payload={}, status="succeeded", finished_at=utcnow(), result={}))
+    q.commit()
+    assert housekeeping(q, {})["old_jobs"] == 1
+    # Recent successes, failures still worth inspecting, and pending work stay.
+    assert count(q, status="succeeded") == 1
+    assert count(q, status="dead") == 1
+    assert count(q, status="queued") == 1

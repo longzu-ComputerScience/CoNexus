@@ -76,8 +76,9 @@ def housekeeping(db: Session, payload: dict) -> dict:
         .where(TeamApplication.status == "pending", TeamApplication.expires_at < now)
         .values(status="expired", responded_at=now)
     ).rowcount
+    j = jobs.prune_finished(db)
     db.commit()
-    return {"sessions": s, "tokens": t, "rate_buckets": r, "expired_applications": a}
+    return {"sessions": s, "tokens": t, "rate_buckets": r, "expired_applications": a, "old_jobs": j}
 
 
 @jobs.handler("email.send")
