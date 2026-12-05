@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import logging
+import re
 import smtplib
+import ssl
 import uuid
 from datetime import timedelta
 from email.message import EmailMessage
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 import conexus.skills.github  # noqa: F401  (registers github.* handlers)
@@ -77,37 +79,94 @@ def housekeeping(db: Session, payload: dict) -> dict:
         .values(status="expired", responded_at=now)
     ).rowcount
     j = jobs.prune_finished(db)
+    # Messages delivered before links were redacted on delivery.
+    m = db.execute(
+        update(EmailOutbox)
+        .where(EmailOutbox.status.in_(("sent", "logged")), EmailOutbox.body_text.regexp_match(r"[?&]token=[^\[\s]"))
+        .values(body_text=func.regexp_replace(EmailOutbox.body_text, r"([?&]token=)[^\s&]+", r"\1" + REDACTED, "g"))
+    ).rowcount
     db.commit()
-    return {"sessions": s, "tokens": t, "rate_buckets": r, "expired_applications": a, "old_jobs": j}
+    return {
+        "sessions": s,
+        "tokens": t,
+        "rate_buckets": r,
+        "expired_applications": a,
+        "old_jobs": j,
+        "redacted_mail": m,
+    }
 
 
-@jobs.handler("email.send")
-def send_email(db: Session, payload: dict) -> dict:
-    mail = db.get(EmailOutbox, uuid.UUID(payload["outbox_id"]))
-    if mail is None or mail.status == "sent":
+_LINK_TOKEN = re.compile(r"([?&]token=)[^\s&]+")
+REDACTED = "[đã ẩn]"
+
+
+def redact_links(body: str) -> str:
+    """Single-use links are bearer credentials; once delivered, the stored copy must not work."""
+    return _LINK_TOKEN.sub(r"\1" + REDACTED, body)
+
+
+def _smtp_send(s, mail: EmailOutbox) -> None:
+    msg = EmailMessage()
+    msg["From"], msg["To"], msg["Subject"] = s.smtp_from, mail.to_address, mail.subject
+    msg.set_content(mail.body_text)
+    if s.smtp_port == 465:  # implicit TLS
+        smtp = smtplib.SMTP_SSL(s.smtp_host, s.smtp_port, timeout=20, context=ssl.create_default_context())
+    else:
+        smtp = smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=20)
+    with smtp:
+        if s.smtp_port != 465:
+            smtp.starttls(context=ssl.create_default_context())
+        if s.smtp_user:
+            smtp.login(s.smtp_user, s.smtp_password or "")
+        smtp.send_message(msg)
+
+
+def deliver_email(db: Session, outbox_id: uuid.UUID, *, from_worker: bool = True) -> dict:
+    """Deliver one outbox message exactly once. The row lock keeps the worker and an immediate delivery after the
+    request (deliver_after_response) from sending the same message twice."""
+    mail = db.scalar(select(EmailOutbox).where(EmailOutbox.id == outbox_id).with_for_update(skip_locked=True))
+    if mail is None:
+        if from_worker and db.get(EmailOutbox, outbox_id) is not None:
+            raise jobs.RetryableError("message is being delivered by another process")
+        return {"skipped": True}
+    if mail.status in ("sent", "logged"):
+        db.commit()
         return {"skipped": True}
     s = get_settings()
     mail.attempts += 1
     if not s.smtp_host:
         if s.env == "production":
+            db.commit()
             raise jobs.PermanentError("SMTP is not configured")
         # Development: the message is logged so verification links can be followed locally.
         log.info("DEV MAIL to=%s subject=%s\n%s", mail.to_address, mail.subject, mail.body_text)
-        mail.status, mail.sent_at = "logged", utcnow()
+        mail.status, mail.sent_at, mail.body_text = "logged", utcnow(), redact_links(mail.body_text)
         db.commit()
         return {"logged": True}
-    msg = EmailMessage()
-    msg["From"], msg["To"], msg["Subject"] = s.smtp_from, mail.to_address, mail.subject
-    msg.set_content(mail.body_text)
     try:
-        with smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=20) as smtp:
-            smtp.starttls()
-            if s.smtp_user:
-                smtp.login(s.smtp_user, s.smtp_password or "")
-            smtp.send_message(msg)
+        _smtp_send(s, mail)
     except (smtplib.SMTPException, OSError) as exc:
         db.commit()
-        raise jobs.RetryableError(str(exc)) from exc
-    mail.status, mail.sent_at = "sent", utcnow()
+        raise jobs.RetryableError(f"{exc.__class__.__name__}: {exc}") from exc
+    mail.status, mail.sent_at, mail.body_text = "sent", utcnow(), redact_links(mail.body_text)
     db.commit()
     return {"sent": True}
+
+
+@jobs.handler("email.send")
+def send_email(db: Session, payload: dict) -> dict:
+    return deliver_email(db, uuid.UUID(payload["outbox_id"]))
+
+
+def deliver_after_response(outbox_ids: list[uuid.UUID]) -> None:
+    """Background task for request handlers: send right away instead of waiting for a worker (a serverless
+    deployment may have none running). A failure leaves the queued job for the worker to retry."""
+    from conexus.db import session_factory
+
+    for outbox_id in outbox_ids:
+        with session_factory()() as db:
+            try:
+                deliver_email(db, outbox_id, from_worker=False)
+            except Exception as exc:  # noqa: BLE001 - the queued job is the retry path
+                db.rollback()
+                log.warning("immediate delivery of %s failed, left for the worker: %s", outbox_id, exc)

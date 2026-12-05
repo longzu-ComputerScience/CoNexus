@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.orm import Session
 
@@ -70,13 +70,20 @@ def _dev(link: str) -> dict:
 
 
 @router.post("/register", status_code=201)
-def register(body: RegisterIn, request: Request, response: Response, db: Session = Depends(get_db)):
+def register(
+    body: RegisterIn,
+    request: Request,
+    response: Response,
+    background: BackgroundTasks,
+    db: Session = Depends(get_db),
+):
     rate_limit(db, f"register:{client_key(request)}", limit=10, window_s=3600)
     user = accounts.create_user(db, email=body.email, password=body.password, display_name=body.display_name)
     link = accounts.send_verification(db, user)
     token = accounts.start_session(db, user, request.headers.get("user-agent"))
     audit(db, request, user, "account.registered", "user", str(user.id))
     db.commit()
+    accounts.deliver_mail_after_response(db, background)
     _set_cookie(response, token)
     return {"user": me_payload(db, user), **_dev(link)}
 
@@ -120,20 +127,24 @@ def verify_email(body: TokenIn, db: Session = Depends(get_db)):
 
 
 @router.post("/resend-verification")
-def resend(request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)):
+def resend(
+    request: Request, background: BackgroundTasks, user: User = Depends(current_user), db: Session = Depends(get_db)
+):
     if user.email_verified_at:
         return {"ok": True, "already_verified": True}
     rate_limit(db, f"resend:{user.id}", limit=3, window_s=3600)
     link = accounts.send_verification(db, user)
     db.commit()
+    accounts.deliver_mail_after_response(db, background)
     return {"ok": True, **_dev(link)}
 
 
 @router.post("/forgot-password")
-def forgot(body: ForgotIn, request: Request, db: Session = Depends(get_db)):
+def forgot(body: ForgotIn, request: Request, background: BackgroundTasks, db: Session = Depends(get_db)):
     rate_limit(db, f"forgot:{client_key(request)}", limit=5, window_s=3600)
     link = accounts.send_password_reset(db, body.email)
     db.commit()
+    accounts.deliver_mail_after_response(db, background)
     # Same response whether or not the account exists.
     return {"ok": True, **(_dev(link) if link else {})}
 

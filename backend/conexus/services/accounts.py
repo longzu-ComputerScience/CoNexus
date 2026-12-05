@@ -162,6 +162,18 @@ def queue_email(db: Session, to: str, subject: str, body: str) -> None:
     db.add(mail)
     db.flush()
     jobs.enqueue(db, "email.send", {"outbox_id": str(mail.id)}, priority=10)
+    # Request handlers pass these to deliver_mail_after_response once the transaction has committed.
+    db.info.setdefault("outbox_ids", []).append(mail.id)
+
+
+def deliver_mail_after_response(db: Session, background) -> None:
+    """Send the messages this request queued right after the response (same timing whether or not a message was
+    queued, so forgot-password stays silent about which accounts exist). The worker job remains the retry path."""
+    ids = db.info.pop("outbox_ids", [])
+    if ids:
+        from conexus.tasks import deliver_after_response
+
+        background.add_task(deliver_after_response, ids)
 
 
 def send_verification(db: Session, user: User) -> str:

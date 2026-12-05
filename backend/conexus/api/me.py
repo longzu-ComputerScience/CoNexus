@@ -5,7 +5,7 @@ import uuid
 from datetime import date
 from typing import Literal
 
-from fastapi import APIRouter, Depends, File, Request, Response, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Request, Response, UploadFile
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
@@ -460,11 +460,15 @@ class TokenIn(BaseModel):
 
 @router.post("/student-verification")
 def start_student_verification(
-    body: StudentEmailIn, user: User = Depends(verified_user), db: Session = Depends(get_db)
+    body: StudentEmailIn,
+    background: BackgroundTasks,
+    user: User = Depends(verified_user),
+    db: Session = Depends(get_db),
 ):
     rate_limit(db, f"student-verify:{user.id}", limit=5, window_s=3600)
     inst, link = accounts.start_student_verification(db, user, body.email)
     db.commit()
+    accounts.deliver_mail_after_response(db, background)
     dev = {"dev_link": link} if get_settings().env != "production" else {}
     return {"institution": inst.name, **dev}
 
