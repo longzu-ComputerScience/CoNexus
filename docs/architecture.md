@@ -22,6 +22,18 @@ There is a single database and no external broker. The job queue is a Postgres t
 index for deduplication, exponential backoff, a dead-letter state, and recovery of stale locks. At this scale
 (hundreds of sources, thousands of documents) Redis or Celery would add operational weight without benefit.
 
+- The dedupe index covers queued and running jobs only, so periodic work (deadline reminders, housekeeping) is
+  keyed by the hour and enqueued only if that key was never used (`jobs.enqueue_periodic`). Before 2026-12-05 a
+  finished periodic job was enqueued again on every one-minute scheduler tick. A transaction-level advisory lock
+  lets one worker schedule at a time.
+- A stale lock (worker killed or asleep for 15 minutes) requeues the job, or marks it dead if it had used its last
+  attempt. Housekeeping deletes successful jobs after 14 days and failures after 60.
+- `python -m conexus.worker --drain` processes what is due and exits, for deployments without an always-on worker
+  (see the README, "Deployment").
+- E-mail does not wait for the worker: the request that queues a message delivers it right after the response
+  (FastAPI background task), and the queued `email.send` job only retries a failure. A row lock on the outbox
+  makes the two paths send once. Delivered messages keep no usable token (`token=[đã ẩn]`).
+
 | Layer | Choice | Why |
 |---|---|---|
 | API | Python 3.12, FastAPI, SQLAlchemy 2, Alembic, psycopg 3 | Same language as the extraction, NLP and optimisation code; typed request models |

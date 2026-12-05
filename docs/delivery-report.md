@@ -311,3 +311,36 @@ Kiến trúc, luồng dữ liệu và thuật toán: `docs/architecture.md`. Tó
   do thêm các khối tương tác; vẫn trong ngưỡng "good" nhưng là chi phí thật.
 - **Chưa làm:** nhận diện poster bằng mô hình thị giác (sẽ gửi ảnh chưa có quyền sử dụng ra ngoài; máy không có
   OCR cục bộ), đo trợ lý và soạn tin tuyển với nhà cung cấp LLM thật (chưa có key), kiểm thử với người dùng thật.
+
+## 10. Cập nhật 2026-12-05: đồng bộ repo, CI, worker, email, triển khai
+
+- **Repo:** `main` local được fast-forward lên `origin/main` (`c3c0e84`, thêm `vercel.json`). Thay đổi chưa commit ở
+  bộ đánh giá trợ lý (trường `mode`, `answered_by_model`, kết quả chạy Gemini thật) được giữ nguyên và commit. Mọi
+  thay đổi mới nằm trên nhánh `upgrade/2026-12`, chưa push, chưa triển khai.
+- **CI frontend:** typecheck lỗi `PageProps`/`LayoutProps` vì bản checkout sạch chưa có kiểu route do Next.js sinh.
+  `npm run typecheck` nay chạy `next typegen` trước `tsc`. Đã kiểm trên bản checkout sạch (`npm ci`): lint,
+  typecheck, build đều qua. CI trên GitHub chưa chạy lại vì chưa push.
+- **Worker (đã chạy và kiểm chứng trên máy):**
+  - Lỗi: nhắc hạn và dọn dẹp chạy lại mỗi phút thay vì mỗi giờ (DB local ghi nhận khoảng 2.100 lần mỗi loại trong 4
+    ngày). Nay mỗi giờ một lần, đã quan sát qua nhiều nhịp scheduler trên worker thật.
+  - Lỗi: `enqueue` luôn báo "đã xếp hàng" kể cả khi bị chống trùng; `claim` có thể đọc giá trị cũ của job; job làm
+    sập worker có thể bị xếp lại mãi. Đã sửa, có test.
+  - Mới: dọn job cũ, chế độ `--drain` cho máy chủ không có worker chạy liên tục.
+  - Kiểm chứng trên stack local: 75 job thật (đồng bộ 8 nguồn, xử lý 65 tài liệu); 4 job tài liệu từng "chết" vì
+    URL quá dài nay chạy lại thành công; `/healthz`, `/readyz` đạt.
+- **Email:** thư xác minh, đặt lại mật khẩu, xác minh sinh viên được gửi ngay sau khi trả phản hồi (không phụ thuộc
+  worker, nên chạy được trên Vercel); job trong hàng đợi chỉ để thử lại khi lỗi; không gửi trùng; bản lưu không
+  còn link dùng được. Gửi thật qua SMTP **chưa kiểm chứng** (chưa có thông tin SMTP).
+- **GitHub OAuth:** hủy đăng nhập, phiên hết hạn hay GitHub lỗi trước đây hiện trang JSON thô; nay quay về trang
+  hồ sơ với thông báo dễ hiểu. Đăng nhập GitHub thật **chưa kiểm chứng** (chưa có client id/secret).
+- **Cơ sở dữ liệu cho serverless:** thêm cấu hình kích thước pool và tắt prepared statements cho transaction pooler
+  của Supabase (có test kiểm trên `pg_prepared_statements`). Hướng dẫn kết nối và các phương án worker production
+  (chi phí, giới hạn) ở README, mục "Deployment".
+- **An toàn khi kiểm thử:** test bỏ qua `backend/.env` của máy dev và từ chối chạy với DB không phải localhost.
+- **Đánh giá tái lập (2026-12-05, không ghi đè kết quả cũ):** trích kỹ năng held-out và khử trùng lặp cho kết quả
+  giống hệt; tìm kiếm hybrid nDCG@10 0,848 (cũ 0,842; corpus nay 34 cuộc thi thay vì 31); gợi ý cá nhân hóa trên
+  tập test 0,915 (giống hệt).
+- **Dữ liệu local hiện tại:** 49 cuộc thi (33 đã công bố, 15 chờ kiểm duyệt, 1 tranh chấp); 16 đã công bố còn hạn
+  đăng ký; 27 mục kiểm duyệt đang mở. Bản production (`conexus-pro.vercel.app`) đang trả dữ liệu, 18 cuộc thi.
+- **Chưa làm trong đợt này (lý do):** trích xuất bằng LLM, OCR poster, mở rộng benchmark trợ lý cần gọi nhà cung
+  cấp trả phí hoặc tải mô hình lớn: chưa có phê duyệt chi phí. Mở rộng nguồn dữ liệu: chưa thực hiện.
