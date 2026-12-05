@@ -156,3 +156,29 @@ def test_housekeeping_prunes_old_finished_jobs(q):
     assert count(q, status="succeeded") == 1
     assert count(q, status="dead") == 1
     assert count(q, status="queued") == 1
+
+
+def test_transaction_pooler_settings_disable_server_side_prepares():
+    """Behind a transaction-mode pooler (Supavisor port 6543, PgBouncer) a server-side prepared statement can be
+    routed to another backend. With db_prepared_statements off, psycopg never prepares one."""
+    from sqlalchemy import create_engine, text
+
+    from conexus.config import Settings
+    from conexus.db import engine_options
+
+    url = Settings().database_url
+    for prepared, expect_any in ((True, True), (False, False)):
+        s = Settings(db_pool_size=1, db_max_overflow=0, db_prepared_statements=prepared)
+        engine = create_engine(url, **engine_options(s))
+        try:
+            with engine.connect() as conn:
+                for _ in range(8):  # psycopg prepares after 5 executions by default
+                    conn.execute(text("SELECT count(*) FROM jobs WHERE status = :s"), {"s": "queued"})
+                n = conn.scalar(text("SELECT count(*) FROM pg_prepared_statements"))
+            assert (n > 0) is expect_any
+        finally:
+            engine.dispose()
+
+    from sqlalchemy.pool import NullPool
+
+    assert engine_options(Settings(db_pool_size=0))["poolclass"] is NullPool

@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from sqlalchemy import CheckConstraint, DateTime, MetaData, String, create_engine, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
+from sqlalchemy.pool import NullPool
 
 from conexus.config import get_settings
 
@@ -52,10 +53,23 @@ _engine = None
 _SessionLocal: sessionmaker[Session] | None = None
 
 
+def engine_options(s) -> dict:
+    """Pool and driver options from settings (see Settings.db_*)."""
+    opts: dict = {"pool_pre_ping": True}
+    if s.db_pool_size == 0:
+        opts["poolclass"] = NullPool
+    else:
+        opts.update(pool_size=s.db_pool_size, max_overflow=s.db_max_overflow)
+    if not s.db_prepared_statements:
+        # psycopg 3 prepares a statement server-side after 5 runs; transaction poolers cannot route those.
+        opts["connect_args"] = {"prepare_threshold": None}
+    return opts
+
+
 def get_engine():
     global _engine, _SessionLocal
     if _engine is None:
-        _engine = create_engine(get_settings().database_url, pool_pre_ping=True, pool_size=10, max_overflow=10)
+        _engine = create_engine(get_settings().database_url, **engine_options(get_settings()))
         _SessionLocal = sessionmaker(bind=_engine, expire_on_commit=False)
     return _engine
 

@@ -12,6 +12,13 @@ class Settings(BaseSettings):
 
     env: Literal["development", "test", "production"] = "development"
     database_url: str = "postgresql+psycopg://conexus:conexus_dev_password@127.0.0.1:5433/conexus"
+    # Connection pool per process. A long-running API or worker keeps the defaults. A serverless function behind a
+    # transaction-mode pooler (Supabase/Supavisor port 6543, PgBouncer) should keep one or two connections per
+    # instance (pool size 0 opens a connection per checkout) and turn prepared statements off, which such poolers
+    # do not support.
+    db_pool_size: int = Field(default=10, ge=0)
+    db_max_overflow: int = Field(default=10, ge=0)
+    db_prepared_statements: bool = True
     public_web_url: str = "http://localhost:3010"
     # Secret used to encrypt third-party access tokens at rest (Fernet key, urlsafe base64, 32 bytes).
     token_encryption_key: str | None = None
