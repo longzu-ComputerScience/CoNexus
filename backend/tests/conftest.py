@@ -20,6 +20,11 @@ os.environ["CONEXUS_RATE_LIMITS_ENABLED"] = "false"  # exercised explicitly in t
 from fastapi.testclient import TestClient  # noqa: E402
 from sqlalchemy import create_engine, text  # noqa: E402
 
+from conexus.config import Settings  # noqa: E402
+
+# Hermetic settings: a developer's backend/.env (LLM provider, keys, SMTP) must never reach the tests.
+Settings.model_config["env_file"] = None
+
 PASSWORD = "correct-horse-42"
 
 
