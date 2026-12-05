@@ -75,7 +75,7 @@ and if one service crashes the others are stopped too. Root `package.json` has n
 
 | Variant | Effect |
 |---|---|
-| `npm run dev:all -- --no-worker` | No worker, so no background crawling or emails |
+| `npm run dev:all -- --no-worker` | No worker: no crawling, reminders, GitHub analysis or email retries (account emails are still sent right after the request) |
 | `npm run dev:all -- --reload` | API restarts on Python changes (`uvicorn --reload`) |
 | `npm run dev:all -- --no-db` | Use your own Postgres instead of the container |
 | `npm run dev:api`, `dev:worker`, `dev:web`, `dev:db` | A single service |
@@ -119,6 +119,43 @@ and `uv run python -m eval.assistant` measures tool selection on 15 representati
 | `npm run lint && npm run typecheck && npm run build` | Frontend checks |
 | `PW_CHANNEL=msedge npm run test:e2e` | Playwright desktop + Pixel 7 journeys and axe scans (needs API, web and fixtures running) |
 | `uv run python -m eval.<documents\|resolution\|search\|skills\|matching\|latency\|assistant\|recommendation\|images\|chat>` | Evaluations, see `docs/evaluation.md` |
+
+## Deployment
+
+`vercel.json` deploys the web app and the API as two Vercel Services in one project: `/api/*`, `/healthz` and
+`/readyz` go to FastAPI (`backend/`, `conexus.main:app`), everything else to Next.js, which reaches the API through
+the `CONEXUS_API_INTERNAL_URL` binding. The database is any PostgreSQL 16 with the `vector`, `pg_trgm`, `unaccent`
+and `citext` extensions (for example Supabase).
+
+**Database connections.**
+
+| Process | Connection | Settings |
+|---|---|---|
+| API on Vercel (many short-lived instances) | Supabase shared pooler, transaction mode (port 6543), `?sslmode=require` | `CONEXUS_DB_POOL_SIZE=1`, `CONEXUS_DB_MAX_OVERFLOW=1`, `CONEXUS_DB_PREPARED_STATEMENTS=false` |
+| Migrations (`alembic upgrade head`) | Direct connection, or session mode (port 5432) on IPv4-only networks | defaults |
+| Worker | Direct or session mode | defaults |
+
+Transaction mode does not support prepared statements, which psycopg creates after five runs of the same query;
+`tests/test_jobs.py` checks that the setting turns them off. Production also needs `CONEXUS_ENV=production`,
+`CONEXUS_COOKIE_SECURE=true`, `CONEXUS_PUBLIC_WEB_URL` (the stable public origin) and a fixed
+`CONEXUS_TOKEN_ENCRYPTION_KEY` (generate once with
+`python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`; a new key makes stored
+GitHub tokens unreadable). Never run `cli reprocess --reset` or fixtures against the production database
+(both refuse when `CONEXUS_ENV=production`); the test harness refuses any database host other than localhost
+outside CI.
+
+**Worker.** A Vercel Function cannot host the always-on worker. Account emails do not depend on it (they are sent
+right after the request, and the queued job only retries a failure), but crawling, reminders, change
+notifications, GitHub analysis and poster copies do. Options, cheapest first:
+
+| Option | Cost | Freshness | Notes |
+|---|---|---|---|
+| Scheduled drain: `python -m conexus.worker --drain --max-seconds 540` from a scheduler | GitHub Actions: free on public repositories; Render Cron Job: from $1/month minimum | Every 15–60 min | GitHub schedules can be delayed or dropped at busy times and are disabled after 60 days without repository activity; GitHub analysis waits for the next run |
+| Always-on worker (`python -m conexus.worker`, `backend/Dockerfile`) | Render background workers have no free plan | Seconds | Same image as the API; several workers can run (SKIP LOCKED, advisory-locked scheduler) |
+| Vercel Cron calling an endpoint | Hobby: once a day only; Pro: per minute, but each run is bounded by the function time limit (300 s Hobby, 800 s Pro) | Daily on Hobby | Not used: a crawl-plus-processing run does not fit reliably |
+
+`--drain` runs the scheduler once, processes due jobs until the queue is empty or the time limit passes (the job in
+progress finishes), and exits. Keep the limit below the 15-minute stale-lock window.
 
 ## API
 

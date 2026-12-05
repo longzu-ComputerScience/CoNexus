@@ -75,7 +75,19 @@ def run_one(db, job) -> None:
         log.warning("job %s %s failed (attempt %s): %s", job.kind, job.id, job.attempts, exc)
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
+    import argparse
+
+    parser = argparse.ArgumentParser(prog="python -m conexus.worker")
+    parser.add_argument(
+        "--drain",
+        action="store_true",
+        help="run the scheduler once, process due jobs until the queue is empty or --max-seconds is reached, "
+        "then exit (for a scheduled job instead of an always-on worker)",
+    )
+    parser.add_argument("--max-seconds", type=float, default=540.0, help="with --drain: stop claiming after this")
+    args = parser.parse_args(argv)
+
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     signal.signal(signal.SIGINT, _stop)
     signal.signal(signal.SIGTERM, _stop)
@@ -83,8 +95,13 @@ def main() -> None:
     worker_id = f"{socket.gethostname()}:{os.getpid()}"
     Session = session_factory()
     last_schedule = 0.0
-    log.info("worker %s started", worker_id)
+    deadline = time.monotonic() + args.max_seconds if args.drain else None
+    processed = 0
+    log.info("worker %s started%s", worker_id, f" (drain, at most {args.max_seconds:.0f}s)" if args.drain else "")
     while _running:
+        if deadline is not None and time.monotonic() >= deadline:
+            log.info("drain time limit reached")
+            break
         with Session() as db:
             if time.monotonic() - last_schedule > 60:
                 if recovered := jobs.recover_stale(db):
@@ -94,10 +111,13 @@ def main() -> None:
                 last_schedule = time.monotonic()
             job = jobs.claim(db, worker_id)
             if job is None:
+                if args.drain:
+                    break
                 time.sleep(settings.worker_poll_interval_s)
                 continue
             run_one(db, job)
-    log.info("worker %s stopped", worker_id)
+            processed += 1
+    log.info("worker %s stopped after %s job(s)", worker_id, processed)
 
 
 if __name__ == "__main__":

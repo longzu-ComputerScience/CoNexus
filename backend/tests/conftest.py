@@ -10,6 +10,11 @@ ADMIN_URL = os.environ.get(
     "CONEXUS_TEST_ADMIN_URL", "postgresql+psycopg://conexus:conexus_dev_password@127.0.0.1:5433/conexus"
 )
 TEST_URL = ADMIN_URL.rsplit("/", 1)[0] + "/conexus_test"
+
+# The harness drops and recreates a database: never let it touch a remote (possibly production) server.
+_host = ADMIN_URL.split("@")[-1].split("/")[0].rsplit(":", 1)[0].strip("[]")
+if _host not in ("127.0.0.1", "localhost", "::1") and os.environ.get("CI") != "true":
+    raise RuntimeError(f"Refusing to run tests against database host {_host!r}; use a local Postgres.")
 os.environ["CONEXUS_DATABASE_URL"] = TEST_URL
 os.environ["CONEXUS_ENV"] = "test"
 os.environ["CONEXUS_EMBEDDINGS_ENABLED"] = "false"

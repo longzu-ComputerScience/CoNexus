@@ -182,3 +182,17 @@ def test_transaction_pooler_settings_disable_server_side_prepares():
     from sqlalchemy.pool import NullPool
 
     assert engine_options(Settings(db_pool_size=0))["poolclass"] is NullPool
+
+
+def test_drain_mode_processes_due_jobs_then_exits(q, test_handlers, monkeypatch):
+    """A scheduled run (no always-on worker) empties the queue and returns instead of polling forever."""
+    from conexus import worker
+
+    monkeypatch.setattr(worker.get_settings(), "scheduler_enabled", False)
+    for n in range(3):
+        jobs.enqueue(q, "test.ok", {"n": n})
+    jobs.enqueue(q, "test.ok", {"n": 99}, run_after=utcnow() + timedelta(hours=1))  # not due yet
+    q.commit()
+    worker.main(["--drain", "--max-seconds", "30"])
+    assert sorted(p["n"] for p in test_handlers) == [0, 1, 2]
+    assert count(q, status="succeeded") == 3 and count(q, status="queued") == 1
