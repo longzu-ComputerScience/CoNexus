@@ -1,0 +1,45 @@
+import { expect, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+
+import { FIXTURE_PASSWORD, login } from "./helpers";
+
+async function adminLogin(page: import("@playwright/test").Page, email: string) {
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Mật khẩu").fill(FIXTURE_PASSWORD);
+  await page.getByRole("button", { name: "Đăng nhập" }).click();
+}
+
+test("staff sign in to a separate admin area and land on the page they asked for", async ({ page }) => {
+  await page.goto("/admin/review");
+  await expect(page).toHaveURL(/\/admin\/login/);
+  await adminLogin(page, "admin@example.com");
+  await expect(page).toHaveURL(/\/admin\/review$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Hàng chờ duyệt" })).toBeVisible();
+  // Not the student shell: no student header navigation.
+  await expect(page.getByRole("navigation", { name: "Quản trị" })).toBeVisible();
+  await expect(page.locator("header")).toHaveCount(0);
+
+  await page.getByRole("link", { name: /Tổng quan/ }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Cần xử lý" })).toBeVisible();
+  await expect(page.getByText(/^Worker$/)).toBeVisible();
+  const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  expect(axe.violations.filter((v) => v.impact === "serious" || v.impact === "critical")).toEqual([]);
+
+  await page.getByRole("link", { name: /Phân tích/ }).click();
+  await expect(page.getByRole("heading", { level: 2, name: "Từ xem đến lập đội" })).toBeVisible();
+  await expect(page.getByText("Không phải số đăng ký thành công", { exact: false })).toBeVisible();
+
+  await page.getByRole("button", { name: "Đăng xuất" }).click();
+  await expect(page).toHaveURL(/\/admin\/login/);
+  await page.goto("/admin/dashboard");
+  await expect(page).toHaveURL(/\/admin\/login/);
+});
+
+test("students cannot use the admin area", async ({ page }) => {
+  await login(page, "ngochan@example.com");
+  await page.goto("/admin/dashboard");
+  await expect(page.getByRole("heading", { name: "Không có quyền truy cập" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Quản trị" })).toHaveCount(0);
+  const r = await page.request.get("/api/admin/dashboard");
+  expect(r.status()).toBe(403);
+});

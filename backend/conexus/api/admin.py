@@ -7,14 +7,14 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import case, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from conexus import jobs
 from conexus.api.deps import audit, require_role
 from conexus.competitions.editing import CompetitionEdit, apply_edit
-from conexus.competitions.service import refresh_search
+from conexus.competitions.service import CRITICAL_FIELDS, refresh_search
 from conexus.competitions.views import card, detail, provenance
 from conexus.db import get_db, utcnow
 from conexus.errors import AppError, not_found
@@ -221,19 +221,48 @@ def _review_payload(db: Session, r: ReviewItem) -> dict:
     }
 
 
+def review_priority():
+    """1 = a disputed deadline/eligibility/registration fact that students act on, 2 = decisions that change what is
+    published (other conflicts, duplicates, contributions, claims, reports), 3 = is this page a competition at all."""
+    critical = (ReviewItem.kind == "field_conflict") & ReviewItem.payload["field"].astext.in_(sorted(CRITICAL_FIELDS))
+    return case(
+        (critical, 1),
+        (ReviewItem.kind.in_(("field_conflict", "duplicate_candidate", "submission", "organizer_claim", "report")), 2),
+        else_=3,
+    )
+
+
+PRIORITY_NAME = {1: "high", 2: "normal", 3: "low"}
+
+
 @router.get("/review")
 def review_queue(
     _: User = Depends(moderator),
     db: Session = Depends(get_db),
     status: str = "open",
     kind: str | None = None,
+    priority: Literal["high", "normal", "low"] | None = None,
     limit: int = Query(default=50, le=200),
+    offset: int = Query(default=0, ge=0),
 ):
-    q = select(ReviewItem).where(ReviewItem.status == status)
+    """Highest priority first, then the item that has waited longest."""
+    prio = review_priority()
+    base = select(ReviewItem.id).where(ReviewItem.status == status)
     if kind:
-        q = q.where(ReviewItem.kind == kind)
-    rows = db.scalars(q.order_by(ReviewItem.created_at.desc()).limit(limit)).all()
-    return {"items": [_review_payload(db, r) for r in rows]}
+        base = base.where(ReviewItem.kind == kind)
+    counts = {
+        PRIORITY_NAME[p]: n
+        for p, n in db.execute(select(prio, func.count()).where(ReviewItem.id.in_(base)).group_by(prio)).all()
+    }
+    q = select(ReviewItem, prio).where(ReviewItem.id.in_(base))
+    if priority:
+        q = q.where(prio == {v: k for k, v in PRIORITY_NAME.items()}[priority])
+    rows = db.execute(q.order_by(prio, ReviewItem.created_at.asc()).offset(offset).limit(limit)).all()
+    return {
+        "items": [{**_review_payload(db, r), "priority": PRIORITY_NAME[p]} for r, p in rows],
+        "counts": counts,
+        "total": sum(counts.values()) if not priority else counts.get(priority, 0),
+    }
 
 
 class ResolveIn(BaseModel):
@@ -316,16 +345,25 @@ def admin_competitions(
     _: User = Depends(moderator),
     db: Session = Depends(get_db),
     state: str | None = None,
+    verification: str | None = None,
+    origin: str | None = None,
+    image_rights: str | None = None,
     q: str | None = Query(default=None, max_length=200),
     limit: int = Query(default=100, le=300),
 ):
     stmt = select(Competition)
     if state:
         stmt = stmt.where(Competition.publication_state == state)
+    if verification:
+        stmt = stmt.where(Competition.verification == verification)
+    if origin:
+        stmt = stmt.where(Competition.data_origin == origin)
+    if image_rights:
+        stmt = stmt.where(Competition.image_rights == image_rights)
     if q:
         stmt = stmt.where(func.lower(func.unaccent(Competition.title)).contains(func.lower(func.unaccent(q))))
     rows = db.scalars(stmt.order_by(Competition.updated_at.desc()).limit(limit)).all()
-    return {"items": [card(c) for c in rows]}
+    return {"items": [{**card(c), "verification": c.verification, "image_rights": c.image_rights} for c in rows]}
 
 
 @router.get("/competitions/{comp_id}")

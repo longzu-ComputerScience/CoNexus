@@ -11,6 +11,7 @@ import { Button, ButtonLink, buttonClass, Checkbox, Field, Select, Textarea } fr
 import { apiSend } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import { rulesHref } from "@/lib/sources";
+import { track } from "@/lib/track";
 import type { CompetitionDetail, Role } from "@/lib/types";
 
 const INTEREST_OPTIONS = [
@@ -60,7 +61,7 @@ export function CompetitionActions({ competition: c }: { competition: Competitio
   return (
     <div className="mt-5 flex flex-wrap items-center gap-2">
       {register && (
-        <a href={c.registration_url!} target="_blank" rel="noopener noreferrer" className={buttonClass("primary")}>
+        <a href={c.registration_url!} target="_blank" rel="noopener noreferrer" className={buttonClass("primary")} onClick={() => track("registration_click", c.slug)}>
           Đăng ký với ban tổ chức <ArrowUpRight className="size-4" aria-hidden />
         </a>
       )}
@@ -85,7 +86,7 @@ export function CompetitionActions({ competition: c }: { competition: Competitio
         </Button>
       )}
       {!register && rules && (
-        <a href={rules} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary")}>
+        <a href={rules} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary")} onClick={() => track("rules_click", c.slug)}>
           Xem thể lệ <ArrowUpRight className="size-4" aria-hidden />
         </a>
       )}

@@ -165,3 +165,35 @@ def test_housekeeping_drops_events_past_retention(db, comp):
     result = housekeeping(db, {})
     assert result["old_analytics_events"] >= 1
     assert db.scalar(select(func.count()).where(AnalyticsEvent.competition_id == comp_id)) == 1
+
+
+def test_review_queue_puts_critical_conflicts_first(make_user, comp):
+    from conexus.models import ReviewItem
+
+    comp_id, _ = comp
+    with session_factory()() as s:
+        s.add_all(
+            [
+                ReviewItem(kind="low_confidence", summary="trang chưa chắc là cuộc thi", payload={}),
+                ReviewItem(
+                    kind="field_conflict",
+                    competition_id=comp_id,
+                    summary="mâu thuẫn hạn đăng ký",
+                    payload={"field": "registration_deadline"},
+                ),
+                ReviewItem(
+                    kind="field_conflict",
+                    competition_id=comp_id,
+                    summary="mâu thuẫn giải thưởng",
+                    payload={"field": "prize_text"},
+                ),
+            ]
+        )
+        s.commit()
+    mod = make_user(role="moderator")
+    body = mod.get("/api/admin/review?limit=200").json()
+    prios = [i["priority"] for i in body["items"]]
+    assert prios == sorted(prios, key=["high", "normal", "low"].index)
+    assert body["counts"]["high"] >= 1 and body["total"] == sum(body["counts"].values())
+    high = mod.get("/api/admin/review?priority=high").json()
+    assert high["items"] and all(i["priority"] == "high" for i in high["items"])

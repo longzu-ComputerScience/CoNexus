@@ -16,12 +16,12 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from conexus import analytics
-from conexus.api.deps import optional_user, require_role
+from conexus.api.deps import client_key, optional_user, require_role
 from conexus.competitions.service import CRITICAL_FIELDS
 from conexus.competitions.status import status_sql
 from conexus.db import get_db, utcnow
 from conexus.errors import AppError
-from conexus.models import Competition, Job, ReviewItem, Source, User, WorkerHeartbeat
+from conexus.models import Competition, Job, OrganizerClaim, Report, ReviewItem, Source, User, WorkerHeartbeat
 from conexus.security import rate_limit
 
 public = APIRouter(tags=["analytics"])
@@ -47,9 +47,12 @@ def collect(body: EventIn, request: Request, db: Session = Depends(get_db), user
     """Always 204: the page never waits on or learns anything from analytics."""
     if analytics.is_automated(request.headers.get("user-agent"), request.headers):
         return Response(status_code=204)
+    # Behind the web server's /api rewrite every browser can share one client address, so the tight limit is per
+    # address and tab, with a looser ceiling per address against a client rotating tab ids.
     try:
-        ip = request.client.host if request.client else "unknown"
-        rate_limit(db, f"events:{ip}", limit=120, window_s=60)
+        ip = client_key(request)
+        rate_limit(db, f"events:{ip}:{body.visit or (user.id if user else '-')}", limit=60, window_s=60)
+        rate_limit(db, f"events:{ip}", limit=3000, window_s=60)
     except AppError:
         return Response(status_code=204)
     comp = None
@@ -201,6 +204,10 @@ def dashboard(_: User = Depends(moderator), db: Session = Depends(get_db)):
                 else None
             ),
             "critical_conflicts": critical,
+            "reports_open": db.scalar(select(func.count()).select_from(Report).where(Report.status == "open")),
+            "claims_pending": db.scalar(
+                select(func.count()).select_from(OrganizerClaim).where(OrganizerClaim.status == "pending")
+            ),
         },
         "auto_published_unreviewed": {
             "count": db.scalar(select(func.count()).select_from(unreviewed_auto.subquery())),

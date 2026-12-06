@@ -11,6 +11,7 @@ import { KeyFacts, prizeHeadline } from "@/components/hub/facts";
 import { RoleSection } from "@/components/hub/role-coverage";
 import { SourcesAndRules } from "@/components/hub/sources";
 import { TeammateTabs } from "@/components/hub/teammates";
+import { TrackView } from "@/components/track";
 import { Badge, Note, SectionTitle } from "@/components/ui";
 import { CATEGORY_LABEL, FIELD_LABEL, formatDate, formatDeadline, MODE_LABEL, relativeDeadline } from "@/lib/format";
 import { serverGet } from "@/lib/server-api";
@@ -89,6 +90,7 @@ export default async function CompetitionPage(props: PageProps<"/competitions/[s
         <aside aria-label="Thông tin chính" className="lg:col-start-2 lg:row-start-1">
           <div className="lg:sticky lg:top-20">
             <KeyFacts competition={c} />
+            <TrackView slug={c.slug} />
           </div>
         </aside>
 

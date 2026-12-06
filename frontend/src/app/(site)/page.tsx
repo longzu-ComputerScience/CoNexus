@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { CompetitionCard } from "@/components/competition-card";
 import { DiscoveryControls, DiscoveryProvider, Pagination, ResultsRegion } from "@/components/discovery-controls";
 import { Recommendations } from "@/components/recommendations";
+import { TrackSearch } from "@/components/track";
 import { ButtonLink, EmptyState, Note } from "@/components/ui";
 import { serverGet } from "@/lib/server-api";
 import type { CompetitionCard as Card } from "@/lib/types";
@@ -60,6 +61,14 @@ export default async function DiscoveryPage(props: PageProps<"/">) {
           <Suspense fallback={null}>
             <Recommendations />
           </Suspense>
+        )}
+        {data && filtered && (
+          <TrackSearch
+            signature={query.replace(/(^|&)page=\d+/, "")}
+            empty={data.total === 0}
+            hasQuery={Boolean(q)}
+            category={typeof sp.category === "string" ? sp.category : undefined}
+          />
         )}
         <section aria-labelledby="results-title" className="mt-7">
           <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">

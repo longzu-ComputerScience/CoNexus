@@ -88,6 +88,9 @@ test("team owner composes a team, invites, and the invitee accepts", async ({ pa
 test("protected pages ask anonymous visitors to sign in", async ({ page }) => {
   await page.goto("/me/skills");
   await expect(page.getByText("Vui lòng đăng nhập")).toBeVisible();
-  await page.goto("/admin");
-  await expect(page.getByText("Vui lòng đăng nhập")).toBeVisible();
+  // The admin area has its own sign-in and keeps the requested page.
+  await page.goto("/admin/review?priority=high");
+  await expect(page).toHaveURL(/\/admin\/login\?next=%2Fadmin%2Freview/);
+  await expect(page.getByRole("heading", { name: "Quản trị CoNexus" })).toBeVisible();
 });
+
