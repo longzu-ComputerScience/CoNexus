@@ -122,8 +122,10 @@ def _smtp_send(s, mail: EmailOutbox) -> None:
 
 
 def deliver_email(db: Session, outbox_id: uuid.UUID, *, from_worker: bool = True) -> dict:
-    """Deliver one outbox message exactly once. The row lock keeps the worker and an immediate delivery after the
-    request (deliver_after_response) from sending the same message twice."""
+    """Deliver one outbox message. The row lock keeps the worker and an immediate delivery after the request
+    (deliver_after_response) from sending it concurrently, and a message marked sent is never sent again.
+    Delivery is at-least-once, not exactly-once: if the process dies after the SMTP server accepted the message but
+    before the commit below, the queued job sends it a second time."""
     mail = db.scalar(select(EmailOutbox).where(EmailOutbox.id == outbox_id).with_for_update(skip_locked=True))
     if mail is None:
         if from_worker and db.get(EmailOutbox, outbox_id) is not None:

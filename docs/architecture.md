@@ -32,7 +32,8 @@ index for deduplication, exponential backoff, a dead-letter state, and recovery 
   (see the README, "Deployment").
 - E-mail does not wait for the worker: the request that queues a message delivers it right after the response
   (FastAPI background task), and the queued `email.send` job only retries a failure. A row lock on the outbox
-  makes the two paths send once. Delivered messages keep no usable token (`token=[đã ẩn]`).
+  keeps the two paths from sending concurrently. Delivery is at-least-once (a crash between SMTP acceptance and the
+  commit sends a duplicate), and on serverless hosts the after-response path is best-effort; the job covers it. Delivered messages keep no usable token (`token=[đã ẩn]`).
 
 | Layer | Choice | Why |
 |---|---|---|

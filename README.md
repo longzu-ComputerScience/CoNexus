@@ -144,9 +144,13 @@ GitHub tokens unreadable). Never run `cli reprocess --reset` or fixtures against
 (both refuse when `CONEXUS_ENV=production`); the test harness refuses any database host other than localhost
 outside CI.
 
-**Worker.** A Vercel Function cannot host the always-on worker. Account emails do not depend on it (they are sent
-right after the request, and the queued job only retries a failure), but crawling, reminders, change
-notifications, GitHub analysis and poster copies do. Options, cheapest first:
+**Worker.** A Vercel Function cannot host the always-on worker. Account emails are sent right after the response by
+a FastAPI background task, and the queued `email.send` job only retries a failure. Whether the Python runtime keeps an
+invocation alive for background work after the response is not documented by Vercel (its documented mechanism,
+`waitUntil`, is for Node.js and Bun), so treat that path as best-effort: if it does not run, the message stays in the
+outbox and is sent by the next worker or `--drain` run, so it is late, not lost. Delivery is at-least-once: a crash
+after the SMTP server accepted a message and before it is marked sent leads to one duplicate. Crawling, reminders,
+change notifications, GitHub analysis and poster copies need the worker. Options, cheapest first:
 
 | Option | Cost | Freshness | Notes |
 |---|---|---|---|
