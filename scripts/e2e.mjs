@@ -4,6 +4,8 @@
 //   npm run e2e                        rebuild the e2e database, build the web app, run every test
 //   npm run e2e -- --no-build          reuse the last web build (frontend/.next-e2e)
 //   npm run e2e -- -- --grep chat      anything after a second "--" goes to Playwright
+//   npm run e2e -- --perf --out f.json  same stack, but run scripts/perf.mjs (page and API measurements) instead;
+//                                      --latency 400 adds 400 ms to every API request (a distant database)
 //
 // The database `conexus_e2e` is recreated on every run from the development database's competition corpus
 // (pg_dump on the same local server), with every account and every user-generated row removed, then seeded
@@ -11,7 +13,9 @@
 // The API (8020), a worker with the scheduler off, and a production build of the web app (3020) run with no LLM
 // provider, no SMTP, no GitHub credentials and rate limits off, whatever backend/.env says.
 import { spawn, spawnSync } from "node:child_process";
+import fs from "node:fs";
 import net from "node:net";
+import os from "node:os";
 import path from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
@@ -29,6 +33,11 @@ const sep = process.argv.indexOf("--", 2);
 const ownArgs = sep === -1 ? process.argv.slice(2) : process.argv.slice(2, sep);
 const playwrightArgs = sep === -1 ? [] : process.argv.slice(sep + 1);
 const noBuild = ownArgs.includes("--no-build");
+const perf = ownArgs.includes("--perf");
+const outIdx = ownArgs.indexOf("--out");
+const perfOut = outIdx === -1 ? null : path.resolve(ownArgs[outIdx + 1]);
+const latIdx = ownArgs.indexOf("--latency");
+const addedLatency = latIdx === -1 ? "" : ownArgs[latIdx + 1]; // ms added to every API request (perf mode only)
 
 const say = (m) => console.log(`[e2e] ${m}`);
 function fail(m) {
@@ -82,6 +91,7 @@ const e2eEnv = {
   CONEXUS_RATE_LIMITS_ENABLED: "false",
   CONEXUS_SCHEDULER_ENABLED: "false",
   CONEXUS_PUBLIC_WEB_URL: `http://localhost:${WEB_PORT}`,
+  ...(perf ? { CONEXUS_SERVER_TIMING: "true", CONEXUS_PERF_ADDED_LATENCY_MS: addedLatency } : {}),
 };
 run(python[0], ["-m", "alembic", "upgrade", "head"], { cwd: backendDir, env: e2eEnv });
 run(python[0], ["-m", "conexus.cli", "seed"], { cwd: backendDir, env: e2eEnv });
@@ -92,11 +102,14 @@ say(`${psql(DB, "SELECT count(*) FROM competitions WHERE publication_state = 'pu
 // ------------------------------------------------------------------------------------------- processes
 const children = new Map();
 let stopping = false;
+const apiLog = perf ? path.join(os.tmpdir(), `conexus-perf-api-${process.pid}.log`) : null;
 function start(name, cmd, args, opts) {
   const child = spawn(cmd, args, { ...opts, env: { ...process.env, ...opts.env }, windowsHide: true, detached: !isWin });
   children.set(name, child);
   for (const s of [child.stdout, child.stderr]) {
     createInterface({ input: s }).on("line", (l) => {
+      if (name === "api" && apiLog) fs.appendFileSync(apiLog, `${l}
+`);
       if (process.env.E2E_VERBOSE || /Traceback|Error|error/.test(l)) console.log(`[${name}] ${l}`);
     });
   }
@@ -115,6 +128,7 @@ function shutdown(code) {
 }
 process.on("SIGINT", () => shutdown(130));
 
+const waitFor = (child) => new Promise((resolve) => child.on("exit", (status) => resolve({ status })));
 const portOpen = (port) => new Promise((resolve) => {
   const s = net.connect({ host: "127.0.0.1", port: Number(port) });
   s.once("connect", () => (s.destroy(), resolve(true)));
@@ -141,11 +155,29 @@ for (const url of [`http://127.0.0.1:${API_PORT}/readyz`, `http://127.0.0.1:${WE
     await new Promise((r) => setTimeout(r, 700));
   }
 }
+if (perf) {
+  say("stack ready; measuring");
+  // Asynchronous, so this process keeps draining the API's output (and writing the access log) meanwhile.
+  const r = await waitFor(spawn(process.execPath, [path.join(root, "scripts", "perf.mjs")], {
+    cwd: frontendDir,
+    stdio: "inherit",
+    env: {
+      ...process.env,
+      PERF_WEB: `http://localhost:${WEB_PORT}`,
+      PERF_API: `http://127.0.0.1:${API_PORT}`,
+      PERF_API_LOG: apiLog,
+      PERF_OUT: perfOut ?? "",
+      PW_CHANNEL: process.env.PW_CHANNEL ?? (isWin ? "msedge" : ""),
+    },
+  }));
+  fs.rmSync(apiLog, { force: true });
+  shutdown(r.status ?? 1);
+}
 say("stack ready; running Playwright");
-const pw = spawnSync(isWin ? "npx.cmd" : "npx", ["playwright", "test", ...playwrightArgs], {
+const pw = await waitFor(spawn(isWin ? "npx.cmd" : "npx", ["playwright", "test", ...playwrightArgs], {
   cwd: frontendDir,
   stdio: "inherit",
   shell: isWin,
   env: { ...process.env, E2E_BASE_URL: `http://localhost:${WEB_PORT}`, PW_CHANNEL: process.env.PW_CHANNEL ?? (isWin ? "msedge" : "") },
-});
+}));
 shutdown(pw.status ?? 1);

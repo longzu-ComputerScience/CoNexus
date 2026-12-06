@@ -1,0 +1,803 @@
+{
+ "description": "Competition detail page, isolated e2e stack (production web build, local API and PostgreSQL), one Windows laptop, Edge. Lab numbers: compare rows with each other, not with production. latency_ms_added simulates a distant database by delaying every API request in the API (scripts/e2e.mjs --perf --latency).",
+ "reproduce": "npm run e2e -- --perf [--latency 400] --out <file>",
+ "variants": {
+  "baseline": {
+   "note": "Before this change: old layout, no loading state. client_navigation.to_heading_ms is the time to the breadcrumb, which only the real page had.",
+   "latency_ms_added": 0,
+   "measured_at": "2026-12-06T08:47:59.138Z",
+   "runs": 20,
+   "slugs": [
+    "co-hoi-nhan-2-000-000-vnd-tai-cuoc-thi-viet-doc-mot-cuon-sach-hay-hieu-mot-net-van-hoa-do-2026",
+    "cuoc-thi-anh-22nd-wildlife-2026",
+    "sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-2026",
+    "cuoc-thi-sang-tac-video-clip-va-infographic-ve-phong-chong-tac-hai-thuoc-la-tren-tiktok-2026",
+    "cuoc-thi-minh-hoa-huion-illustration-2026"
+   ],
+   "api_calls_per_render": {
+    "anonymous": [
+     "/api/competitions/cuoc-thi-anh-22nd-wildlife-2026"
+    ],
+    "signed_in": [
+     "/api/competitions/sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-2026"
+    ]
+   },
+   "api_detail": {
+    "anonymous": {
+     "latency_ms": {
+      "p50": 21.8,
+      "p95": 43.9,
+      "n": 20
+     },
+     "sql_statements": {
+      "p50": 11,
+      "p95": 11,
+      "n": 20
+     },
+     "payload_bytes": {
+      "p50": 39434,
+      "p95": 43931,
+      "n": 20
+     }
+    },
+    "signed_in": {
+     "latency_ms": {
+      "p50": 27.7,
+      "p95": 49.9,
+      "n": 20
+     },
+     "sql_statements": {
+      "p50": 16,
+      "p95": 16,
+      "n": 20
+     },
+     "payload_bytes": {
+      "p50": 39486,
+      "p95": 43983,
+      "n": 20
+     }
+    }
+   },
+   "ssr_detail": {
+    "anonymous": {
+     "ttfb_ms": {
+      "p50": 33.2,
+      "p95": 39.8,
+      "n": 20
+     },
+     "html_ms": {
+      "p50": 34.8,
+      "p95": 43.4,
+      "n": 20
+     },
+     "html_bytes": {
+      "p50": 91726,
+      "p95": 101438,
+      "n": 20
+     }
+    },
+    "signed_in": {
+     "ttfb_ms": {
+      "p50": 37.9,
+      "p95": 58.3,
+      "n": 20
+     },
+     "html_ms": {
+      "p50": 39.1,
+      "p95": 59.9,
+      "n": 20
+     },
+     "html_bytes": {
+      "p50": 91786,
+      "p95": 101498,
+      "n": 20
+     }
+    }
+   },
+   "browser_cold": {
+    "anonymous": {
+     "lcp_ms": {
+      "p50": 104,
+      "p95": 260,
+      "n": 10
+     },
+     "cls": {
+      "p50": 0,
+      "p95": 0
+     },
+     "nav_ttfb_ms": {
+      "p50": 37.1,
+      "p95": 72.8,
+      "n": 10
+     },
+     "js_bytes_compressed": {
+      "p50": 326600,
+      "p95": 326600,
+      "n": 10
+     }
+    },
+    "signed_in": {
+     "lcp_ms": {
+      "p50": 128,
+      "p95": 156,
+      "n": 10
+     },
+     "cls": {
+      "p50": 0,
+      "p95": 0
+     },
+     "nav_ttfb_ms": {
+      "p50": 54.6,
+      "p95": 57.6,
+      "n": 10
+     },
+     "js_bytes_compressed": {
+      "p50": 327300,
+      "p95": 327300,
+      "n": 10
+     }
+    }
+   },
+   "client_navigation": {
+    "to_feedback_ms": {
+     "p50": 98.2,
+     "p95": 120.6,
+     "n": 10
+    },
+    "to_heading_ms": {
+     "p50": 107.2,
+     "p95": 133,
+     "n": 10
+    },
+    "tab_click_event_ms": {
+     "p50": 16,
+     "p95": 24,
+     "n": 10
+    }
+   }
+  },
+  "loading_tsx_0": {
+   "note": "New layout + loading.tsx skeleton + pending bar on cards (variant A).",
+   "latency_ms_added": 0,
+   "measured_at": "2026-12-06T09:14:53.706Z",
+   "runs": 20,
+   "slugs": [
+    "co-hoi-nhan-2-000-000-vnd-tai-cuoc-thi-viet-doc-mot-cuon-sach-hay-hieu-mot-net-van-hoa-do-2026",
+    "cuoc-thi-anh-22nd-wildlife-2026",
+    "sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-2026",
+    "cuoc-thi-sang-tac-video-clip-va-infographic-ve-phong-chong-tac-hai-thuoc-la-tren-tiktok-2026",
+    "cuoc-thi-minh-hoa-huion-illustration-2026"
+   ],
+   "api_calls_per_render": {
+    "anonymous": [
+     "/api/competitions/cuoc-thi-anh-22nd-wildlife-2026"
+    ],
+    "signed_in": [
+     "/api/competitions/sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-2026"
+    ]
+   },
+   "api_detail": {
+    "anonymous": {
+     "latency_ms": {
+      "p50": 25.7,
+      "p95": 61.9,
+      "n": 20
+     },
+     "sql_statements": {
+      "p50": 11,
+      "p95": 11,
+      "n": 20
+     },
+     "payload_bytes": {
+      "p50": 39434,
+      "p95": 43931,
+      "n": 20
+     }
+    },
+    "signed_in": {
+     "latency_ms": {
+      "p50": 28.1,
+      "p95": 55.2,
+      "n": 20
+     },
+     "sql_statements": {
+      "p50": 16,
+      "p95": 16,
+      "n": 20
+     },
+     "payload_bytes": {
+      "p50": 39486,
+      "p95": 43983,
+      "n": 20
+     }
+    }
+   },
+   "ssr_detail": {
+    "anonymous": {
+     "ttfb_ms": {
+      "p50": 6.2,
+      "p95": 16.9,
+      "n": 20
+     },
+     "html_ms": {
+      "p50": 34.4,
+      "p95": 70.5,
+      "n": 20
+     },
+     "html_bytes": {
+      "p50": 105785,
+      "p95": 115654,
+      "n": 20
+     }
+    },
+    "signed_in": {
+     "ttfb_ms": {
+      "p50": 6.8,
+      "p95": 11.3,
+      "n": 20
+     },
+     "html_ms": {
+      "p50": 45,
+      "p95": 123.4,
+      "n": 20
+     },
+     "html_bytes": {
+      "p50": 105845,
+      "p95": 115714,
+      "n": 20
+     }
+    }
+   },
+   "browser_cold": {
+    "anonymous": {
+     "lcp_ms": {
+      "p50": 384,
+      "p95": 420,
+      "n": 10
+     },
+     "cls": {
+      "p50": 0.046,
+      "p95": 0.06
+     },
+     "nav_ttfb_ms": {
+      "p50": 10.6,
+      "p95": 26.8,
+      "n": 10
+     },
+     "js_bytes_compressed": {
+      "p50": 326239,
+      "p95": 326239,
+      "n": 10
+     }
+    },
+    "signed_in": {
+     "lcp_ms": {
+      "p50": 376,
+      "p95": 420,
+      "n": 10
+     },
+     "cls": {
+      "p50": 0.046,
+      "p95": 0.064
+     },
+     "nav_ttfb_ms": {
+      "p50": 9.9,
+      "p95": 12.2,
+      "n": 10
+     },
+     "js_bytes_compressed": {
+      "p50": 326939,
+      "p95": 326939,
+      "n": 10
+     }
+    }
+   },
+   "client_navigation": {
+    "api_calls_first_click": [
+     "/api/competitions/co-hoi-nhan-2-000-000-vnd-tai-cuoc-thi-viet-doc-mot-cuon-sach-hay-hieu-mot-net-van-hoa-do-2026",
+     "/api/competitions/co-hoi-nhan-2-000-000-vnd-tai-cuoc-thi-viet-doc-mot-cuon-sach-hay-hieu-mot-net-van-hoa-do-2026/teams"
+    ],
+    "to_feedback_ms": {
+     "p50": 54.6,
+     "p95": 60.2,
+     "n": 10
+    },
+    "to_content_ms": {
+     "p50": 375.3,
+     "p95": 396.5,
+     "n": 10
+    },
+    "tab_click_event_ms": {
+     "p50": 16,
+     "p95": 16,
+     "n": 10
+    }
+   }
+  },
+  "loading_tsx_400": {
+   "note": "Variant A.",
+   "latency_ms_added": 400,
+   "measured_at": "2026-12-06T09:12:43.003Z",
+   "runs": 20,
+   "slugs": [
+    "co-hoi-nhan-2-000-000-vnd-tai-cuoc-thi-viet-doc-mot-cuon-sach-hay-hieu-mot-net-van-hoa-do-2026",
+    "cuoc-thi-anh-22nd-wildlife-2026",
+    "sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-2026",
+    "cuoc-thi-sang-tac-video-clip-va-infographic-ve-phong-chong-tac-hai-thuoc-la-tren-tiktok-2026",
+    "cuoc-thi-minh-hoa-huion-illustration-2026"
+   ],
+   "api_calls_per_render": {
+    "anonymous": [
+     "/api/competitions/cuoc-thi-anh-22nd-wildlife-2026"
+    ],
+    "signed_in": [
+     "/api/competitions/sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-2026"
+    ]
+   },
+   "api_detail": {
+    "anonymous": {
+     "latency_ms": {
+      "p50": 453.9,
+      "p95": 489.9,
+      "n": 20
+     },
+     "sql_statements": {
+      "p50": 11,
+      "p95": 11,
+      "n": 20
+     },
+     "payload_bytes": {
+      "p50": 39434,
+      "p95": 43931,
+      "n": 20
+     }
+    },
+    "signed_in": {
+     "latency_ms": {
+      "p50": 449.9,
+      "p95": 484.2,
+      "n": 20
+     },
+     "sql_statements": {
+      "p50": 16,
+      "p95": 16,
+      "n": 20
+     },
+     "payload_bytes": {
+      "p50": 39486,
+      "p95": 43983,
+      "n": 20
+     }
+    }
+   },
+   "ssr_detail": {
+    "anonymous": {
+     "ttfb_ms": {
+      "p50": 5.9,
+      "p95": 13.5,
+      "n": 20
+     },
+     "html_ms": {
+      "p50": 451.4,
+      "p95": 482.6,
+      "n": 20
+     },
+     "html_bytes": {
+      "p50": 105785,
+      "p95": 115654,
+      "n": 20
+     }
+    },
+    "signed_in": {
+     "ttfb_ms": {
+      "p50": 4.9,
+      "p95": 8.6,
+      "n": 20
+     },
+     "html_ms": {
+      "p50": 454.2,
+      "p95": 477.5,
+      "n": 20
+     },
+     "html_bytes": {
+      "p50": 105845,
+      "p95": 115714,
+      "n": 20
+     }
+    }
+   },
+   "browser_cold": {
+    "anonymous": {
+     "lcp_ms": {
+      "p50": 800,
+      "p95": 820,
+      "n": 10
+     },
+     "cls": {
+      "p50": 0.046,
+      "p95": 0.06
+     },
+     "nav_ttfb_ms": {
+      "p50": 11.8,
+      "p95": 16,
+      "n": 10
+     },
+     "js_bytes_compressed": {
+      "p50": 326239,
+      "p95": 326239,
+      "n": 10
+     }
+    },
+    "signed_in": {
+     "lcp_ms": {
+      "p50": 804,
+      "p95": 848,
+      "n": 10
+     },
+     "cls": {
+      "p50": 0.046,
+      "p95": 0.064
+     },
+     "nav_ttfb_ms": {
+      "p50": 10.8,
+      "p95": 20.4,
+      "n": 10
+     },
+     "js_bytes_compressed": {
+      "p50": 326939,
+      "p95": 326939,
+      "n": 10
+     }
+    }
+   },
+   "client_navigation": {
+    "api_calls_first_click": [
+     "/api/competitions/co-hoi-nhan-2-000-000-vnd-tai-cuoc-thi-viet-doc-mot-cuon-sach-hay-hieu-mot-net-van-hoa-do-2026"
+    ],
+    "to_feedback_ms": {
+     "p50": 51,
+     "p95": 75,
+     "n": 10
+    },
+    "to_content_ms": {
+     "p50": 883.5,
+     "p95": 890.4,
+     "n": 10
+    },
+    "tab_click_event_ms": {
+     "p50": 16,
+     "p95": 32,
+     "n": 10
+    }
+   }
+  },
+  "pending_link_0": {
+   "note": "New layout + pending bar on cards, no loading.tsx (variant B, kept).",
+   "latency_ms_added": 0,
+   "measured_at": "2026-12-06T09:21:46.416Z",
+   "runs": 20,
+   "slugs": [
+    "co-hoi-nhan-2-000-000-vnd-tai-cuoc-thi-viet-doc-mot-cuon-sach-hay-hieu-mot-net-van-hoa-do-2026",
+    "cuoc-thi-anh-22nd-wildlife-2026",
+    "sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-2026",
+    "cuoc-thi-sang-tac-video-clip-va-infographic-ve-phong-chong-tac-hai-thuoc-la-tren-tiktok-2026",
+    "cuoc-thi-minh-hoa-huion-illustration-2026"
+   ],
+   "api_calls_per_render": {
+    "anonymous": [
+     "/api/competitions/cuoc-thi-anh-22nd-wildlife-2026"
+    ],
+    "signed_in": [
+     "/api/competitions/sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-2026"
+    ]
+   },
+   "api_detail": {
+    "anonymous": {
+     "latency_ms": {
+      "p50": 22.6,
+      "p95": 53.9,
+      "n": 20
+     },
+     "sql_statements": {
+      "p50": 11,
+      "p95": 11,
+      "n": 20
+     },
+     "payload_bytes": {
+      "p50": 39434,
+      "p95": 43931,
+      "n": 20
+     }
+    },
+    "signed_in": {
+     "latency_ms": {
+      "p50": 29.3,
+      "p95": 58.4,
+      "n": 20
+     },
+     "sql_statements": {
+      "p50": 16,
+      "p95": 16,
+      "n": 20
+     },
+     "payload_bytes": {
+      "p50": 39486,
+      "p95": 43983,
+      "n": 20
+     }
+    }
+   },
+   "ssr_detail": {
+    "anonymous": {
+     "ttfb_ms": {
+      "p50": 33,
+      "p95": 56.6,
+      "n": 20
+     },
+     "html_ms": {
+      "p50": 37.4,
+      "p95": 58.9,
+      "n": 20
+     },
+     "html_bytes": {
+      "p50": 96305,
+      "p95": 106097,
+      "n": 20
+     }
+    },
+    "signed_in": {
+     "ttfb_ms": {
+      "p50": 40.1,
+      "p95": 58.1,
+      "n": 20
+     },
+     "html_ms": {
+      "p50": 41.6,
+      "p95": 60,
+      "n": 20
+     },
+     "html_bytes": {
+      "p50": 96365,
+      "p95": 106157,
+      "n": 20
+     }
+    }
+   },
+   "browser_cold": {
+    "anonymous": {
+     "lcp_ms": {
+      "p50": 100,
+      "p95": 244,
+      "n": 10
+     },
+     "cls": {
+      "p50": 0,
+      "p95": 0
+     },
+     "nav_ttfb_ms": {
+      "p50": 41.1,
+      "p95": 79.5,
+      "n": 10
+     },
+     "js_bytes_compressed": {
+      "p50": 323982,
+      "p95": 323982,
+      "n": 10
+     }
+    },
+    "signed_in": {
+     "lcp_ms": {
+      "p50": 108,
+      "p95": 132,
+      "n": 10
+     },
+     "cls": {
+      "p50": 0,
+      "p95": 0.004
+     },
+     "nav_ttfb_ms": {
+      "p50": 45.4,
+      "p95": 52.6,
+      "n": 10
+     },
+     "js_bytes_compressed": {
+      "p50": 324682,
+      "p95": 324682,
+      "n": 10
+     }
+    }
+   },
+   "client_navigation": {
+    "api_calls_first_click": [
+     {
+      "path": "/api/competitions/co-hoi-nhan-2-000-000-vnd-tai-cuoc-thi-viet-doc-mot-cuon-sach-hay-hieu-mot-net-van-hoa-do-2026",
+      "completed_ms_after_click": 78
+     },
+     {
+      "path": "/api/competitions/co-hoi-nhan-2-000-000-vnd-tai-cuoc-thi-viet-doc-mot-cuon-sach-hay-hieu-mot-net-van-hoa-do-2026/teams",
+      "completed_ms_after_click": 109
+     }
+    ],
+    "to_feedback_ms": {
+     "p50": 30.5,
+     "p95": 58.3,
+     "n": 10
+    },
+    "to_content_ms": {
+     "p50": 119,
+     "p95": 149.9,
+     "n": 10
+    },
+    "tab_click_event_ms": {
+     "p50": 16,
+     "p95": 16,
+     "n": 10
+    }
+   }
+  },
+  "pending_link_400": {
+   "note": "Variant B, kept.",
+   "latency_ms_added": 400,
+   "measured_at": "2026-12-06T09:19:01.824Z",
+   "runs": 20,
+   "slugs": [
+    "co-hoi-nhan-2-000-000-vnd-tai-cuoc-thi-viet-doc-mot-cuon-sach-hay-hieu-mot-net-van-hoa-do-2026",
+    "cuoc-thi-anh-22nd-wildlife-2026",
+    "sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-2026",
+    "cuoc-thi-sang-tac-video-clip-va-infographic-ve-phong-chong-tac-hai-thuoc-la-tren-tiktok-2026",
+    "cuoc-thi-minh-hoa-huion-illustration-2026"
+   ],
+   "api_calls_per_render": {
+    "anonymous": [
+     "/api/competitions/cuoc-thi-anh-22nd-wildlife-2026"
+    ],
+    "signed_in": [
+     "/api/competitions/sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-2026"
+    ]
+   },
+   "api_detail": {
+    "anonymous": {
+     "latency_ms": {
+      "p50": 436.4,
+      "p95": 501.6,
+      "n": 20
+     },
+     "sql_statements": {
+      "p50": 11,
+      "p95": 11,
+      "n": 20
+     },
+     "payload_bytes": {
+      "p50": 39434,
+      "p95": 43931,
+      "n": 20
+     }
+    },
+    "signed_in": {
+     "latency_ms": {
+      "p50": 439.2,
+      "p95": 463.4,
+      "n": 20
+     },
+     "sql_statements": {
+      "p50": 16,
+      "p95": 16,
+      "n": 20
+     },
+     "payload_bytes": {
+      "p50": 39486,
+      "p95": 43983,
+      "n": 20
+     }
+    }
+   },
+   "ssr_detail": {
+    "anonymous": {
+     "ttfb_ms": {
+      "p50": 444.1,
+      "p95": 473.9,
+      "n": 20
+     },
+     "html_ms": {
+      "p50": 447.1,
+      "p95": 475.9,
+      "n": 20
+     },
+     "html_bytes": {
+      "p50": 96305,
+      "p95": 106097,
+      "n": 20
+     }
+    },
+    "signed_in": {
+     "ttfb_ms": {
+      "p50": 448.6,
+      "p95": 466.3,
+      "n": 20
+     },
+     "html_ms": {
+      "p50": 450.1,
+      "p95": 467.9,
+      "n": 20
+     },
+     "html_bytes": {
+      "p50": 96365,
+      "p95": 106157,
+      "n": 20
+     }
+    }
+   },
+   "browser_cold": {
+    "anonymous": {
+     "lcp_ms": {
+      "p50": 524,
+      "p95": 600,
+      "n": 10
+     },
+     "cls": {
+      "p50": 0,
+      "p95": 0
+     },
+     "nav_ttfb_ms": {
+      "p50": 453,
+      "p95": 465.3,
+      "n": 10
+     },
+     "js_bytes_compressed": {
+      "p50": 323982,
+      "p95": 323982,
+      "n": 10
+     }
+    },
+    "signed_in": {
+     "lcp_ms": {
+      "p50": 536,
+      "p95": 548,
+      "n": 10
+     },
+     "cls": {
+      "p50": 0,
+      "p95": 0.004
+     },
+     "nav_ttfb_ms": {
+      "p50": 471.9,
+      "p95": 484.4,
+      "n": 10
+     },
+     "js_bytes_compressed": {
+      "p50": 325926,
+      "p95": 325926,
+      "n": 10
+     }
+    }
+   },
+   "client_navigation": {
+    "api_calls_first_click": [
+     {
+      "path": "/api/competitions/co-hoi-nhan-2-000-000-vnd-tai-cuoc-thi-viet-doc-mot-cuon-sach-hay-hieu-mot-net-van-hoa-do-2026",
+      "completed_ms_after_click": 455
+     },
+     {
+      "path": "/api/competitions/co-hoi-nhan-2-000-000-vnd-tai-cuoc-thi-viet-doc-mot-cuon-sach-hay-hieu-mot-net-van-hoa-do-2026/teams",
+      "completed_ms_after_click": 902
+     }
+    ],
+    "to_feedback_ms": {
+     "p50": 27.2,
+     "p95": 45.4,
+     "n": 10
+    },
+    "to_content_ms": {
+     "p50": 851.7,
+     "p95": 868.9,
+     "n": 10
+    },
+    "tab_click_event_ms": {
+     "p50": 16,
+     "p95": 32,
+     "n": 10
+    }
+   }
+  }
+ }
+}

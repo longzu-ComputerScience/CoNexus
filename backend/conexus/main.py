@@ -65,6 +65,13 @@ def _origin(url: str) -> str:
 for module in (auth, me, reference, competitions, teams, social, github, organizer, admin, assistant):
     app.include_router(module.router)
 
+if get_settings().server_timing:
+    if get_settings().env == "production":
+        raise RuntimeError("CONEXUS_SERVER_TIMING must not be enabled in production")
+    from conexus import perf
+
+    perf.install(app)
+
 
 @app.get("/healthz", include_in_schema=False)
 def healthz():

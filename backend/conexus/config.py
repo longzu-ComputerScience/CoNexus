@@ -11,6 +11,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="CONEXUS_", env_file=".env", extra="ignore")
 
     env: Literal["development", "test", "production"] = "development"
+    # Measurement only (scripts/perf.mjs): add a Server-Timing header with SQL statement count and time per request.
+    server_timing: bool = False
     database_url: str = "postgresql+psycopg://conexus:conexus_dev_password@127.0.0.1:5433/conexus"
     # Connection pool per process. A long-running API or worker keeps the defaults. A serverless function behind a
     # transaction-mode pooler (Supabase/Supavisor port 6543, PgBouncer) should keep one or two connections per
