@@ -14,6 +14,7 @@ from sqlalchemy import select
 import conexus.ingestion.pipeline  # noqa: F401
 import conexus.tasks  # noqa: F401
 from conexus import jobs
+from conexus.config import get_settings
 from conexus.db import session_factory
 from conexus.models import Competition, Source
 from conexus.seed import seed_all
@@ -187,6 +188,69 @@ def cmd_submit_seeds(args) -> None:
     print(f"submitted {len(urls)} urls")
 
 
+def cmd_enrich_catalog(args) -> None:
+    """Queue a bounded batch of reviewed official documents against known local editions."""
+    from pathlib import Path
+    from urllib.parse import urlsplit
+
+    from sqlalchemy.engine import make_url
+
+    from conexus.competitions.service import FIELD_NAMES
+    from conexus.ingestion.fetch import normalize_url
+    from conexus.ingestion.pipeline import source_for_url
+    from conexus.models import SourceDocument
+
+    db_url = make_url(get_settings().database_url)
+    if db_url.host not in ("localhost", "127.0.0.1", "::1") or db_url.database != "conexus":
+        raise SystemExit("catalog enrichment requires the local conexus database")
+    entries = json.loads(Path(args.file).read_text(encoding="utf-8"))
+    if not isinstance(entries, list) or not 1 <= len(entries) <= 24:
+        raise SystemExit("provide 1–24 reviewed documents per batch")
+    with session_factory()() as db:
+        queued = 0
+        seen = set()
+        for entry in entries:
+            url = normalize_url(entry["url"])
+            if urlsplit(url).scheme != "https" or url in seen:
+                raise SystemExit("each reviewed source needs a unique HTTPS URL")
+            seen.add(url)
+            source = source_for_url(db, url)
+            match = {k: entry[k] for k in ("slug", "source", "identity", "fields")}
+            match.update(kind=entry.get("kind", "notice"), milestones=bool(entry.get("milestones")))
+            if "verified_excerpt" in entry:
+                match.update(verified_excerpt=entry["verified_excerpt"], verified_title=entry["verified_title"])
+            if (
+                not source
+                or source.key != match["source"]
+                or source.reliability != "official"
+                or source.permission in ("prohibited", "manual_only")
+                or not set(match["fields"]) <= FIELD_NAMES - {"title", "categories", "disciplines"}
+                or not match["fields"]
+                or len(match["identity"]) < 8
+                or match["kind"] not in ("notice", "final_report")
+            ):
+                raise SystemExit(f"unverified source or scope for {match['slug']}")
+            competition = db.scalar(select(Competition).where(Competition.slug == match["slug"]))
+            if competition is None:
+                raise SystemExit(f"unknown local edition {match['slug']}")
+            doc = db.scalar(select(SourceDocument).where(SourceDocument.url == url))
+            if doc is None:
+                doc = SourceDocument(url=url, source_id=source.id)
+                db.add(doc)
+                db.flush()
+            if doc.source_id != source.id or doc.competition_id not in (None, competition.id):
+                raise SystemExit("existing document has a different source or competition")
+            queued += jobs.enqueue(
+                db,
+                "document.process",
+                {"document_id": str(doc.id), "catalog_match": match, "reprocess": args.reprocess},
+                dedupe_key=f"doc:{doc.id}",
+                priority=20,
+            )
+        db.commit()
+    print(f"queued {queued}/{len(entries)} reviewed documents")
+
+
 def cmd_dev_fixtures(_args) -> None:
     from conexus.devdata import load
 
@@ -227,6 +291,10 @@ def main(argv: list[str] | None = None) -> None:
     ss = sub.add_parser("submit-seeds")
     ss.add_argument("--file")
     ss.set_defaults(fn=cmd_submit_seeds)
+    ec = sub.add_parser("enrich-catalog")
+    ec.add_argument("file")
+    ec.add_argument("--reprocess", action="store_true", help="re-extract even if the fetched bytes are unchanged")
+    ec.set_defaults(fn=cmd_enrich_catalog)
     sub.add_parser("dev-fixtures").set_defaults(fn=cmd_dev_fixtures)
     a = sub.add_parser("create-admin")
     a.add_argument("--email", required=True)

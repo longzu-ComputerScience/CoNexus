@@ -11,7 +11,7 @@ from conexus.assistant.service import _direct_text, route
 from conexus.assistant.tools import ToolResult
 from conexus.competitions.awards import award_tiers
 from conexus.config import get_settings
-from conexus.ingestion.extract import extract_all
+from conexus.ingestion.extract import ACTUAL_FINAL_METHOD, actual_final, extract_all
 from conexus.ingestion.parse import Link, parse_plain_text
 
 
@@ -186,3 +186,45 @@ def test_direct_answer_uses_round_context_for_forms_and_dates(question, expected
         ],
     }
     assert _direct_text("get_competition_details", ToolResult(data), question) == expected
+
+
+@pytest.mark.parametrize(
+    ("body", "expected"),
+    [
+        ("Sáng ngày 13/9/2026, trường tổ chức vòng Chung kết cuộc thi.", "2026-09-13"),
+        ("Ngày 13/9/2026, trường sẽ tổ chức vòng Chung kết cuộc thi.", None),
+        ("The final round was held on September 13, 2026. Results were published on September 17, 2026.", "2026-09-13"),
+        ("The final round was held on September 13, 2026 or September 20, 2026.", None),
+        ("Ngày 13/9/2026, trường công bố danh sách cuộc thi, vòng chung kết dự kiến tháng 12.", None),
+    ],
+)
+def test_actual_final_is_a_completed_event_not_a_notice_date(body, expected):
+    claim = actual_final(parse_plain_text(body, "https://example.org/results"), date(2026, 12, 6))
+    assert (claim.value if claim else None) == expected
+    if claim:
+        assert claim.method == ACTUAL_FINAL_METHOD
+
+
+def test_submission_limit_and_judging_facts_exclude_unrelated_lines():
+    ex = extract(
+        "You may submit between 8 and 20 images forming a series.\n"
+        "Entries will be judged by an independent panel.\n"
+        "Entries will be judged on originality and relevance."
+    )
+    assert "8 and 20 images" in ex.fields["deliverables"].value
+    assert ex.fields["judging_criteria"].value == "originality and relevance."
+
+
+def test_english_day_first_deadline_preserves_full_year():
+    ex = extract("The deadline is 1 January 2027\nThe eligibility period excludes photos before 1 January 2025.")
+    assert ex.fields["registration_deadline"].value == {"date": "2027-01-01", "time": None}
+
+
+def test_online_submission_clock_and_postal_receipt_are_distinct():
+    ex = extract(
+        "Submission Period: Thursday, January 14, 2027, through Friday, March 12, 2027, at 6:00 p.m. (JST).\n"
+        "Information regarding online registration will be posted here.\n"
+        "Postal receipt deadline: March 20, 2027."
+    )
+    assert ex.fields["registration_opens_on"].value == "2027-01-14"
+    assert ex.fields["registration_deadline"].value == {"date": "2027-03-12", "time": "16:00:00"}

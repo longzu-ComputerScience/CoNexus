@@ -249,6 +249,10 @@ def _direct_text(name: str, res: ToolResult, question: str = "") -> str:
             )
         if _has("tieu chi|cham diem", f):
             return d.get("judging_criteria") or "Nguồn hiện có chưa nêu tiêu chí chấm."
+        if d.get("actual_final") and _has("chung ket|final", f) and _has("khi nao|ngay nao|bao gio|lich|thoi gian", f):
+            final = d["actual_final"]
+            source = (final.get("source") or {}).get("url")
+            return f"Chung kết đã diễn ra ngày {final['date']}." + (f" {source}" if source else "")
         round_answer = _round_answer(d.get("rounds", []), f)
         if round_answer is not None:
             return round_answer

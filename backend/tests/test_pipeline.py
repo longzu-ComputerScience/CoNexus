@@ -10,7 +10,8 @@ from sqlalchemy import select
 from conexus.db import session_factory
 from conexus.ingestion.fetch import BlockedByPolicy, assert_public_url
 from conexus.ingestion.parse import parse_plain_text
-from conexus.ingestion.pipeline import ingest_parsed
+from conexus.ingestion.pipeline import ingest_catalog_evidence, ingest_parsed
+from conexus.ingestion.reconcile import record_human_value
 from conexus.models import Competition, CompetitionChange, FieldValue, ReviewItem, Source, SourceDocument, Watch
 from conexus.skills.github import RepoFacts, derive_evidence, imports_in, parse_manifest
 
@@ -72,6 +73,45 @@ def test_community_submission_waits_for_review():
     with session_factory()() as db:
         _, out = ingest(db, announcement(f"Cộng đồng {uuid.uuid4().hex[:5]}", D), None)
         assert out["publication"] == "review"
+
+
+@pytest.mark.parametrize("human_override", [False, True])
+def test_catalog_recap_reconciles_only_the_confirmed_final(human_override):
+    from conexus.ingestion.extract import Extraction
+    from conexus.ingestion.reconcile import reconcile
+
+    identity = "Thử thách phát triển 2025"
+    body = "Sáng ngày 13/9/2025, trường tổ chức vòng Chung kết cuộc thi."
+    with session_factory()() as db:
+        publisher = source(db, "official")
+        slug = f"verified-final-{uuid.uuid4().hex[:8]}"
+        comp = Competition(slug=slug, title=identity, registration_deadline_on=date(2025, 6, 14))
+        db.add(comp)
+        db.flush()
+        scope = {
+            "slug": slug,
+            "source": publisher.key,
+            "identity": identity,
+            "kind": "final_report",
+            "fields": ["event_ends_on"],
+        }
+        rules = SourceDocument(url=f"{publisher.homepage}rules", source_id=publisher.id, competition_id=comp.id)
+        report = SourceDocument(url=f"{publisher.homepage}report", source_id=publisher.id)
+        db.add_all([rules, report])
+        db.flush()
+        plan = Extraction()
+        plan.set("event_ends_on", "2025-07-05", "Chung kết dự kiến 05/07/2025", 0.9)
+        reconcile(db, comp, rules, plan, reliability="official", is_update_doc=False)
+        if human_override:
+            record_human_value(db, comp, "event_ends_on", "2025-08-20", origin="moderator", user_id=None)
+        wrong = ingest_catalog_evidence(db, report, parse_plain_text(body, report.url, "Thử thách khác 2024"), scope)
+        assert wrong["state"] == "needs_review" and report.competition_id is None
+        out = ingest_catalog_evidence(db, report, parse_plain_text(body, report.url, identity), scope)
+        assert out["state"] == "resolved" and report.competition_id == comp.id
+        assert comp.event_ends_on == (date(2025, 8, 20) if human_override else date(2025, 9, 13))
+        assert comp.registration_deadline_on == date(2025, 6, 14)
+        assert db.scalar(select(FieldValue).where(FieldValue.source_document_id == rules.id)).state == "superseded"
+        db.rollback()
 
 
 def test_same_competition_from_two_sources_merges_and_conflict_is_reviewed():

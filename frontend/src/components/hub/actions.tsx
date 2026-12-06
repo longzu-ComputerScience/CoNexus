@@ -57,7 +57,7 @@ export function CompetitionActions({ competition: c }: { competition: Competitio
 
   // One primary action: register with the organiser when that is possible here, otherwise build a team.
   const chooseForm = Boolean(c.entry_forms?.length);
-  const register = !closed && (chooseForm || c.registration_url);
+  const register = !closed && (chooseForm || (c.registration_url && c.registration_url !== c.rules_url));
   const rules = rulesHref(c);
   return (
     <div className="mt-5 flex flex-wrap items-center gap-2">

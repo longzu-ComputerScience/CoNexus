@@ -1,0 +1,62 @@
+[
+  {
+    "slug": "cuoc-thi-du-an-khoi-nghiep-tiem-nang-dai-hoc-can-tho-nam-2026-ctu-startup-2026",
+    "url": "https://www.ctu.edu.vn/webctu_test/tin-tuc-su-kien/ctu-startup-2026-tu-y-tuong-tiem-nang-den-hanh-trinh-khoi-nghiep-trong-sinh-vien.html",
+    "source": "ctu-news",
+    "identity": "CTU Startup 2026",
+    "kind": "final_report",
+    "verified_title": "CTU Startup 2026: Từ ý tưởng tiềm năng đến hành trình khởi nghiệp trong sinh viên",
+    "verified_excerpt": "Sáng ngày 13/9/2026, Đại học Cần Thơ tổ chức vòng Chung kết Cuộc thi Dự án khởi nghiệp tiềm năng",
+    "fields": ["event_ends_on"]
+  },
+  {
+    "slug": "14th-phodar-biennial-series-awards-traces-remain-2026",
+    "url": "https://phodar.net/en/regulations",
+    "source": "phodar",
+    "identity": "PHODAR Biennial 14th Series Awards Competition",
+    "fields": ["official_url", "deliverables", "registration_deadline", "registration_url"]
+  },
+  {
+    "slug": "co-hoi-nhan-giay-chung-nhan-va-tham-gia-thi-toeic-quoc-te-tai-hoi-thi-olympic-tieng-anh-ho-2026",
+    "url": "https://hoatdong.hoisinhvien.com.vn/olympicenglish",
+    "source": "vn-student-union",
+    "identity": "Lần thứ VIII",
+    "fields": ["official_url", "registration_url", "rules_url", "target_participants"],
+    "milestones": true
+  },
+  {
+    "slug": "cuoc-thi-the-15th-international-poster-triennial-in-toyama-2027",
+    "url": "https://tad-toyama.jp/en/ipt",
+    "source": "toyama-museum",
+    "identity": "The 15th International Poster Triennale in Toyama",
+    "fields": ["official_url", "rules_url", "registration_opens_on", "registration_deadline"]
+  },
+  {
+    "slug": "ideas4wood-2026-2027-design-contest",
+    "url": "https://i4w.it/en/contacts/",
+    "source": "ideas4wood",
+    "identity": "IX edition – October 1, 2026 – June 4, 2027",
+    "fields": ["official_url", "registration_url", "deliverables"]
+  },
+  {
+    "slug": "ideas4wood-2026-2027-design-contest",
+    "url": "https://i4w.it/bando/",
+    "source": "ideas4wood",
+    "identity": "Design Contest IDEAS4WOOD 2026/2027",
+    "fields": ["rules_url"]
+  },
+  {
+    "slug": "cuoc-thi-new-media-writing-2027",
+    "url": "https://newmediawritingprize.co.uk/faqs/",
+    "source": "nmwp",
+    "identity": "1 February 2027 2359 GMT",
+    "fields": ["official_url", "judging_criteria", "rules_url", "registration_url", "deliverables"]
+  },
+  {
+    "slug": "registration-for-the-asian-hackathon-for-green-future-2026",
+    "url": "https://foundationforgreenfuture.com/en/launch-of-the-asian-hackathon-for-green-future-2026/",
+    "source": "green-future-foundation",
+    "identity": "Asian Hackathon for Green Future 2026",
+    "fields": ["official_url", "registration_url"]
+  }
+]

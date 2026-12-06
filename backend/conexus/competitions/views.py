@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session, joinedload, load_only
 from conexus.competitions.awards import award_tiers
 from conexus.competitions.service import CATEGORY_LABELS_VI
 from conexus.competitions.status import status_of
+from conexus.ingestion.extract import ACTUAL_FINAL_METHOD
 from conexus.models import (
     Competition,
     CompetitionChange,
@@ -135,7 +136,14 @@ def provenance(db: Session, c: Competition, *, include_candidates: bool, conflic
             .where(FieldValue.competition_id == c.id, FieldValue.state == "conflict")
             .correlate(None)
         )
-        query = query.where(FieldValue.field_name.in_(disputed_fields))
+        query = query.where(
+            FieldValue.field_name.in_(disputed_fields)
+            | (
+                (FieldValue.field_name == "event_ends_on")
+                & (FieldValue.state == "accepted")
+                & (FieldValue.extraction_method == ACTUAL_FINAL_METHOD)
+            )
+        )
     out: dict[str, list] = {}
     seen = set()
     for fv, doc in db.execute(query):
@@ -238,6 +246,14 @@ def detail(db: Session, c: Competition, *, compact: bool = False) -> dict:
     )
     teams, pool = counts(db, [c.id])
     prov = provenance(db, c, include_candidates=False, conflicts_only=compact)
+    final_report = next(
+        (
+            p["source"]
+            for p in prov.get("event_ends_on", [])
+            if p["state"] == "accepted" and p["method"] == ACTUAL_FINAL_METHOD
+        ),
+        None,
+    )
     conflicts = sorted(k for k, v in prov.items() if any(x["state"] == "conflict" for x in v))
     unknown = [k for k in KEY_FIELDS if _is_unknown(c, k)]
     return {
@@ -257,6 +273,7 @@ def detail(db: Session, c: Competition, *, compact: bool = False) -> dict:
         "registration_url": c.registration_url,
         "rules_url": c.rules_url,
         "event_starts_on": c.event_starts_on.isoformat() if c.event_starts_on else None,
+        "actual_final_source": final_report,
         "rounds": [
             {
                 "kind": r.kind,

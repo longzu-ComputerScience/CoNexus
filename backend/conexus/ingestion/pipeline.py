@@ -17,6 +17,7 @@ from conexus import jobs
 from conexus.competitions import posters
 from conexus.competitions.service import (
     CRITICAL_FIELDS,
+    FIELD_NAMES,
     build_summary,
     rebuild_requirements,
     refresh_search,
@@ -27,7 +28,7 @@ from conexus.config import get_settings
 from conexus.db import utcnow
 from conexus.ingestion.adapters import list_entries
 from conexus.ingestion.classify import classify
-from conexus.ingestion.extract import Extraction, extract_all, is_letterhead
+from conexus.ingestion.extract import Extraction, actual_final, extract_all, is_letterhead
 from conexus.ingestion.fetch import BlockedByPolicy, Fetcher, FetchError, normalize_url
 from conexus.ingestion.parse import ParsedDocument, parse, parse_plain_text
 from conexus.ingestion.reconcile import reconcile
@@ -42,7 +43,7 @@ from conexus.models import (
     SourceDocument,
     Watch,
 )
-from conexus.text import slugify
+from conexus.text import fold, slugify
 
 log = logging.getLogger(__name__)
 REFETCH_AFTER = timedelta(hours=20)
@@ -410,12 +411,112 @@ def image_policy_granted(source: Source | None, image_url: str, page_url: str) -
     )
 
 
+def ingest_catalog_evidence(db: Session, doc: SourceDocument, parsed: ParsedDocument, match: dict) -> dict:
+    """Attach a curated source to an existing edition after the fetched identity and publisher agree."""
+    comp = db.scalar(select(Competition).where(Competition.slug == match["slug"]).with_for_update())
+    source = doc.source
+    identity = fold(match["identity"])
+    lead = f"{parsed.title or ''}\n{parsed.text[:900]}"
+    fields = set(match["fields"])
+    if (
+        not comp
+        or doc.competition_id not in (None, comp.id)
+        or not source
+        or source.key != match["source"]
+        or source.reliability != "official"
+        or not _on_domain(doc.final_url or parsed.url, source.domain)
+        or len(identity) < 8
+        or identity not in fold(lead)
+        or not fields
+        or not fields <= FIELD_NAMES - {"title", "categories", "disciplines"}
+    ):
+        doc.state = "needs_review"
+        _review(db, "duplicate_candidate", doc, "Nguồn bổ sung cần xác minh ấn bản", {"target_slug": match["slug"]})
+        return {"state": doc.state, "reason": "catalog_identity_not_confirmed"}
+
+    today = local_now().date()
+    doc.published_at = parsed.published_at or doc.published_at
+    ref = doc.published_at.date() if doc.published_at else today
+    if match.get("kind") == "final_report":
+        date_claim = actual_final(parsed, min(ref, today))
+        if not date_claim or fields != {"event_ends_on"}:
+            doc.state = "needs_review"
+            _review(db, "low_confidence", doc, "Chưa xác minh ngày chung kết đã diễn ra", {"target_slug": comp.slug})
+            return {"state": doc.state, "reason": "no_unambiguous_actual_final"}
+        ex = Extraction(fields={"event_ends_on": date_claim})
+        doc.classification = "competition_update"
+    else:
+        ex = extract_all(parsed, reference=ref, institutions=_institutions(db), site_name=parsed.site_name)
+        if parsed.kind == "html":
+            ex.set("official_url", parsed.url, parsed.title, 0.95)
+        doc.classification = "competition"
+
+    # A supplemental source may cover only a subset of fields. Absence on it carries no negative evidence.
+    result = reconcile(db, comp, doc, ex, reliability="official", is_update_doc=False, fields=fields & ex.fields.keys())
+    audience = ex.fields.get("target_participants")
+    if (
+        "target_participants" in fields
+        and audience
+        and comp.target_participants == audience.value
+        and ex.eligibility
+        and not comp.eligibility_edited
+        and not comp.eligibility_rules
+    ):
+        replace_eligibility(db, comp, ex.eligibility)
+    if ex.rounds and not comp.rounds and not comp.rounds_edited and match.get("milestones"):
+        comp.rounds.extend(
+            CompetitionRound(
+                position=i,
+                kind=r.get("kind", "round"),
+                name=r["name"],
+                starts_on=r["starts_on"],
+                ends_on=r["ends_on"],
+                mode=r["mode"],
+                instructions=r.get("instructions"),
+                resource_url=r.get("resource_url"),
+            )
+            for i, r in enumerate(ex.rounds[:8])
+        )
+    doc.extraction = {**ex.as_json(), "catalog_match": match}
+    doc.competition_id, doc.state = comp.id, "resolved"
+    doc.match_score, doc.match_method = None, "reviewed_catalog:existing"
+    comp.last_checked_at, comp.summary = utcnow(), build_summary(comp)
+    decide_publication(comp, "official", 0, result.conflicts)
+    refresh_search(db, comp)
+    return {
+        "state": doc.state,
+        "competition_id": str(comp.id),
+        "decision": "existing",
+        "accepted": result.accepted,
+        "conflicts": result.conflicts,
+        "changes": [c.kind for c in result.changes],
+        "publication": comp.publication_state,
+    }
+
+
 def process_document(
-    db: Session, doc_id: uuid.UUID, f: Fetcher | None = None, force: dict | None = None, reprocess: bool = False
+    db: Session,
+    doc_id: uuid.UUID,
+    f: Fetcher | None = None,
+    force: dict | None = None,
+    reprocess: bool = False,
+    catalog_match: dict | None = None,
 ) -> dict:
     doc = db.get(SourceDocument, doc_id)
     if doc is None:
         raise jobs.PermanentError("document not found")
+    previous_match = (doc.extraction or {}).get("catalog_match")
+    catalog_match = catalog_match or previous_match
+    if catalog_match and (excerpt := catalog_match.get("verified_excerpt")):
+        if catalog_match.get("kind") != "final_report" or len(excerpt) > 280:
+            raise jobs.PermanentError("manual evidence must be a short final report excerpt")
+        if previous_match == catalog_match and doc.state == "resolved" and not reprocess:
+            return {"state": doc.state, "unchanged": True, "input": "reviewed_excerpt"}
+        parsed = parse_plain_text(excerpt, doc.url, catalog_match["verified_title"])
+        doc.title, doc.language = parsed.title, parsed.language
+        out = ingest_catalog_evidence(db, doc, parsed, catalog_match)
+        db.commit()
+        return {**out, "input": "reviewed_excerpt"}
     if doc.url.startswith("submission:") or (force and doc.text):
         if not doc.text:
             raise jobs.PermanentError("text submission has no text")
@@ -425,7 +526,7 @@ def process_document(
     f = f or fetcher()
     delay = doc.source.crawl_delay_s if doc.source else 2.0
     try:
-        res = f.get(doc.url, delay=delay)
+        res = f.get(doc.url, delay=delay, use_cache=False) if catalog_match else f.get(doc.url, delay=delay)
     except BlockedByPolicy as exc:
         doc.state, doc.error = "failed", str(exc)
         db.commit()
@@ -445,6 +546,7 @@ def process_document(
         and not reprocess
         and doc.content_hash == digest
         and doc.state in ("resolved", "skipped", "needs_review")
+        and (not catalog_match or catalog_match == previous_match)
     ):
         if doc.competition_id:
             comp = db.get(Competition, doc.competition_id)
@@ -467,7 +569,11 @@ def process_document(
     doc.text, doc.text_retained = (parsed.text if retain else None), retain
     doc.language = parsed.language
     doc.error = None
-    out = ingest_parsed(db, doc, parsed, force=force)
+    out = (
+        ingest_catalog_evidence(db, doc, parsed, catalog_match)
+        if catalog_match
+        else ingest_parsed(db, doc, parsed, force=force)
+    )
     db.commit()
     return out
 
@@ -501,7 +607,11 @@ def _job_sync_source(db: Session, payload: dict) -> dict:
 @jobs.handler("document.process")
 def _job_process_document(db: Session, payload: dict) -> dict:
     return process_document(
-        db, uuid.UUID(payload["document_id"]), force=payload.get("force"), reprocess=bool(payload.get("reprocess"))
+        db,
+        uuid.UUID(payload["document_id"]),
+        force=payload.get("force"),
+        reprocess=bool(payload.get("reprocess")),
+        catalog_match=payload.get("catalog_match"),
     )
 
 

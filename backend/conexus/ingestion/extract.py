@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta, timezone
 from typing import Any
 
 from conexus.competitions.awards import award_tiers
@@ -16,6 +16,7 @@ from conexus.ingestion.parse import ParsedDocument
 from conexus.text import CueSet, fold, is_accented, keep_norm, nfc, squash_ws, strip_diacritics
 
 METHOD = "rules-v1"
+ACTUAL_FINAL_METHOD = "official-final-actual-v1"
 
 
 @dataclass
@@ -71,6 +72,31 @@ def _clip(s: str | None, n: int = 280) -> str | None:
     return s if len(s) <= n else s[: n - 1] + "…"
 
 
+def actual_final(doc: ParsedDocument, reference: date) -> Extracted | None:
+    """Recognize an explicitly completed final in a recap, keeping dates of announcements separate."""
+    dates = {}
+    for _, sentence in sentences(doc.text[:2600]):
+        f = fold(sentence)
+        if not re.search(r"\b(chung ket|finals? round|final round)\b", f):
+            continue
+        if re.search(r"\b(du kien|se to chuc|se dien ra|hoan|postponed|will|scheduled to)\b", f):
+            continue
+        completed = re.search(r"\b(da to chuc|da dien ra|took place|was held|was hosted)\b", f)
+        # Reports commonly lead with a full date and the organizer as the actor of "tổ chức".
+        report_lead = re.match(r"(?:(?:sang|chieu|toi) )?ngay \d", f) and re.search(r"\bto chuc vong chung ket\b", f)
+        if not completed and not report_lead:
+            continue
+        days = {m.as_date() for m in find_dates(sentence) if m.year is not None}
+        if len(days) == 1:
+            day = days.pop()
+            if day and day <= reference:
+                dates[day] = sentence
+    if len(dates) != 1:
+        return None
+    day, evidence = dates.popitem()
+    return Extracted(day.isoformat(), _clip(evidence), 0.95, ACTUAL_FINAL_METHOD)
+
+
 # --------------------------------------------------------------------------------------------- sentences
 _SENT_SPLIT = re.compile(r"(?<=[.!?;])\s+(?=[A-ZÀ-Ỹ0-9\-•*])|\n+")
 
@@ -112,11 +138,13 @@ _MONTHS_EN.update({k[:3]: v for k, v in list(_MONTHS_EN.items())})
 _D_NUM = re.compile(r"(?<!\d)(\d{1,2})\s*[/\-.]\s*(\d{1,2})(?:\s*[/\-.]\s*(\d{4}|\d{2}))?(?![\d/])")
 _D_VI = re.compile(r"ngày\s*(\d{1,2})\s*tháng\s*(\d{1,2})(?:\s*năm\s*(\d{4}))?", re.I)
 _D_ISO = re.compile(r"(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)")
-_D_EN1 = re.compile(r"\b(" + "|".join(_MONTHS_EN) + r")\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s*(\d{4})?", re.I)
+_D_EN1 = re.compile(r"\b(" + "|".join(_MONTHS_EN) + r")\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b,?\s*(\d{4})?", re.I)
 _D_EN2 = re.compile(r"\b(\d{1,2})(?:st|nd|rd|th)?\s+(" + "|".join(_MONTHS_EN) + r")\.?,?\s*(\d{4})?", re.I)
 # "23h59", "17:00", "16g30" (common in official documents), "11:59 PM".
 _TIME = re.compile(
-    r"(?<![\d/])(\d{1,2})\s*(?:h|giờ|:(?=\s*\d{2})|g(?=\d{2}))\s*(\d{2})?(?:\s*(am|pm|sáng|chiều|tối))?(?![\d/])", re.I
+    r"(?<![\d/])(\d{1,2})\s*(?:h|giờ|:(?=\s*\d{2})|g(?=\d{2}))\s*(\d{2})?"
+    r"(?:\s*(a\.?m\.?|p\.?m\.?|sáng|chiều|tối))?(?![\d/])",
+    re.I,
 )
 
 
@@ -203,14 +231,16 @@ def find_dates(text: str) -> list[DateMention]:
         ma = _TIME.search(window_after)
         if mb and re.fullmatch(r"\s*(ngày|ngay|,|-|–)?\s*", window_before[mb[-1].end() :], re.I) is not None:
             tm = mb[-1]
-        elif ma and re.match(r"\s*(lúc|vào lúc|at|,|-|–|\()?\s*$", window_after[: ma.start()], re.I):
+        elif ma and re.fullmatch(r"\s*[-,(–]?\s*(?:lúc|vào lúc|at)?\s*", window_after[: ma.start()], re.I):
             tm = ma
         if tm:
             hh = int(tm.group(1))
             mm = int(tm.group(2) or 0)
-            mer = (tm.group(3) or "").lower()
+            mer = (tm.group(3) or "").lower().replace(".", "")
             if mer in ("pm", "chiều", "tối") and hh < 12:
                 hh += 12
+            elif mer == "am" and hh == 12:
+                hh = 0
             if 0 <= hh <= 23 and 0 <= mm <= 59:
                 dm.time = time(hh, mm)
     # Ranges like "15 - 20/12/2026" or "15/11 - 20/12/2026": earlier part inherits the year.
@@ -425,6 +455,18 @@ def extract_dates(doc: ParsedDocument, ex: Extraction, reference: date) -> None:
         ex.set("registration_deadline", {"date": d.isoformat(), "time": t.isoformat() if t else None}, sent, conf)
         if ext or _SCHEDULE_CHANGE.search(fold(text[:1200])):
             ex.notes.append("deadline_extension_mentioned")
+
+    # An explicitly stated entry cutoff agrees across the document or remains a proposal for review.
+    explicit = {}
+    for _, sentence in sents:
+        cutoff = re.match(r"(?i)^the deadline is\s+(.+)", sentence)
+        if cutoff and _nearest_cue(fold(sentence)) != "event":
+            dates = find_dates(cutoff[1])
+            if len(dates) == 1 and dates[0].year is not None and (day := dates[0].as_date()):
+                explicit[day] = sentence
+    if len(explicit) == 1 and "deadline_extension_mentioned" not in ex.notes:
+        day, evidence = explicit.popitem()
+        ex.set("registration_deadline", {"date": day.isoformat(), "time": None}, evidence, 0.94)
     if opens:
         d, sent, conf = min(opens, key=lambda x: x[0])
         ex.set("registration_opens_on", d.isoformat(), sent, conf)
@@ -1353,7 +1395,12 @@ def extract_links(doc: ParsedDocument, ex: Extraction) -> None:
             forms[url] = {"url": url, "label": link.context.strip(" -•")}
     if len(forms) > 1 and len(forms) <= 8:
         ex.set("entry_forms", list(forms.values()), next(iter(forms.values()))["label"], 0.85)
-    reg = [(url, link) for link in doc.registration_links if (url := clean_link(link.url))]
+    explicit_submission = [
+        link
+        for link in doc.links
+        if re.search(r"\b(?:upload|submit) (?:your|an) (?:entry|application) (?:at|via|here)\b", fold(link.context))
+    ]
+    reg = [(url, link) for link in [*explicit_submission, *doc.registration_links] if (url := clean_link(link.url))]
     if "entry_forms" in ex.fields:
         ex.fields.pop("registration_url", None)
     elif reg:
@@ -1414,6 +1461,62 @@ def extract_skills(doc: ParsedDocument, ex: Extraction) -> None:
             if prev is None or (official and not prev["official"]):
                 seen[m.slug] = {"slug": m.slug, "official": official, "evidence": _clip(sent, 200)}
     ex.skill_mentions = list(seen.values())[:25]
+
+
+def extract_entry_requirements(doc: ParsedDocument, ex: Extraction) -> None:
+    """Read short, explicitly labelled criteria and submission instructions."""
+    for _, statement in sentences(doc.text):
+        if len(statement) > 330:
+            continue
+        heading = re.match(
+            r"(?i)^(?:[-•]\s*)?(?:judging criteria|evaluation criteria|tiêu chí (?:chấm điểm|đánh giá))\s*:\s*(.+)",
+            statement,
+        )
+        if heading:
+            ex.set("judging_criteria", heading[1], statement, 0.83)
+        criteria = re.search(
+            r"(?i)\b(?:entries|projects|submissions) (?:are|will be) judged (?:on|based on) (.+)", statement
+        )
+        if criteria and not re.match(r"(?i)^(?:a|the) (?:panel|jury|committee)\b", criteria[1]):
+            ex.set("judging_criteria", criteria[1], statement, 0.8)
+        if re.match(
+            r"(?i)^(?:you (?:must|may|can) (?:submit|upload) (?:between \d|up to \d|a \d)|"
+            r"for each (?:entry|project), you must (?:create|submit|upload))\b",
+            statement,
+        ):
+            ex.set("deliverables", statement, statement, 0.79)
+    criteria_block = re.search(
+        r"(?im)^criteria for all (?:the )?categories:[ \t]*\n"
+        r"((?:[^\n]+\n){2,8}?)(?=\s*(?:NB\b|note:|what we (?:are|do)|$))",
+        doc.text,
+    )
+    if criteria_block and len(criteria_block[1]) <= 700:
+        ex.set("judging_criteria", criteria_block[1].strip(), criteria_block[0], 0.84)
+
+
+def extract_online_submission_window(doc: ParsedDocument, ex: Extraction) -> None:
+    """An explicitly timed portal window, separate from postal delivery and event dates."""
+    for window in re.finditer(r"(?im)^\s*submission period:[ \t]*([^\n]{15,180})", doc.text):
+        if "online registration" not in fold(doc.text[window.end() : window.end() + 250]):
+            continue
+        dates = find_dates(window[1])
+        zone = re.search(r"\((JST|GMT|UTC|ICT)\)", window[1])
+        if len(dates) != 2 or not zone or dates[1].time is None:
+            continue
+        opening, closing = (mention.as_date() for mention in dates)
+        if not opening or not closing or closing < opening:
+            continue
+        offsets = {"JST": 9, "GMT": 0, "UTC": 0, "ICT": 7}
+        cutoff = datetime.combine(closing, dates[1].time, timezone(timedelta(hours=offsets[zone[1]])))
+        local = cutoff.astimezone(timezone(timedelta(hours=7)))
+        ex.set("registration_opens_on", opening.isoformat(), window[0], 0.97)
+        ex.set(
+            "registration_deadline",
+            {"date": local.date().isoformat(), "time": local.time().isoformat()},
+            window[0],
+            0.97,
+        )
+        break
 
 
 def extract_all(
@@ -1483,8 +1586,10 @@ def extract_all(
         value = "\n".join(items)
         if len(items) <= 8 and len(value) <= 700:
             ex.set("deliverables", value, checklist[0], 0.82)
+    extract_entry_requirements(doc, ex)
     extract_jsonld(doc, ex)
     extract_dates(doc, ex, reference)
+    extract_online_submission_window(doc, ex)
     extract_team_size(doc, ex)
     extract_money(doc, ex)
     extract_mode_location(doc, ex)

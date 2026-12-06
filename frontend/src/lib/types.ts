@@ -84,6 +84,7 @@ export type CompetitionDetail = CompetitionCard & {
   registration_url: string | null;
   rules_url: string | null;
   event_starts_on: string | null;
+  actual_final_source?: { url: string | null; title: string | null } | null;
   rounds: { name: string; kind: "round" | "submission" | "results"; resource_url: string | null; instructions: string | null; starts_on: string | null; ends_on: string | null; mode: string; location: string | null; mandatory_attendance: boolean | null }[];
   eligibility_rules: { kind: string; params: Record<string, unknown>; raw_text: string | null; origin: string }[];
   suggested_roles: { role_key: string; name: string; name_en: string; origin: string; rationale: string | null; skills: { slug: string; name: string; importance: string }[] }[];

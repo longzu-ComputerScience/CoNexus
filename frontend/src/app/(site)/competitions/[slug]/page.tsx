@@ -50,7 +50,13 @@ export default async function CompetitionPage(props: PageProps<"/competitions/[s
       date: r.starts_on && r.ends_on && r.starts_on !== r.ends_on ? `${formatDate(r.starts_on)} – ${formatDate(r.ends_on)}` : formatDate(r.ends_on ?? r.starts_on),
       extra: [r.mode !== "unknown" ? MODE_LABEL[r.mode] : null, r.location].filter(Boolean).join(" · ") || undefined,
     })),
-    c.event_ends_on && !c.rounds.some((r) => r.ends_on === c.event_ends_on) && { field: "event_ends_on", label: "Kết thúc", day: c.event_ends_on, date: formatDate(c.event_ends_on) },
+    c.event_ends_on && (c.actual_final_source || !c.rounds.some((r) => r.ends_on === c.event_ends_on)) && {
+      field: "event_ends_on",
+      label: c.actual_final_source ? "Chung kết đã diễn ra" : "Kết thúc",
+      day: c.event_ends_on,
+      date: formatDate(c.event_ends_on),
+      resource: c.actual_final_source?.url,
+    },
   ].filter(Boolean) as { field: string; label: string; date: string; strong?: boolean; extra?: string; day: string; resource?: string; instructions?: string }[];
   timeline.sort((a, b) => a.day.localeCompare(b.day));
   const critical = c.conflicts.filter((f) => CRITICAL.includes(f));

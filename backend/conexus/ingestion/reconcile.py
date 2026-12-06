@@ -17,7 +17,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from conexus.competitions.service import CRITICAL_FIELDS, FIELD_NAMES, apply_field, current_value
-from conexus.ingestion.extract import Extraction
+from conexus.ingestion.extract import ACTUAL_FINAL_METHOD, Extraction
 from conexus.models import Competition, CompetitionChange, FieldValue, ReviewItem, SourceDocument
 
 AUTHORITY = {"moderator": 100, "organizer": 90, "official": 60, "semi_official": 50, "aggregator": 30, "community": 20}
@@ -29,6 +29,12 @@ def authority(fv: FieldValue | None) -> int:
         return 0
     if fv.origin in ("moderator", "organizer"):
         return AUTHORITY[fv.origin]
+    if (
+        fv.field_name == "event_ends_on"
+        and fv.source_reliability == "official"
+        and fv.extraction_method == ACTUAL_FINAL_METHOD
+    ):
+        return AUTHORITY["official"] + 1
     return AUTHORITY.get(fv.source_reliability or "community", 20)
 
 

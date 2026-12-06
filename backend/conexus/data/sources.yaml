@@ -214,3 +214,11 @@
   permission_note: "Organizer's publicly linked 2026 competition rulebook read with robots checks, 2026-12-06. No image reuse recorded."
   categories: [hackathon]
   config: {}
+
+# Individually reviewed notices. Each request still checks robots, redirects and response size.
+- {key: ctu-news, name: Đại học Cần Thơ, homepage: https://www.ctu.edu.vn/, source_type: university, access_method: manual, reliability: official, permission: unverified, categories: [startup], config: {}}
+- {key: phodar, name: PHODAR Foundation, homepage: https://phodar.net/, source_type: community, access_method: manual, reliability: official, permission: unverified, categories: [arts], config: {}}
+- {key: vn-student-union, name: Trung ương Hội Sinh viên Việt Nam, homepage: https://hoisinhvien.com.vn/, source_type: community, access_method: manual, reliability: official, permission: unverified, categories: [], config: {}}
+- {key: toyama-museum, name: Toyama Prefectural Museum of Art and Design, homepage: https://tad-toyama.jp/, source_type: community, access_method: manual, reliability: official, permission: unverified, categories: [design], config: {}}
+- {key: ideas4wood, name: Ideas4Wood by TABU, homepage: https://i4w.it/, source_type: company, access_method: manual, reliability: official, permission: unverified, categories: [design], config: {}}
+- {key: nmwp, name: New Media Writing Prize, homepage: https://newmediawritingprize.co.uk/, source_type: community, access_method: manual, reliability: official, permission: unverified, categories: [writing], config: {}}

@@ -24,7 +24,8 @@ from sqlalchemy.orm import Session
 
 from conexus.assistant.providers import ToolSpec
 from conexus.competitions.service import CATEGORY_LABELS_VI
-from conexus.competitions.views import card, counts
+from conexus.competitions.views import card, counts, provenance
+from conexus.ingestion.extract import ACTUAL_FINAL_METHOD
 from conexus.matching import coverage
 from conexus.matching.build import person_facts
 from conexus.matching.eligibility import check_person, requirement
@@ -159,6 +160,11 @@ def search_competitions(ctx: Ctx, a: SearchArgs) -> ToolResult:
 def get_competition_details(ctx: Ctx, a: SlugArgs) -> ToolResult:
     c = _competition(ctx, a.slug)
     tax = load_taxonomy()
+    facts = provenance(ctx.db, c, include_candidates=False, conflicts_only=True)
+    actual_final = next(
+        (p for p in facts.get("event_ends_on", []) if p["state"] == "accepted" and p["method"] == ACTUAL_FINAL_METHOD),
+        None,
+    )
     data = {
         "slug": c.slug,
         "title": c.title,
@@ -181,6 +187,7 @@ def get_competition_details(ctx: Ctx, a: SlugArgs) -> ToolResult:
         "judging_criteria": c.judging_criteria,
         "target_participants": c.target_participants,
         "deliverables": c.deliverables,
+        "actual_final": {"date": actual_final["value"], "source": actual_final["source"]} if actual_final else None,
         "rounds": [
             {
                 "kind": r.kind,
@@ -204,7 +211,7 @@ def get_competition_details(ctx: Ctx, a: SlugArgs) -> ToolResult:
             if k and k in tax.roles
         ],
         "official_url": c.official_url,
-        "registration_url": c.registration_url,
+        "registration_url": c.registration_url if c.registration_url != c.rules_url else None,
         "verification": c.verification,
         "last_checked_at": c.last_checked_at.isoformat() if c.last_checked_at else None,
         "note": "Trường null nghĩa là nguồn chưa nêu; không được suy đoán giá trị.",
