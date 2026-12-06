@@ -1,17 +1,18 @@
 import { expect, test } from "@playwright/test";
 
-import { api, apiLogin, login } from "./helpers";
+import { api, apiLogin, createTeam, disbandTeam, login } from "./helpers";
 
 type Team = { id: string; looking_for: string | null; roles: { id: string; title: string; notes: string | null }[] };
-type MyTeams = { teams: { id: string; is_owner: boolean }[] };
 
 test("a leader drafts, edits and saves a role's recruitment note, and it survives later edits", async ({ page }) => {
   await apiLogin(page.request, "ngochan@example.com");
-  const mine = await api<MyTeams>(page.request, "GET", "/api/me/teams");
-  const teamId = mine.teams.find((t) => t.is_owner)!.id;
+  const { id: teamId } = await createTeam(page.request, `E2E tuyển ${Date.now() % 100000}`, [
+    { title: "Phân tích dữ liệu", skill: "phân tích dữ liệu" },
+    { title: "Thuyết trình", skill: "thuyết trình" },
+  ]);
   const before = await api<Team>(page.request, "GET", `/api/teams/${teamId}`);
   const role = before.roles[before.roles.length - 1];
-  const original = role.notes;
+  expect(role.notes).toBeNull();
 
   await login(page, "ngochan@example.com");
   await page.goto(`/teams/${teamId}`);
@@ -37,6 +38,5 @@ test("a leader drafts, edits and saves a role's recruitment note, and it survive
   const after = await api<Team>(page.request, "GET", `/api/teams/${teamId}`);
   expect(after.roles.find((r) => r.title === role.title)!.notes).toBe(edited.trim());
 
-  // Restore the fixture.
-  await api(page.request, "PUT", `/api/teams/${teamId}/recruitment`, { role_id: after.roles.find((r) => r.title === role.title)!.id, text: original ?? "", base: edited.trim() });
+  await disbandTeam(page.request, teamId);
 });
