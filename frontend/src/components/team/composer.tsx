@@ -252,7 +252,6 @@ export function Composer({ team, onInvited }: { team: TeamView; onInvited: () =>
                 ))}
               </ul>
             )}
-            {configs[0] && <p className="mt-2 text-[12px] text-ink-3">Tính bằng {configs[0].method === "cpsat" ? "bộ giải ràng buộc CP-SAT" : "thuật toán tham lam"} trong {Math.round(configs[0].runtime_ms)} ms{configs[0].note ? ` · ${configs[0].note}` : ""}.</p>}
           </section>
         )}
       </div>

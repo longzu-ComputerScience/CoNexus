@@ -198,7 +198,7 @@ function RecruitmentDraft({ b, answer }: { b: Extract<Block, { type: "recruitmen
 }
 
 function FactsView({ b }: { b: Extract<Block, { type: "competition_facts" }> }) {
-  const unknown = "Nguồn chưa nêu";
+  const unknown = "Chưa công bố";
   const rows: [string, string | null][] = [
     ["Hạn đăng ký", b.deadline ? formatDate(b.deadline) : null],
     ["Hình thức", [b.mode !== "unknown" && MODE_LABEL[b.mode], b.city].filter(Boolean).join(" · ") || null],

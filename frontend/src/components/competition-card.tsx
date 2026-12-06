@@ -73,7 +73,7 @@ function DeadlineTile({ c }: { c: Card }) {
  *  says what the tile cannot: the time of day and how long is left. The full date is always read out. */
 function DeadlineLine({ c }: { c: Card }) {
   if (!c.deadline) {
-    return <>{c.status === "upcoming" && c.opens_on ? `Mở đăng ký ${formatDate(c.opens_on)}` : "Nguồn chưa nêu hạn đăng ký"}</>;
+    return <>{c.status === "upcoming" && c.opens_on ? `Mở đăng ký ${formatDate(c.opens_on)}` : "Chưa công bố hạn đăng ký"}</>;
   }
   const live = c.status === "open" || c.status === "closing_soon";
   const rel = live ? relativeDeadline(c.deadline) : null;
@@ -157,7 +157,7 @@ export function CompetitionCard({ c, priority, children }: { c: Card; priority?:
               {[teams > 0 && `${teams} đội đang tuyển`, pool > 0 && `${pool} người tìm đội`].filter(Boolean).join(" · ")}
             </Link>
           )}
-          {unconfirmed.length > 0 && <span className="text-accent">Nguồn chưa nêu {unconfirmed.join(", ")}</span>}
+          {unconfirmed.length > 0 && <span className="text-ink-3">Chưa công bố {unconfirmed.join(", ")}</span>}
           {(verified || stale) && (
             <span className="ml-auto inline-flex items-center gap-1 text-ink-3">
               {verified && <><BadgeCheck className="size-3.5 text-brand" aria-hidden />Ban tổ chức xác nhận</>}

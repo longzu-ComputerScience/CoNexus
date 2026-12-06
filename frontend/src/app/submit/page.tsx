@@ -31,7 +31,7 @@ function Submit({ me }: { me: Me }) {
     setBusy(true);
     try {
       await apiSend("POST", "/api/submissions", mode === "url" ? { url } : { text, title: title || null });
-      toast("good", "Đã nhận. Hệ thống sẽ đọc và trích xuất thông tin trong ít phút.");
+      toast("good", "Đã nhận. Trạng thái xử lý hiện ở danh sách bên dưới sau ít phút.");
       setUrl(""); setText(""); setTitle("");
       mutate();
     } catch (e) {
