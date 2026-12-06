@@ -46,11 +46,12 @@ export default async function CompetitionPage(props: PageProps<"/competitions/[s
       label: r.name,
       day: r.starts_on ?? r.ends_on ?? "9999",
       resource: r.resource_url,
+      instructions: r.instructions,
       date: r.starts_on && r.ends_on && r.starts_on !== r.ends_on ? `${formatDate(r.starts_on)} – ${formatDate(r.ends_on)}` : formatDate(r.ends_on ?? r.starts_on),
-      extra: [r.mode !== "unknown" ? MODE_LABEL[r.mode] : null, r.location, r.instructions].filter(Boolean).join(" · ") || undefined,
+      extra: [r.mode !== "unknown" ? MODE_LABEL[r.mode] : null, r.location].filter(Boolean).join(" · ") || undefined,
     })),
     c.event_ends_on && !c.rounds.some((r) => r.ends_on === c.event_ends_on) && { field: "event_ends_on", label: "Kết thúc", day: c.event_ends_on, date: formatDate(c.event_ends_on) },
-  ].filter(Boolean) as { field: string; label: string; date: string; strong?: boolean; extra?: string; day: string; resource?: string }[];
+  ].filter(Boolean) as { field: string; label: string; date: string; strong?: boolean; extra?: string; day: string; resource?: string; instructions?: string }[];
   timeline.sort((a, b) => a.day.localeCompare(b.day));
   const critical = c.conflicts.filter((f) => CRITICAL.includes(f));
   const prizeShort = prizeHeadline(c.prize_text);
@@ -131,6 +132,7 @@ export default async function CompetitionPage(props: PageProps<"/competitions/[s
                       {t.label}
                       {t.extra && <span className="ml-2 text-[13px] font-normal text-ink-3">{t.extra}</span>}
                     </p>
+                    {t.instructions && <p className="mt-0.5 whitespace-pre-line text-[14px] leading-relaxed text-ink-2">{t.instructions}</p>}
                     {t.resource && <a className="link text-sm" href={t.resource} target="_blank" rel="noopener noreferrer">Mở tài liệu của mốc này</a>}
                     {/* The deadline is marked in the key facts already. */}
                     {t.field && t.field !== "registration_deadline" && c.conflicts.includes(t.field) && (

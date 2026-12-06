@@ -1,5 +1,6 @@
-"""Development checks for factual answers on three real public records. No remote inference."""
+"""Development checks for factual answers on real public records. No remote inference."""
 
+import argparse
 from unittest.mock import patch
 
 from conexus.assistant.service import answer, direct
@@ -10,6 +11,7 @@ from eval.common import write_result
 STARTUP = "startup-challenge-2027"
 ASIAN = "registration-for-the-asian-hackathon-for-green-future-2026"
 INNO = "cuoc-thi-tim-kiem-y-tuong-khoi-nghiep-sinh-vien-mo-rong-tdtu-nam-hoc-2026-2027-tdtu-s-inno"
+CTU = "cuoc-thi-du-an-khoi-nghiep-tiem-nang-dai-hoc-can-tho-nam-2026-ctu-startup-2026"
 
 # Assertions measure the actual answer string, not presence of a tool result or a UI block.
 CASES = [
@@ -21,10 +23,19 @@ CASES = [
     (INNO, "Giải thưởng?", ("10.000.000", "8.000.000", "5.000.000", "3.000.000", "nếu có")),
     (ASIAN, "Phải nộp proposal gì?", ("mandatory", "A4", "1,500")),
     (ASIAN, "Cơ cấu giải thưởng?", ("8,000", "5,000", "3,000 each", "1,000 each")),
+    (CTU, "Cơ cấu giải thưởng?", ("01 giải nhất: 10", "01 giải nhì: 7", "02 giải ba: 5", "06 giải khuyến khích: 2")),
+    (CTU, "Hồ sơ dự thi cần nộp gì?", ("Bản đăng ký", "Bản thuyết minh", "không quá 03 phút")),
+    (ASIAN, "Vòng sơ khảo cần nộp gì?", ("1,500 words", "Introduction video (mandatory)", "three (03) minutes")),
+    (ASIAN, "Vòng sơ khảo dùng biểu mẫu nào?", ("https://forms.gle/o3L5BVLExUYKQtGJA",)),
+    (ASIAN, "Vòng chung kết khi nào?", ("dự kiến", "2026-07-02", "2026-07-05")),
+    (ASIAN, "Vòng bán kết dùng biểu mẫu nào?", ("chưa nêu mốc riêng",)),
 ]
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", default="assistant.detail-dossier.json")
+    args = parser.parse_args()
     with session_factory()() as db:
         results = []
         for slug, question, expected in CASES:
@@ -69,7 +80,7 @@ def main():
             }
         )
     print(f"{sum(r['passed'] for r in results)}/{len(results)}")
-    write_result("assistant.detail-direct.json", {"mode": "direct", "split": "development", "cases": results})
+    write_result(args.out, {"mode": "direct", "split": "development", "cases": results})
     if not all(case["passed"] for case in results):
         raise SystemExit(1)
 

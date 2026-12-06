@@ -452,6 +452,12 @@ Các chỉ số mới gồm 15/37 hồ sơ có hạng giải được nhận di�
 
 **Kiểm thử.** 183 bài backend, 20/20 bài E2E trên stack cô lập, frontend lint, typecheck, build production local và phạm vi Ruff của CI đều đạt. Ba trang thực đã được mở ở 1365×900 và 390×844. Hai biểu mẫu của Startup Challenge và bốn hạng giải InnoStartup hiển thị trên điện thoại, cả ba trang vừa chiều ngang. Đây là walkthrough của nhóm phát triển. Chưa tổ chức thử nghiệm với sinh viên độc lập.
 
+### Kiểm chứng bổ sung hồ sơ dự thi
+
+So sánh cùng 17 câu phát triển trên bốn hồ sơ local trước và sau khi cập nhật bộ trích xuất và bộ trả lời trực tiếp. Bản `425f2b0` với dữ liệu trước khi đọc lại PDF đạt 12/17. Bản cập nhật đạt 17/17. Sáu câu thêm kiểm tra giải và hồ sơ CTU, hai yêu cầu ở sơ khảo Asian Hackathon, biểu mẫu riêng, lịch dự kiến và trường hợp thiếu mốc. Đây là kết quả chung của cả dữ liệu và routing. Chạy lại bản mới bằng `python -m eval.detail_answers` trong backend. Chưa đo Gemini live hoặc dùng bộ câu hỏi này làm held-out. [Trước](../backend/eval/results/assistant.detail-dossier-before.json) · [Sau](../backend/eval/results/assistant.detail-dossier.json)
+
+Đã chạy xem trước rồi cho worker xử lý lại hai tài liệu theo quy trình ingestion. Cả hai job thành công ngay lần đầu, không tạo hồ sơ mới. Số cuộc thi có yêu cầu bài dự thi tăng từ 1/37 lên 2/37. Lần chạy held-out gồm 40 tài liệu cho kết quả giống lần trước ở các trường cũ, không có lỗi tải. Bộ này chưa có nhãn riêng để đo chất lượng hồ sơ dự thi. Backend đạt 189 bài, E2E cô lập đạt 20/20 trên build production local. Lint và typecheck đạt. Hai trang local ở 390×844 giữ đúng số dòng nội dung và vừa chiều ngang.
+
 ### Historical functional suites
 
 | Suite | Command | Result (2026-12-03) |

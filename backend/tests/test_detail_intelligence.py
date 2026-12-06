@@ -127,3 +127,62 @@ def test_ambiguous_rulebook_forms_are_not_assigned_to_a_round():
         "https://forms.gle/applicants\nhttps://forms.gle/mentors"
     )
     assert not ex.rounds[0].get("resource_url")
+
+
+def test_ctu_application_checklist_stops_before_submission_channels():
+    ex = extract(
+        "- Hồ sơ cần nộp:\n"
+        "+ Bản đăng ký theo mẫu\n"
+        "+ Bản thuyết minh\n"
+        "+ Video tối đa 3 phút\n"
+        "- Cách thức nộp:\n"
+        "+ Qua email và nộp bản cứng\n"
+    )
+    assert ex.fields["deliverables"].value.splitlines() == [
+        "Bản đăng ký theo mẫu",
+        "Bản thuyết minh",
+        "Video tối đa 3 phút",
+    ]
+
+
+def test_english_dossier_keeps_both_mandatory_items_and_their_limits():
+    ex = extract(
+        "a. Registration & Preliminary (April 6 – May 17, 2026)\n"
+        "https://forms.gle/demo Application Dossier Includes:\n"
+        "• Team information: Team name.\n"
+        "• Concept proposal (mandatory): Up to three A4 pages (approximately 1,500 words), in PDF.\n"
+        "• Introduction video (mandatory): Approximately three minutes, introducing your team.\n"
+        "b. Online Training Phase (June 2 – June 28, 2026)\n"
+        "• Required report (mandatory): One page.\n"
+    )
+    expected = (
+        "Concept proposal (mandatory): Up to three A4 pages (approximately 1,500 words)\n"
+        "Introduction video (mandatory): Approximately three minutes"
+    )
+    assert ex.fields["deliverables"].value == expected
+    assert ex.rounds[0]["instructions"] == expected
+    assert "One page" in ex.rounds[1]["instructions"]
+
+
+@pytest.mark.parametrize(
+    ("question", "expected"),
+    [
+        ("Vòng sơ khảo dùng biểu mẫu nào?", "https://forms.gle/round"),
+        ("Vòng sơ tuyển cần nộp gì?", "Bản đề xuất và video"),
+        ("Chung kết khi nào?", "Final Round (dự kiến): 2026-07-05"),
+        ("Vòng bán kết dùng biểu mẫu nào?", "Nguồn hiện có chưa nêu mốc riêng cho vòng bạn hỏi."),
+    ],
+)
+def test_direct_answer_uses_round_context_for_forms_and_dates(question, expected):
+    data = {
+        "registration_url": "https://forms.gle/general",
+        "rounds": [
+            {
+                "name": "Registration & Preliminary",
+                "resource_url": "https://forms.gle/round",
+                "instructions": "Bản đề xuất và video",
+            },
+            {"name": "Final Round (dự kiến)", "ends_on": "2026-07-05"},
+        ],
+    }
+    assert _direct_text("get_competition_details", ToolResult(data), question) == expected

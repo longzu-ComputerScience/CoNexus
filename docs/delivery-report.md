@@ -5,6 +5,10 @@ kiểm chứng được ghi rõ ở mục Giới hạn.
 
 ## Cập nhật ngày 06/12/2026 · Chi tiết cuộc thi và kiểm chứng dữ liệu
 
+**Bổ sung hồ sơ dự thi.** Sau `425f2b0`, worker đọc lại hai PDF đã lưu và giữ nguyên hai hồ sơ hiện có. CTU Startup 2026 nay liệt kê bản đăng ký, bản thuyết minh và video tối đa 3 phút. CoNexus hiển thị bốn hạng giải theo thể lệ công bố, gồm 1 giải Nhất, 1 giải Nhì, 2 giải Ba, 6 giải Khuyến khích. Bài tổng kết ghi số giải thực trao khác và xác nhận chung kết ngày 13/09, trong khi PDF cũ dự kiến ngày 05/07. Trang local vẫn hiển thị ngày kết thúc lấy từ PDF. Cần đối chiếu bài tổng kết khi sử dụng dữ liệu lịch sử. [Hồ sơ local](http://localhost:3010/competitions/cuoc-thi-du-an-khoi-nghiep-tiem-nang-dai-hoc-can-tho-nam-2026-ctu-startup-2026) · [Thể lệ](https://crd.ctu.edu.vn/images/upload/thongbao/2026/The_le_CTU_Startup_2026signedsignedsignedsigned.pdf) · [Bài tổng kết của Đại học Cần Thơ](https://www.ctu.edu.vn/webctu_test/tin-tuc-su-kien/ctu-startup-2026-tu-y-tuong-tiem-nang-den-hanh-trinh-khoi-nghiep-trong-sinh-vien.html)
+
+**Asian Hackathon.** Vòng sơ khảo hiển thị hai yêu cầu bắt buộc, gồm đề xuất và video giới thiệu khoảng 3 phút. Trợ lý có thể trả đúng biểu mẫu của vòng, nêu rõ khi nguồn thiếu vòng được hỏi và giữ nhãn dự kiến khi trả ngày chung kết. Trên cả hai trang, các dòng yêu cầu được hiển thị riêng ở chiều rộng 390 px. [Hồ sơ local](http://localhost:3010/competitions/registration-for-the-asian-hackathon-for-green-future-2026)
+
 Trên nhánh local `upgrade/2026-12`, từ HEAD `ef7c579`. Stack phát triển chạy bằng `npm run dev:all` từ thư mục gốc. Mở [Khám phá](http://localhost:3010/) hoặc một trong ba hồ sơ bên dưới. PostgreSQL local dùng cổng 5433, FastAPI dùng 8010. Worker chạy riêng, ghi heartbeat vào PostgreSQL. Alembic local đã lên `a8357c18e421`.
 
 | Hồ sơ | Trước và sau khi đối chiếu nguồn | Có thể kiểm tra |

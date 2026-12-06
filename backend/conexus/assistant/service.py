@@ -155,6 +155,12 @@ _MY_TEAM = "(doi|nhom)( cua)? (minh|toi|em|chung minh|chung toi)"
 _SEARCH_CUE = "tim|kiem|cuoc thi (nao|khac)|co cuoc thi|nhung cuoc thi"
 _QUESTION = "khi nao|bao gio|bao nhieu|o dau|the nao|la gi|hay|gi|khong|chua|co phai"  # not "ai": also means AI
 _THIS = "cuoc thi nay|nay"
+_ROUND_CUES = (
+    "so khao|so loai|so tuyen|preliminary",
+    "ban ket|semi[- ]?final",
+    "chung ket|(?<!semi[- ])final",
+    "tap huan|training",
+)
 
 
 def _has(words: str, f: str) -> bool:
@@ -189,7 +195,7 @@ def route(text: str, focus_slug: str | None) -> tuple[str, dict]:
         focus
         and _has(
             "nop ho so|ho so du thi|giai thuong|giai nhat|co cau giai|bieu mau|"
-            "nop bai|nop proposal|ban ket|so khao|chung ket",
+            "nop bai|nop proposal|ban ket|so khao|so loai|so tuyen|chung ket|tap huan|tieu chi cham",
             f,
         )
         and not _has(_SEARCH_CUE, f)
@@ -204,6 +210,25 @@ def route(text: str, focus_slug: str | None) -> tuple[str, dict]:
     if focus and asks and not _has(_SEARCH_CUE, f):
         return "get_competition_details", focus
     return "search_competitions", {"query": text[:200]}
+
+
+def _round_answer(rounds: list[dict], question: str) -> str | None:
+    # Prefer an exact label, then a single stage alias shared by the question and the published timeline.
+    matched = [r for r in rounds if _has(re.escape(fold(r["name"]).removeprefix("vong ")), question)]
+    cues = [cue for cue in _ROUND_CUES if _has(cue, question)]
+    if not matched and len(cues) == 1:
+        matched = [r for r in rounds if _has(cues[0], fold(r["name"]))]
+    if len(cues) > 1 or len(matched) > 1:
+        return "Bạn muốn hỏi mốc nào? Hãy cho mình biết tên vòng hoặc nhánh thi."
+    if not matched:
+        return "Nguồn hiện có chưa nêu mốc riêng cho vòng bạn hỏi." if cues else None
+    milestone = matched[0]
+    if _has("khi nao|ngay nao|bao gio|lich|thoi gian|han nop", question):
+        days = " – ".join(dict.fromkeys(x for x in (milestone.get("starts_on"), milestone.get("ends_on")) if x))
+        return f"{milestone['name']}: {days}" if days else "Nguồn chưa nêu ngày của vòng này."
+    if _has("bieu mau|link|duong dan|mau nop", question):
+        return milestone.get("resource_url") or "Nguồn hiện có chưa nêu biểu mẫu riêng cho vòng này."
+    return milestone.get("instructions") or "Nguồn hiện có chưa nêu hướng dẫn riêng cho vòng này."
 
 
 def _direct_text(name: str, res: ToolResult, question: str = "") -> str:
@@ -222,6 +247,11 @@ def _direct_text(name: str, res: ToolResult, question: str = "") -> str:
                 if d.get("prize_total_vnd")
                 else "Nguồn hiện có chưa nêu cơ cấu giải."
             )
+        if _has("tieu chi|cham diem", f):
+            return d.get("judging_criteria") or "Nguồn hiện có chưa nêu tiêu chí chấm."
+        round_answer = _round_answer(d.get("rounds", []), f)
+        if round_answer is not None:
+            return round_answer
         if _has("dang ky|bieu mau", f) and not _has("han|khi nao|bao gio", f):
             forms = d.get("entry_forms") or []
             return (
@@ -229,16 +259,6 @@ def _direct_text(name: str, res: ToolResult, question: str = "") -> str:
                 or d.get("registration_url")
                 or "Chưa tìm thấy biểu mẫu đăng ký trong nguồn."
             )
-        if _has("tieu chi|cham diem", f):
-            return d.get("judging_criteria") or "Nguồn hiện có chưa nêu tiêu chí chấm."
-        for r in d.get("rounds", []):
-            if fold(r["name"]).removeprefix("vong ") in f:
-                if _has("khi nao|ngay nao|bao gio", f):
-                    return (
-                        " – ".join(dict.fromkeys(x for x in (r.get("starts_on"), r.get("ends_on")) if x))
-                        or "Nguồn chưa nêu ngày của vòng này."
-                    )
-                return r.get("instructions") or "Nguồn hiện có chưa nêu hướng dẫn riêng cho vòng này."
         if _has("nop ho so|ho so du thi|nop bai|nop proposal", f):
             return d.get("deliverables") or "Nguồn hiện có chưa nêu thành phần bài dự thi."
     if name in ("check_eligibility", "get_competition_details"):

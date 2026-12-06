@@ -319,6 +319,13 @@ def _nearest_cue(prefix: str) -> str | None:
     return best
 
 
+def _mandatory_application_items(section: str) -> str | None:
+    items = re.findall(r"(?im)^[•*-][ \t]+([^:\n]{2,70}\(mandatory\):[^\n]+)", section)
+    # Keep the requirement and any leading size/duration limit. Split on prose commas, preserving "1,500".
+    summary = "\n".join(re.split(r",\s+|\.\s+", line, maxsplit=1)[0].strip() for line in items)
+    return summary if 0 < len(summary) <= 500 else None
+
+
 def extract_dates(doc: ParsedDocument, ex: Extraction, reference: date) -> None:
     text = doc.text
     mentions = find_dates(text)
@@ -480,7 +487,7 @@ def extract_dates(doc: ParsedDocument, ex: Extraction, reference: date) -> None:
             continue
         stop = phase_headers[i + 1].start() if i + 1 < len(phase_headers) else len(text)
         section = re.split(r"(?m)^[IVX]+\.\s+[A-Z ]{4,}$", text[header.end() : stop], maxsplit=1)[0][:3500]
-        required = re.search(r"(?im)^[•*-]\s*([^:\n]{2,60}\(mandatory\):\s*[^,\n]{3,130}(?:,\d{3} words\))?)", section)
+        required = _mandatory_application_items(section)
         tentative = re.search(r"\b(tentative(?:ly)?|expected|provisional)\b", schedule, re.I)
         milestone = {
             "kind": "round",
@@ -488,7 +495,7 @@ def extract_dates(doc: ParsedDocument, ex: Extraction, reference: date) -> None:
             "starts_on": days[0],
             "ends_on": days[1],
             "mode": "online" if "online" in fold(name) else "unknown",
-            "instructions": squash_ws(required[1]) if required else None,
+            "instructions": required,
             "evidence": _clip(header[0]),
         }
         forms = set(re.findall(r"(?im)^\s*(https://forms\.gle/[A-Za-z0-9]+)\b", section))
@@ -1460,8 +1467,22 @@ def extract_all(
     proposal = re.search(
         r"(?im)^\s*[•*-]?\s*(concept proposal \(mandatory\):\s*maximum of [^\n]{5,150}?\bwords\))", doc.text
     )
-    if proposal:
+    dossier = re.search(r"(?im)\bapplication dossier includes:[ \t]*\n((?:[ \t]*[•*-][ \t]+[^\n]+\n?)+)", doc.text)
+    mandatory = _mandatory_application_items(dossier[1]) if dossier else None
+    if mandatory:
+        ex.set("deliverables", mandatory, mandatory, 0.83)
+    elif proposal:
         ex.set("deliverables", proposal[1], proposal[0], 0.8)
+    checklist = re.search(
+        r"(?im)^[ \t]*(?:[-•][ \t]*)?hồ sơ cần nộp:[ \t]*\n"
+        r"((?:[ \t]*\+[ \t]+[^\n]+\n?){2,})",
+        doc.text,
+    )
+    if checklist:
+        items = [item.strip().removeprefix("+").strip() for item in checklist[1].splitlines()]
+        value = "\n".join(items)
+        if len(items) <= 8 and len(value) <= 700:
+            ex.set("deliverables", value, checklist[0], 0.82)
     extract_jsonld(doc, ex)
     extract_dates(doc, ex, reference)
     extract_team_size(doc, ex)
