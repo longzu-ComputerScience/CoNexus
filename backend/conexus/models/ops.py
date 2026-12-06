@@ -101,3 +101,53 @@ class RateLimitBucket(Base):
     key: Mapped[str] = mapped_column(String(200), primary_key=True)
     window_start: Mapped[datetime] = mapped_column(DateTime(timezone=True), primary_key=True)
     count: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class WorkerHeartbeat(Base):
+    """One row per worker process, refreshed while it runs. Worker health on the admin dashboard is read from here,
+    not inferred from the API answering."""
+
+    __tablename__ = "worker_heartbeats"
+
+    worker_id: Mapped[str] = mapped_column(String(80), primary_key=True)
+    hostname: Mapped[str] = mapped_column(String(120))
+    pid: Mapped[int] = mapped_column(Integer)
+    mode: Mapped[str] = mapped_column(String(8))  # "loop" (always on) or "drain" (scheduled run)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    stopped_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    jobs_succeeded: Mapped[int] = mapped_column(Integer, default=0)
+    jobs_failed: Mapped[int] = mapped_column(Integer, default=0)
+
+
+ANALYTICS_EVENTS = ("competition_view", "registration_click", "rules_click", "search")
+
+
+class AnalyticsEvent(Base):
+    """First-party product analytics, deliberately small: what happened, to which competition, when. No user id, no
+    IP, no user agent, no URL, no free text. `dedupe_key` is a keyed hash that only repeats for the same visitor tab or
+    account on the same day, so a reload does not count twice; it cannot be traced back to a person."""
+
+    __tablename__ = "analytics_events"
+    __table_args__ = (
+        choice("name", ANALYTICS_EVENTS),
+        Index("ix_analytics_events_time", "occurred_at"),
+        Index("ix_analytics_events_competition", "competition_id", "occurred_at"),
+        Index(
+            "uq_analytics_events_dedupe",
+            "name",
+            "dedupe_key",
+            unique=True,
+            postgresql_where=text("dedupe_key IS NOT NULL"),
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    occurred_at: Mapped[datetime] = ts_created()
+    name: Mapped[str] = mapped_column(String(32))
+    competition_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("competitions.id", ondelete="SET NULL"))
+    signed_in: Mapped[bool] = mapped_column(default=False)
+    # Staff (moderators, admins) browsing the site: kept apart so it does not inflate the numbers.
+    internal: Mapped[bool] = mapped_column(default=False)
+    dedupe_key: Mapped[str | None] = mapped_column(String(64))
+    props: Mapped[dict] = mapped_column(JSONB, default=dict)

@@ -1,0 +1,167 @@
+"""Admin dashboard/operations/analytics access, the event beacon's filters, worker heartbeats and retention."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date, timedelta
+
+import pytest
+from sqlalchemy import func, select
+
+from conexus import analytics
+from conexus.db import session_factory, utcnow
+from conexus.models import AnalyticsEvent, Competition, WorkerHeartbeat
+
+BROWSER = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36"}
+
+
+@pytest.fixture
+def comp():
+    with session_factory()() as db:
+        c = Competition(
+            slug=f"events-{uuid.uuid4().hex[:8]}",
+            title="Cuộc thi kiểm thử sự kiện",
+            data_origin="moderator",
+            publication_state="published",
+            categories=["technology"],
+            registration_deadline_on=date.today() + timedelta(days=20),
+        )
+        db.add(c)
+        db.commit()
+        return c.id, c.slug
+
+
+def events(comp_id, name: str | None = None) -> list[AnalyticsEvent]:
+    with session_factory()() as db:
+        q = select(AnalyticsEvent).where(AnalyticsEvent.competition_id == comp_id)
+        if name:
+            q = q.where(AnalyticsEvent.name == name)
+        return list(db.scalars(q))
+
+
+def visit() -> str:
+    return uuid.uuid4().hex
+
+
+def test_admin_pages_require_staff_and_analytics_requires_admin(anon, make_user):
+    assert anon.get("/api/admin/dashboard").status_code == 401
+    student = make_user()
+    for path in ("/api/admin/dashboard", "/api/admin/operations", "/api/admin/analytics"):
+        assert student.get(path).status_code == 403, path
+    mod = make_user(role="moderator")
+    assert mod.get("/api/admin/dashboard").status_code == 200
+    assert mod.get("/api/admin/operations").status_code == 200
+    assert mod.get("/api/admin/analytics").status_code == 403
+    admin = make_user(role="admin")
+    r = admin.get("/api/admin/analytics")
+    assert r.status_code == 200
+    assert len(r.json()["series"]) == 30
+    assert admin.get("/api/admin/analytics?start=2026-12-06&end=2026-01-01").status_code == 422
+
+
+def test_a_view_counts_once_per_tab_per_day(anon, comp):
+    comp_id, slug = comp
+    v = visit()
+    for _ in range(3):
+        r = anon.post(
+            "/api/events", json={"name": "competition_view", "competition": slug, "visit": v}, headers=BROWSER
+        )
+        assert r.status_code == 204
+    anon.post("/api/events", json={"name": "competition_view", "competition": slug, "visit": visit()}, headers=BROWSER)
+    rows = events(comp_id, "competition_view")
+    assert len(rows) == 2
+    assert all(not r.signed_in and not r.internal for r in rows)
+
+
+def test_bots_and_prefetches_are_not_visits(anon, comp):
+    comp_id, slug = comp
+    body = {"name": "competition_view", "competition": slug, "visit": visit()}
+    anon.post("/api/events", json=body, headers={"User-Agent": "Googlebot/2.1 (+http://www.google.com/bot.html)"})
+    anon.post("/api/events", json=body, headers={**BROWSER, "Sec-Purpose": "prefetch"})
+    anon.post("/api/events", json=body, headers={**BROWSER, "Next-Router-Prefetch": "1"})
+    anon.post("/api/events", json=body, headers={"User-Agent": "Mozilla/5.0 HeadlessChrome/131.0"})
+    assert events(comp_id) == []
+
+
+def test_unknown_or_unpublished_competitions_are_ignored(anon, comp):
+    comp_id, _ = comp
+    r = anon.post("/api/events", json={"name": "registration_click", "competition": "does-not-exist", "visit": visit()})
+    assert r.status_code == 204
+    with session_factory()() as db:
+        db.get(Competition, comp_id).publication_state = "draft"
+        db.commit()
+        slug = db.get(Competition, comp_id).slug
+    anon.post(
+        "/api/events", json={"name": "registration_click", "competition": slug, "visit": visit()}, headers=BROWSER
+    )
+    assert events(comp_id) == []
+
+
+def test_staff_traffic_is_flagged_and_excluded(make_user, comp):
+    comp_id, slug = comp
+    mod = make_user(role="moderator")
+    student = make_user()
+    mod.post("/api/events", json={"name": "rules_click", "competition": slug}, headers=BROWSER)
+    student.post("/api/events", json={"name": "rules_click", "competition": slug}, headers=BROWSER)
+    student.post("/api/events", json={"name": "rules_click", "competition": slug}, headers=BROWSER)  # same day
+    rows = events(comp_id, "rules_click")
+    assert sorted(r.internal for r in rows) == [False, True]
+    assert all(r.signed_in for r in rows)
+    with session_factory()() as db:
+        today = (utcnow() + analytics.TZ_OFFSET).date()
+        top = analytics.summary(db, today, today)["top_competitions"]
+    mine = [t for t in top if t["slug"] == slug]
+    assert mine == [] or mine[0]["views"] == 0
+
+
+def test_search_events_keep_no_query_text(anon):
+    anon.post(
+        "/api/events",
+        json={"name": "search", "props": {"q": "học bổng AI", "empty": True, "has_query": True, "category": "bogus"}},
+        headers=BROWSER,
+    )
+    with session_factory()() as db:
+        last = db.scalar(
+            select(AnalyticsEvent).where(AnalyticsEvent.name == "search").order_by(AnalyticsEvent.id.desc()).limit(1)
+        )
+    assert last.props == {"empty": True, "has_query": True}
+
+
+def test_event_names_are_a_closed_list(anon):
+    assert anon.post("/api/events", json={"name": "page_view"}, headers=BROWSER).status_code == 422
+
+
+def test_worker_health_follows_heartbeats(db):
+    from conexus.api.insights import worker_health
+    from conexus.worker import beat
+
+    with session_factory()() as s:
+        s.query(WorkerHeartbeat).delete()
+        s.commit()
+    assert worker_health(db)["state"] == "never_seen"
+    wid = f"test-host:{uuid.uuid4().int % 100000}"
+    started = utcnow()
+    beat(db, wid, "loop", started, 3, 1)
+    health = worker_health(db)
+    assert health["state"] == "running"
+    assert health["workers"][0]["jobs_failed"] == 1
+    beat(db, wid, "loop", started, 4, 1, stopped=True)
+    db.expire_all()
+    assert worker_health(db)["state"] == "stopped"
+    db.query(WorkerHeartbeat).delete()
+    db.commit()
+
+
+def test_housekeeping_drops_events_past_retention(db, comp):
+    from conexus.tasks import housekeeping
+
+    comp_id, _ = comp
+    old = AnalyticsEvent(
+        name="competition_view", competition_id=comp_id, occurred_at=utcnow() - timedelta(days=400), props={}
+    )
+    fresh = AnalyticsEvent(name="competition_view", competition_id=comp_id, props={})
+    db.add_all([old, fresh])
+    db.commit()
+    result = housekeeping(db, {})
+    assert result["old_analytics_events"] >= 1
+    assert db.scalar(select(func.count()).where(AnalyticsEvent.competition_id == comp_id)) == 1

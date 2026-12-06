@@ -11,6 +11,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="CONEXUS_", env_file=".env", extra="ignore")
 
     env: Literal["development", "test", "production"] = "development"
+    # Product analytics events (no personal data) are deleted after this many days.
+    analytics_retention_days: int = Field(default=180, ge=7)
     # Measurement only (scripts/perf.mjs): add a Server-Timing header with SQL statement count and time per request.
     server_timing: bool = False
     database_url: str = "postgresql+psycopg://conexus:conexus_dev_password@127.0.0.1:5433/conexus"

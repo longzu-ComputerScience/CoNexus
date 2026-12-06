@@ -19,6 +19,7 @@ from conexus.competitions.status import local_now
 from conexus.config import get_settings
 from conexus.db import utcnow
 from conexus.models import (
+    AnalyticsEvent,
     AuthToken,
     Competition,
     EmailOutbox,
@@ -26,6 +27,7 @@ from conexus.models import (
     TeamApplication,
     UserSession,
     Watch,
+    WorkerHeartbeat,
 )
 from conexus.notify import notify
 
@@ -79,6 +81,12 @@ def housekeeping(db: Session, payload: dict) -> dict:
         .values(status="expired", responded_at=now)
     ).rowcount
     j = jobs.prune_finished(db)
+    ev = db.execute(
+        delete(AnalyticsEvent).where(
+            AnalyticsEvent.occurred_at < now - timedelta(days=get_settings().analytics_retention_days)
+        )
+    ).rowcount
+    hb = db.execute(delete(WorkerHeartbeat).where(WorkerHeartbeat.last_seen_at < now - timedelta(days=7))).rowcount
     # Messages delivered before links were redacted on delivery.
     m = db.execute(
         update(EmailOutbox)
@@ -92,6 +100,8 @@ def housekeeping(db: Session, payload: dict) -> dict:
         "rate_buckets": r,
         "expired_applications": a,
         "old_jobs": j,
+        "old_analytics_events": ev,
+        "old_heartbeats": hb,
         "redacted_mail": m,
     }
 

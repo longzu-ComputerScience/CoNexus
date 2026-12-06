@@ -12,7 +12,7 @@ from sqlalchemy import text
 import conexus.ingestion.pipeline  # noqa: F401  (job handlers used by enqueue-only endpoints)
 import conexus.tasks  # noqa: F401
 from conexus import errors
-from conexus.api import admin, assistant, auth, competitions, github, me, organizer, reference, social, teams
+from conexus.api import admin, assistant, auth, competitions, github, insights, me, organizer, reference, social, teams
 from conexus.config import get_settings
 from conexus.db import get_engine
 
@@ -62,8 +62,9 @@ def _origin(url: str) -> str:
     return f"{p.scheme}://{p.netloc}".lower()
 
 
-for module in (auth, me, reference, competitions, teams, social, github, organizer, admin, assistant):
+for module in (auth, me, reference, competitions, teams, social, github, organizer, admin, insights, assistant):
     app.include_router(module.router)
+app.include_router(insights.public)
 
 if get_settings().server_timing:
     if get_settings().env == "production":
