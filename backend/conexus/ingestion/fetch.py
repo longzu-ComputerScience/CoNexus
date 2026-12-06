@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import ipaddress
 import json
+import re
 import socket
 import threading
 import time
@@ -73,6 +74,15 @@ def normalize_url(url: str) -> str:
     )
     path = parts.path or "/"
     return urlunsplit((parts.scheme.lower(), parts.netloc.lower(), path, query, ""))
+
+
+HTML_INLINE_FACTOR = 4  # an HTML page may be read up to 4x crawler_max_bytes before inline data is dropped
+_INLINE_DATA = re.compile(rb"data:[\w.+-]+/[\w.+-]+;base64,[A-Za-z0-9+/=\s]{256,}")
+
+
+def strip_inline_data(body: bytes) -> bytes:
+    """Replace large base64 data: URIs in an HTML body with an empty data: URI; text content is untouched."""
+    return _INLINE_DATA.sub(b"data:,", body)
 
 
 def _ip_is_public(ip: str) -> bool:
@@ -192,12 +202,20 @@ class Fetcher:
                         current = urljoin(current, location)
                         continue
                     ctype = resp.headers.get("content-type", "").lower()
+                    # HTML may carry images inlined as base64 data: URIs (one news site ships 7 MB pages that are
+                    # 99% two inline images). Read such pages up to a hard cap, drop the inline payloads, and apply
+                    # the normal limit to what is left.
+                    html = "html" in ctype
+                    cap = self.max_bytes * HTML_INLINE_FACTOR if html else self.max_bytes
                     body = bytearray()
                     for chunk in resp.iter_bytes():
                         body.extend(chunk)
-                        if len(body) > self.max_bytes:
+                        if len(body) > cap:
                             raise FetchError("response too large", permanent=True)
-                    return FetchResult(url, current, resp.status_code, ctype, bytes(body))
+                    data = strip_inline_data(bytes(body)) if html and len(body) > self.max_bytes else bytes(body)
+                    if len(data) > self.max_bytes:
+                        raise FetchError("response too large", permanent=True)
+                    return FetchResult(url, current, resp.status_code, ctype, data)
             except httpx.TimeoutException as exc:
                 raise FetchError(f"timeout fetching {current}") from exc
             except httpx.HTTPError as exc:
