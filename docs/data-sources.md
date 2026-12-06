@@ -80,3 +80,9 @@ This is **below the 50–100 active competitions the brief aimed for**, for thre
 The scheduler keeps re-syncing sources, so coverage grows over time. The largest improvements would come from
 organiser accounts (the claim flow exists), user submissions, and written permission from Devpost or Ybox, which
 the owner would need to request.
+
+## Reviewed official sources for existing editions
+
+`backend/conexus/data/catalog_sources.json` pairs individually reviewed URLs with existing edition slugs. From `backend`, run `python -m conexus.cli enrich-catalog conexus/data/catalog_sources.json` on the local database. The worker checks the publisher, identity cue and redirect destination. Fetches bypass cached bytes. The selected scope stays on the document for subsequent processing. Cases that cannot be matched go to review. Source scans and the catalog audit record HTTP or robots restrictions.
+
+The CTU final report uses a short reviewed excerpt because the university site returned 403 to the crawler. The worker records the article URL and labels the input as a reviewed excerpt. Image permissions and text retention follow the source policy.

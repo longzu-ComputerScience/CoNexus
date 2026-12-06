@@ -5,7 +5,42 @@ kiểm chứng được ghi rõ ở mục Giới hạn.
 
 ## Cập nhật ngày 06/12/2026 · Chi tiết cuộc thi và kiểm chứng dữ liệu
 
-**Bổ sung hồ sơ dự thi.** Sau `425f2b0`, worker đọc lại hai PDF đã lưu và giữ nguyên hai hồ sơ hiện có. CTU Startup 2026 nay liệt kê bản đăng ký, bản thuyết minh và video tối đa 3 phút. CoNexus hiển thị bốn hạng giải theo thể lệ công bố, gồm 1 giải Nhất, 1 giải Nhì, 2 giải Ba, 6 giải Khuyến khích. Bài tổng kết ghi số giải thực trao khác và xác nhận chung kết ngày 13/09, trong khi PDF cũ dự kiến ngày 05/07. Trang local vẫn hiển thị ngày kết thúc lấy từ PDF. Cần đối chiếu bài tổng kết khi sử dụng dữ liệu lịch sử. [Hồ sơ local](http://localhost:3010/competitions/cuoc-thi-du-an-khoi-nghiep-tiem-nang-dai-hoc-can-tho-nam-2026-ctu-startup-2026) · [Thể lệ](https://crd.ctu.edu.vn/images/upload/thongbao/2026/The_le_CTU_Startup_2026signedsignedsignedsigned.pdf) · [Bài tổng kết của Đại học Cần Thơ](https://www.ctu.edu.vn/webctu_test/tin-tuc-su-kien/ctu-startup-2026-tu-y-tuong-tiem-nang-den-hanh-trinh-khoi-nghiep-trong-sinh-vien.html)
+### Nghiệm thu catalog từ `37d4924`
+
+Audit cùng 37 hồ sơ công khai, với 52 hồ sơ trong database. Registry tăng từ 22 lên 28 nguồn. Các cột đếm trường đã có giá trị và không thay thế việc kiểm tra độ chính xác. [Ma trận đầu](../backend/eval/results/catalog.before.json) · [Ma trận cuối](../backend/eval/results/catalog.after.json) · [Nhận xét và nguyên nhân theo từng hồ sơ](../backend/eval/results/catalog.assessment.json)
+
+| Trường | Trước | Sau |
+|---|---:|---:|
+| Nguồn chính thức | 5 | 10 |
+| Thể lệ | 5 | 6 |
+| Tổng quan có nguồn | 8 | 8 |
+| Đối tượng / điều kiện | 30 | 30 |
+| Hồ sơ có timeline riêng | 7 | 8 |
+| Hướng dẫn theo vòng | 2 | 2 |
+| Đường đăng ký chung hoặc theo nhóm | 19 | 19 |
+| Giải theo hạng | 15 | 15 |
+| Yêu cầu bài dự thi | 2 | 4 |
+| Tiêu chí chấm | 0 | 1 |
+
+| Hồ sơ | Dữ kiện được thêm hoặc hiệu chỉnh | Nguồn |
+|---|---|---|
+| CTU Startup | Chung kết thực tế 13/09/2026. Lịch dự kiến 05/07 giữ dưới dạng claim đã thay thế. | [Bài tổng kết](https://www.ctu.edu.vn/webctu_test/tin-tuc-su-kien/ctu-startup-2026-tu-y-tuong-tiem-nang-den-hanh-trinh-khoi-nghiep-trong-sinh-vien.html) |
+| PHODAR | Hạn 01/01/2027. Bộ ảnh dự thi gồm 8–20 ảnh. | [Thể lệ](https://phodar.net/en/regulations) |
+| Olympic tiếng Anh | Đối tượng, trang ban tổ chức, form và thể lệ theo đúng ấn bản VIII. | [Trang cuộc thi](https://hoatdong.hoisinhvien.com.vn/olympicenglish) |
+| Toyama | Mở 14/01/2027, hạn nộp trực tuyến 12/03 lúc 16h Việt Nam. Giao diện dẫn tới thể lệ qua liên kết tài liệu. | [Trang bảo tàng](https://tad-toyama.jp/en/ipt) |
+| Ideas4Wood | Có trang chính thức, cổng đăng ký và yêu cầu ZIP cho từng dự án. | [Hướng dẫn của TABU](https://i4w.it/en/contacts/) |
+| New Media Writing Prize | Có tiêu chí chấm và trang nộp tác phẩm đúng ấn bản. Hạn hiển thị 06:59 ngày 02/02/2027 theo giờ Việt Nam. | [FAQ](https://newmediawritingprize.co.uk/faqs/) · [Biểu mẫu](https://newmediawritingprize.co.uk/enter-competition/) |
+| Asian Hackathon | Thay trang HaUI trong trường trang chính thức bằng bài phát động. Xung đột giữa hai địa chỉ đăng ký được đưa vào hàng đợi. | [Bài phát động](https://foundationforgreenfuture.com/en/launch-of-the-asian-hackathon-for-green-future-2026/) |
+
+Luồng `enrich-catalog` nhận bảng ghép URL và ấn bản đã đối chiếu. Worker tải mới, kiểm tra tên hoặc dấu hiệu nhận dạng ấn bản, xác minh tên miền nguồn và chỉ reconcile các trường chỉ định. Bản tóm tắt CTU là đầu vào người duyệt xác minh từ bài công khai sau khi crawler nhận 403. Các lần đưa lại cùng đoạn CTU giữ nguyên kết quả và job ghi `unchanged`. Lần đọc lại PHODAR ghi 0 thay đổi. Kiểm tra TDTU CECS trả một tài liệu đã biết. 27 bản ghi đủ điều kiện cho replay cache và không có thay đổi chờ áp dụng. [Job và provenance](../backend/eval/results/catalog.jobs.json)
+
+Trong 17 URL trên các hồ sơ mở hoặc sắp mở, 12 trả nội dung, bốn không đọc được do HTTP 401/403, một trả 202 thiếu nội dung. Chưa xác nhận được biểu mẫu Google yêu cầu đăng nhập có nhận bài. Sáu hồ sơ lịch sử hoặc thiếu ngày cần quyết định kiểm duyệt trước khi thay đổi cách hiển thị. [Kết quả kiểm tra URL](../backend/eval/results/catalog.links.json)
+
+Thử nghiệm trên năm nguồn mới cho thấy chưa đạt nghiệm thu tổng thể. Hai hồ sơ được tạo trong database đánh giá riêng, một công khai, một chờ review. Hai nguồn khác chưa đủ điều kiện tạo hồ sơ, một trả 403. Số câu hỏi ở chế độ trợ lý trực tiếp có thể chạy là 1/4 và câu đó chưa cho câu trả lời đạt. [Phương pháp và hạn chế](evaluation.md#kiểm-chứng-độc-lập-trên-catalog-mới)
+
+### Các lần bàn giao trước đến `37d4924`
+
+**Bổ sung hồ sơ dự thi.** Sau `425f2b0`, worker đọc lại hai PDF đã lưu và giữ nguyên hai hồ sơ hiện có. CTU Startup 2026 bổ sung bản đăng ký, bản thuyết minh và video tối đa 3 phút. CoNexus hiển thị bốn hạng giải theo thể lệ công bố, gồm 1 giải Nhất, 1 giải Nhì, 2 giải Ba, 6 giải Khuyến khích. Tại `37d4924` ngày kết thúc hiển thị vẫn là 05/07 theo lịch trong PDF. [Hồ sơ local](http://localhost:3010/competitions/cuoc-thi-du-an-khoi-nghiep-tiem-nang-dai-hoc-can-tho-nam-2026-ctu-startup-2026) · [Thể lệ](https://crd.ctu.edu.vn/images/upload/thongbao/2026/The_le_CTU_Startup_2026signedsignedsignedsigned.pdf)
 
 **Asian Hackathon.** Vòng sơ khảo hiển thị hai yêu cầu bắt buộc, gồm đề xuất và video giới thiệu khoảng 3 phút. Trợ lý có thể trả đúng biểu mẫu của vòng, nêu rõ khi nguồn thiếu vòng được hỏi và giữ nhãn dự kiến khi trả ngày chung kết. Trên cả hai trang, các dòng yêu cầu được hiển thị riêng ở chiều rộng 390 px. [Hồ sơ local](http://localhost:3010/competitions/registration-for-the-asian-hackathon-for-green-future-2026)
 

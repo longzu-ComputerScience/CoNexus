@@ -1,0 +1,63 @@
+[
+  {
+    "key": "ussh-startup",
+    "url": "https://hcmussh.edu.vn/bai-viet/thong-bao-phat-dong-cuoc-thi-nguoi-nhan-van-khoi-nghiep-lan-thu-iii-nam-2026-45701",
+    "channel": "university",
+    "expected": {
+      "overview": ["ý tưởng khởi nghiệp", "sinh viên"],
+      "target_participants": ["cá nhân", "nhóm", "50%"],
+      "rounds": ["hồ sơ", "bán kết", "chung kết", "2026-12-19"],
+      "registration_deadline": ["2026-10-31"],
+      "deliverables": ["ý tưởng khởi nghiệp"]
+    },
+    "assistant": {"question": "Vòng chung kết khi nào?", "contains": ["2026-12-19"]}
+  },
+  {
+    "key": "world-press-photo",
+    "url": "https://www.worldpressphoto.org/media-center/media-release/2026/date-advisory-2027-contest-entries-open",
+    "channel": "creative",
+    "expected": {
+      "overview": ["photojournalism", "documentary photography"],
+      "target_participants": ["professional photographers"],
+      "registration_opens_on": ["2026-12-01"],
+      "registration_deadline": ["2027-01-13"],
+      "prize_text": ["11,000"],
+      "judging_criteria": null
+    },
+    "assistant": {"question": "Có tiêu chí chấm nào được công bố trên trang này?", "contains": ["chưa nêu tiêu chí chấm"]}
+  },
+  {
+    "key": "sony-youth",
+    "url": "https://www.worldphoto.org/sony-world-photography-awards/youth",
+    "channel": "creative",
+    "expected": {
+      "target_participants": ["19 and under"],
+      "registration_deadline": ["2027-01-05", "23:00"],
+      "award_tiers": ["winner", "Sony"],
+      "deliverables": ["three", "images"],
+      "rounds": ["shortlist", "2027"]
+    },
+    "assistant": {"question": "Bài dự thi cần nộp gì?", "contains": ["three", "images"]}
+  },
+  {
+    "key": "hackster-junkdrawer",
+    "url": "https://www.hackster.io/contests/junkdrawer26",
+    "channel": "technical",
+    "expected": {},
+    "label_note": "The listing identified the contest. The rule page could not be reviewed in the browser for labels."
+  },
+  {
+    "key": "hackclub-explorables",
+    "url": "https://explorables.hackclub.com/",
+    "channel": "technical",
+    "expected": {
+      "overview": ["interactive website"],
+      "target_participants": ["13-18"],
+      "registration_deadline": null,
+      "registration_url": null,
+      "deliverables": ["website"],
+      "prize_text": ["US participants only"]
+    },
+    "assistant": {"question": "Nguồn ghi gì về tiêu chí chấm?", "contains": ["chưa nêu tiêu chí chấm"]}
+  }
+]
