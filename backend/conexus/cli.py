@@ -131,6 +131,47 @@ def cmd_repair_field_states(args) -> None:
             print("dry run; pass --apply to fix")
 
 
+def poster_counts(db) -> dict:
+    """Cover images of live competitions by status. Definitions (also in docs/evaluation.md):
+    official = supplied by the organiser in CoNexus; approved = reuse permission recorded by a moderator;
+    auto_approved = covered by a source-level permission an admin recorded; pending = candidate found on a source
+    page, not shown; declined = candidate rejected by a moderator; unavailable = no candidate at all."""
+    from collections import Counter
+
+    from conexus.competitions import image_relevance
+
+    live = select(Competition).where(Competition.publication_state.in_(("published", "disputed")))
+    comps = db.scalars(live).all()
+    shared = Counter(c.image_url for c in comps if c.image_url)
+    status: Counter[str] = Counter()
+    kinds: Counter[str] = Counter()
+    for c in comps:
+        basis = c.image_rights_basis or ""
+        if not c.image_url:
+            status["unavailable"] += 1
+        elif c.image_rights == "organizer_provided":
+            status["official"] += 1
+        elif c.image_rights == "permission_granted":
+            status["auto_approved" if basis.startswith("source_policy:") else "approved"] += 1
+        elif c.image_rights == "rejected":
+            status["declined"] += 1
+        else:
+            status["pending"] += 1
+        if c.image_url and c.image_rights == "unreviewed":
+            a = image_relevance.assess(
+                c.image_url, title=c.title, edition_year=c.edition_year, shared_by=shared[c.image_url]
+            )
+            kinds[a.kind] += 1
+    return {"live_competitions": len(comps), "status": dict(status), "pending_by_likely_kind": dict(kinds)}
+
+
+def cmd_poster_report(_args) -> None:
+    import json
+
+    with session_factory()() as db:
+        print(json.dumps(poster_counts(db), indent=2, ensure_ascii=False))
+
+
 def cmd_submit_seeds(args) -> None:
     """Submit the curated seed URLs (or a given file) through the normal submission pipeline."""
     from pathlib import Path
@@ -182,6 +223,7 @@ def main(argv: list[str] | None = None) -> None:
     rf = sub.add_parser("repair-field-states")
     rf.add_argument("--apply", action="store_true")
     rf.set_defaults(fn=cmd_repair_field_states)
+    sub.add_parser("poster-report").set_defaults(fn=cmd_poster_report)
     ss = sub.add_parser("submit-seeds")
     ss.add_argument("--file")
     ss.set_defaults(fn=cmd_submit_seeds)

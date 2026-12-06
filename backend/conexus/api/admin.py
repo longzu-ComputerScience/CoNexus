@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from conexus import jobs
 from conexus.api.deps import audit, require_role
+from conexus.competitions import image_relevance
 from conexus.competitions.editing import CompetitionEdit, apply_edit
 from conexus.competitions.service import CRITICAL_FIELDS, refresh_search
 from conexus.competitions.views import card, detail, provenance
@@ -81,6 +82,8 @@ def _source_payload(s: Source) -> dict:
         "reliability": s.reliability,
         "permission": s.permission,
         "permission_note": s.permission_note,
+        "image_policy": s.image_policy,
+        "image_policy_note": s.image_policy_note,
         "status": s.status,
         "crawl_delay_s": s.crawl_delay_s,
         "update_interval_hours": s.update_interval_hours,
@@ -115,6 +118,36 @@ class SourcePatch(BaseModel):
         | None
     ) = None
     permission_note: str | None = Field(default=None, max_length=2000)
+    # Reuse permission for the images on the organiser's own site, with the evidence (who granted it, when, where).
+    image_policy: Literal["none", "reuse_granted"] | None = None
+    image_policy_note: str | None = Field(default=None, max_length=2000)
+
+
+def _apply_image_policy(db: Session, src: Source) -> int:
+    """Bring existing images in line with the source's policy: revoking returns images approved on its basis to
+    review; granting approves candidates already found on that site (the same scope as for new pages)."""
+    from conexus.competitions import posters
+    from conexus.ingestion.pipeline import image_policy_granted
+
+    basis = f"source_policy:{src.key}"
+    changed = 0
+    if src.image_policy != "reuse_granted":
+        for comp in db.scalars(select(Competition).where(Competition.image_rights_basis == basis)):
+            comp.image_rights, comp.image_rights_basis = "unreviewed", None
+            posters.schedule(db, comp)
+            changed += 1
+        return changed
+    for comp in db.scalars(select(Competition).where(Competition.image_rights == "unreviewed")):
+        if (
+            comp.image_url
+            and comp.image_source_url
+            and image_policy_granted(src, comp.image_url, comp.image_source_url)
+        ):
+            comp.image_rights, comp.image_rights_basis = "permission_granted", basis
+            comp.image_alt = comp.image_alt or f"Ảnh giới thiệu {comp.title}"[:300]
+            posters.schedule(db, comp)
+            changed += 1
+    return changed
 
 
 @router.patch("/sources/{source_id}")
@@ -129,8 +162,21 @@ def update_source(
     if src is None:
         raise not_found()
     data = body.model_dump(exclude_unset=True)
+    if data.get("image_policy") == "reuse_granted":
+        if src.reliability != "official":
+            raise AppError(
+                422, "not_official", "Chỉ ghi nhận quyền dùng ảnh cho nguồn là website chính thức của ban tổ chức."
+            )
+        if len((data.get("image_policy_note") or src.image_policy_note or "").strip()) < 20:
+            raise AppError(
+                422,
+                "evidence_required",
+                "Ghi rõ căn cứ cấp quyền (ai cấp, khi nào, văn bản hoặc đường dẫn) trước khi bật.",
+            )
     for k, v in data.items():
         setattr(src, k, v)
+    if "image_policy" in data:
+        data["images_changed"] = _apply_image_policy(db, src)
     audit(db, request, user, "source.updated", "source", str(src.id), data)
     db.commit()
     return _source_payload(src)
@@ -382,7 +428,14 @@ def admin_competition(comp_id: uuid.UUID, _: User = Depends(moderator), db: Sess
             "source_url": comp.image_source_url,
             "origin": comp.image_origin,
             "rights": comp.image_rights,
+            "rights_basis": comp.image_rights_basis,
             "updated_at": comp.image_updated_at.isoformat() if comp.image_updated_at else None,
+            "assessment": image_relevance.assess(
+                comp.image_url,
+                title=comp.title,
+                edition_year=comp.edition_year,
+                shared_by=db.scalar(select(func.count()).where(Competition.image_url == comp.image_url)) or 1,
+            ).as_dict(),
         }
         if comp.image_url
         else None,

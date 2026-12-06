@@ -53,6 +53,9 @@ DATA_ORIGINS = ("ingested", "organizer", "community", "moderator")
 IMAGE_ORIGINS = ("organizer", "moderator", "source")
 IMAGE_RIGHTS = ("organizer_provided", "permission_granted", "unreviewed", "rejected")
 DISPLAYABLE_IMAGE_RIGHTS = ("organizer_provided", "permission_granted")
+# Reuse permission recorded once for a whole source, by an admin, with the evidence in image_policy_note. It covers
+# only images served from that source's own domain, and only sources that are the organiser's own site.
+IMAGE_POLICIES = ("none", "reuse_granted")
 
 
 class Organization(Base):
@@ -125,6 +128,8 @@ class Competition(Base):
     image_origin: Mapped[str | None] = mapped_column(String(16))
     image_rights: Mapped[str | None] = mapped_column(String(24))
     image_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Why the image may be shown: "organizer", "moderator" or "source_policy:<source key>".
+    image_rights_basis: Mapped[str | None] = mapped_column(String(120))
     # Set when resized copies of the current image are stored (PosterRendition); cleared whenever the image changes.
     image_cached_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     publication_state: Mapped[str] = mapped_column(String(16), default="draft")
@@ -230,6 +235,7 @@ class Source(Base):
         choice("permission", PERMISSIONS),
         choice("reliability", RELIABILITY),
         choice("status", SOURCE_STATUSES),
+        choice("image_policy", IMAGE_POLICIES),
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -243,6 +249,8 @@ class Source(Base):
     config: Mapped[dict] = mapped_column(JSONB, default=dict)
     permission: Mapped[str] = mapped_column(String(24), default="unverified")
     permission_note: Mapped[str | None] = mapped_column(Text)
+    image_policy: Mapped[str] = mapped_column(String(16), default="none", server_default="none")
+    image_policy_note: Mapped[str | None] = mapped_column(Text)
     store_full_text: Mapped[bool] = mapped_column(Boolean, default=False)
     reliability: Mapped[str] = mapped_column(String(16))
     categories: Mapped[list[str]] = mapped_column(ARRAY(String(32)), default=list)

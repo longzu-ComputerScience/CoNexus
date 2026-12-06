@@ -137,13 +137,16 @@ def set_image(comp: Competition, image: ImageIn | None, *, origin: str) -> None:
     """Set or clear the cover image. An organizer can only vouch for their own material."""
     if image is None and comp.image_rights == "unreviewed":
         # Declining a suggestion is remembered, so the next crawl of the same page does not suggest it again.
-        comp.image_rights = "rejected"
+        comp.image_rights, comp.image_rights_basis = "rejected", None
     elif image is None:
         comp.image_url = comp.image_alt = comp.image_source_url = comp.image_origin = comp.image_rights = None
+        comp.image_rights_basis = None
     else:
         comp.image_url, comp.image_alt, comp.image_source_url = image.url, image.alt.strip(), image.source_url
         comp.image_origin = "organizer" if origin == "organizer" else "moderator"
         comp.image_rights = "organizer_provided" if origin == "organizer" else image.rights
+        displayable = comp.image_rights in ("organizer_provided", "permission_granted")
+        comp.image_rights_basis = ("organizer" if origin == "organizer" else "moderator") if displayable else None
     comp.image_updated_at = utcnow()
 
 

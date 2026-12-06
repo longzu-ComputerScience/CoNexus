@@ -7,11 +7,13 @@ import hashlib
 import logging
 import uuid
 from datetime import UTC, date, timedelta
+from urllib.parse import urlparse
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from conexus import jobs
+from conexus.competitions import posters
 from conexus.competitions.service import (
     CRITICAL_FIELDS,
     build_summary,
@@ -273,7 +275,10 @@ def ingest_parsed(
     result = reconcile(db, comp, doc, ex, reliability=reliability, is_update_doc=is_update)
     if title_item.value != comp.title and title_item.value not in (comp.aliases or []):
         comp.aliases = [*(comp.aliases or []), title_item.value][:10]
-    note_image_candidate(comp, parsed.image_url, doc.url, reliability)
+    before = (comp.image_url, comp.image_rights)
+    note_image_candidate(comp, parsed.image_url, doc.url, reliability, source=source)
+    if (comp.image_url, comp.image_rights) != before:
+        posters.schedule(db, comp)  # resized copies when the image became displayable; old copies dropped
     if ex.eligibility and (not comp.eligibility_rules or reliability in ("official", "semi_official")):
         replace_eligibility(db, comp, ex.eligibility)
     if ex.rounds and (not comp.rounds or reliability in ("official", "semi_official")):
@@ -309,10 +314,13 @@ def ingest_parsed(
     }
 
 
-def note_image_candidate(comp: Competition, image_url: str | None, page_url: str, reliability: str) -> None:
-    """Keep the image a source page declares as an unreviewed candidate (never shown until a moderator records a
-    basis for reuse). An official page's image replaces an aggregator's; an approved image is never touched, and a
-    declined one is only replaced by a different image."""
+def note_image_candidate(
+    comp: Competition, image_url: str | None, page_url: str, reliability: str, *, source: Source | None = None
+) -> None:
+    """Keep the image a source page declares as an unreviewed candidate (never shown until there is a recorded basis
+    for reuse). An official page's image replaces an aggregator's; an approved image is never touched, and a
+    declined one is only replaced by a different image. If an admin has recorded reuse permission for the whole
+    source (see image_policy_granted), an image from that source's own site is approved on that basis."""
     if not image_url or comp.image_rights not in (None, "unreviewed", "rejected"):
         return
     if comp.image_rights == "unreviewed" and comp.image_url and reliability not in ("official", "semi_official"):
@@ -320,7 +328,30 @@ def note_image_candidate(comp: Competition, image_url: str | None, page_url: str
     if comp.image_url != image_url:
         comp.image_url, comp.image_source_url = image_url, page_url
         comp.image_origin, comp.image_rights, comp.image_alt = "source", "unreviewed", None
+        comp.image_rights_basis = None
         comp.image_updated_at = utcnow()
+    if comp.image_rights == "unreviewed" and image_policy_granted(source, image_url, page_url):
+        comp.image_rights, comp.image_rights_basis = "permission_granted", f"source_policy:{source.key}"
+        comp.image_alt = comp.image_alt or f"Ảnh giới thiệu {comp.title}"[:300]
+
+
+def _on_domain(url: str, domain: str) -> bool:
+    host = (urlparse(url).hostname or "").lower()
+    domain = domain.lower().removeprefix("www.")
+    return host == domain or host.endswith("." + domain) or host.removeprefix("www.") == domain
+
+
+def image_policy_granted(source: Source | None, image_url: str, page_url: str) -> bool:
+    """Source-level permission applies only within its scope: the organiser's own site (reliability "official"),
+    a page on that site, and an image served from that site. A public URL alone is never permission."""
+    return bool(
+        source is not None
+        and source.image_policy == "reuse_granted"
+        and (source.image_policy_note or "").strip()
+        and source.reliability == "official"
+        and _on_domain(page_url, source.domain)
+        and _on_domain(image_url, source.domain)
+    )
 
 
 def process_document(
