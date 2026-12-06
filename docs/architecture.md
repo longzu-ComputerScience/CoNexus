@@ -306,6 +306,21 @@ are dropped at discovery; logos, event photos and previous editions still need a
 (`eval/images.py`). Classifying candidates with a vision model was not built: it would send images with no right
 to use them yet to an outside provider, and no local OCR or vision model is installed.
 
+**Relevance and permission are separate questions** (`competitions/image_relevance.py`, 2026-12-06). The moderator
+sees, next to each candidate, a guess from the image address alone: the site's default thumbnail (the same URL on
+several competitions, or names like logo/thumbnail), a camera file name on a news site (event photo), an
+illustration named as AI-generated, a Canva design, a file named poster/banner or after the competition, or a path
+dated years before the edition. Nothing is downloaded or sent anywhere for this, and it never grants anything.
+
+Permission can be recorded once for a whole source instead of image by image: an admin sets `image_policy =
+reuse_granted` on a source, with the evidence (who granted it, when, the document or link) in
+`image_policy_note`. It is accepted only for a source whose reliability is `official` (the organiser's own site),
+and covers only pages and images on that site's domain; images from anywhere else still need a moderator. Granting
+applies to candidates already found there and to new ones; revoking returns those images to review. Every displayed
+image records why in `image_rights_basis` (`organizer`, `moderator` or `source_policy:<key>`), and
+`python -m conexus.cli poster-report` counts live competitions as official / approved / auto_approved / pending /
+declined / unavailable. No source has a recorded permission today, so no image is shown yet.
+
 **Resized copies** (`competitions/posters.py`). Declared posters measured 101 KB median and up to 1.5 MB, for a
 96 px frame. When an image becomes displayable, the worker fetches it once through the crawler's Fetcher (public
 addresses only, before and after connecting and on every redirect; robots.txt; 8 MB cap), checks it decodes as
@@ -314,6 +329,76 @@ JPEG, PNG, WebP or GIF within 40 megapixels, and stores WebP copies (288 px and 
 URL, cached for a week) and fall back to the original until the copies exist. The endpoint serves only stored
 copies of displayable images; it never fetches, so it is not an image proxy. Changing or removing the image drops
 the copies.
+
+## Admin portal
+
+`/admin` is a separate area with its own sign-in (`/admin/login`), layout and navigation; it does not use the
+student header. Student pages live in the `(site)` route group with the header and footer; the root layout holds
+only `<html>`, `<body>` and providers. `src/proxy.ts` sends a visitor without a session cookie to the admin sign-in
+with a same-site `?next=` limited to `/admin/…`. The real checks are on the server: `app/admin/(portal)/layout.tsx`
+asks the API who the session belongs to before rendering anything (no session: sign-in; signed in but not staff:
+a 403 page), admin-only pages check again, and every admin API endpoint enforces the role. Hiding menu items is
+not access control.
+
+| | Moderator | Admin |
+|---|---|---|
+| Dashboard, review queue, competitions (edit, publish, merge, split, images), reports and organiser claims, sources (view, sync), operations (retry jobs) | yes | yes |
+| Pause or enable a source, record source-level image permission | no | yes |
+| Analytics, users and roles, audit log | no | yes |
+
+The dashboard lists only what needs a decision, each linking to where it is resolved: critical conflicts,
+auto-published competitions nobody has checked, the rest of the review queue with its oldest item, competitions
+waiting to be published, disputes, reports and claims, failing sources, dead jobs, stale records, images without a
+recorded right, and a stopped worker. The review queue is ordered by priority (a disputed deadline, eligibility or
+registration fact first; then decisions that change what is published; then "is this a competition at all"), then
+by waiting time; filters and paging are in the URL. A conflict shows each distinct value side by side with the
+quotes and sources behind it, and a decision note goes to the audit log.
+
+**Worker health** comes from `worker_heartbeats`: every worker upserts its row every 30 s and once on stop (jobs
+succeeded and failed). Running = a loop worker seen within 2 minutes; scheduled = a `--drain` run within 2 hours;
+otherwise stopped or never seen. The API answering says nothing about the worker. Queue failures in the last 24
+hours are grouped by their first error line.
+
+## Product analytics
+
+Two kinds of numbers, kept apart (`conexus/analytics.py`, `GET /api/admin/analytics`, admin only):
+
+* **Business events** come from the tables that already record them: watches, teams created (not by staff),
+  invitations sent and accepted, members who joined someone else's team, review items created and resolved.
+* **Interest signals** only the browser sees are sent to `POST /api/events`: a competition page actually shown, a
+  click on the organiser's registration or rules link, a search shown (empty or not, and the category filter). A
+  registration click is not a registration; what happens on the organiser's site is unknown, and the analytics page
+  says so next to the number.
+
+Stored per event: name, competition, time, whether the visitor was signed in, whether it was staff. Not stored:
+user id, IP address, user agent, URL, referrer, search text, CV or chat content; no fingerprinting, no session
+recording, no third-party script. The browser sends a random id per tab (sessionStorage), used only to count one view
+of a competition per tab or account per day (keyed hash, `dedupe_key`). Crawlers, link previews, headless browsers,
+router prefetches and automated browsers (`navigator.webdriver`) are not counted; staff traffic is flagged and
+excluded from every figure. The endpoint always answers 204 and is rate-limited per address and tab. Events are
+deleted after `CONEXUS_ANALYTICS_RETENTION_DAYS` (180) by the hourly housekeeping job. Counting started on
+2026-12-06, so there is no history before that date.
+
+## Publication policy
+
+`pipeline.decide_publication` publishes an ingested competition when it has a way to take part (a deadline, or a
+registration link with an event date), comes from an official, semi-official or aggregator source, is classified
+with a score of at least 6, and has no conflict on a critical field. `pipeline.publication_risks` adds what that
+policy does not look at: an edition from years ago, a call already closed, a registration link that hides its
+destination (http, a URL shortener, an IP address), and no official or semi-official page behind it.
+`CONEXUS_PUBLICATION_POLICY` chooses: `baseline`; `shadow` (default: the same decisions, and a log line for each
+competition the stricter policy would hold); `risk_hold` (an old edition or an unusual link goes to review instead).
+Closed calls and aggregator-only listings are reported but never block. The policy only applies when a document is
+processed; it never changes competitions already published (`eval/publication.py` replays it read-only).
+
+## Deployment region
+
+A competition page costs one API call per render, and the API makes 11 (anonymous) to 16 (signed-in) sequential SQL
+statements for it. Every statement pays the round trip between the function and the database, so their regions
+matter more than any code change measured here: with 400 ms added per API request the page went from about 100 ms
+to over 500 ms LCP locally. Recommendation: run the Vercel functions in the region closest to the Supabase database
+(project Settings, Functions, or `"regions"` in `vercel.json`; the Supabase pooler region is shown in its connection
+string). This could not be checked here without access to the Vercel and Supabase projects.
 
 ## Security and privacy
 

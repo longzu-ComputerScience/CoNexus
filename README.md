@@ -85,6 +85,8 @@ which one and stops instead of starting a half-working stack.
 
 Fixture accounts use the password `conexus-dev-2026` (development only, see `backend/conexus/devdata.py`). To
 create a real administrator, run `uv run python -m conexus.cli create-admin --email you@example.org`.
+Staff sign in at `/admin/login` (fixture: `admin@example.com`); moderators and admins share the portal, with
+analytics, users, the audit log and source settings for admins only (see `docs/architecture.md`, "Admin portal").
 
 The whole stack can also run in containers: `docker compose --profile full up --build`. The images are defined
 but were not built on the development machine (see the delivery report).
@@ -118,6 +120,11 @@ and `uv run python -m eval.assistant` measures tool selection on 15 representati
 | `uv run ruff check . && uv run ruff format --check .` | Lint |
 | `npm run lint && npm run typecheck && npm run build` | Frontend checks |
 | `PW_CHANNEL=msedge npm run test:e2e` | Playwright desktop + Pixel 7 journeys and axe scans (needs API, web and fixtures running) |
+| `uv run python -m conexus.cli repair-field-states [--apply]` | Find (and fix) accepted field values left behind when a value changed |
+| `uv run python -m conexus.cli poster-report` | Cover images of live competitions by status (official, approved, auto-approved, pending, declined, unavailable) |
+| `npm run e2e` | Rebuilds `conexus_e2e` from the dev corpus, builds the web app and runs Playwright on ports 8020/3020; the dev database is never written |
+| `npm run e2e -- --perf --out f.json [--latency 400]` | Same isolated stack, page and API measurements (`scripts/perf.mjs`) |
+| `uv run python -m eval.<data_audit\|publication\|llm_extract>` | Data audit, auto-publication replay (read-only), LLM extraction experiment (calls the configured provider) |
 | `uv run python -m eval.<documents\|resolution\|search\|skills\|matching\|latency\|assistant\|recommendation\|images\|chat>` | Evaluations, see `docs/evaluation.md` |
 
 ## Deployment

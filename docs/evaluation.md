@@ -354,10 +354,78 @@ The rules were derived on this same set, so these are development figures. Image
 statements. Per open chat tab the client makes 15 requests per minute while active, 5 after a quiet minute and
 none while hidden. Delivery delay is at most one poll interval plus a request.
 
+## 12. Navigation to a competition page (2026-12-06)
+
+`npm run e2e -- --perf` (`scripts/perf.mjs`): production build, isolated stack, Edge, medians of repeated runs, local
+database. "+400 ms" adds that delay to every API request (`CONEXUS_PERF_ADDED_LATENCY_MS`) to stand in for a
+distant database. Feedback = time from the click on a card to a visible change (URL or a pending indicator);
+content = the competition facts on screen. Results: `backend/eval/results/web-perf.2026-12-06.json`.
+
+| Variant | Cold LCP | CLS | Click → feedback | Click → content |
+|---|---|---|---|---|
+| Before | 104 ms | 0 | 98 ms | 107 ms |
+| `loading.tsx` skeleton | 384 ms | 0.046 | 55 ms | 375 ms |
+| `loading.tsx`, +400 ms | 800 ms | 0.046 | 51 ms | 884 ms |
+| Pending bar on the clicked card (kept) | 100 ms | 0 | 30 ms | 119 ms |
+| Pending bar, +400 ms | 524 ms | 0 | 27 ms | 852 ms |
+
+The skeleton made the first paint of a cold load slower and shifted layout, so it was not kept; the pending bar on
+the clicked link gives feedback in about 30 ms without either cost (JS 324 KB vs 327 KB before). The API makes one
+call per render (metadata and page share it), 11 SQL statements anonymous and 16 signed in, all distinct (no N+1).
+With a remote database the statement round trips dominate, hence the region recommendation in architecture.md.
+
+## 13. Evidence-grounded LLM extraction (experiment, not integrated)
+
+`eval/llm_extract.py`, model `gemini:gemini-3.5-flash-lite`, on the labelled competition pages of section 2 (6 fields each). The
+model must give a verbatim quote for every value; a value is dropped unless the quote is on the page and states it
+(day and month of a date, digits of a time or size, a mode or fee keyword). The prompt was written and frozen on the
+dev file, then the held-out file was run once. Hybrid = the rules' value when they found one, else the LLM's
+verified value.
+
+| | Dev precision | Dev recall | Dev wrong or invented | Held-out precision | Held-out recall | Held-out wrong or invented |
+|---|---|---|---|---|---|---|
+| Rules (pipeline) | 0.98 | 0.875 | 1 | 0.875 | 0.808 | 3 |
+| LLM with quote check | 0.897 | 0.625 | 4 | 0.947 | 0.692 | 1 |
+| Hybrid | 0.912 | 0.929 | 5 | 0.885 | 0.885 | 3 |
+
+20 dev and 9 held-out pages were scored (2 held-out pages could not be fetched or answered).
+Quote checks dropped 4 dev values and 1 held-out values. Tokens: 30317 in / 2819 out (dev),
+12425 / 1219 (held-out); p50 latency 1413 ms per page. Every "invented" deadline on dev was the end of an
+online quiz's participation window with a real quote ("đến hết 24h00 ngày 10/12/2026"); the labels say a
+participation window is not a registration deadline, so this is a disagreement on the definition rather than a made-up
+value. The rules were written while this dev set was visible, which favours them on dev. Conclusion: the quote check
+works (no unsupported value survived it), and the hybrid raised recall on both files, but 32 pages are too few to
+change the pipeline; the next step would be to store LLM values as candidates for review, not as accepted facts.
+
+## 14. Auto-publication replay (shadow, read-only)
+
+`eval/publication.py` over the 51 ingested competitions on 2026-12-06: 34 were published without a moderator having
+checked them; 2 of those later had a moderator correction or a field conflict. Risks the baseline does not look at:
+aggregator listing only 30, registration already closed 18, an edition from years ago 5. The stricter policy
+(`risk_hold`) would have held 5: all five are 2016–2018 contests that ended long ago (5 of 5 correct holds on this
+sample, which is far too small to estimate a rate). It is therefore off by default (`shadow` logs instead), and the
+five already published were left for an admin to archive. Holding every aggregator-only listing would have held all
+34, which is why that risk is reported but does not block.
+
+## 15. Data audit (2026-12-06)
+
+`eval/data_audit.py` (results: `data_audit.2026-12-06.json`), 36 live competitions: registration deadline 32,
+target participants 29, organiser 28, fee 23, structured eligibility rules 19, participation mode 19, registration
+link 18 (present, not checked for reachability), prize 13, team size 9, official page 4, rules document 1,
+deliverables 0, judging criteria 0. 18 of the 36 are closed or ended. 32 come from aggregator pages only. Every record
+was re-checked within 14 days; no duplicate editions were found. Images: 33 candidates pending, 3 with none, 0 shown;
+by the address-only assessment, 3 likely posters, 13 possible posters, 3 AI-generated illustrations, 1 event photo,
+1 site default, 12 without a signal.
+
+Search and matching were re-run on 2026-12-06 without code changes to them: search MRR 0.887 and nDCG@10 0.801 (0.903
+and 0.807 when last committed; the ranking prefers open calls, so results move with the date and with corrected
+records); matching quality unchanged.
+
 ## 11. Functional tests
 
 | Suite | Command | Result (2026-12-03) |
 |---|---|---|
+| 2026-12-06 | `pytest`, `npm run e2e` (isolated stack), ruff, eslint, tsc | Backend 169 passed (new: admin dashboard/operations/analytics access by role, event dedupe, bot and prefetch drop, staff flagged, no search text kept, worker heartbeat states, retention, review priority order, image relevance, source-level image permission scope and evidence, grant and revoke, publication risks and policy modes). End-to-end 20 passed (new: admin sign-in keeps the requested page, separate shell, axe scan of the dashboard, analytics definitions, sign-out; a student gets the 403 page and a 403 from the API). Lint and types clean |
 | Backend, 2026-12-05 update | `uv run pytest` | 146 passed. New: the job lifecycle (dedupe while active, SKIP LOCKED claims from two sessions, backoff then dead, permanent failure, unknown kind, operator retry, stale locks requeued or buried, once-per-hour periodic jobs, pruning, `--drain`), pooler settings checked against `pg_prepared_statements`, e-mail delivered once after the response with the worker as retry path and links redacted, the GitHub OAuth callback outcomes. The harness now ignores `backend/.env` (a configured LLM had made one test fail on the developer machine) and refuses non-local database hosts |
 | Backend unit and API tests | `uv run pytest` | 127 passed (112 before the completion update, 90 before the assistant update, 83 before the 2026-12-03 product update). New in the assistant update: empty rule lists are unknown, eligibility-first recommendations and "personalisation off", the assistant loop with a scripted provider, unknown tools and smuggled ids refused, injected source text stays data, provider fallback order and bounded rounds, OpenAI and Anthropic adapter parsing and error mapping (mocked transports), recruitment drafts for leaders only, role coverage access, role notes kept, team chat access, history from joining, idempotent sends and revocation, message reports, accepting an old invitation after a block or a disband, members-only teams never recommended to outsiders, CV field suggestions. New in the completion update: eligibility requirement and gap per rule and a verdict basis that is "verified" only when every met condition is, place fit and cold start in recommendations, context routing in the assistant, tool-less text generation, recruitment drafts per role with leader-typed preferences and conflict-safe saving, profile suggestions from own evidence, chat through join requests, removal and rejoining, poster rendering and serving. Covers extraction, matching optimality vs exhaustive, API security (IDOR, privacy, CSRF, rate limits), 4-way concurrent acceptance for 1 seat, and the ingestion pipeline |
 | Lint | `ruff check`, `ruff format --check`, `eslint`, `tsc --noEmit` | clean |
