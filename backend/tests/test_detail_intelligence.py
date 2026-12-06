@@ -12,7 +12,8 @@ from conexus.assistant.tools import ToolResult
 from conexus.competitions.awards import award_tiers
 from conexus.config import get_settings
 from conexus.ingestion.extract import ACTUAL_FINAL_METHOD, actual_final, extract_all
-from conexus.ingestion.parse import Link, parse_plain_text
+from conexus.ingestion.fetch import FetchResult
+from conexus.ingestion.parse import Link, parse_html, parse_plain_text
 
 
 def extract(text, links=()):
@@ -228,3 +229,19 @@ def test_online_submission_clock_and_postal_receipt_are_distinct():
     )
     assert ex.fields["registration_opens_on"].value == "2027-01-14"
     assert ex.fields["registration_deadline"].value == {"date": "2027-03-12", "time": "16:00:00"}
+
+
+def test_english_entry_link_points_to_the_form_not_the_faq():
+    url = "https://example.org/faqs/"
+    doc = parse_html(
+        FetchResult(
+            url,
+            url,
+            200,
+            "text/html",
+            b'<html><body><nav><a href="/enter-competition/">Enter Competition</a></nav>'
+            b"<h1>FAQs</h1><p>Entry requirements.</p></body></html>",
+        )
+    )
+    ex = extract_all(doc, reference=date(2026, 12, 6), institutions=[])
+    assert ex.fields["registration_url"].value == "https://example.org/enter-competition/"

@@ -61,6 +61,15 @@ def test_enqueue_dedupes_only_while_active(q):
     assert jobs.enqueue(q, "test.ok", {}, dedupe_key="k1")
 
 
+def test_immediate_jobs_use_the_same_clock_for_enqueue_and_claim(q, monkeypatch):
+    future = utcnow() + timedelta(minutes=10)
+    monkeypatch.setattr(jobs, "utcnow", lambda: future)
+    assert jobs.enqueue(q, "test.ok", {}, dedupe_key="db-clock")
+    q.commit()
+    job = jobs.claim(q, "w1")
+    assert job is not None and job.dedupe_key == "db-clock"
+
+
 def test_periodic_job_runs_once_per_period(q):
     assert jobs.enqueue_periodic(q, "test.ok", "2026120510")
     q.commit()

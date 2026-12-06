@@ -6,7 +6,7 @@ import random
 from collections.abc import Callable
 from datetime import datetime, timedelta
 
-from sqlalchemy import delete, select, text, update
+from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -51,7 +51,7 @@ def enqueue(
         kind=kind,
         payload=payload or {},
         dedupe_key=dedupe_key,
-        run_after=run_after or utcnow(),
+        run_after=run_after if run_after is not None else func.now(),
         priority=priority,
         max_attempts=max_attempts,
         status="queued",

@@ -36,6 +36,8 @@ _REG_WORDS = (
     "register",
     "registration",
     "apply",
+    "enter competition",
+    "enter the competition",
     "sign up",
     "link dang ky",
     "form dang ky",
