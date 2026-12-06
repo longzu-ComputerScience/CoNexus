@@ -28,11 +28,14 @@ class TeamSizeIn(BaseModel):
 
 
 class RoundIn(BaseModel):
+    kind: Literal["round", "submission", "results"] = "round"
+    resource_url: str | None = Field(default=None, max_length=600, pattern=r"^https?://[^\s/@]+(?:/[^\s]*)?$")
     name: str = Field(min_length=1, max_length=200)
     starts_on: date | None = None
     ends_on: date | None = None
     mode: Literal["online", "offline", "hybrid", "unknown"] = "unknown"
     location: str | None = Field(default=None, max_length=300)
+    instructions: str | None = Field(default=None, max_length=500)
     mandatory_attendance: bool | None = None
 
 
@@ -73,7 +76,14 @@ class ImageIn(BaseModel):
         return v
 
 
+class EntryFormIn(BaseModel):
+    label: str = Field(min_length=2, max_length=280)
+    url: str = Field(max_length=600, pattern=r"^https?://[^\s/@]+(?:/[^\s]*)?$")
+
+
 class CompetitionEdit(BaseModel):
+    entry_forms: list[EntryFormIn] | None = Field(default=None, max_length=8)
+    overview: str | None = Field(default=None, max_length=1200)
     image: ImageIn | None = None
     title: str | None = Field(default=None, min_length=4, max_length=300)
     organizer_name: str | None = Field(default=None, max_length=300)
@@ -111,6 +121,8 @@ class CompetitionEdit(BaseModel):
 
 
 SCALARS = (
+    "entry_forms",
+    "overview",
     "title",
     "organizer_name",
     "categories",
@@ -174,11 +186,13 @@ def apply_edit(db: Session, comp: Competition, body: CompetitionEdit, *, origin:
 
         posters.schedule(db, comp)  # resized copies for a displayable image; old copies dropped either way
     if body.rounds is not None:
+        comp.rounds_edited = True
         comp.rounds.clear()
         db.flush()
         for i, r in enumerate(body.rounds):
             comp.rounds.append(CompetitionRound(position=i, **r.model_dump()))
     if body.eligibility_rules is not None:
+        comp.eligibility_edited = True
         db.execute(delete(EligibilityRule).where(EligibilityRule.competition_id == comp.id))
         for r in body.eligibility_rules:
             db.add(

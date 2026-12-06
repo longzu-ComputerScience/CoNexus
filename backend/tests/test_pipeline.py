@@ -214,6 +214,9 @@ def test_github_evidence_strength_rules():
     assert strengths[("pytorch", "github_manifest")] == "demonstrated"  # sole author + tests + CI
     assert ("docker", "github_config") in strengths and ("ci-cd", "github_config") in strengths
     assert attribution["commit_share"] == 1.0
+    assert strengths[("fastapi", "github_manifest")] == "present_in_project"
+    _, missing = derive_evidence(facts(contributors=[]), "me")
+    assert missing["commit_share"] is None
     # Minor contributor: technologies are only "present in project".
     items, _ = derive_evidence(
         facts(contributors=[{"login": "me", "contributions": 1}, {"login": "x", "contributions": 99}]), "me"

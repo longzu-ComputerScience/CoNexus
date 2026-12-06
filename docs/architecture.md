@@ -454,3 +454,11 @@ string). This could not be checked here without access to the Vercel and Supabas
 
 The product was renamed from SkillBridge to CoNexus during the work. Identifiers, environment variables, package
 names and UI use `conexus` / `CONEXUS_` throughout.
+
+## Competition detail and ingress identity (2026-12-06)
+
+Overview and applicant-specific forms use the existing accepted-field ledger. The displayed award rows are parsed from the accepted prize description, retaining counts, conditions and original currency. Rounds, submission deadlines and result announcements can carry instructions and a resource. Organizers and moderators can edit these in the existing editor. The public page requests `?compact=true` to load documents and disputed claims. The original detail and provenance endpoints still support audit clients. The frontend fetches viewer-specific details per request.
+
+Run `python -m eval.detail_replay` from the backend for a rolled-back preview. `--apply` commits eligible changes to the local database. The replay selects single-source published records backed by identical cached bytes and skips human scalar edits. It preserves prior field claims and refreshes the index. Multi-source changes go through normal document reconciliation. Migrations preserve existing round and eligibility edits recorded in the audit log.
+
+CoNexus startup commands disable Uvicorn proxy-header rewriting. With the default empty `CONEXUS_TRUSTED_INGRESS_NETWORKS`, rate limits use the transport peer. For an isolated gateway that overwrites `X-Real-IP` from a verified client address, configure only the CIDR of that gateway. Duplicate, malformed or chained values fall back to the peer. The local Next rewrite preserves client headers and is unsuitable as a trusted gateway. Anonymous requests over this path can share a bucket. Before enabling the option on a deployment, verify the backend peer, header overwrite and direct-backend isolation on that deployment. Vercel documents header handling at its own ingress. [Vercel request headers](https://vercel.com/docs/headers/request-headers#x-real-ip)

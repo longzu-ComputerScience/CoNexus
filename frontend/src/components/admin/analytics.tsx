@@ -83,7 +83,7 @@ export function AnalyticsView() {
             <h2 id="daily" className="text-[15px] font-semibold">Lượt xem trang cuộc thi theo ngày</h2>
             {data.funnel.competition_views === 0 ? (
               <EmptyState title="Chưa có lượt xem nào trong khoảng này">
-                Lượt xem được ghi từ khi bật đo trên trang chi tiết cuộc thi. Hiện có {data.events_stored} sự kiện được lưu.
+                Lượt xem được tính một lần cho mỗi cuộc thi trong ngày theo tài khoản hoặc tab trình duyệt. Hiện có {data.events_stored} sự kiện được lưu.
               </EmptyState>
             ) : <DailyChart series={data.series} />}
           </section>

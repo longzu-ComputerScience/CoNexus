@@ -423,6 +423,37 @@ records); matching quality unchanged.
 
 ## 11. Functional tests
 
+### Competition Intelligence, 06/12/2026
+
+Đối chiếu hai lần audit trên PostgreSQL local trong cùng ngày. Cột sau gồm 36 hồ sơ đã công bố và một hồ sơ có tranh chấp đang hiển thị. Có thêm một cuộc thi, nên mẫu số thay đổi. Các chỉ số đếm hồ sơ có dữ liệu. Độ chính xác cần được đo riêng.
+
+| Dữ liệu hiển thị | Trước (36) | Sau (37) |
+|---|---:|---:|
+| Nguồn chính thức hoặc bán chính thức tốt nhất | 4 | 5 |
+| Chỉ có nguồn tổng hợp | 32 | 32 |
+| Hạn đăng ký / đối tượng tham gia | 32 / 29 | 33 / 30 |
+| Có quy tắc điều kiện đã cấu trúc | 19 | 22 |
+| Đường dẫn thể lệ | 1 | 5 |
+| Mô tả giải thưởng | 13 | 16 |
+| Sản phẩm phải nộp / tiêu chí chấm | 0 / 0 | 1 / 0 |
+| Hết hạn hoặc kết thúc | 18 | 19 |
+
+Các chỉ số mới gồm 15/37 hồ sơ có hạng giải được nhận diện, 8/37 có tổng quan trích từ nguồn, 2/37 có hướng dẫn gắn với vòng và 19/37 có đường đăng ký chung hoặc theo nhóm đối tượng. Trường URL đăng ký chung riêng lẻ có 18/37. Audit đếm sự hiện diện của đường dẫn. 33 hồ sơ có ứng viên ảnh đang chờ xét, 4 hồ sơ thiếu ảnh, 0 poster đủ quyền hiển thị. [Audit trước](../backend/eval/results/data_audit.2026-12-06.json) · [Audit sau](../backend/eval/results/data_audit.detail.json)
+
+| Câu hỏi kiểm chứng | Phương pháp và kết quả |
+|---|---|
+| Bổ sung cách đọc thể lệ có làm hỏng các trường đã đánh giá? | Đọc lại 40 tài liệu held-out đã cache, gồm 11 trường hợp dương tính. Đọc thành công cả 40. Độ chính xác các trường cũ bằng lần chạy trước. Với quyết định nhận bài, precision 0,833 và recall 0,909 trên mẫu. Các trường tổng quan, giải và hướng dẫn vòng mới có kiểm tra từng trường hợp thực trên tập phát triển. Chưa có nhãn held-out riêng để ước lượng precision cho chúng. [Kết quả](../backend/eval/results/documents.detail-heldout.json) |
+| Thể lệ chính thức bổ sung có làm thay đổi chất lượng tìm kiếm? | So sánh trước/sau khi thêm một PDF vào hồ sơ Asian Hackathon, cùng 37 slug, 36 truy vấn, ngày xếp hạng 30/11/2026 và mô hình embedding local. Hybrid MRR 0,962 và nDCG@10 0,834 ở cả hai lần. Việc làm mới vector cho các hồ sơ cũ diễn ra sau cặp phép đo này. [Trước](../backend/eval/results/search.detail-before-rulebook.json) · [Sau](../backend/eval/results/search.detail-after-rulebook.json) |
+| Trợ lý trả lời đúng dữ kiện người dùng cần hay chỉ chọn đúng công cụ? | 11/11 ca phát triển đạt ở chế độ trực tiếp, gồm kiểm tra nội dung câu trả lời trên ba hồ sơ, hai liên kết cần so sánh, thiếu một hồ sơ và câu hỏi tiếp nối. Chạy bằng `python -m eval.detail_answers`. Chưa đo Gemini live hoặc chất lượng hội thoại mở trong đợt này. [Các ca và kết quả](../backend/eval/results/assistant.detail-direct.json) |
+| Có đủ cơ sở để tự động giữ bài hoặc chấp nhận dữ kiện do mô hình đề xuất? | Replay đánh dấu 5/35 hồ sơ từng tự công bố là ấn bản cũ. Hàng đợi có 6 xung đột trường, trước đó có 4. Giữ chế độ shadow và dùng dữ kiện có bằng chứng. Chưa đo số phút kiểm duyệt hay tỷ lệ giữ nhầm trên mẫu độc lập. [Replay](../backend/eval/results/publication.detail.json) |
+| OCR có đọc tốt nội dung tiếng Việt với công cụ sẵn có? | Windows OCR local chỉ có gói en-US. Trên ba dòng chữ thử nghiệm tương phản cao, nhận đúng 3/3 ngày và khớp nguyên văn 1/3 dòng. Hai dòng tiếng Việt sai dấu. Chưa đủ cơ sở bật OCR cho poster thực. |
+
+**Hiệu năng.** Trên riêng Startup Challenge, 20 lần gọi ấm cho mỗi biến thể của cùng API. Phản hồi đầy đủ 41.921 byte, p50/p95 42,8/60,1 ms. Phản hồi mà trang công khai sử dụng 7.064 byte, p50/p95 29,1/39,4 ms. Phép đo toàn trang riêng trên bản build local, Edge, năm slug, ghi nhận một lần gọi detail mỗi lần render. API đầy đủ có trung vị 10 câu SQL khi ẩn danh, 15 khi đăng nhập. Trên 10 lượt chuyển trang, p50 phản hồi click 51,7 ms, p50/p95 hiện nội dung 152,5/211,7 ms. Cold LCP ẩn danh p50/p95 116/248 ms, CLS 0. Khi đăng nhập, CLS p95 là 0,035. Các trung vị điều hướng tăng so với lần đo lịch sử (30 và 119 ms). Chưa đo độ trễ production hoặc mạng di động thực. [Chi tiết phép đo](../backend/eval/results/web-perf.detail.json)
+
+**Kiểm thử.** 183 bài backend, 20/20 bài E2E trên stack cô lập, frontend lint, typecheck, build production local và phạm vi Ruff của CI đều đạt. Ba trang thực đã được mở ở 1365×900 và 390×844. Hai biểu mẫu của Startup Challenge và bốn hạng giải InnoStartup hiển thị trên điện thoại, cả ba trang vừa chiều ngang. Đây là walkthrough của nhóm phát triển. Chưa tổ chức thử nghiệm với sinh viên độc lập.
+
+### Historical functional suites
+
 | Suite | Command | Result (2026-12-03) |
 |---|---|---|
 | 2026-12-06 | `pytest`, `npm run e2e` (isolated stack), ruff, eslint, tsc | Backend 169 passed (new: admin dashboard/operations/analytics access by role, event dedupe, bot and prefetch drop, staff flagged, no search text kept, worker heartbeat states, retention, review priority order, image relevance, source-level image permission scope and evidence, grant and revoke, publication risks and policy modes). End-to-end 20 passed (new: admin sign-in keeps the requested page, separate shell, axe scan of the dashboard, analytics definitions, sign-out; a student gets the 403 page and a 403 from the API). Lint and types clean |

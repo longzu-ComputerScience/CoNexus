@@ -1,0 +1,129 @@
+"""Regression cases from Ybox Startup Challenge 2027, TDTU CECS node/2900, and synthetic boundaries."""
+
+from datetime import date
+from ipaddress import ip_network
+
+import pytest
+from starlette.requests import Request
+
+from conexus.api.deps import client_key
+from conexus.assistant.service import _direct_text, route
+from conexus.assistant.tools import ToolResult
+from conexus.competitions.awards import award_tiers
+from conexus.config import get_settings
+from conexus.ingestion.extract import extract_all
+from conexus.ingestion.parse import Link, parse_plain_text
+
+
+def extract(text, links=()):
+    doc = parse_plain_text(text, "https://example.org/contest", "Cuộc thi thử nghiệm")
+    doc.links = list(links)
+    return extract_all(doc, reference=date(2026, 12, 6), institutions=[])
+
+
+def test_separate_applicant_pathways_and_registration_window():
+    audience = "Sinh viên toàn quốc và cựu sinh viên Tôn Đức Thắng"
+    text = f"Đối tượng tham gia: {audience} - Thời gian đăng ký: 17/11/2026 - 28/02/2027."
+    links = [
+        Link(f"https://forms.gle/{i}", "Tại đây", f"{group} đăng ký tại đây")
+        for i, group in enumerate(["Cựu sinh viên", "Sinh viên đang theo học"])
+    ]
+    ex = extract(text, links)
+    assert ex.fields["target_participants"].value == audience
+    assert ex.fields["registration_deadline"].value["date"] == "2027-02-28"
+    assert [(r["kind"], r["raw_text"]) for r in ex.eligibility] == [("other", audience)]
+    assert [f["url"] for f in ex.fields["entry_forms"].value] == [link.url for link in links]
+    assert "registration_url" not in ex.fields
+
+
+def test_round_repeated_in_teaser_and_award_conditions():
+    ex = extract(
+        "Vòng Bán kết: 22/12/2026 - 25/12/2026\n"
+        "Vòng Bán kết: 22/12/2026 - 25/12/2026 (Trưng bày poster tại Sảnh ngoài Hội trường 10F, chọn Top 10).\n"
+        "01 Giải Nhất: hiện kim 10.000.000 đồng\n02 Giải Khuyến khích: 3.000.000 đồng và quà nếu có."
+    )
+    assert len(ex.rounds) == 1
+    assert "poster" in ex.rounds[0]["instructions"]
+    tiers = award_tiers(ex.fields["prize_text"].value)
+    assert [(t["name"], t["count"]) for t in tiers] == [("Giải Nhất", 1), ("Giải Khuyến khích", 2)]
+    assert "nếu có" in tiers[1]["benefit"]
+    assert "prize_total_vnd" not in ex.fields
+
+
+def test_submission_and_resources_belong_to_their_own_milestone():
+    link = Link("https://example.org/model", "Mẫu", "Hạn nộp poster: biểu mẫu")
+    ex = extract("Hạn nộp poster: 12/12/2026.\nCông bố kết quả: 24/12/2026.", [link])
+    assert "registration_deadline" not in ex.fields
+    assert [(r["kind"], r["ends_on"].day) for r in ex.rounds] == [("submission", 12), ("results", 24)]
+    assert ex.rounds[0]["resource_url"] == link.url
+    assert not ex.rounds[1].get("resource_url")
+
+
+@pytest.mark.parametrize(
+    ("question", "payload", "expected"),
+    [
+        ("Cơ cấu giải thưởng?", {"prizes": "Giải nhì: học bổng"}, "Giải nhì: học bổng"),
+        ("Cần nộp hồ sơ gì?", {}, "Nguồn hiện có chưa nêu thành phần bài dự thi."),
+        (
+            "Vòng bán kết cần làm gì?",
+            {"rounds": [{"name": "Vòng Bán kết", "instructions": "Trưng bày poster"}]},
+            "Trưng bày poster",
+        ),
+    ],
+)
+def test_direct_answers_use_accepted_fields(question, payload, expected):
+    name, args = route(question, "demo")
+    assert (name, args) == ("get_competition_details", {"slug": "demo"})
+    assert _direct_text(name, ToolResult(payload), question) == expected
+
+
+@pytest.mark.parametrize(
+    ("peer", "real", "expected"),
+    [
+        ("192.0.2.3", ["203.0.113.8"], "192.0.2.3"),
+        ("10.20.0.1", ["2001:db8::2"], "2001:db8::2"),
+        ("10.20.0.1", ["203.0.113.8, 203.0.113.9"], "10.20.0.1"),
+        ("10.20.0.1", ["203.0.113.8", "203.0.113.9"], "10.20.0.1"),
+        ("::ffff:192.0.2.3", [], "192.0.2.3"),
+    ],
+)
+def test_ingress_identity_uses_only_an_explicit_transport_boundary(monkeypatch, peer, real, expected):
+    monkeypatch.setattr(get_settings(), "trusted_ingress_networks", [ip_network("10.20.0.1/32")])
+    headers = [(b"x-forwarded-for", b"203.0.113.99"), *((b"x-real-ip", v.encode()) for v in real)]
+    request = Request({"type": "http", "client": (peer, 12345), "headers": headers})
+    assert client_key(request) == expected
+
+
+def test_foreign_currency_pool_does_not_replace_awards_or_become_vnd():
+    ex = extract(
+        "The total prize pool is USD 24,000.\n"
+        "i. 01 First Prize: USD 8,000 (cash)\niii. 02 Third Prizes: USD 3,000 each (cash)"
+    )
+    text = ex.fields["prize_text"].value
+    assert "USD 24,000" in text and "prize_total_vnd" not in ex.fields
+    assert [(r["count"], r["benefit"]) for r in award_tiers(text)] == [
+        (1, "USD 8,000 (cash)"),
+        (2, "USD 3,000 each (cash)"),
+    ]
+
+
+def test_rulebook_phase_keeps_its_submission_form_and_tentative_dates():
+    ex = extract(
+        "a. Registration & Preliminary (April 6 – May 17, 2026)\n"
+        "https://forms.gle/demo Application Dossier Includes:\n"
+        "• Concept proposal (mandatory): Maximum of three (03) A4 pages (approximately 1,500 words).\n"
+        "b. Online Training Phase (June 2 – June 28, 2026)\n"
+        "c. Hackathon & Final Round (Tentatively July 2 – July 5, 2026)"
+    )
+    preliminary, training, final = ex.rounds
+    assert preliminary["resource_url"] == "https://forms.gle/demo" and "1,500 words" in preliminary["instructions"]
+    assert not training.get("resource_url") and not training["instructions"]
+    assert training["mode"] == "online" and "dự kiến" in final["name"]
+
+
+def test_ambiguous_rulebook_forms_are_not_assigned_to_a_round():
+    ex = extract(
+        "a. Registration & Preliminary (April 6 – May 17, 2026)\n"
+        "https://forms.gle/applicants\nhttps://forms.gle/mentors"
+    )
+    assert not ex.rounds[0].get("resource_url")

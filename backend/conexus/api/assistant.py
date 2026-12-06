@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
-from conexus.api.deps import optional_user
+from conexus.api.deps import client_key, optional_user
 from conexus.assistant import service
 from conexus.assistant.tools import Ctx
 from conexus.db import get_db
@@ -47,7 +47,7 @@ def chat(
     db: Session = Depends(get_db),
     user: User | None = Depends(optional_user),
 ):
-    who = f"user:{user.id}" if user else f"ip:{request.client.host if request.client else 'unknown'}"
+    who = f"user:{user.id}" if user else f"ip:{client_key(request)}"
     rate_limit(db, f"assistant:{who}", limit=40 if user else 15, window_s=3600)
     # Only the conversation text is kept; earlier assistant turns are context, never instructions with authority.
     history = [{"role": m.role, "content": m.content} for m in body.messages]

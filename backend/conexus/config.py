@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import AliasChoices, Field
+from pydantic import AliasChoices, Field, IPvAnyNetwork
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 LLMProvider = Literal["none", "anthropic", "openai", "gemini", "openai_compatible"]
@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     # Secret used to encrypt third-party access tokens at rest (Fernet key, urlsafe base64, 32 bytes).
     token_encryption_key: str | None = None
 
+    # Only list ingress peers which overwrite X-Real-IP from their authenticated transport.
+    trusted_ingress_networks: list[IPvAnyNetwork] = Field(default_factory=list)
     rate_limits_enabled: bool = True
     session_ttl_days: int = 30
     session_cookie_name: str = "conexus_session"

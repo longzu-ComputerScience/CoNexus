@@ -47,11 +47,11 @@ def collect(body: EventIn, request: Request, db: Session = Depends(get_db), user
     """Always 204: the page never waits on or learns anything from analytics."""
     if analytics.is_automated(request.headers.get("user-agent"), request.headers):
         return Response(status_code=204)
-    # Behind the web server's /api rewrite every browser can share one client address, so the tight limit is per
-    # address and tab, with a looser ceiling per address against a client rotating tab ids.
+    # A tab id deduplicates views. Only a session identity or trusted transport can own a rate-limit bucket.
     try:
         ip = client_key(request)
-        rate_limit(db, f"events:{ip}:{body.visit or (user.id if user else '-')}", limit=60, window_s=60)
+        actor = f"user:{user.id}" if user else f"ip:{ip}"
+        rate_limit(db, f"events:{actor}", limit=60, window_s=60)
         rate_limit(db, f"events:{ip}", limit=3000, window_s=60)
     except AppError:
         return Response(status_code=204)

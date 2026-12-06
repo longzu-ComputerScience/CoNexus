@@ -1,0 +1,137 @@
+{
+  "as_of": "2026-12-06T18:22+07:00",
+  "competitions": {
+    "total": 52,
+    "live": 37,
+    "by_state": {
+      "review": 15,
+      "published": 36,
+      "disputed": 1
+    }
+  },
+  "live_by_status": {
+    "closed": 9,
+    "unknown": 4,
+    "ended": 10,
+    "open": 10,
+    "closing_soon": 3,
+    "upcoming": 1
+  },
+  "live_closed_or_ended": 19,
+  "coverage": {
+    "hạn đăng ký": {
+      "present": 33,
+      "of": 37
+    },
+    "link đăng ký": {
+      "present": 18,
+      "of": 37
+    },
+    "hình thức": {
+      "present": 19,
+      "of": 37
+    },
+    "quy mô đội": {
+      "present": 10,
+      "of": 37
+    },
+    "lệ phí": {
+      "present": 23,
+      "of": 37
+    },
+    "giải thưởng": {
+      "present": 16,
+      "of": 37
+    },
+    "ban tổ chức": {
+      "present": 29,
+      "of": 37
+    },
+    "trang chính thức": {
+      "present": 5,
+      "of": 37
+    },
+    "thể lệ": {
+      "present": 5,
+      "of": 37
+    },
+    "đối tượng": {
+      "present": 30,
+      "of": 37
+    },
+    "sản phẩm dự thi": {
+      "present": 1,
+      "of": 37
+    },
+    "tiêu chí chấm": {
+      "present": 0,
+      "of": 37
+    },
+    "tổng quan có nguồn": {
+      "present": 8,
+      "of": 37
+    },
+    "giải có hạng": {
+      "present": 15,
+      "of": 37
+    },
+    "có đường đăng ký theo đối tượng hoặc chung": {
+      "present": 19,
+      "of": 37
+    },
+    "hướng dẫn theo mốc": {
+      "present": 2,
+      "of": 37
+    },
+    "điều kiện (luật có cấu trúc)": {
+      "present": 22,
+      "of": 37
+    }
+  },
+  "freshness_days_since_check": {
+    "checked": 37,
+    "median": 0,
+    "over_14_days": 0
+  },
+  "possible_duplicate_editions": 0,
+  "series_with_several_editions_live": 0,
+  "source_documents_per_live_competition": {
+    "one": 33,
+    "several": 4,
+    "none": 0
+  },
+  "live_by_best_source": {
+    "aggregator_only": 32,
+    "official_or_semi": 5
+  },
+  "registration_links": {
+    "present": 18,
+    "checked_for_reachability": false
+  },
+  "review_items_open": {
+    "duplicate_candidate": 2,
+    "low_confidence": 19,
+    "field_conflict": 6
+  },
+  "sources": {
+    "disabled": 1,
+    "active": 18,
+    "paused": 3
+  },
+  "posters": {
+    "live_competitions": 37,
+    "status": {
+      "pending": 33,
+      "unavailable": 4
+    },
+    "pending_by_likely_kind": {
+      "ai_generated": 3,
+      "unknown": 12,
+      "possible_poster": 13,
+      "likely_poster": 3,
+      "event_photo": 1,
+      "site_default": 1
+    }
+  },
+  "stale_threshold_days": 14
+}

@@ -14,6 +14,7 @@ filters parsed from the query (mode, fee, institution, ...), so differences come
 
 from __future__ import annotations
 
+import argparse
 import math
 import statistics
 import time
@@ -36,6 +37,9 @@ def ndcg(ranked: list[str], rel: dict[str, int], k: int = 10) -> float:
 
 
 def main(argv: list[str] | None = None) -> dict:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", default="search.json")
+    args = parser.parse_args(argv)
     gold = load_gold("search.yaml")
     alias = gold["competitions"]
     queries = gold["queries"]
@@ -92,7 +96,7 @@ def main(argv: list[str] | None = None) -> dict:
     print("\nweakest hybrid queries:")
     for r in sorted(out["per_query"], key=lambda r: r["ndcg@10"])[:6]:
         print(f"  {r['q']:30} nDCG {r['ndcg@10']}  top: {[s[:28] for s in r['top5'][:3]]}")
-    print(f"\nwrote {write_result('search.json', out)}")
+    print(f"\nwrote {write_result(args.out, out)}")
     return out
 
 

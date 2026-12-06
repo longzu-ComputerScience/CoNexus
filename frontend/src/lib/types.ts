@@ -18,6 +18,7 @@ export type CompetitionCard = {
   slug: string;
   title: string;
   organizer: string | null;
+  has_overview?: boolean;
   summary: string | null;
   categories: string[];
   category_labels: string[];
@@ -69,10 +70,13 @@ export type ProvenanceEntry = {
 
 export type CompetitionDetail = CompetitionCard & {
   aliases: string[];
+  overview: string | null;
+  entry_forms: { label: string; url: string }[];
   target_participants: string | null;
   venue_detail: string | null;
   cross_university: "allowed" | "same_institution_only" | "unknown";
   fee_text: string | null;
+  award_tiers: { name: string; count: number | null; benefit: string; text: string }[];
   prize_text: string | null;
   deliverables: string | null;
   judging_criteria: string | null;
@@ -80,7 +84,7 @@ export type CompetitionDetail = CompetitionCard & {
   registration_url: string | null;
   rules_url: string | null;
   event_starts_on: string | null;
-  rounds: { name: string; starts_on: string | null; ends_on: string | null; mode: string; location: string | null; mandatory_attendance: boolean | null }[];
+  rounds: { name: string; kind: "round" | "submission" | "results"; resource_url: string | null; instructions: string | null; starts_on: string | null; ends_on: string | null; mode: string; location: string | null; mandatory_attendance: boolean | null }[];
   eligibility_rules: { kind: string; params: Record<string, unknown>; raw_text: string | null; origin: string }[];
   suggested_roles: { role_key: string; name: string; name_en: string; origin: string; rationale: string | null; skills: { slug: string; name: string; importance: string }[] }[];
   skill_requirements: { skill_id: number; name: string; importance: string; origin: string; evidence: string | null }[];

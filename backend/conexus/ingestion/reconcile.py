@@ -36,7 +36,8 @@ def _norm(v):
     if isinstance(v, str):
         return " ".join(v.split()).casefold()
     if isinstance(v, list):
-        return sorted(_norm(x) for x in v)
+        items = [_norm(x) for x in v]
+        return items if any(isinstance(x, dict) for x in items) else sorted(items)
     if isinstance(v, dict):
         return {k: _norm(x) for k, x in v.items()}
     return v
@@ -66,12 +67,12 @@ class ReconcileResult:
 
 
 def _latest_accepted(db: Session, comp_id, name: str) -> FieldValue | None:
-    return db.scalars(
+    rows = db.scalars(
         select(FieldValue)
         .where(FieldValue.competition_id == comp_id, FieldValue.field_name == name, FieldValue.state == "accepted")
         .order_by(FieldValue.retrieved_at.desc())
-        .limit(1)
-    ).first()
+    )
+    return max(rows, key=authority, default=None)
 
 
 def _supersede_value(db: Session, comp_id, name: str, value, *, keep=None) -> int:
@@ -160,11 +161,12 @@ def reconcile(
     *,
     reliability: str,
     is_update_doc: bool,
+    fields: set[str] | None = None,
 ) -> ReconcileResult:
     out = ReconcileResult()
     extension = "deadline_extension_mentioned" in ex.notes
     for name, item in ex.fields.items():
-        if name not in FIELD_NAMES:
+        if name not in FIELD_NAMES or (fields is not None and name not in fields):
             continue
         new = FieldValue(
             competition_id=comp.id,
@@ -188,7 +190,9 @@ def reconcile(
         if _norm(cur_value) == _norm(item.value):
             new.state = "accepted"  # corroborating source
             continue
-        if cur_value in (None, [], "unknown"):  # nothing known yet: a first value is not a change
+        if cur_value in (None, [], "unknown") and not (
+            cur_fv and cur_fv.origin in ("moderator", "organizer")
+        ):  # nothing known yet: a first value is not a change
             new.state = "accepted"
             apply_field(comp, name, item.value)
             out.accepted.append(name)
@@ -238,7 +242,7 @@ def reconcile(
             _review_conflict(db, comp, name, cur_value, item.value, doc, note="equal_authority_disagreement")
             continue
         new.state = "candidate"  # lower-authority source disagrees; kept for the record
-    _retract_unstated(db, comp, doc, ex, out)
+    _retract_unstated(db, comp, doc, ex, out, FIELD_NAMES if fields is None else fields)
     return out
 
 
@@ -252,7 +256,7 @@ UNKNOWN_VALUE = {
 
 
 def _retract_unstated(
-    db: Session, comp: Competition, doc: SourceDocument, ex: Extraction, out: ReconcileResult
+    db: Session, comp: Competition, doc: SourceDocument, ex: Extraction, out: ReconcileResult, fields: set[str]
 ) -> None:
     """A value that only this document supported, and that this document no longer states, goes back to unknown.
 
@@ -260,7 +264,7 @@ def _retract_unstated(
     Dương" read as the province Bình Dương) or when the page itself dropped the statement. A value corroborated by
     another document, or entered by an organizer or moderator, is kept.
     """
-    for name in sorted(FIELD_NAMES - set(ex.fields) - {"title"}):
+    for name in sorted(fields - set(ex.fields) - {"title"}):
         accepted = db.scalars(
             select(FieldValue).where(
                 FieldValue.competition_id == comp.id, FieldValue.field_name == name, FieldValue.state == "accepted"

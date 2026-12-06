@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 
 import { StatusLabel } from "@/components/competition-card";
 import { PosterHeader } from "@/components/cover-image";
-import { CompetitionActions } from "@/components/hub/actions";
+import { CompetitionActions, EntryFormLink } from "@/components/hub/actions";
 import { EligibilityPanel } from "@/components/hub/eligibility";
 import { KeyFacts, prizeHeadline } from "@/components/hub/facts";
 import { RoleSection } from "@/components/hub/role-coverage";
@@ -20,7 +20,7 @@ import type { CompetitionDetail } from "@/lib/types";
 // generateMetadata and the page call this with the same URL; Next.js memoizes the GET within one render, so the
 // API is called once per request (measured with scripts/perf.mjs).
 async function load(slug: string) {
-  return serverGet<CompetitionDetail>(`/api/competitions/${encodeURIComponent(decodeURIComponent(slug))}`);
+  return serverGet<CompetitionDetail>(`/api/competitions/${encodeURIComponent(decodeURIComponent(slug))}?compact=true`);
 }
 
 export async function generateMetadata(props: PageProps<"/competitions/[slug]">): Promise<Metadata> {
@@ -39,18 +39,24 @@ export default async function CompetitionPage(props: PageProps<"/competitions/[s
   if (!c) notFound();
   const rel = relativeDeadline(c.deadline);
   const timeline = [
-    c.opens_on && { field: "registration_opens_on", label: "Mở đăng ký", date: formatDate(c.opens_on) },
-    c.deadline && { field: "registration_deadline", label: "Hạn đăng ký", date: formatDeadline(c.deadline), strong: true },
+    c.opens_on && { field: "registration_opens_on", label: "Mở đăng ký", day: c.opens_on, date: formatDate(c.opens_on) },
+    c.deadline && { field: "registration_deadline", label: "Hạn đăng ký", day: c.deadline.date, date: formatDeadline(c.deadline), strong: true },
     ...c.rounds.map((r) => ({
       field: "",
       label: r.name,
+      day: r.starts_on ?? r.ends_on ?? "9999",
+      resource: r.resource_url,
       date: r.starts_on && r.ends_on && r.starts_on !== r.ends_on ? `${formatDate(r.starts_on)} – ${formatDate(r.ends_on)}` : formatDate(r.ends_on ?? r.starts_on),
-      extra: [r.mode !== "unknown" ? MODE_LABEL[r.mode] : null, r.location].filter(Boolean).join(" · ") || undefined,
+      extra: [r.mode !== "unknown" ? MODE_LABEL[r.mode] : null, r.location, r.instructions].filter(Boolean).join(" · ") || undefined,
     })),
-    !c.rounds.length && c.event_ends_on && { field: "event_ends_on", label: "Kết thúc", date: formatDate(c.event_ends_on) },
-  ].filter(Boolean) as { field: string; label: string; date: string; strong?: boolean; extra?: string }[];
+    c.event_ends_on && !c.rounds.some((r) => r.ends_on === c.event_ends_on) && { field: "event_ends_on", label: "Kết thúc", day: c.event_ends_on, date: formatDate(c.event_ends_on) },
+  ].filter(Boolean) as { field: string; label: string; date: string; strong?: boolean; extra?: string; day: string; resource?: string }[];
+  timeline.sort((a, b) => a.day.localeCompare(b.day));
   const critical = c.conflicts.filter((f) => CRITICAL.includes(f));
   const prizeShort = prizeHeadline(c.prize_text);
+  const tiers = c.award_tiers ?? [];
+  const tierText = new Set(tiers.map((t) => t.text));
+  const prizeNotes = c.prize_text?.split(/\n+/).filter((line) => !tierText.has(line.trim().replace(/^[-•] ?/, ""))).join("\n");
   const prizeMore = c.prize_text && (c.prize_total_vnd || prizeShort !== c.prize_text.replace(/^[\s-]+/, "").trim());
 
   return (
@@ -95,8 +101,24 @@ export default async function CompetitionPage(props: PageProps<"/competitions/[s
         </aside>
 
         <div className="min-w-0 space-y-10 lg:col-start-1 lg:row-start-1">
+          {c.overview && (
+            <section aria-labelledby="overview">
+              <SectionTitle id="overview">Tổng quan</SectionTitle>
+              <p className="text-[15px] leading-relaxed text-ink-2">{c.overview}</p>
+            </section>
+          )}
           <EligibilityPanel competition={c} />
 
+          {c.entry_forms?.length > 0 && (
+            <section aria-labelledby="entry-forms">
+              <SectionTitle id="entry-forms">Biểu mẫu theo đối tượng</SectionTitle>
+              <ul className="space-y-2">
+                {c.entry_forms.map((form) => (
+                  <li key={form.url}><EntryFormLink form={form} slug={c.slug} /></li>
+                ))}
+              </ul>
+            </section>
+          )}
           {timeline.length > 0 && (
             <section aria-labelledby="timeline">
               <SectionTitle id="timeline">Thời gian</SectionTitle>
@@ -109,6 +131,7 @@ export default async function CompetitionPage(props: PageProps<"/competitions/[s
                       {t.label}
                       {t.extra && <span className="ml-2 text-[13px] font-normal text-ink-3">{t.extra}</span>}
                     </p>
+                    {t.resource && <a className="link text-sm" href={t.resource} target="_blank" rel="noopener noreferrer">Mở tài liệu của mốc này</a>}
                     {/* The deadline is marked in the key facts already. */}
                     {t.field && t.field !== "registration_deadline" && c.conflicts.includes(t.field) && (
                       <a href={`#field-${t.field}`} className="mt-0.5 inline-flex items-center gap-1 text-[13px] text-accent hover:underline">
@@ -121,10 +144,17 @@ export default async function CompetitionPage(props: PageProps<"/competitions/[s
             </section>
           )}
 
-          {(prizeMore || c.deliverables || c.judging_criteria) && (
+          {(tiers.length > 0 || prizeMore || c.deliverables || c.judging_criteria) && (
             <section aria-labelledby="details" className="space-y-4">
-              <SectionTitle id="details">Giải thưởng và yêu cầu bài thi</SectionTitle>
-              {prizeMore && <Detail label="Giải thưởng" text={c.prize_text!} />}
+              <SectionTitle id="details">{c.deliverables || c.judging_criteria ? (prizeMore || tiers.length ? "Giải thưởng và yêu cầu bài thi" : "Yêu cầu bài thi") : "Giải thưởng"}</SectionTitle>
+              {tiers.length > 0 && prizeNotes && <Detail label="Giải thưởng" text={prizeNotes} />}
+              {tiers.length > 0 && <dl className="divide-y divide-line">
+                {tiers.map((tier) => <div key={tier.text} className="grid gap-1 py-2 sm:grid-cols-[10rem_1fr]">
+                  <dt className="font-medium">{tier.count != null && tier.count + " × "}{tier.name}</dt>
+                  <dd className="text-[14px] leading-relaxed text-ink-2">{tier.benefit}</dd>
+                </div>)}
+              </dl>}
+              {!tiers.length && prizeMore && <Detail label="Giải thưởng" text={c.prize_text!} />}
               {c.deliverables && <Detail label="Bài dự thi" text={c.deliverables} />}
               {c.judging_criteria && <Detail label="Tiêu chí chấm" text={c.judging_criteria} />}
             </section>

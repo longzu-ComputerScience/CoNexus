@@ -46,11 +46,13 @@ What CoNexus does differently, and none of the products studied do:
 | **brandsvietnam.com community** | `manual_only` | robots.txt allows topics, but pages answer 403 to automated clients |
 | **thitruongtaichinhtiente.vn** | `manual_only` | Same: 403 for automated clients |
 
-## Source registry (20 sources)
+## Source registry (22 sources)
 
 | Type | Sources | Access |
 |---|---|---|
 | Aggregators | Ybox — Cuộc thi, Youth+ — Cuộc thi sinh viên | HTML listing, 6 s delay |
+| TDTU CECS | University entrepreneurship centre | Daily, capped public homepage listing filtered by title and same-host announcement path. [InnoStartup announcement](https://cecs.tdtu.edu.vn/node/2900) |
+| For Green Future Foundation | Organizing foundation | Curated public rulebook, matched to the existing 2026 edition. [Competition announcement](https://foundationforgreenfuture.com/en/launch-of-the-asian-hackathon-for-green-future-2026/) |
 | News (education sections) | Thanh Niên, VnExpress | RSS |
 | Universities / hubs (RSS) | UIT CTSV (crawl-delay 10), UEH Institute of Innovation, USciHub, FPT University | RSS |
 | Universities (manual official domains) | VHU, HCMUTE, HCMUT, HCMUS, RMIT Vietnam, HaUI, CTU | Per-URL fetch of announced pages and PDFs (official tier) |

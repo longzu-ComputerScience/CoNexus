@@ -27,5 +27,5 @@ test("from a competition page the assistant checks the signed-in student's eligi
   await page.getByRole("button", { name: "Mình có đủ điều kiện tham gia không?" }).click();
   const verdict = page.locator(".assistant-turn").first();
   await expect(verdict.getByText(/Điều kiện tham gia ·/)).toBeVisible();
-  await expect(verdict.getByText(/Bạn đáp ứng|Cần kiểm tra thêm|Bạn chưa đáp ứng/)).toBeVisible();
+  await expect(verdict.getByText("Chưa xác định đủ điều kiện", { exact: true })).toBeVisible();
 });

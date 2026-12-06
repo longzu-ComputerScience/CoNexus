@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time
 from typing import Any
 
+from conexus.competitions.awards import award_tiers
 from conexus.ingestion.parse import ParsedDocument
 from conexus.text import CueSet, fold, is_accented, keep_norm, nfc, squash_ws, strip_diacritics
 
@@ -120,7 +121,9 @@ _TIME = re.compile(
 
 
 _DATE_CUE = re.compile(r"(ngày|ngay|từ|tu|đến|den|tới|hạn|han|trước|truoc|sau|date|on|by|until|[-–])\s*$", re.I)
-_RANGE_SEP = re.compile(r"\s*(-|–|—|đến|den|tới|to)\s*(\d{1,2}\s*(h|:|giờ|g)\s*\d{0,2}\s*)?(ngày\s*)?", re.I)
+_RANGE_SEP = re.compile(
+    r"\s*(-|–|—|đến|den|tới|to)\s*(?:trước\s*)?(\d{1,2}\s*(h|:|giờ|g)\s*\d{0,2}\s*)?(ngày\s*)?", re.I
+)
 
 
 @dataclass
@@ -345,11 +348,41 @@ def extract_dates(doc: ParsedDocument, ex: Extraction, reference: date) -> None:
                 break
         return cur
 
+    # A labelled submission or results deadline is a separate milestone, even on a page with no registration date.
+    milestone_sentences = set()
+    for _, sentence in sents:
+        task = re.match(
+            r"^\s*[-•]?\s*(hạn nộp (?:proposal|video|poster|bài thi vòng [^:\n]{1,40})|"
+            r"(?:proposal|video|poster) submission deadline|công bố kết quả(?: vòng [^:\n]{1,40})?)\s*:\s*(.+)$",
+            sentence,
+            re.I,
+        )
+        if not task:
+            continue
+        dates = find_dates(task[2])
+        if len(dates) != 1:
+            continue
+        infer_years(dates, anchor)
+        if day := dates[0].as_date():
+            milestone_sentences.add(sentence)
+            ex.rounds.append(
+                {
+                    "kind": "results" if fold(task[1]).startswith("cong bo") else "submission",
+                    "name": task[1],
+                    "starts_on": None,
+                    "ends_on": day,
+                    "mode": "unknown",
+                    "instructions": task[2][:280],
+                    "evidence": _clip(sentence),
+                }
+            )
     for i, dm in enumerate(mentions):
         d = dm.as_date()
         if d is None:
             continue
         sent = sentence_of(dm.start)
+        if sent in milestone_sentences:
+            continue
         prefix = fold(text[max(sentence_start(dm.start), dm.start - 120) : dm.start])
         conf_base = 0.65 if dm.year_inferred else 0.85
         prev = mentions[i - 1] if i else None
@@ -357,6 +390,11 @@ def extract_dates(doc: ParsedDocument, ex: Extraction, reference: date) -> None:
         nxt = mentions[i + 1] if i + 1 < len(mentions) else None
         is_range_start = nxt is not None and _RANGE_SEP.fullmatch(text[dm.end : nxt.start]) is not None
         reg_ctx = any(c in prefix for c in _REG_CONTEXT)
+        # A dated round task is distinct from the application period.
+        if re.search(
+            r"\b(?:quiz|bai (?:quiz|kiem tra)|bai thi vong|nop (?:poster|proposal|video)|submission deadline)\b", prefix
+        ) and not re.search(r"\b(?:dang ky|registration)\b", prefix):
+            continue
         cue = _nearest_cue(prefix)
         if cue == "deadline" and not (is_range_start and reg_ctx):
             deadlines.append((d, dm.time, sent, conf_base, any(c in fold(sent) for c in _EXTEND_CUES)))
@@ -398,11 +436,78 @@ def extract_dates(doc: ParsedDocument, ex: Extraction, reference: date) -> None:
             if ("online" in frest or "truc tuyen" in frest)
             else ("offline" if ("offline" in frest or "truc tiep" in frest) else "unknown")
         )
+        details = re.search(r"\(([^()]{4,250})\)\s*[.]?\s*$", rest)
+        instructions = (
+            details[1]
+            if details
+            and re.search(r"\b(chon|nop|trung bay|thuyet trinh|pitch|submit|present|danh gia)\b", fold(details[1]))
+            else None
+        )
+        # A teaser often repeats the round above the full schedule.
+        duplicate = next(
+            (
+                r
+                for r in ex.rounds
+                if fold(r["name"]) == fold(name) and r["starts_on"] == min(dd) and r["ends_on"] == max(dd)
+            ),
+            None,
+        )
+        if duplicate:
+            if instructions:
+                duplicate.update(instructions=instructions, evidence=_clip(m.group(0)))
+            continue
         ex.rounds.append(
-            {"name": name[:120], "starts_on": min(dd), "ends_on": max(dd), "mode": mode, "evidence": _clip(m.group(0))}
+            {
+                "name": name[:120],
+                "starts_on": min(dd),
+                "ends_on": max(dd),
+                "mode": mode,
+                "instructions": instructions,
+                "evidence": _clip(m.group(0)),
+            }
         )
         events.append((min(dd), m.group(0), 0.6))
         events.append((max(dd), m.group(0), 0.6))
+    # English rulebooks often mark sections "a. Preliminary Round (April 6 – May 17, 2026)".
+    # Use only the date range in that heading and instructions within its own section.
+    phase_headers = list(re.finditer(r"(?im)^[a-z][.)][ \t]+([^\n()]{3,95})[ \t]*\(([^()\n]{5,85})\)[ \t]*$", text))
+    for i, header in enumerate(phase_headers):
+        name, schedule = header[1].strip(), header[2]
+        if not re.search(r"\b(preliminary|phase|round|hackathon)\b", name, re.I):
+            continue
+        days = [d.as_date() for d in find_dates(schedule)]
+        if len(days) != 2 or not all(days) or days[1] < days[0]:
+            continue
+        stop = phase_headers[i + 1].start() if i + 1 < len(phase_headers) else len(text)
+        section = re.split(r"(?m)^[IVX]+\.\s+[A-Z ]{4,}$", text[header.end() : stop], maxsplit=1)[0][:3500]
+        required = re.search(r"(?im)^[•*-]\s*([^:\n]{2,60}\(mandatory\):\s*[^,\n]{3,130}(?:,\d{3} words\))?)", section)
+        tentative = re.search(r"\b(tentative(?:ly)?|expected|provisional)\b", schedule, re.I)
+        milestone = {
+            "kind": "round",
+            "name": name + (" (dự kiến)" if tentative else ""),
+            "starts_on": days[0],
+            "ends_on": days[1],
+            "mode": "online" if "online" in fold(name) else "unknown",
+            "instructions": squash_ws(required[1]) if required else None,
+            "evidence": _clip(header[0]),
+        }
+        forms = set(re.findall(r"(?im)^\s*(https://forms\.gle/[A-Za-z0-9]+)\b", section))
+        if len(forms) == 1 and "registration" in fold(name):
+            milestone["resource_url"] = forms.pop()
+        ex.rounds.append(milestone)
+    for milestone in ex.rounds:
+        name = fold(milestone["name"])
+        resources = {
+            clean_link(link.url)
+            for link in doc.links
+            if link.context
+            and name in fold(link.context)
+            and re.search(r"\b(bieu mau|mau nop bai|mau ho so|submission form|template)\b", fold(link.context))
+            and len(link.context) < 280
+        } - {None}
+        if len(resources) == 1:
+            milestone["resource_url"] = resources.pop()
+    ex.rounds.sort(key=lambda r: r["starts_on"] or r["ends_on"])
     if events:
         all_days = [e[0] for e in events]
         start = min(all_days)
@@ -537,6 +642,19 @@ def extract_money(doc: ParsedDocument, ex: Extraction) -> None:
                     ex.set("prize_total_vnd", v, sent, 0.8)
                 ex.set("prize_text", squash_ws(sent)[:300], sent, 0.75)
                 break
+    # Preserve quantities, units and conditional/non-cash benefits verbatim; never sum tiers into a pool.
+    tiers = [row["text"] for row in award_tiers(doc.text)]
+    if tiers:
+        # Keep an explicitly stated foreign-currency pool beside the tiers. An approximate conversion is not cash VND.
+        foreign_pool = re.search(
+            r"\b(?:total prize pool(?: is| of)?|tổng (?:giá trị )?giải thưởng(?: là)?)\s*:?\s*"
+            r"(?:USD|EUR|HKD|\$|€)\s*\d+(?:\s*[,.\u00a0]\s*\d{3})*\b",
+            doc.text,
+            re.I,
+        )
+        lines = [foreign_pool[0], *tiers] if foreign_pool else tiers
+        if len("\n".join(lines)) <= 2000:
+            ex.set("prize_text", "\n".join(lines), tiers[0], 0.82)
     if "prize_text" not in ex.fields:
         for _, sent in sentences(doc.text):
             f = fold(sent)
@@ -695,6 +813,14 @@ def eligibility_section(text: str) -> str | None:
     if not m:
         return None
     rest = text[m.end() : m.end() + 900]
+    rest = re.split(
+        r"(?:^|\n|\s[-•]\s)\s*(?:[-•*]\s*)?(?:thời gian (?:đăng k[ýí]|dự thi|tổ chức)|"
+        r"hạn (?:chót|đăng ký)|lĩnh vực dự thi|cách thức (?:đăng ký|tham gia)|giải thưởng|"
+        r"cơ cấu giải|lịch trình|chi phí|lệ phí|hình thức thi|registration (?:dates|deadline))\b",
+        rest,
+        maxsplit=1,
+        flags=re.I,
+    )[0]
     lines = rest.split("\n")
     out = []
     for i, line in enumerate(lines):
@@ -727,7 +853,36 @@ def extract_eligibility(doc: ParsedDocument, ex: Extraction, institutions: list[
                 scope_text, f = s, fs
                 ex.set("target_participants", s[:500], s, 0.55)
                 break
+    full = fold(doc.text)
+    if re.search(
+        r"(lien truong|khac truong|cac truong khac nhau|nhieu truong|from different (universities|schools)|cross-university)",  # noqa: E501
+        full,
+    ):
+        ex.set(
+            "cross_university",
+            "allowed",
+            _find_sentence(doc.text, ("liên trường", "khác trường", "các trường khác nhau", "different universities")),
+            0.7,
+        )
+    elif re.search(r"(cung (mot )?truong|cung don vi|same (university|school|institution))", full):
+        ex.set(
+            "cross_university",
+            "same_institution_only",
+            _find_sentence(doc.text, ("cùng trường", "cùng một trường", "cùng đơn vị", "same university")),
+            0.7,
+        )
     if not f:
+        return
+    # All hard rules are conjunctive. Keep alternative applicant groups together for manual verification.
+    if re.search(
+        r"\b(cuu (?:sinh vien|hoc vien)|alumni|graduates of|ngoai tru|tru thanh vien|except|"
+        r"nha thiet ke chuyen nghiep|nha van|doi tac than huu)\b",
+        f,
+    ) or (
+        re.search(r"\b(hoac|or)\b", f)
+        and re.search(r"\b(truong|institution|university|professionals?|nguoi di lam)\b", f)
+    ):
+        ex.eligibility.append({"kind": "other", "params": {}, "raw_text": scope_text[:500], "origin": "official"})
         return
     if re.search(r"sinh vien|students?\b|undergrad", f):
         levels = ["undergraduate"]
@@ -777,24 +932,6 @@ def extract_eligibility(doc: ParsedDocument, ex: Extraction, institutions: list[
                 "origin": "official",
             }
         )
-    full = fold(doc.text)
-    if re.search(
-        r"(lien truong|khac truong|cac truong khac nhau|nhieu truong|from different (universities|schools)|cross-university)",  # noqa: E501
-        full,
-    ):
-        ex.set(
-            "cross_university",
-            "allowed",
-            _find_sentence(doc.text, ("liên trường", "khác trường", "các trường khác nhau", "different universities")),
-            0.7,
-        )
-    elif re.search(r"(cung (mot )?truong|cung don vi|same (university|school|institution))", full):
-        ex.set(
-            "cross_university",
-            "same_institution_only",
-            _find_sentence(doc.text, ("cùng trường", "cùng một trường", "cùng đơn vị", "same university")),
-            0.7,
-        )
     m = re.search(r"tu\s+(\d{2})\s*(?:-|den|toi)\s*(\d{2})\s*tuoi|(?:duoi|khong qua)\s+(\d{2})\s*tuoi", f)
     if m:
         lo = int(m.group(1)) if m.group(1) else None
@@ -819,6 +956,11 @@ _ORG_PATTERNS = [
 
 
 def extract_organizer(doc: ParsedDocument, ex: Extraction) -> None:
+    # A colon after "organized by ... organizations" introduces the named organizers.
+    names = re.search(r"organi[sz]ed by [^.:\n]{3,65} organi[sz]ations?:\s*([^.;\n]{5,180})(?=[.;\n])", doc.text, re.I)
+    if names:
+        ex.set("organizer_name", squash_ws(names[1]), names[0], 0.84)
+        return
     for pat in _ORG_PATTERNS:
         m = pat.search(doc.text)
         if m:
@@ -1187,30 +1329,34 @@ def extract_jsonld(doc: ParsedDocument, ex: Extraction) -> None:
 
 
 def extract_links(doc: ParsedDocument, ex: Extraction) -> None:
-    if not doc.registration_links:
-        # "Tham gia TẠI ĐÂY" style links: accept an off-site link with a generic anchor, at low confidence.
-        from urllib.parse import urlsplit
+    from urllib.parse import urlsplit
 
-        own = urlsplit(doc.url).hostname or ""
-        generic = [
-            ln
-            for ln in doc.links
-            if fold(ln.text)
-            in ("tai day", "here", "link", "click here", "xem tai day", "tham gia tai day", "truy cap tai day")
-            and (urlsplit(ln.url).hostname or "") not in (own, "")
-            and "facebook.com" not in ln.url
-        ]
-        if generic:
-            ex.set("registration_url", clean_link(generic[-1].url), f"Liên kết “{generic[-1].text}”", 0.45)
+    if doc.kind == "pdf" and re.search(r"(?im)^\s*(?:thể lệ|rules and regulations|official rules)\s*$", doc.text[:900]):
+        ex.set("rules_url", clean_link(doc.url), doc.title or "Thể lệ", 0.9)
+
+    forms = {}
+    for link in doc.links:
+        url = clean_link(link.url)
+        if not url or not link.context or not re.search(r"\b(dang ky|dang ki|register|apply)\b", fold(link.context)):
+            continue
+        parts = urlsplit(url)
+        if parts.hostname in ("forms.gle", "forms.office.com") or (
+            parts.hostname == "docs.google.com" and parts.path.startswith("/forms/")
+        ):
+            forms[url] = {"url": url, "label": link.context.strip(" -•")}
+    if len(forms) > 1 and len(forms) <= 8:
+        ex.set("entry_forms", list(forms.values()), next(iter(forms.values()))["label"], 0.85)
     reg = [(url, link) for link in doc.registration_links if (url := clean_link(link.url))]
-    if reg:
+    if "entry_forms" in ex.fields:
+        ex.fields.pop("registration_url", None)
+    elif reg:
         # Prefer an actual form over a landing page.
         url, best = min(reg, key=lambda x: 0 if any(h in x[0] for h in ("forms.gle", "docs.google.com/forms")) else 1)
         ex.set("registration_url", url, f"Liên kết “{best.text or url}”", 0.7)
     rules = [(url, link) for link in doc.rules_links if (url := clean_link(link.url))]
     if rules:
         url, first = rules[0]
-        ex.set("rules_url", url, f"Liên kết “{first.text or url}”", 0.6)
+        ex.set("rules_url", url, first.context or f"Liên kết “{first.text or url}”", 0.6)
 
 
 _REDIRECTORS = {
@@ -1288,6 +1434,34 @@ def extract_all(
         named = title_from_body(doc.text)
         if named:
             ex.set("title", named, named, 0.8)
+    # Extract a stated purpose, bounded to the clause so attribution and neighbouring topics cannot bleed in.
+    purpose = re.search(r"(?:^|\n)Nhằm ([^.;:\n]{25,210})[.;]", doc.text[:3000], re.I)
+    if purpose and not re.search(r",\s*[A-ZĐ]", purpose[1]):
+        objective = purpose[1].strip()
+        ex.set("overview", "Mục tiêu của cuộc thi là " + objective[0].lower() + objective[1:] + ".", purpose[0], 0.8)
+    for _, sent in sentences(doc.text[:3000]):
+        if "chinh la cuoc thi danh cho ban" in fold(sent):
+            continue
+        if 35 <= len(sent) <= 280 and re.search(
+            r"\b(?:là (?:cuộc thi|sân chơi)|nhằm (?:tìm kiếm|khuyến khích)|is a competition)\b", sent, re.I
+        ):
+            ex.set("overview", sent, sent, 0.76)
+            break
+    for line in doc.text.splitlines():
+        m = re.match(
+            r"^\s*[-•]?\s*(bài dự thi gồm|hồ sơ dự thi gồm|sản phẩm cần nộp|"
+            r"tiêu chí (?:chấm điểm|đánh giá))\s*:\s*(.{5,280})$",
+            line,
+            re.I,
+        )
+        if m:
+            key = "judging_criteria" if fold(m[1]).startswith("tieu chi") else "deliverables"
+            ex.set(key, m[2], line, 0.78)
+    proposal = re.search(
+        r"(?im)^\s*[•*-]?\s*(concept proposal \(mandatory\):\s*maximum of [^\n]{5,150}?\bwords\))", doc.text
+    )
+    if proposal:
+        ex.set("deliverables", proposal[1], proposal[0], 0.8)
     extract_jsonld(doc, ex)
     extract_dates(doc, ex, reference)
     extract_team_size(doc, ex)

@@ -1,0 +1,433 @@
+{
+  "gold": "documents_heldout.yaml",
+  "documents": 40,
+  "fetch_errors": [],
+  "classification": {
+    "sample_counts": {
+      "neg/accept": 2,
+      "neg/reject": 20,
+      "neg/review": 6,
+      "neg/update": 1,
+      "pos/accept": 10,
+      "pos/review": 1
+    },
+    "sample": {
+      "accept": {
+        "precision": 0.833,
+        "recall": 0.909,
+        "f1": 0.87,
+        "tp": 10,
+        "fp": 2,
+        "fn": 1
+      },
+      "not_lost_recall": 1.0,
+      "review_share": 0.175
+    },
+    "population_weighted": {
+      "accept": {
+        "precision": 0.833,
+        "recall": 0.909,
+        "f1": 0.87,
+        "tp": 22.5,
+        "fp": 4.5,
+        "fn": 2.25
+      },
+      "not_lost_recall": 1.0,
+      "review_share": 0.123
+    },
+    "weights": {
+      "predicted_positive": 2.25,
+      "predicted_negative": 4.15
+    }
+  },
+  "fields": {
+    "deadline": {
+      "correct_null": 2,
+      "correct": 7,
+      "missed": 1,
+      "invented": 1,
+      "accuracy": 0.818,
+      "precision": 0.875,
+      "recall": 0.875
+    },
+    "deadline_time": {
+      "correct_null": 8,
+      "correct": 3,
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "team_min": {
+      "correct_null": 6,
+      "correct": 3,
+      "missed": 2,
+      "accuracy": 0.818,
+      "precision": 1.0,
+      "recall": 0.6
+    },
+    "team_max": {
+      "correct_null": 7,
+      "correct": 4,
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0
+    },
+    "mode": {
+      "correct_null": 4,
+      "correct": 3,
+      "wrong": 1,
+      "missed": 2,
+      "invented": 1,
+      "accuracy": 0.636,
+      "precision": 0.6,
+      "recall": 0.5
+    },
+    "fee": {
+      "correct_null": 7,
+      "correct": 4,
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0
+    }
+  },
+  "field_errors": [
+    [
+      "thanhnien.vn/phat-dong-cuoc-thi-sang-tao-video-va-po",
+      "team_min",
+      "1",
+      null,
+      "missed"
+    ],
+    [
+      "lsvn.vn/phat-dong-cuoc-thi-asian-hackathon-for-green",
+      "deadline",
+      "2026-05-17",
+      null,
+      "missed"
+    ],
+    [
+      "lsvn.vn/phat-dong-cuoc-thi-asian-hackathon-for-green",
+      "mode",
+      "hybrid",
+      "online",
+      "wrong"
+    ],
+    [
+      "ybox.vn/cuoc-thi/8-tuan-kham-pha-dai-hoc-southampton",
+      "deadline",
+      null,
+      "2017-09-30",
+      "invented"
+    ],
+    [
+      "ybox.vn/cuoc-thi/8-tuan-kham-pha-dai-hoc-southampton",
+      "mode",
+      "online",
+      null,
+      "missed"
+    ],
+    [
+      "ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-eur2000-tu-cuo",
+      "mode",
+      null,
+      "online",
+      "invented"
+    ],
+    [
+      "ybox.vn/cuoc-thi/hn-co-hoi-nhan-8000000-vnd-tai-cuoc",
+      "mode",
+      "offline",
+      null,
+      "missed"
+    ],
+    [
+      "ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-1000-tu-cuoc-t",
+      "team_min",
+      "1",
+      null,
+      "missed"
+    ]
+  ],
+  "classification_rows": [
+    [
+      "uii.ueh.edu.vn/en/ueh-college-of-technology-and-design-student",
+      "other",
+      "unknown",
+      "review",
+      ""
+    ],
+    [
+      "ybox.vn/cuoc-thi/toan-quoc-cuoc-thi-anh-chuyen-di-vien-khi-ngh",
+      "competition",
+      "competition",
+      "accept",
+      ""
+    ],
+    [
+      "thanhnien.vn/dai-hoc-cua-viet-nam-duoc-vinh-danh-tai-giai-thuo",
+      "other",
+      "unknown",
+      "review",
+      ""
+    ],
+    [
+      "ybox.vn/cuoc-thi/hn-cuoc-thi-sang-tao-video-ban-do-so-hanh-tri",
+      "competition",
+      "competition",
+      "accept",
+      ""
+    ],
+    [
+      "ybox.vn/cuoc-thi/hn-fbnc-management-trainee-2018-tim-guong-mat",
+      "other",
+      "unknown",
+      "review",
+      ""
+    ],
+    [
+      "ybox.vn/cuoc-thi/hn-bttt-cuoc-thi-guong-mat-than-quen-2017-5ae",
+      "other",
+      "competition",
+      "accept",
+      "x"
+    ],
+    [
+      "thanhnien.vn/phat-dong-cuoc-thi-sang-tao-video-va-poster-khong",
+      "competition",
+      "competition",
+      "accept",
+      ""
+    ],
+    [
+      "vnexpress.net/cong-bo-top-100-du-an-cuoc-thi-sang-kien-sinh-vi",
+      "other",
+      "competition_update",
+      "update",
+      ""
+    ],
+    [
+      "youth.com.vn/posts/chinh-thuc-mo-ban-ve-chung-ket-marketing-al",
+      "other",
+      "unknown",
+      "review",
+      ""
+    ],
+    [
+      "lsvn.vn/phat-dong-cuoc-thi-asian-hackathon-for-green-future-20",
+      "competition",
+      "competition",
+      "accept",
+      ""
+    ],
+    [
+      "ybox.vn/cuoc-thi/8-tuan-kham-pha-dai-hoc-southampton-cung-hoi-",
+      "competition",
+      "unknown",
+      "review",
+      "x"
+    ],
+    [
+      "thanhnien.vn/san-choi-bo-ich-tren-khong-gian-mang-doi-voi-sinh",
+      "other",
+      "unknown",
+      "review",
+      ""
+    ],
+    [
+      "ybox.vn/cuoc-thi/cuoc-thi-nang-cao-nhan-thuc-ve-giai-phap-do-t",
+      "competition",
+      "competition",
+      "accept",
+      ""
+    ],
+    [
+      "youth.com.vn/posts/chi-nh-thu-c-mo-don-dang-ky-tham-gia-chung-",
+      "other",
+      "competition",
+      "accept",
+      "x"
+    ],
+    [
+      "ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-eur2000-tu-cuoc-thi-nhie",
+      "competition",
+      "competition",
+      "accept",
+      ""
+    ],
+    [
+      "ybox.vn/cuoc-thi/hn-co-hoi-nhan-8000000-vnd-tai-cuoc-thi-dau-t",
+      "competition",
+      "competition",
+      "accept",
+      ""
+    ],
+    [
+      "ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-1000-tu-cuoc-thi-new-med",
+      "competition",
+      "competition",
+      "accept",
+      ""
+    ],
+    [
+      "www.hoasen.edu.vn/event/en/tourista-saigon-competition-where-p",
+      "competition",
+      "competition",
+      "accept",
+      ""
+    ],
+    [
+      "youth.com.vn/posts/top-4-vua-marketing-2026-nhung-chien-binh-c",
+      "other",
+      "unknown",
+      "review",
+      ""
+    ],
+    [
+      "qlkh.vhu.edu.vn/Resources/Docs/SubDomain/qlkh/VHE_Thong%20bao%",
+      "competition",
+      "competition",
+      "accept",
+      ""
+    ],
+    [
+      "vnexpress.net/vinuni-vao-nhom-6-truong-dai-hoc-duoc-vinh-danh-",
+      "other",
+      "other",
+      "reject",
+      ""
+    ],
+    [
+      "vnexpress.net/nuoc-dong-nam-a-nao-nhieu-nguoi-100-tuoi-nhat-51",
+      "other",
+      "other",
+      "reject",
+      ""
+    ],
+    [
+      "vnexpress.net/truong-cong-lap-nhu-du-thuyen-5-sao-duoi-chan-nu",
+      "other",
+      "other",
+      "reject",
+      ""
+    ],
+    [
+      "ybox.vn/cuoc-thi/tre-som-hon-nguoi-khac-mot-vai-nam-co-la-may-",
+      "other",
+      "other",
+      "reject",
+      ""
+    ],
+    [
+      "daihoc.fpt.edu.vn/tin-noi-bat-muc-tin-tuc/15-nam-tai-truong-da",
+      "other",
+      "other",
+      "reject",
+      ""
+    ],
+    [
+      "sao.hcmute.edu.vn/Resources/Docs/SubDomain/sao/Th%C3%B4ng%20b%",
+      "other",
+      "other",
+      "reject",
+      ""
+    ],
+    [
+      "thanhnien.vn/lop-hoc-xanh-giua-rung-gia-185261126203657348.htm",
+      "other",
+      "other",
+      "reject",
+      ""
+    ],
+    [
+      "vnexpress.net/de-xuat-phan-loai-truong-cong-theo-huong-tu-chu-",
+      "other",
+      "other",
+      "reject",
+      ""
+    ],
+    [
+      "uii.ueh.edu.vn/en/uii-innovation-talk-blockchain-crypto-assets",
+      "other",
+      "other",
+      "reject",
+      ""
+    ],
+    [
+      "ybox.vn/cuoc-thi/bui-giang-va-tinh-yeu-con-hoen-mau-5aea4e5a10",
+      "other",
+      "other",
+      "reject",
+      ""
+    ],
+    [
+      "thanhnien.vn/khai-giang-lop-y-khoa-trinh-do-dh-cho-106-sinh-vi",
+      "other",
+      "other",
+      "reject",
+      ""
+    ],
+    [
+      "daihoc.fpt.edu.vn/tin-tuc/sinh-vien-fptu-gop-suc-quang-ba-di-s",
+      "other",
+      "other",
+      "reject",
+      ""
+    ],
+    [
+      "thanhnien.vn/mot-dh-mo-lop-thac-si-he-dieu-hanh-cao-cap-tai-vi",
+      "other",
+      "other",
+      "reject",
+      ""
+    ],
+    [
+      "youth.com.vn/posts/chinh-thuc-mo-don-dang-ky-chuoi-elite-works",
+      "other",
+      "event",
+      "reject",
+      ""
+    ],
+    [
+      "vnexpress.net/bac-them-don-canh-sat-21-nam-doi-tre-tan-truong-",
+      "other",
+      "other",
+      "reject",
+      ""
+    ],
+    [
+      "thanhnien.vn/bo-gd-dt-khong-chay-theo-thu-hang-nhung-cung-khon",
+      "other",
+      "event",
+      "reject",
+      ""
+    ],
+    [
+      "thanhnien.vn/sinh-vien-truong-dh-hang-hai-hao-hung-kham-pha-bi",
+      "other",
+      "other",
+      "reject",
+      ""
+    ],
+    [
+      "uii.ueh.edu.vn/en/recap-investment-fundraising-simulation-entr",
+      "other",
+      "other",
+      "reject",
+      ""
+    ],
+    [
+      "thanhnien.vn/thong-tin-chinh-thuc-ve-ky-thi-danh-gia-nang-luc-",
+      "other",
+      "other",
+      "reject",
+      ""
+    ],
+    [
+      "thanhnien.vn/de-xuat-sinh-vien-xay-dung-nhat-ky-su-dung-ai-khi",
+      "other",
+      "other",
+      "reject",
+      ""
+    ]
+  ]
+}

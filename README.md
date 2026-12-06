@@ -9,7 +9,7 @@ in Ho Chi Minh City. It keeps per-field provenance and leaves facts unknown when
 Students get an evidence-based skill profile, and the app helps them form complementary teams with an explainable
 optimiser.
 
-- **Competition intelligence**: registry of 20 sources. The pipeline runs discovery → fetch (robots.txt, SSRF
+- **Competition intelligence**: registry of 22 sources. The pipeline runs discovery → fetch (robots.txt, SSRF
   guard, politeness) → parse → classify → extract → resolve → reconcile → publish → monitor. Each field carries
   its source, evidence quote and time. Moderation states and conflict review are built in.
 - **Search**: Vietnamese natural-language queries with or without diacritics, turned into removable filter chips.
@@ -117,7 +117,7 @@ and `uv run python -m eval.assistant` measures tool selection on 15 representati
 | `uv run python -m conexus.cli reprocess [--reset]` | Re-run extraction after rule changes (`--reset` rebuilds ingested competitions; not allowed in production) |
 | `uv run python -m conexus.cli reindex` | Rebuild search documents and embeddings |
 | `uv run pytest` | Backend tests (creates an isolated `conexus_test` database) |
-| `uv run ruff check . && uv run ruff format --check .` | Lint |
+| `uv run ruff check conexus eval tests` and `uv run ruff format --check conexus eval tests` | Backend lint and formatting used by CI |
 | `npm run lint && npm run typecheck && npm run build` | Frontend checks |
 | `PW_CHANNEL=msedge npm run test:e2e` | Playwright desktop + Pixel 7 journeys and axe scans (needs API, web and fixtures running) |
 | `uv run python -m conexus.cli repair-field-states [--apply]` | Find (and fix) accepted field values left behind when a value changed |

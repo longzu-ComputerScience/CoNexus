@@ -56,11 +56,13 @@ export function CompetitionActions({ competition: c }: { competition: Competitio
   }
 
   // One primary action: register with the organiser when that is possible here, otherwise build a team.
-  const register = !closed && c.registration_url;
+  const chooseForm = Boolean(c.entry_forms?.length);
+  const register = !closed && (chooseForm || c.registration_url);
   const rules = rulesHref(c);
   return (
     <div className="mt-5 flex flex-wrap items-center gap-2">
-      {register && (
+      {register && chooseForm && <a href="#entry-forms" className={buttonClass("primary")}>Chọn biểu mẫu đăng ký</a>}
+      {register && !chooseForm && (
         <a href={c.registration_url!} target="_blank" rel="noopener noreferrer" className={buttonClass("primary")} onClick={() => track("registration_click", c.slug)}>
           Đăng ký với ban tổ chức <ArrowUpRight className="size-4" aria-hidden />
         </a>
@@ -266,4 +268,9 @@ export function ReportDialog({ open, onOpenChange, targetType, targetId }: { ope
       </div>
     </Dialog>
   );
+}
+
+export function EntryFormLink({ form, slug }: { form: { label: string; url: string }; slug: string }) {
+  return <a className="link" href={form.url} target="_blank" rel="noopener noreferrer"
+    onClick={() => track("registration_click", slug)}>{form.label.replace(/\s+(?:tại đây|here)\s*[.!]?$/i, "")}</a>;
 }

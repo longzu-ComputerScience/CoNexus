@@ -20,7 +20,7 @@ from conexus.skills.taxonomy import load_taxonomy
 from conexus.text import fold
 
 # Evidence at least this strong counts as shown, not just claimed (see skills.profile.SUPPORT_WEIGHT).
-SHOWN = {"present_in_project", "used_by_user", "demonstrated"}
+SHOWN = {"used_by_user", "demonstrated"}
 IMPORTANCE = {"critical": 3.0, "important": 2.0, "nice": 1.0}
 MIN_ROLE_SHARE = 0.5
 

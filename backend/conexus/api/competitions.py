@@ -107,9 +107,11 @@ def list_competitions(
 
 
 @router.get("/competitions/{slug}")
-def get_detail(slug: str, db: Session = Depends(get_db), viewer: User | None = Depends(optional_user)):
+def get_detail(
+    slug: str, compact: bool = False, db: Session = Depends(get_db), viewer: User | None = Depends(optional_user)
+):
     c = get_competition(db, slug, viewer)
-    out = detail(db, c)
+    out = detail(db, c, compact=compact)
     if viewer:
         interest = db.get(CompetitionInterest, (viewer.id, c.id))
         watch = db.get(Watch, (viewer.id, c.id))

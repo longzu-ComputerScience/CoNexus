@@ -51,6 +51,15 @@ def main(argv: list[str] | None = None) -> dict:
             for col, label in CORE.items()
             if hasattr(Competition, col)
         }
+        from conexus.competitions.awards import award_tiers
+
+        for label, present in (
+            ("tổng quan có nguồn", lambda c: bool(c.overview)),
+            ("giải có hạng", lambda c: bool(award_tiers(c.prize_text))),
+            ("có đường đăng ký theo đối tượng hoặc chung", lambda c: bool(c.entry_forms or c.registration_url)),
+            ("hướng dẫn theo mốc", lambda c: any(r.instructions for r in c.rounds)),
+        ):
+            coverage[label] = {"present": sum(present(c) for c in live), "of": n}
         with_rules = set(db.scalars(select(EligibilityRule.competition_id).distinct()))
         coverage["điều kiện (luật có cấu trúc)"] = {"present": sum(1 for c in live if c.id in with_rules), "of": n}
         statuses = Counter(status_of(c) for c in live)

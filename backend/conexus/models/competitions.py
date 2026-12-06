@@ -94,6 +94,10 @@ class Competition(Base):
     edition_year: Mapped[int | None] = mapped_column(SmallInteger)
     organization_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("organizations.id"))
     organizer_name: Mapped[str | None] = mapped_column(String(300))
+    eligibility_edited: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    rounds_edited: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    overview: Mapped[str | None] = mapped_column(Text)
+    entry_forms: Mapped[list | None] = mapped_column(JSONB(none_as_null=True))
     summary: Mapped[str | None] = mapped_column(Text)
     categories: Mapped[list[str]] = mapped_column(ARRAY(String(32)), default=list)
     disciplines: Mapped[list[str]] = mapped_column(ARRAY(String(32)), default=list)
@@ -162,6 +166,9 @@ class CompetitionRound(Base):
     ends_on: Mapped[date | None] = mapped_column(Date)
     mode: Mapped[str] = mapped_column(String(16), default="unknown")
     location: Mapped[str | None] = mapped_column(String(300))
+    kind: Mapped[str] = mapped_column(String(20), server_default="round")
+    resource_url: Mapped[str | None] = mapped_column(String(600))
+    instructions: Mapped[str | None] = mapped_column(Text)
     mandatory_attendance: Mapped[bool | None] = mapped_column(Boolean)
 
 

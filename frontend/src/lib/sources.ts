@@ -25,14 +25,33 @@ export function documentLabel(url: string, title: string | null, competitionTitl
   }
 }
 
+/** Tracking parameters identify a click, not a different document. Keep resource ids and fragments. */
+export function sourceUrlKey(raw: string): string {
+  try {
+    const url = new URL(raw);
+    for (const key of [...url.searchParams.keys()]) {
+      if (/^(utm_|fbclid$|gclid$)/i.test(key)) url.searchParams.delete(key);
+    }
+    url.searchParams.sort();
+    return url.href;
+  } catch {
+    return raw;
+  }
+}
+
 /** Documents grouped by the source that published them, official sources first, one group per real source. */
 export function groupSources(sources: Source[]): { name: string; reliability: string; docs: Source[] }[] {
   const order = ["official", "semi_official", "aggregator", "community"];
   const groups = new Map<string, { name: string; reliability: string; docs: Source[] }>();
-  for (const s of sources) {
+  const seen = new Set<string>();
+  for (const s of [...sources].sort((a, b) => order.indexOf(a.reliability) - order.indexOf(b.reliability))) {
+    const url = sourceUrlKey(s.url);
+    if (seen.has(url)) continue;
+    seen.add(url);
     const key = `${s.source_name}|${s.reliability}`;
     if (!groups.has(key)) groups.set(key, { name: s.source_name, reliability: s.reliability, docs: [] });
-    groups.get(key)!.docs.push(s);
+    const docs = groups.get(key)!.docs;
+    docs.push(s);
   }
   return [...groups.values()].sort((a, b) => order.indexOf(a.reliability) - order.indexOf(b.reliability));
 }

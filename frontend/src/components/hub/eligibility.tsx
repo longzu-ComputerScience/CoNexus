@@ -37,14 +37,15 @@ export function EligibilityPanel({ competition: c }: { competition: CompetitionD
   const { loggedIn } = useMe();
   const { data, error, isLoading } = useSWR<EligibilityData>(loggedIn ? `/api/competitions/${c.slug}/eligibility` : null);
   const hasRules = c.eligibility_rules.length > 0;
+  const additionalRules = c.eligibility_rules.filter((r) => !c.target_participants || !r.raw_text || !c.target_participants.includes(r.raw_text));
   const disputed = c.conflicts.includes("target_participants");
   return (
     <section aria-labelledby="eligibility">
       <SectionTitle id="eligibility">Điều kiện tham gia</SectionTitle>
-      {!hasRules && !c.target_participants && <p className="text-[15px] text-ink-2">Chưa công bố điều kiện tham gia.</p>}
-      {hasRules && !loggedIn && (
+      {!hasRules && !c.target_participants && <p className="text-[15px] text-ink-2">Nguồn hiện có chưa nêu rõ đối tượng tham gia.</p>}
+      {additionalRules.length > 0 && !loggedIn && (
         <ul className="space-y-1.5 text-[15px]">
-          {c.eligibility_rules.map((r, i) => <li key={i} className="flex gap-2"><span className="text-ink-3" aria-hidden>•</span>{describeRule(r)}</li>)}
+          {additionalRules.map((r, i) => <li key={i} className="flex gap-2"><span className="text-ink-3" aria-hidden>•</span>{describeRule(r)}</li>)}
         </ul>
       )}
       {hasRules && loggedIn && isLoading && <Skeleton className="h-16" />}
@@ -52,7 +53,6 @@ export function EligibilityPanel({ competition: c }: { competition: CompetitionD
       {hasRules && loggedIn && data && <EligibilityVerdict e={data} sourcesHref="#sources" />}
       {c.target_participants && (
         <div className={hasRules ? "mt-4" : undefined}>
-          {hasRules && <p className="text-[13px] text-ink-3">Thể lệ ghi</p>}
           <p className="mt-0.5 whitespace-pre-line text-[14px] leading-relaxed text-ink-2">{c.target_participants.replace(/\s+-\s+/g, "\n- ")}</p>
         </div>
       )}

@@ -28,7 +28,7 @@ export function KeyFacts({ competition: c }: { competition: CompetitionDetail })
     { field: "fee_vnd", label: "Lệ phí", value: c.fee_vnd !== null ? formatVND(c.fee_vnd) : c.fee_text, required: true },
     { field: "prize_total_vnd", label: "Giải thưởng", value: c.prize_total_vnd ? `Tổng ${formatVND(c.prize_total_vnd)}` : prizeHeadline(c.prize_text) },
   ];
-  const disputed = new Set(c.conflicts.map((f) => (f === "venue_detail" ? "venue_city" : f === "fee_text" ? "fee_vnd" : f === "prize_text" ? "prize_total_vnd" : f)));
+  const disputed = new Map(c.conflicts.map((f) => [f === "venue_detail" ? "venue_city" : f === "fee_text" ? "fee_vnd" : f === "prize_text" ? "prize_total_vnd" : f, f]));
   const shown = rows.filter((r) => r.value || r.required || disputed.has(r.field));
   return (
     <section aria-labelledby="facts">
@@ -38,9 +38,9 @@ export function KeyFacts({ competition: c }: { competition: CompetitionDetail })
           <div key={r.field} className="grid grid-cols-[7rem_1fr] gap-3 py-2.5 text-[14px]">
             <dt className="text-ink-3">{r.label}</dt>
             <dd className="min-w-0">
-              {r.value ? <span className="text-ink">{r.value}</span> : <span className="text-ink-3">Chưa công bố</span>}
+              {r.value ? <span className="text-ink">{r.value}</span> : <span className="text-ink-3">Chưa rõ</span>}
               {disputed.has(r.field) && (
-                <a href={`#field-${r.field}`} className="mt-0.5 flex items-center gap-1 text-[13px] text-accent hover:underline">
+                <a href={`#field-${disputed.get(r.field)}`} className="mt-0.5 flex items-center gap-1 text-[13px] text-accent hover:underline">
                   <AlertTriangle className="size-3.5 shrink-0" aria-hidden /> Các nguồn ghi khác nhau
                 </a>
               )}

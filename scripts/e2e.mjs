@@ -141,7 +141,7 @@ if (!noBuild) {
   say("building the web app (production build)…");
   run(isWin ? "npx.cmd" : "npx", ["next", "build"], { cwd: frontendDir, env: webEnv, shell: isWin });
 }
-start("api", python[0], ["-m", "uvicorn", "conexus.main:app", "--host", "127.0.0.1", "--port", API_PORT], { cwd: backendDir, env: e2eEnv });
+start("api", python[0], ["-m", "uvicorn", "conexus.main:app", "--host", "127.0.0.1", "--port", API_PORT, "--no-proxy-headers"], { cwd: backendDir, env: e2eEnv });
 start("worker", python[0], ["-m", "conexus.worker"], { cwd: backendDir, env: e2eEnv });
 start("web", `npx next start -p ${WEB_PORT}`, [], { cwd: frontendDir, env: webEnv, shell: true });
 

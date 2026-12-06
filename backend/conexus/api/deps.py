@@ -73,4 +73,21 @@ def audit(
 
 
 def client_key(request: Request) -> str:
-    return request.client.host if request.client else "unknown"
+    peer = request.client.host if request.client else None
+    try:
+        address = ipaddress.ip_address(peer or "")
+    except ValueError:
+        return "unknown"
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped:
+        address = address.ipv4_mapped
+    if any(address in network for network in get_settings().trusted_ingress_networks):
+        values = request.headers.getlist("x-real-ip")
+        if len(values) == 1 and "%" not in values[0]:
+            try:
+                client = ipaddress.ip_address(values[0].strip())
+                if isinstance(client, ipaddress.IPv6Address) and client.ipv4_mapped:
+                    client = client.ipv4_mapped
+                return str(client)
+            except ValueError:
+                pass
+    return str(address)

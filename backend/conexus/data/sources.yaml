@@ -186,3 +186,31 @@
 - {key: haui, name: Trường Đại học Công nghiệp Hà Nội, homepage: https://www.haui.edu.vn/, organization_name: Trường Đại học Công nghiệp Hà Nội, source_type: university, access_method: manual, reliability: official, permission: unverified, permission_note: "Robots not yet reviewed; fetches still honour robots.txt at request time.", categories: [ai_data], config: {}}
 - {key: ctu, name: Trường Đại học Cần Thơ, homepage: https://crd.ctu.edu.vn/, organization_name: Trường Đại học Cần Thơ, source_type: university, access_method: manual, reliability: official, permission: unverified, permission_note: "Robots not yet reviewed; fetches still honour robots.txt at request time.", categories: [startup], config: {}}
 - {key: thitruongtaichinhtiente, name: Thị trường Tài chính Tiền tệ — Góc sinh viên, homepage: https://thitruongtaichinhtiente.vn/, organization_name: Tạp chí Thị trường Tài chính Tiền tệ, source_type: aggregator, access_method: manual, reliability: aggregator, permission: manual_only, permission_note: "robots.txt allows articles, but article pages answer HTTP 403 to automated clients (2026-11-29); text submissions only.", categories: [finance, business], config: {}}
+
+- key: tdtu-cecs
+  name: Trung tâm Hợp tác doanh nghiệp và Khởi nghiệp TDTU
+  homepage: https://cecs.tdtu.edu.vn/
+  source_type: university
+  access_method: html_list
+  reliability: official
+  permission: robots_allowed
+  permission_note: "Individual public announcement /node/2900 fetched by the robots-aware pipeline on 2026-12-06. Metadata and short evidence only."
+  categories: [startup]
+  crawl_delay_s: 5
+  update_interval_hours: 24
+  config:
+    list_urls: [https://cecs.tdtu.edu.vn/]
+    link_pattern: '^https://cecs\.tdtu\.edu\.vn/node/\d+$'
+    title_pattern: '^Cuộc thi.*(?:TDTU|Tôn Đức Thắng)'
+    max_entries: 8
+
+- key: green-future-foundation
+  name: Quỹ Vì tương lai xanh
+  homepage: https://foundationforgreenfuture.com/
+  source_type: community
+  access_method: manual
+  reliability: official
+  permission: robots_allowed
+  permission_note: "Organizer's publicly linked 2026 competition rulebook read with robots checks, 2026-12-06. No image reuse recorded."
+  categories: [hackathon]
+  config: {}

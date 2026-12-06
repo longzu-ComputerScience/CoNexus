@@ -148,11 +148,15 @@ def publication_risks(comp: Competition, db: Session | None = None) -> list[str]
         risks.append("old_edition")
     if status_of(comp) in ("closed", "ended"):
         risks.append("registration_closed")
+    urls = [form["url"] for form in comp.entry_forms or []]
     if comp.registration_url:
-        u = urlparse(comp.registration_url)
+        urls.append(comp.registration_url)
+    for url in urls:
+        u = urlparse(url)
         host = (u.hostname or "").lower().removeprefix("www.")
         if u.scheme != "https" or host in SHORTENERS or re.fullmatch(r"[\d.:]+", host or "x"):
             risks.append("unusual_registration_link")
+            break
     if comp.official_url is None:
         risks.append("aggregator_only")
     return risks
@@ -172,7 +176,7 @@ def decide_publication(comp: Competition, reliability: str, cls_score: float, co
     # together with an event date. Everything else waits for a moderator.
     has_core = bool(comp.title) and (
         comp.registration_deadline_on is not None
-        or (comp.registration_url is not None and comp.event_ends_on is not None)
+        or (bool(comp.registration_url or comp.entry_forms) and comp.event_ends_on is not None)
     )
     trusted = reliability in ("official", "semi_official", "aggregator")
     if has_core and trusted and cls_score >= 6.0:
@@ -220,6 +224,7 @@ def ingest_parsed(
     ref = reference or (published.astimezone(UTC).date() if published else local_now().date())
     source = doc.source
     ex: Extraction = extract_all(parsed, reference=ref, institutions=_institutions(db), site_name=parsed.site_name)
+    previous_extraction = doc.extraction
     doc.extraction = ex.as_json()
     title_item = ex.fields.get("title")
     if title_item is not None and is_letterhead(doc.title):
@@ -244,11 +249,7 @@ def ingest_parsed(
     deadline_date = _date_or_none(deadline.value["date"]) if deadline else None
     event_end = _date_or_none(ex.fields["event_ends_on"].value) if "event_ends_on" in ex.fields else None
     reg_url = ex.fields["registration_url"].value if "registration_url" in ex.fields else None
-    organizer = (
-        ex.fields["organizer_name"].value
-        if "organizer_name" in ex.fields
-        else (source.organization_name if source else None)
-    )
+    organizer = ex.fields["organizer_name"].value if "organizer_name" in ex.fields else None
     is_update = cls.label == "competition_update"
     if force.get("competition_id"):
         from conexus.ingestion.resolve import Resolution
@@ -303,7 +304,6 @@ def ingest_parsed(
             edition_year=year,
             data_origin="ingested",
             official_url=doc.url if reliability in ("official", "semi_official") else None,
-            organizer_name=source.organization_name if source and reliability == "official" else None,
             publication_state="draft",
         )
         db.add(comp)
@@ -317,15 +317,33 @@ def ingest_parsed(
     note_image_candidate(comp, parsed.image_url, doc.url, reliability, source=source)
     if (comp.image_url, comp.image_rights) != before:
         posters.schedule(db, comp)  # resized copies when the image became displayable; old copies dropped
-    if ex.eligibility and (not comp.eligibility_rules or reliability in ("official", "semi_official")):
+    earlier_rules = (previous_extraction or {}).get("eligibility", [])
+    current_rules = [
+        {"kind": r.kind, "params": r.params, "raw_text": r.raw_text, "origin": r.origin} for r in comp.eligibility_rules
+    ]
+    # A corrected reading may replace the same source's old machine-generated conditions.
+    if (
+        not comp.eligibility_edited
+        and ex.eligibility
+        and comp.target_participants
+        == (ex.fields["target_participants"].value if "target_participants" in ex.fields else None)
+        and (not current_rules or current_rules == earlier_rules or reliability in ("official", "semi_official"))
+    ):
         replace_eligibility(db, comp, ex.eligibility)
-    if ex.rounds and (not comp.rounds or reliability in ("official", "semi_official")):
+    if ex.rounds and not comp.rounds_edited and (not comp.rounds or reliability in ("official", "semi_official")):
         comp.rounds.clear()
         db.flush()
         for i, r in enumerate(ex.rounds[:8]):
             comp.rounds.append(
                 CompetitionRound(
-                    position=i, name=r["name"], starts_on=r["starts_on"], ends_on=r["ends_on"], mode=r["mode"]
+                    position=i,
+                    kind=r.get("kind", "round"),
+                    resource_url=r.get("resource_url"),
+                    instructions=r.get("instructions"),
+                    name=r["name"],
+                    starts_on=r["starts_on"],
+                    ends_on=r["ends_on"],
+                    mode=r["mode"],
                 )
             )
     rebuild_requirements(db, comp, ex.skill_mentions)

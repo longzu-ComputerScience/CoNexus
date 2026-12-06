@@ -16,12 +16,11 @@ test("anonymous visitor searches competitions and inspects provenance", async ({
   await expect(page.getByRole("complementary", { name: "Thông tin chính" })).toBeVisible({ timeout: 30_000 });
   // Key facts first; a fact the sources do not state is labelled, never invented.
   await expect(page.getByText("Hạn đăng ký").first()).toBeVisible();
-  // Evidence for each field is one disclosure away, in the single sources section.
+  // Source documents are one disclosure away, in the single sources section.
   const sources = page.locator("section", { has: page.getByRole("heading", { name: "Nguồn và thể lệ" }) });
+  await sources.getByText(/Xem nguồn và tài liệu/).click();
   await expect(sources.getByText(/Nguồn chính thức|Trang tổng hợp|Đơn vị liên quan|Cộng đồng/).first()).toBeVisible();
-  await sources.getByText("Đối chiếu từng thông tin với nguồn").click();
-  await expect(sources.locator("dl dt").first()).toBeVisible();
-  expect(await sources.locator("dl dd").count()).toBeGreaterThan(0);
+  await expect(sources.locator("details a[href^='http']").first()).toBeVisible();
   const a11y = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   const serious = a11y.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
   expect(serious.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);

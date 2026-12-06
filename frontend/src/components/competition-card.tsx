@@ -73,7 +73,7 @@ function DeadlineTile({ c }: { c: Card }) {
  *  says what the tile cannot: the time of day and how long is left. The full date is always read out. */
 function DeadlineLine({ c }: { c: Card }) {
   if (!c.deadline) {
-    return <>{c.status === "upcoming" && c.opens_on ? `Mở đăng ký ${formatDate(c.opens_on)}` : "Chưa công bố hạn đăng ký"}</>;
+    return <>{c.status === "upcoming" && c.opens_on ? `Mở đăng ký ${formatDate(c.opens_on)}` : "Chưa rõ hạn đăng ký"}</>;
   }
   const live = c.status === "open" || c.status === "closing_soon";
   const rel = live ? relativeDeadline(c.deadline) : null;
@@ -130,6 +130,7 @@ export function CompetitionCard({ c, priority, children }: { c: Card; priority?:
             <LinkPending />
           </Link>
         </h3>
+        {!c.image && c.has_overview && c.summary && <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-ink-2">{c.summary}</p>}
         {c.organizer && <p className="mt-1 line-clamp-1 text-[13px] text-ink-2" title={c.organizer}>{c.organizer}</p>}
         </div>
         {(where || size || prize || c.fee_vnd === 0) && (
