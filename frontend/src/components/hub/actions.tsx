@@ -7,9 +7,10 @@ import useSWR from "swr";
 
 import { Dialog } from "@/components/overlay";
 import { useToast } from "@/components/toast";
-import { Button, ButtonLink, Checkbox, Field, Select, Textarea } from "@/components/ui";
+import { Button, ButtonLink, buttonClass, Checkbox, Field, Select, Textarea } from "@/components/ui";
 import { apiSend } from "@/lib/api";
 import { useMe } from "@/lib/auth";
+import { rulesHref } from "@/lib/sources";
 import type { CompetitionDetail, Role } from "@/lib/types";
 
 const INTEREST_OPTIONS = [
@@ -26,7 +27,6 @@ export function CompetitionActions({ competition: c }: { competition: Competitio
   const toast = useToast();
   const [watching, setWatching] = useState(c.me?.watching ?? false);
   const [interestOpen, setInterestOpen] = useState(false);
-  const [reportOpen, setReportOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const interest = c.me?.interest;
   const closed = ["closed", "ended", "cancelled"].includes(c.status);
@@ -54,44 +54,51 @@ export function CompetitionActions({ competition: c }: { competition: Competitio
     }
   }
 
+  // One primary action: register with the organiser when that is possible here, otherwise build a team.
+  const register = !closed && c.registration_url;
+  const rules = rulesHref(c);
   return (
     <div className="mt-5 flex flex-wrap items-center gap-2">
+      {register && (
+        <a href={c.registration_url!} target="_blank" rel="noopener noreferrer" className={buttonClass("primary")}>
+          Đăng ký với ban tổ chức <ArrowUpRight className="size-4" aria-hidden />
+        </a>
+      )}
       {c.me?.team ? (
-        <ButtonLink href={`/teams/${c.me.team.id}`}>
-          <Users className="size-4" /> Đội của bạn: {c.me.team.name}
+        <ButtonLink href={`/teams/${c.me.team.id}`} variant={register ? "secondary" : "primary"}>
+          <Users className="size-4" aria-hidden /> Đội của bạn: {c.me.team.name}
         </ButtonLink>
       ) : (
         !closed && (
-          <ButtonLink href={loggedIn ? `/teams/new?competition=${c.slug}` : `/login?next=${encodeURIComponent(`/teams/new?competition=${c.slug}`)}`}>
-            <Plus className="size-4" /> Tạo đội
+          <ButtonLink
+            href={loggedIn ? `/teams/new?competition=${c.slug}` : `/login?next=${encodeURIComponent(`/teams/new?competition=${c.slug}`)}`}
+            variant={register ? "secondary" : "primary"}
+          >
+            <Plus className="size-4" aria-hidden /> Tạo đội
           </ButtonLink>
         )
       )}
-      {!closed && (
+      {!closed && !c.me?.team && (
         <Button variant="secondary" onClick={() => requireLogin() && setInterestOpen(true)}>
-          <UserCheck className="size-4" />
+          <UserCheck className="size-4" aria-hidden />
           {interest ? INTEREST_OPTIONS.find((o) => o.value === interest.status)?.label ?? "Quan tâm" : "Tìm đồng đội"}
         </Button>
       )}
-      <Button variant="secondary" onClick={toggleWatch} loading={busy} aria-pressed={watching}>
-        {watching ? <BellOff className="size-4" /> : <Bell className="size-4" />}
-        {watching ? "Đang theo dõi" : "Theo dõi"}
-      </Button>
-      <ButtonLink href={`/assistant?c=${c.slug}`} variant="secondary">
-        <MessageSquare className="size-4" /> Hỏi trợ lý
-      </ButtonLink>
-      {c.registration_url && (
-        <a href={c.registration_url} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-1.5 px-2 text-sm text-brand-ink hover:underline">
-          Đăng ký với ban tổ chức <ArrowUpRight className="size-4" />
+      {!register && rules && (
+        <a href={rules} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary")}>
+          Xem thể lệ <ArrowUpRight className="size-4" aria-hidden />
         </a>
       )}
-      <button onClick={() => (loggedIn ? setReportOpen(true) : requireLogin())} className="ml-auto inline-flex items-center gap-1.5 text-[13px] text-ink-3 hover:text-ink">
-        <Flag className="size-3.5" /> Báo thông tin sai
-      </button>
+      <Button variant="ghost" onClick={toggleWatch} loading={busy} aria-pressed={watching}>
+        {watching ? <BellOff className="size-4" aria-hidden /> : <Bell className="size-4" aria-hidden />}
+        {watching ? "Đang theo dõi" : "Theo dõi"}
+      </Button>
+      <ButtonLink href={`/assistant?c=${c.slug}`} variant="ghost">
+        <MessageSquare className="size-4" aria-hidden /> Hỏi trợ lý
+      </ButtonLink>
       {interestOpen && me && (
         <InterestDialog competition={c} onClose={() => setInterestOpen(false)} emailVerified={me.email_verified} />
       )}
-      <ReportDialog open={reportOpen} onOpenChange={setReportOpen} targetType="competition" targetId={c.id} />
     </div>
   );
 }
@@ -194,6 +201,26 @@ function InterestDialog({ competition: c, onClose, emailVerified }: { competitio
         </div>
       )}
     </Dialog>
+  );
+}
+
+/** "Báo thông tin sai", next to the sources it is about. Signed-out visitors are sent to log in first. */
+export function ReportInfoButton({ competitionId }: { competitionId: string }) {
+  const { loggedIn } = useMe();
+  const router = useRouter();
+  const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => (loggedIn ? setOpen(true) : router.push(`/login?next=${encodeURIComponent(pathname)}`))}
+        className="inline-flex items-center gap-1.5 text-ink-2 underline-offset-4 hover:text-ink hover:underline"
+      >
+        <Flag className="size-3.5" aria-hidden /> Báo thông tin sai
+      </button>
+      <ReportDialog open={open} onOpenChange={setOpen} targetType="competition" targetId={competitionId} />
+    </>
   );
 }
 

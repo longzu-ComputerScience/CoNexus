@@ -87,7 +87,7 @@ function RuleDetail({ r, sourcesHref, profileHref }: { r: RuleResult; sourcesHre
   if (r.gap === "source")
     return (
       <p className="text-[13px] text-ink-3">
-        Nguồn chưa nêu đối tượng được tham gia.{sourcesHref && <> <a href={sourcesHref} className="link">Xem nguồn</a></>}
+        Chưa công bố điều kiện này.{sourcesHref && <> <a href={sourcesHref} className="link">Xem nguồn</a></>}
       </p>
     );
   return (

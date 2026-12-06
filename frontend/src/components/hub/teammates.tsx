@@ -48,9 +48,13 @@ function TeamList({ teams, competition: c }: { teams?: TeamItem[]; competition: 
   if (!teams) return <Skeleton className="h-28" />;
   if (teams.length === 0)
     return (
-      <EmptyState title="Chưa có đội nào cho cuộc thi này" action={!c.me?.team && <ButtonLink href={`/teams/new?competition=${c.slug}`} size="sm">Tạo đội đầu tiên</ButtonLink>}>
-        Tạo đội, khai báo vai trò còn thiếu và CoNexus sẽ gợi ý người phù hợp trong danh sách tìm đội.
-      </EmptyState>
+      ["closed", "ended", "cancelled"].includes(c.status) ? (
+        <EmptyState title="Chưa có đội nào cho cuộc thi này" />
+      ) : (
+        <EmptyState title="Chưa có đội nào cho cuộc thi này" action={!c.me?.team && <ButtonLink href={`/teams/new?competition=${c.slug}`} size="sm">Tạo đội đầu tiên</ButtonLink>}>
+          Tạo đội, khai báo vai trò còn thiếu và CoNexus sẽ gợi ý người phù hợp trong danh sách tìm đội.
+        </EmptyState>
+      )
     );
   return (
     <ul className="divide-y divide-line rounded-lg border border-line bg-surface">

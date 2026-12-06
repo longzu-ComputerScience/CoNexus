@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { CATEGORY_LABEL, daysUntil, formatDate, formatVND, MODE_LABEL, relativeDeadline, STATUS_LABEL, teamSize, timeAgo, todayVN } from "@/lib/format";
 import type { CompetitionCard as Card, CompetitionStatus } from "@/lib/types";
 import { PosterThumb, PosterTint } from "./cover-image";
+import { LinkPending } from "./link-pending";
 
 const STATUS_TONE: Record<CompetitionStatus, string> = {
   open: "text-good",
@@ -126,6 +127,7 @@ export function CompetitionCard({ c, priority, children }: { c: Card; priority?:
         <h3 className="mt-3 line-clamp-3 text-[16px] font-semibold leading-snug text-ink">
           <Link href={href} className="card-link after:absolute after:inset-0 focus-visible:outline-none group-hover:underline decoration-1 underline-offset-4">
             {c.title}
+            <LinkPending />
           </Link>
         </h3>
         {c.organizer && <p className="mt-1 line-clamp-1 text-[13px] text-ink-2" title={c.organizer}>{c.organizer}</p>}
