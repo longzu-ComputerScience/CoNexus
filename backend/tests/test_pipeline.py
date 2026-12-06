@@ -347,3 +347,45 @@ def test_site_default_images_and_news_photo_crops_are_not_poster_candidates():
     )
     assert not _NOT_A_POSTER.search("/2026/11/0/1795928719153-geoid-discovery-science-contest-poster.jpg")
     assert not _NOT_A_POSTER.search("/youth-media/post-thumbnails/5c642ec2da294d21b6e7d09a1d9e3531.jpg")
+
+
+def test_publication_risks_and_policy_modes(monkeypatch):
+    from datetime import timedelta
+
+    from conexus.competitions.status import local_now
+    from conexus.config import get_settings
+    from conexus.ingestion.pipeline import decide_publication, publication_risks
+    from conexus.models import Competition
+
+    today = local_now().date()
+
+    def comp(**kw):
+        base = dict(
+            slug="x",
+            title="Cuộc thi",
+            data_origin="ingested",
+            publication_state="draft",
+            lifecycle_flag="none",
+            registration_deadline_on=today + timedelta(days=20),
+            official_url="https://uni.edu.vn/cuoc-thi",
+            registration_url="https://forms.gle/abc",
+        )
+        return Competition(**{**base, **kw})
+
+    assert publication_risks(comp()) == []
+    assert "old_edition" in publication_risks(comp(edition_year=today.year - 5))
+    assert "unusual_registration_link" in publication_risks(comp(registration_url="https://bit.ly/x"))
+    assert "unusual_registration_link" in publication_risks(comp(registration_url="http://uni.edu.vn/dk"))
+    assert "aggregator_only" in publication_risks(comp(official_url=None))
+
+    settings = get_settings()
+    for policy, expected in (("baseline", "published"), ("shadow", "published"), ("risk_hold", "review")):
+        monkeypatch.setattr(settings, "publication_policy", policy)
+        c = comp(edition_year=today.year - 5)
+        decide_publication(c, "official", 8.0, [])
+        assert c.publication_state == expected, policy
+    # Low risks never hold.
+    monkeypatch.setattr(settings, "publication_policy", "risk_hold")
+    c = comp(official_url=None)
+    decide_publication(c, "aggregator", 8.0, [])
+    assert c.publication_state == "published"

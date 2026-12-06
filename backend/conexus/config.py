@@ -76,6 +76,9 @@ class Settings(BaseSettings):
     embedding_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
     embedding_cache_dir: str | None = None
 
+    # Auto-publication: "baseline" (pipeline.decide_publication as evaluated), "shadow" (same decisions, and logs the
+    # ones the risk checks in publication_risks would hold back), "risk_hold" (those go to review instead).
+    publication_policy: Literal["baseline", "shadow", "risk_hold"] = "shadow"
     worker_poll_interval_s: float = 2.0
     scheduler_enabled: bool = True
 

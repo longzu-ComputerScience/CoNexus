@@ -1,0 +1,464 @@
+{
+  "gold": "documents.yaml",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "documents_scored": 20,
+  "fields_per_document": 6,
+  "methods": {
+    "rules": {
+      "missed": 6,
+      "correct_null": 64,
+      "correct": 49,
+      "wrong": 1,
+      "precision": 0.98,
+      "recall": 0.875,
+      "errors_wrong_or_invented": 1,
+      "per_field": {
+        "deadline": {
+          "missed": 1,
+          "correct_null": 5,
+          "correct": 14
+        },
+        "deadline_time": {
+          "correct_null": 17,
+          "correct": 3
+        },
+        "team_min": {
+          "correct_null": 12,
+          "correct": 5,
+          "missed": 3
+        },
+        "team_max": {
+          "correct": 8,
+          "correct_null": 10,
+          "missed": 2
+        },
+        "mode": {
+          "wrong": 1,
+          "correct_null": 9,
+          "correct": 10
+        },
+        "fee": {
+          "correct_null": 11,
+          "correct": 9
+        }
+      }
+    },
+    "llm": {
+      "correct": 35,
+      "correct_null": 60,
+      "invented": 4,
+      "missed": 21,
+      "precision": 0.897,
+      "recall": 0.625,
+      "errors_wrong_or_invented": 4,
+      "per_field": {
+        "deadline": {
+          "correct": 13,
+          "correct_null": 3,
+          "invented": 2,
+          "missed": 2
+        },
+        "deadline_time": {
+          "correct_null": 15,
+          "invented": 2,
+          "missed": 3
+        },
+        "team_min": {
+          "correct_null": 12,
+          "missed": 5,
+          "correct": 3
+        },
+        "team_max": {
+          "missed": 6,
+          "correct_null": 10,
+          "correct": 4
+        },
+        "mode": {
+          "missed": 5,
+          "correct_null": 9,
+          "correct": 6
+        },
+        "fee": {
+          "correct_null": 11,
+          "correct": 9
+        }
+      }
+    },
+    "hybrid": {
+      "correct": 52,
+      "correct_null": 60,
+      "invented": 4,
+      "missed": 3,
+      "wrong": 1,
+      "precision": 0.912,
+      "recall": 0.929,
+      "errors_wrong_or_invented": 5,
+      "per_field": {
+        "deadline": {
+          "correct": 15,
+          "correct_null": 3,
+          "invented": 2
+        },
+        "deadline_time": {
+          "correct_null": 15,
+          "invented": 2,
+          "correct": 3
+        },
+        "team_min": {
+          "correct_null": 12,
+          "correct": 6,
+          "missed": 2
+        },
+        "team_max": {
+          "correct": 9,
+          "correct_null": 10,
+          "missed": 1
+        },
+        "mode": {
+          "wrong": 1,
+          "correct_null": 9,
+          "correct": 10
+        },
+        "fee": {
+          "correct_null": 11,
+          "correct": 9
+        }
+      }
+    }
+  },
+  "llm_evidence_checks": {
+    "verified": 39,
+    "quote_does_not_state_value": 3,
+    "quote_not_in_page": 1
+  },
+  "rules_vs_llm_disagreements": 0,
+  "usage": {
+    "input_tokens": 30317,
+    "output_tokens": 2819,
+    "latency_ms_p50": 1413,
+    "latency_ms_max": 7152
+  },
+  "errors": [],
+  "mistakes": [
+    [
+      "rules",
+      "vneconomy.vn/techconnect/phat-dong-cuoc-thi-asian-ha",
+      "deadline",
+      "2026-05-17",
+      null,
+      "missed"
+    ],
+    [
+      "llm",
+      "vneconomy.vn/techconnect/phat-dong-cuoc-thi-asian-ha",
+      "team_max",
+      "4",
+      null,
+      "missed"
+    ],
+    [
+      "rules",
+      "vneconomy.vn/techconnect/phat-dong-cuoc-thi-asian-ha",
+      "mode",
+      "hybrid",
+      "online",
+      "wrong"
+    ],
+    [
+      "llm",
+      "vneconomy.vn/techconnect/phat-dong-cuoc-thi-asian-ha",
+      "mode",
+      "hybrid",
+      null,
+      "missed"
+    ],
+    [
+      "hybrid",
+      "vneconomy.vn/techconnect/phat-dong-cuoc-thi-asian-ha",
+      "mode",
+      "hybrid",
+      "online",
+      "wrong"
+    ],
+    [
+      "llm",
+      "vhu.edu.vn/Resources/Docs/SubDomain/HomePage/2026/TH",
+      "team_min",
+      "1",
+      null,
+      "missed"
+    ],
+    [
+      "llm",
+      "vhu.edu.vn/Resources/Docs/SubDomain/HomePage/2026/TH",
+      "team_max",
+      "5",
+      null,
+      "missed"
+    ],
+    [
+      "llm",
+      "vhu.edu.vn/Resources/Docs/SubDomain/HomePage/2026/TH",
+      "mode",
+      "offline",
+      null,
+      "missed"
+    ],
+    [
+      "llm",
+      "ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-gcn-tai-cuoc-",
+      "deadline",
+      null,
+      "2026-12-10",
+      "invented"
+    ],
+    [
+      "hybrid",
+      "ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-gcn-tai-cuoc-",
+      "deadline",
+      null,
+      "2026-12-10",
+      "invented"
+    ],
+    [
+      "llm",
+      "ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-gcn-tai-cuoc-",
+      "deadline_time",
+      null,
+      "24:00",
+      "invented"
+    ],
+    [
+      "hybrid",
+      "ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-gcn-tai-cuoc-",
+      "deadline_time",
+      null,
+      "24:00",
+      "invented"
+    ],
+    [
+      "llm",
+      "crd.ctu.edu.vn/images/upload/thongbao/2026/The_le_CT",
+      "deadline_time",
+      "16:30",
+      null,
+      "missed"
+    ],
+    [
+      "rules",
+      "crd.ctu.edu.vn/images/upload/thongbao/2026/The_le_CT",
+      "team_min",
+      "1",
+      null,
+      "missed"
+    ],
+    [
+      "llm",
+      "crd.ctu.edu.vn/images/upload/thongbao/2026/The_le_CT",
+      "team_min",
+      "1",
+      null,
+      "missed"
+    ],
+    [
+      "hybrid",
+      "crd.ctu.edu.vn/images/upload/thongbao/2026/The_le_CT",
+      "team_min",
+      "1",
+      null,
+      "missed"
+    ],
+    [
+      "llm",
+      "crd.ctu.edu.vn/images/upload/thongbao/2026/The_le_CT",
+      "team_max",
+      "5",
+      null,
+      "missed"
+    ],
+    [
+      "llm",
+      "crd.ctu.edu.vn/images/upload/thongbao/2026/The_le_CT",
+      "mode",
+      "offline",
+      null,
+      "missed"
+    ],
+    [
+      "llm",
+      "ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-30000000-vnd-",
+      "team_min",
+      "1",
+      null,
+      "missed"
+    ],
+    [
+      "llm",
+      "ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-30000000-vnd-",
+      "team_max",
+      "5",
+      null,
+      "missed"
+    ],
+    [
+      "llm",
+      "ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-30000000-vnd-",
+      "mode",
+      "hybrid",
+      null,
+      "missed"
+    ],
+    [
+      "llm",
+      "ybox.vn/cuoc-thi/toan-quoc-co-hoi-xuat-ban-sach-giay",
+      "deadline_time",
+      "23:59",
+      null,
+      "missed"
+    ],
+    [
+      "rules",
+      "ybox.vn/cuoc-thi/cuoc-thi-viet-online-toi-tre-toi-ng",
+      "team_min",
+      "1",
+      null,
+      "missed"
+    ],
+    [
+      "rules",
+      "ybox.vn/cuoc-thi/cuoc-thi-viet-online-toi-tre-toi-ng",
+      "team_max",
+      "1",
+      null,
+      "missed"
+    ],
+    [
+      "llm",
+      "ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-chung-nhan-tr",
+      "deadline",
+      null,
+      "2026-12-19",
+      "invented"
+    ],
+    [
+      "hybrid",
+      "ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-chung-nhan-tr",
+      "deadline",
+      null,
+      "2026-12-19",
+      "invented"
+    ],
+    [
+      "llm",
+      "ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-chung-nhan-tr",
+      "deadline_time",
+      null,
+      "11:59",
+      "invented"
+    ],
+    [
+      "hybrid",
+      "ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-chung-nhan-tr",
+      "deadline_time",
+      null,
+      "11:59",
+      "invented"
+    ],
+    [
+      "llm",
+      "www.haui.edu.vn/vn/page/ts/detail/67666",
+      "deadline",
+      "2026-05-17",
+      null,
+      "missed"
+    ],
+    [
+      "llm",
+      "www.haui.edu.vn/vn/page/ts/detail/67666",
+      "mode",
+      "hybrid",
+      null,
+      "missed"
+    ],
+    [
+      "llm",
+      "ybox.vn/cuoc-thi/chau-a-thai-binh-duong-cuoc-thi-asi",
+      "team_min",
+      "1",
+      null,
+      "missed"
+    ],
+    [
+      "llm",
+      "ybox.vn/cuoc-thi/chau-a-thai-binh-duong-cuoc-thi-asi",
+      "team_max",
+      "4",
+      null,
+      "missed"
+    ],
+    [
+      "llm",
+      "ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-eur2000-tai-cu",
+      "deadline",
+      "2026-12-11",
+      null,
+      "missed"
+    ],
+    [
+      "llm",
+      "ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-eur2000-tai-cu",
+      "deadline_time",
+      "23:59",
+      null,
+      "missed"
+    ],
+    [
+      "rules",
+      "ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-giay-chung-nha",
+      "team_min",
+      "1",
+      null,
+      "missed"
+    ],
+    [
+      "llm",
+      "ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-giay-chung-nha",
+      "team_min",
+      "1",
+      null,
+      "missed"
+    ],
+    [
+      "hybrid",
+      "ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-giay-chung-nha",
+      "team_min",
+      "1",
+      null,
+      "missed"
+    ],
+    [
+      "rules",
+      "ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-giay-chung-nha",
+      "team_max",
+      "1",
+      null,
+      "missed"
+    ],
+    [
+      "llm",
+      "ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-giay-chung-nha",
+      "team_max",
+      "1",
+      null,
+      "missed"
+    ],
+    [
+      "hybrid",
+      "ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-giay-chung-nha",
+      "team_max",
+      "1",
+      null,
+      "missed"
+    ]
+  ]
+}

@@ -1,0 +1,648 @@
+{
+  "competitions_ingested": 51,
+  "by_state_and_verification": {
+    "disputed/unverified": 1,
+    "published/source_verified": 2,
+    "published/unverified": 33,
+    "review/unverified": 15
+  },
+  "auto_published_unreviewed": 34,
+  "auto_published_with_risk_flags": {
+    "aggregator_only": 30,
+    "registration_closed": 18,
+    "old_edition": 5
+  },
+  "shadow_policy_would_hold": 5,
+  "auto_published_later_corrected_or_conflicted": 2,
+  "rows": [
+    {
+      "title": "Cuộc Thi Viết \"Những Dấu Chân Xanh\" 2017",
+      "state": "published",
+      "verification": "unverified",
+      "status": "ended",
+      "auto_published": true,
+      "risks": [
+        "old_edition",
+        "registration_closed",
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Cuộc Thi Viết Online \"Tôi Trẻ, Tôi Ngẫm\"",
+      "state": "published",
+      "verification": "unverified",
+      "status": "ended",
+      "auto_published": true,
+      "risks": [
+        "old_edition",
+        "registration_closed",
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Scmission contest 2018 – Planning in fmcg supply chain",
+      "state": "published",
+      "verification": "unverified",
+      "status": "ended",
+      "auto_published": true,
+      "risks": [
+        "old_edition",
+        "registration_closed",
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Cuộc thi \"nâng cao nhận thức về giải pháp đô thị xanh tại việt nam\" / competition \"raising",
+      "state": "published",
+      "verification": "unverified",
+      "status": "ended",
+      "auto_published": true,
+      "risks": [
+        "old_edition",
+        "registration_closed",
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "SPEAK",
+      "state": "published",
+      "verification": "unverified",
+      "status": "ended",
+      "auto_published": true,
+      "risks": [
+        "old_edition",
+        "registration_closed",
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Cuộc Thi Phim Ngắn Quốc Tế 2026 (2026 International Micro-Short Drama Competition)",
+      "state": "published",
+      "verification": "unverified",
+      "status": "closed",
+      "auto_published": true,
+      "risks": [
+        "registration_closed",
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Cuộc Thi \"Vì Sao Tôi Học Tiếng Trung\"",
+      "state": "published",
+      "verification": "unverified",
+      "status": "closed",
+      "auto_published": true,
+      "risks": [
+        "registration_closed",
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Cuộc Thi Video \"Chọn Nghề, Chọn Tương Lai\"",
+      "state": "published",
+      "verification": "unverified",
+      "status": "closed",
+      "auto_published": true,
+      "risks": [
+        "registration_closed",
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Asia-Pacific Youth AIGC Creative Innovation Competition 2026 – 智聯亞太·青創未來",
+      "state": "published",
+      "verification": "unverified",
+      "status": "closed",
+      "auto_published": true,
+      "risks": [
+        "registration_closed",
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Cuộc thi ẩm thực nấu ngon chuẩn chef cùng ichiban",
+      "state": "published",
+      "verification": "unverified",
+      "status": "closed",
+      "auto_published": true,
+      "risks": [
+        "registration_closed",
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Cuộc thi Thiết kế Tranh Cổ động Tuyên truyền Phòng, Chống Ma Túy 2026",
+      "state": "published",
+      "verification": "unverified",
+      "status": "closed",
+      "auto_published": true,
+      "risks": [
+        "registration_closed",
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Đấu Trường Esports - Liên Minh Huyền Thoại",
+      "state": "published",
+      "verification": "unverified",
+      "status": "ended",
+      "auto_published": true,
+      "risks": [
+        "registration_closed",
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Cuộc thi MASTERMIND 2026",
+      "state": "published",
+      "verification": "unverified",
+      "status": "closed",
+      "auto_published": true,
+      "risks": [
+        "registration_closed",
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Đọc Sách Dệt Ước Mơ Mùa 11",
+      "state": "published",
+      "verification": "unverified",
+      "status": "closed",
+      "auto_published": true,
+      "risks": [
+        "registration_closed",
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "14th PHODAR Biennial Series Awards: Traces Remain",
+      "state": "published",
+      "verification": "unverified",
+      "status": "open",
+      "auto_published": true,
+      "risks": [
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Cuộc Thi \"Geoid Discovery Mùa XIII\"",
+      "state": "published",
+      "verification": "unverified",
+      "status": "unknown",
+      "auto_published": true,
+      "risks": [
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Cuộc thi Dự án khởi nghiệp tiềm năng Đại học Cần Thơ năm 2026 (CTU Startup 2026)",
+      "state": "published",
+      "verification": "unverified",
+      "status": "ended",
+      "auto_published": true,
+      "risks": [
+        "registration_closed"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Hội Thi Olympic Tiếng Anh Học Sinh, Sinh Viên Toàn Quốc Lần Thứ VIII 2026",
+      "state": "published",
+      "verification": "unverified",
+      "status": "open",
+      "auto_published": true,
+      "risks": [
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Startup Challenge 2027",
+      "state": "published",
+      "verification": "unverified",
+      "status": "open",
+      "auto_published": true,
+      "risks": [
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Cuộc thi khởi nghiệp sinh viên Văn Hiến năm 2026 – VHE startup Challenge",
+      "state": "published",
+      "verification": "unverified",
+      "status": "ended",
+      "auto_published": true,
+      "risks": [
+        "registration_closed"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Ideas4Wood 2026/2027 Design Contest",
+      "state": "published",
+      "verification": "unverified",
+      "status": "open",
+      "auto_published": true,
+      "risks": [
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Cuộc Thi \"Sáng Tạo Nghệ Thuật\"",
+      "state": "published",
+      "verification": "unverified",
+      "status": "open",
+      "auto_published": true,
+      "risks": [
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Cuộc Thi Viết Đọc Một Cuốn Sách Hay, Hiểu Một Nét Văn Hóa Do Nhã Nam Tổ Chức 2026 Biểu Diễ",
+      "state": "published",
+      "verification": "unverified",
+      "status": "closing_soon",
+      "auto_published": true,
+      "risks": [
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Cuộc Thi Viết Truyện Dài Kỳ Đông Văn",
+      "state": "published",
+      "verification": "unverified",
+      "status": "upcoming",
+      "auto_published": true,
+      "risks": [
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Sáng tạo Video – Bản đồ số “Hành trình Ký ức Toàn quốc kháng chiến”",
+      "state": "published",
+      "verification": "unverified",
+      "status": "closing_soon",
+      "auto_published": true,
+      "risks": [
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Cuộc thi đổi mới sáng tạo công nghệ cấp thành phố – InnoX: Vượt giới hạn - Chạm tương lai",
+      "state": "disputed",
+      "verification": "unverified",
+      "status": "ended",
+      "auto_published": true,
+      "risks": [
+        "registration_closed"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": true
+    },
+    {
+      "title": "Asian Hackathon for Green Future 2026",
+      "state": "published",
+      "verification": "unverified",
+      "status": "ended",
+      "auto_published": true,
+      "risks": [
+        "registration_closed"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": true
+    },
+    {
+      "title": "Cuộc Thi Ảnh 22nd Wildlife",
+      "state": "published",
+      "verification": "unverified",
+      "status": "closing_soon",
+      "auto_published": true,
+      "risks": [
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Cuộc Thi \"Sáng Tác Video Clip Và Infographic Về Phòng Chống Tác Hại Thuốc Lá Trên TikTok\"",
+      "state": "published",
+      "verification": "unverified",
+      "status": "open",
+      "auto_published": true,
+      "risks": [
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Cuộc Thi \"AI Agents In Action\"",
+      "state": "published",
+      "verification": "unverified",
+      "status": "open",
+      "auto_published": true,
+      "risks": [
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Cuộc Thi The 15th International Poster Triennial In Toyama",
+      "state": "published",
+      "verification": "unverified",
+      "status": "open",
+      "auto_published": true,
+      "risks": [
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Cuộc Thi New Media Writing",
+      "state": "published",
+      "verification": "unverified",
+      "status": "open",
+      "auto_published": true,
+      "risks": [
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Chung kết miền bắc vsic 2026",
+      "state": "published",
+      "verification": "unverified",
+      "status": "unknown",
+      "auto_published": true,
+      "risks": [
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Cuộc Thi Minh Họa HUION Illustration",
+      "state": "published",
+      "verification": "unverified",
+      "status": "open",
+      "auto_published": true,
+      "risks": [
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Cuộc Thi Gương Mặt Thân Quen 2017",
+      "state": "review",
+      "verification": "unverified",
+      "status": "ended",
+      "auto_published": false,
+      "risks": [
+        "old_edition",
+        "registration_closed",
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Vietnam Track - Cuộc Thi Chia Sẻ Ảnh Dịp Tết 2018",
+      "state": "published",
+      "verification": "source_verified",
+      "status": "unknown",
+      "auto_published": false,
+      "risks": [
+        "old_edition",
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Cuộc thi tìm kiếm tài năng now you see me 2026: Fensetto",
+      "state": "review",
+      "verification": "unverified",
+      "status": "ended",
+      "auto_published": false,
+      "risks": [
+        "registration_closed",
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "“Tourista Saigon” Competition: Where Passion for Travel Takes Flight",
+      "state": "review",
+      "verification": "unverified",
+      "status": "ended",
+      "auto_published": false,
+      "risks": [
+        "registration_closed",
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Festival bảo ngân khám phá 2026: Điểm sáng trên hành trình nuôi dưỡng thế hệ tiên phong",
+      "state": "review",
+      "verification": "unverified",
+      "status": "ended",
+      "auto_published": false,
+      "risks": [
+        "registration_closed",
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Cuộc Thi \"Giải Mã Lịch Sử\"",
+      "state": "review",
+      "verification": "unverified",
+      "status": "unknown",
+      "auto_published": false,
+      "risks": [
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Cuộc thi ảnh \"CHUYỆN ĐI VIỆN\" - Khi nghệ thuật chạm đến trái tim",
+      "state": "review",
+      "verification": "unverified",
+      "status": "unknown",
+      "auto_published": false,
+      "risks": [
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Cuộc thi thi nhân vọng nguyệt",
+      "state": "published",
+      "verification": "source_verified",
+      "status": "unknown",
+      "auto_published": false,
+      "risks": [
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Cuộc thi Thiết Kế Nhân Vật 3D tại VTC Academy",
+      "state": "review",
+      "verification": "unverified",
+      "status": "unknown",
+      "auto_published": false,
+      "risks": [
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Vì Xã Hội - Cuộc Thi ảnh Đề Tài Xã Hội, Nâng Cao Nhận Thức Cộng Đồng",
+      "state": "review",
+      "verification": "unverified",
+      "status": "unknown",
+      "auto_published": false,
+      "risks": [
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Phát động cuộc thi sáng tạo video và poster 'Không một mình' 2026",
+      "state": "review",
+      "verification": "unverified",
+      "status": "unknown",
+      "auto_published": false,
+      "risks": [
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Cuộc Thi Trực Tuyến Tìm Hiểu 80 Năm Ngày Toàn Quốc Kháng Chiến",
+      "state": "review",
+      "verification": "unverified",
+      "status": "unknown",
+      "auto_published": false,
+      "risks": [
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Trường ĐH Tây Đô đăng cai cuộc thi Robocon ORC khu vực ĐBSCL năm 2026",
+      "state": "review",
+      "verification": "unverified",
+      "status": "unknown",
+      "auto_published": false,
+      "risks": [
+        "aggregator_only"
+      ],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "UEH college of technology and design students: Confident and reaching out to the world",
+      "state": "review",
+      "verification": "unverified",
+      "status": "unknown",
+      "auto_published": false,
+      "risks": [],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Cuộc thi “Thiết kế vi mạch cho đô thị thông minh” lần 3",
+      "state": "review",
+      "verification": "unverified",
+      "status": "unknown",
+      "auto_published": false,
+      "risks": [],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "HSBC Business Case Competition 2027",
+      "state": "review",
+      "verification": "unverified",
+      "status": "unknown",
+      "auto_published": false,
+      "risks": [],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    },
+    {
+      "title": "Vietnamese Student HackAIthon 2026 kicks off at HaUI",
+      "state": "review",
+      "verification": "unverified",
+      "status": "unknown",
+      "auto_published": false,
+      "risks": [],
+      "moderator_corrected": false,
+      "had_field_conflict": false
+    }
+  ]
+}

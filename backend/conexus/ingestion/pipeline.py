@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import re
 import uuid
 from datetime import UTC, date, timedelta
 from urllib.parse import urlparse
@@ -22,6 +23,7 @@ from conexus.competitions.service import (
     replace_eligibility,
 )
 from conexus.competitions.status import local_now
+from conexus.config import get_settings
 from conexus.db import utcnow
 from conexus.ingestion.adapters import list_entries
 from conexus.ingestion.classify import classify
@@ -127,6 +129,35 @@ def _date_or_none(v) -> date | None:
     return date.fromisoformat(v) if isinstance(v, str) else None
 
 
+# Risks that hold an otherwise publishable competition for review under publication_policy="risk_hold". The others
+# are reported (dashboard, replay) but do not block: a closed call still shows as closed, and most listings come
+# from aggregators.
+HOLDING_RISKS = ("old_edition", "unusual_registration_link")
+SHORTENERS = {"bit.ly", "tinyurl.com", "shorturl.at", "cutt.ly", "rb.gy", "t.ly", "is.gd", "s.id", "tiny.cc"}
+
+
+def publication_risks(comp: Competition, db: Session | None = None) -> list[str]:
+    """Reasons a competition that passes the baseline policy may still be wrong to publish without a look:
+    an edition from years ago, a call whose registration has already closed, a registration link that hides its
+    destination, and no official or semi-official page behind it (aggregator listings only)."""
+    from conexus.competitions.status import status_of
+
+    risks = []
+    today = local_now().date()
+    if comp.edition_year and comp.edition_year < today.year - 1:
+        risks.append("old_edition")
+    if status_of(comp) in ("closed", "ended"):
+        risks.append("registration_closed")
+    if comp.registration_url:
+        u = urlparse(comp.registration_url)
+        host = (u.hostname or "").lower().removeprefix("www.")
+        if u.scheme != "https" or host in SHORTENERS or re.fullmatch(r"[\d.:]+", host or "x"):
+            risks.append("unusual_registration_link")
+    if comp.official_url is None:
+        risks.append("aggregator_only")
+    return risks
+
+
 def decide_publication(comp: Competition, reliability: str, cls_score: float, conflicts: list[str]) -> None:
     critical_conflict = any(c in CRITICAL_FIELDS for c in conflicts)
     if critical_conflict:
@@ -145,6 +176,13 @@ def decide_publication(comp: Competition, reliability: str, cls_score: float, co
     )
     trusted = reliability in ("official", "semi_official", "aggregator")
     if has_core and trusted and cls_score >= 6.0:
+        policy = get_settings().publication_policy
+        risks = [r for r in publication_risks(comp) if r in HOLDING_RISKS] if policy != "baseline" else []
+        if risks and policy == "risk_hold":
+            comp.publication_state = "review"
+            return
+        if risks:  # shadow: record what the stricter policy would have done, change nothing
+            log.info("publication shadow: would hold %s for review (%s)", comp.slug, ", ".join(risks))
         comp.publication_state = "published"
     else:
         comp.publication_state = "review"
