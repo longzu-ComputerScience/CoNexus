@@ -101,6 +101,19 @@ def test_year_inference_wraps_to_next_year():
 
 
 @pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("Vòng chung kết 3.1 Nội dung: thuyết trình", []),  # a section number, not 3 January
+        ("Phiên bản 2.5 của bộ dữ liệu", []),
+        ("Hạn chót ngày 10.6", [(10, 6)]),
+        ("Hạn nộp 30.11.2026", [(30, 11)]),
+    ],
+)
+def test_dotted_numbers_are_dates_only_with_a_year_or_a_date_word(text, expected):
+    assert [(d.day, d.month) for d in find_dates(text)] == expected
+
+
+@pytest.mark.parametrize(
     "text, size",
     [
         ("Mỗi đội từ 2-4 thành viên.", {"min": 2, "max": 4}),

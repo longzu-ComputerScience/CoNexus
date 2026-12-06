@@ -315,6 +315,29 @@ def test_value_no_longer_stated_by_its_only_source_returns_to_unknown():
         assert [(c.new_value, c.is_significant) for c in changes] == [(None, False)]
 
 
+def test_replaced_value_leaves_no_stale_accepted_rows():
+    # Each re-read of a page records another row for the same claim; when the page changes, all of them are replaced.
+    name = f"Thử thách đổi hình thức {uuid.uuid4().hex[:8]}"
+    with session_factory()() as db:
+        doc, out = ingest(db, announcement(name, D, "Hình thức thi: trực tuyến."), source(db, "official"))
+        comp = db.get(Competition, uuid.UUID(out["competition_id"]))
+        ingest_parsed(db, doc, parse_plain_text(announcement(name, D, "Hình thức thi: trực tuyến."), doc.url))
+        ingest_parsed(db, doc, parse_plain_text(announcement(name, D, "Hình thức thi: trực tiếp."), doc.url))
+        db.commit()
+        db.refresh(comp)
+        rows = db.scalars(
+            select(FieldValue).where(
+                FieldValue.competition_id == comp.id, FieldValue.field_name == "participation_mode"
+            )
+        ).all()
+        assert comp.participation_mode == "offline"
+        assert sorted((r.value, r.state) for r in rows) == [
+            ("offline", "accepted"),
+            ("online", "superseded"),
+            ("online", "superseded"),
+        ]
+
+
 def test_site_default_images_and_news_photo_crops_are_not_poster_candidates():
     from conexus.ingestion.parse import _NOT_A_POSTER
 

@@ -119,6 +119,7 @@ _TIME = re.compile(
 )
 
 
+_DATE_CUE = re.compile(r"(ngày|ngay|từ|tu|đến|den|tới|hạn|han|trước|truoc|sau|date|on|by|until|[-–])\s*$", re.I)
 _RANGE_SEP = re.compile(r"\s*(-|–|—|đến|den|tới|to)\s*(\d{1,2}\s*(h|:|giờ|g)\s*\d{0,2}\s*)?(ngày\s*)?", re.I)
 
 
@@ -183,6 +184,10 @@ def find_dates(text: str) -> list[DateMention]:
     for m in _D_NUM.finditer(text):
         # Skip things like version numbers "2.0" or scores "8/10" when no plausible date context exists.
         if m.group(3) is None and int(m.group(2)) > 12:
+            continue
+        # "3.1 Nội dung" is a section number, "2.5" a version: a dotted day.month without a year counts only right
+        # after a date word ("ngày 3.1", "đến 10.6").
+        if m.group(3) is None and "." in m.group(0) and not _DATE_CUE.search(text[max(0, m.start() - 14) : m.start()]):
             continue
         add(m, int(m.group(1)), int(m.group(2)), _norm_year(m.group(3)))
     found.sort(key=lambda d: d.start)

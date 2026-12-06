@@ -74,6 +74,33 @@ def _latest_accepted(db: Session, comp_id, name: str) -> FieldValue | None:
     ).first()
 
 
+def _supersede_value(db: Session, comp_id, name: str, value, *, keep=None) -> int:
+    """Mark every accepted row of a field that states `value` as superseded."""
+    n = 0
+    for fv in db.scalars(
+        select(FieldValue).where(
+            FieldValue.competition_id == comp_id, FieldValue.field_name == name, FieldValue.state == "accepted"
+        )
+    ):
+        if fv.id != keep and _norm(fv.value) == _norm(value):
+            fv.state = "superseded"
+            n += 1
+    return n
+
+
+def stale_accepted(db: Session, comp: Competition) -> list[FieldValue]:
+    """Accepted rows whose value is no longer the competition's current value (left by the bug fixed in
+    _supersede_value). Used by `conexus.cli repair-field-states`."""
+    rows = db.scalars(
+        select(FieldValue).where(FieldValue.competition_id == comp.id, FieldValue.state == "accepted")
+    ).all()
+    return [
+        fv
+        for fv in rows
+        if fv.field_name in FIELD_NAMES and _norm(fv.value) != _norm(current_value(comp, fv.field_name))
+    ]
+
+
 def _next_version(db: Session, comp_id, name: str) -> int:
     n = db.scalar(
         select(func.count())
@@ -185,8 +212,9 @@ def reconcile(
                 _review_conflict(db, comp, name, cur_value, item.value, doc, note="differs_from_human_value")
             continue
         if same_page or a_new > a_cur or (a_new == a_cur and (extends or later_notice)):
-            if cur_fv is not None:
-                cur_fv.state = "superseded"
+            # Every row that backed the old value goes, not only the latest: re-reading a page adds a row each time,
+            # and a stale "accepted" row would keep showing the replaced value as current evidence.
+            _supersede_value(db, comp.id, name, cur_value, keep=new.id)
             new.state = "accepted"
             apply_field(comp, name, item.value)
             out.accepted.append(name)

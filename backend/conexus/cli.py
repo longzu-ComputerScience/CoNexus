@@ -105,6 +105,32 @@ def cmd_reprocess(args) -> None:
         print(f"queued {n} documents")
 
 
+def cmd_repair_field_states(args) -> None:
+    """Report, and with --apply fix, accepted field values that no longer match the competition's current value
+    (older re-reads of a page that were not superseded when the value changed). Values themselves are untouched."""
+    from collections import Counter
+
+    from conexus.ingestion.reconcile import stale_accepted
+
+    with session_factory()() as db:
+        per_field: Counter[str] = Counter()
+        comps = 0
+        for comp in db.scalars(select(Competition)):
+            rows = stale_accepted(db, comp)
+            if rows:
+                comps += 1
+            for fv in rows:
+                per_field[fv.field_name] += 1
+                if args.apply:
+                    fv.state = "superseded"
+        print(f"{sum(per_field.values())} stale accepted rows in {comps} competitions: {dict(per_field)}")
+        if args.apply:
+            db.commit()
+            print("marked superseded")
+        else:
+            print("dry run; pass --apply to fix")
+
+
 def cmd_submit_seeds(args) -> None:
     """Submit the curated seed URLs (or a given file) through the normal submission pipeline."""
     from pathlib import Path
@@ -153,6 +179,9 @@ def main(argv: list[str] | None = None) -> None:
     rp = sub.add_parser("reprocess")
     rp.add_argument("--reset", action="store_true")
     rp.set_defaults(fn=cmd_reprocess)
+    rf = sub.add_parser("repair-field-states")
+    rf.add_argument("--apply", action="store_true")
+    rf.set_defaults(fn=cmd_repair_field_states)
     ss = sub.add_parser("submit-seeds")
     ss.add_argument("--file")
     ss.set_defaults(fn=cmd_submit_seeds)
