@@ -3,9 +3,11 @@ import { BadgeCheck, MapPin, Trophy, Users } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { CATEGORY_LABEL, daysUntil, formatDate, formatVND, MODE_LABEL, relativeDeadline, STATUS_LABEL, teamSize, timeAgo, todayVN } from "@/lib/format";
+import { CATEGORY_LABEL, daysUntil, formatDate, formatDeadline, formatVND, MODE_LABEL, STATUS_LABEL, teamSize, timeAgo } from "@/lib/format";
 import type { CompetitionCard as Card, CompetitionStatus } from "@/lib/types";
-import { PosterThumb, PosterTint } from "./cover-image";
+import { CategoryTags } from "./category-tags";
+import { CompetitionCover } from "./competition-cover";
+import { PosterThumb } from "./cover-image";
 import { LinkPending } from "./link-pending";
 
 const STATUS_TONE: Record<CompetitionStatus, string> = {
@@ -48,51 +50,14 @@ const UNCONFIRMED_LABEL: Record<string, string> = {
 /** Sources are re-checked daily; only a stale check is worth a line on the card. */
 const STALE_DAYS = 14;
 
-/** The registration deadline as a calendar tile: the one fact a student scans the grid for. */
-function DeadlineTile({ c }: { c: Card }) {
-  const live = c.status === "open" || c.status === "closing_soon";
-  const tone =
-    c.status === "closing_soon" ? "bg-accent-soft text-accent-ink" : live ? "bg-brand-soft text-brand-ink" : "bg-surface-2 text-ink-3";
-  if (!c.deadline) {
-    return (
-      <div aria-hidden className="grid size-12 shrink-0 place-items-center rounded-md border border-dashed border-line-strong text-[11px] leading-tight text-ink-3">
-        <span className="text-center">Chưa<br />rõ hạn</span>
-      </div>
-    );
-  }
-  const [, m, d] = c.deadline.date.split("-");
-  return (
-    <div aria-hidden className={clsx("flex size-12 shrink-0 flex-col items-center justify-center rounded-md leading-none", tone)}>
-      <span className="text-[10px] font-medium uppercase tracking-wide">Thg {Number(m)}</span>
-      <span className="tabular mt-0.5 text-[20px] font-semibold">{d}</span>
-    </div>
-  );
-}
-
-/** The line under the status. The tile already shows day and month, so while registration is live this line
- *  says what the tile cannot: the time of day and how long is left. The full date is always read out. */
 function DeadlineLine({ c }: { c: Card }) {
-  if (!c.deadline) {
-    return <>{c.status === "upcoming" && c.opens_on ? `Mở đăng ký ${formatDate(c.opens_on)}` : "Chưa rõ hạn đăng ký"}</>;
-  }
-  const live = c.status === "open" || c.status === "closing_soon";
-  const rel = live ? relativeDeadline(c.deadline) : null;
-  const full = `Hạn đăng ký ${c.deadline.time ? `${c.deadline.time} ` : ""}${formatDate(c.deadline.date)}`;
-  if (!rel) {
-    const opens = c.status === "upcoming" && c.opens_on ? ` · mở ${formatDate(c.opens_on)}` : "";
-    return <>{`Hạn ${c.deadline.time ? `${c.deadline.time} ` : ""}${formatDate(c.deadline.date)}${opens}`}</>;
-  }
-  return (
-    <>
-      <span className="sr-only">{full}. </span>
-      <span aria-hidden>{c.deadline.time ? `Hạn ${c.deadline.time} · ` : ""}</span>
-      {rel}
-      {c.deadline.date.slice(0, 4) !== todayVN().slice(0, 4) && <span aria-hidden> · năm {c.deadline.date.slice(0, 4)}</span>}
-    </>
-  );
+  if (c.status === "upcoming" && c.opens_on) return <>Mở đăng ký {formatDate(c.opens_on)}</>;
+  if (c.deadline) return <>Hạn đăng ký {formatDeadline(c.deadline)}</>;
+  if (c.status !== "unknown") return <>Chưa rõ hạn đăng ký</>;
+  return null;
 }
 
-export function CompetitionCard({ c, priority, children }: { c: Card; priority?: boolean; children?: ReactNode }) {
+export function CompetitionCard({ c, priority, cover = false, children }: { c: Card; priority?: boolean; cover?: boolean; children?: ReactNode }) {
   const size = teamSize(c.team_min, c.team_max);
   const prize = c.prize_total_vnd ? formatVND(c.prize_total_vnd) : null;
   const where = c.participation_mode === "unknown" ? c.venue_city : [MODE_LABEL[c.participation_mode], c.venue_city].filter(Boolean).join(" · ");
@@ -112,43 +77,42 @@ export function CompetitionCard({ c, priority, children }: { c: Card; priority?:
         "has-[.card-link:focus-visible]:outline-2 has-[.card-link:focus-visible]:outline-offset-2 has-[.card-link:focus-visible]:outline-[var(--focus)]",
       )}
     >
-      {c.image && <PosterTint src={c.image.thumb_url ?? c.image.url} className="inset-x-0 top-0 h-36" />}
-      {c.image && <PosterThumb image={c.image} priority={priority} className="absolute right-4 top-4 h-24 w-[72px] shadow-sm" />}
-      <div className="relative flex flex-1 flex-col p-4">
-        {/* With a poster, the top block keeps clear of the 72x96 frame and is at least as tall as it. */}
-        <div className={clsx(c.image && "min-h-24 pr-[84px]")}>
-        <div className="flex items-center gap-3">
-          <DeadlineTile c={c} />
-          <div className="min-w-0">
-            <StatusLabel status={c.status} />
-            <p className="tabular mt-0.5 truncate text-[13px] text-ink-2"><DeadlineLine c={c} /></p>
-          </div>
+      <div className="relative flex flex-1 flex-col px-4 pb-3.5 pt-4">
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <StatusLabel status={c.status} />
+          {(c.deadline || c.status !== "unknown") && <span className="tabular text-[12.5px] text-ink-2"><DeadlineLine c={c} /></span>}
         </div>
-        <h3 className="mt-3 line-clamp-3 text-[16px] font-semibold leading-snug text-ink">
+        <h3 className="mt-2.5 line-clamp-3 text-[16px] font-semibold leading-snug text-ink sm:text-[17px]">
           <Link href={href} className="card-link after:absolute after:inset-0 focus-visible:outline-none group-hover:underline decoration-1 underline-offset-4">
             {c.title}
             <LinkPending />
           </Link>
         </h3>
-        {!c.image && c.has_overview && c.summary && <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-ink-2">{c.summary}</p>}
-        {c.organizer && <p className="mt-1 line-clamp-1 text-[13px] text-ink-2" title={c.organizer}>{c.organizer}</p>}
+        {c.organizer && <p className="mt-1 line-clamp-1 text-[13px] text-ink-3" title={c.organizer}>{c.organizer}</p>}
+
+        <div className="flex flex-1 items-stretch gap-3">
+          <div className="flex min-w-0 flex-1 flex-col">
+            {c.has_overview && c.summary && <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-ink-2">{c.summary}</p>}
+            {(where || size || prize || c.fee_vnd === 0) && (
+              <ul className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1 text-[13px] text-ink-2">
+                {where && <li className="inline-flex min-w-0 items-center gap-1"><MapPin className="size-3.5 shrink-0 text-ink-3" aria-hidden /><span className="wrap-anywhere">{where}</span></li>}
+                {size && <li className="inline-flex items-center gap-1"><Users className="size-3.5 shrink-0 text-ink-3" aria-hidden />{size}</li>}
+                {prize && <li className="inline-flex items-center gap-1"><Trophy className="size-3.5 shrink-0 text-ink-3" aria-hidden />{prize}</li>}
+                {c.fee_vnd === 0 && <li>Miễn phí</li>}
+              </ul>
+            )}
+            {children}
+            <CategoryTags categories={c.categories.slice(0, 3)} className="mt-auto pt-2.5" />
+          </div>
+          {c.image ? (
+            <PosterThumb key={c.image.thumb_url ?? c.image.url} image={c.image} priority={priority} category={c.categories[0]}
+              className="mt-2.5 h-[104px] w-[80px] shrink-0 self-end sm:h-28 sm:w-[88px]" />
+          ) : cover && CATEGORY_LABEL[c.categories[0]] && (
+            <div role="img" aria-label="Bìa do CoNexus thiết kế" className="mt-2.5 shrink-0 self-end">
+              <CompetitionCover category={c.categories[0]} className="h-[76px] w-[70px] sm:h-[84px] sm:w-[78px]" />
+            </div>
+          )}
         </div>
-        {(where || size || prize || c.fee_vnd === 0) && (
-          <ul className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-[13px] text-ink-2">
-            {where && <li className="inline-flex min-w-0 items-center gap-1"><MapPin className="size-3.5 shrink-0 text-ink-3" aria-hidden />{where}</li>}
-            {size && <li className="inline-flex items-center gap-1"><Users className="size-3.5 shrink-0 text-ink-3" aria-hidden />{size}</li>}
-            {prize && <li className="inline-flex items-center gap-1"><Trophy className="size-3.5 shrink-0 text-ink-3" aria-hidden />{prize}</li>}
-            {c.fee_vnd === 0 && <li>Miễn phí</li>}
-          </ul>
-        )}
-        {children}
-        {c.categories.length > 0 && (
-          <p className="mt-auto flex flex-wrap gap-1.5 pt-3 text-[12px]">
-            {c.categories.slice(0, 3).map((k) => (
-              <span key={k} className="rounded-sm bg-surface-2 px-1.5 py-0.5 text-ink-2">{CATEGORY_LABEL[k] ?? k}</span>
-            ))}
-          </p>
-        )}
       </div>
       {footer && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line px-4 py-2.5 text-[12.5px]">
@@ -158,7 +122,7 @@ export function CompetitionCard({ c, priority, children }: { c: Card; priority?:
               {[teams > 0 && `${teams} đội đang tuyển`, pool > 0 && `${pool} người tìm đội`].filter(Boolean).join(" · ")}
             </Link>
           )}
-          {unconfirmed.length > 0 && <span className="text-ink-3">Chưa công bố {unconfirmed.join(", ")}</span>}
+          {unconfirmed.length > 0 && <span className="text-ink-3">Chưa rõ {unconfirmed.join(", ")}</span>}
           {(verified || stale) && (
             <span className="ml-auto inline-flex items-center gap-1 text-ink-3">
               {verified && <><BadgeCheck className="size-3.5 text-brand" aria-hidden />Ban tổ chức xác nhận</>}

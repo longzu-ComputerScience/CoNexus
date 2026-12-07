@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import hashlib
 from datetime import date
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
@@ -136,16 +137,21 @@ def get_detail(
 
 
 @router.get("/competitions/{slug}/poster/{size}")
-def poster(slug: str, size: Literal["thumb", "large"], db: Session = Depends(get_db)):
+def poster(slug: str, size: Literal["thumb", "large"], request: Request, db: Session = Depends(get_db)):
     """A stored, resized copy of a displayable poster. Never fetches anything: not an image proxy."""
     c = get_competition(db, slug)
     r = db.get(PosterRendition, (c.id, size))
     if r is None or c.image_rights not in DISPLAYABLE_IMAGE_RIGHTS or r.source_url != c.image_url:
         raise not_found("Không có ảnh")
+    etag = f'"{hashlib.sha256(r.data).hexdigest()}"'
+    headers = {"Cache-Control": "public, no-cache", "ETag": etag, "Content-Disposition": "inline"}
+    validators = {tag.strip().removeprefix("W/") for tag in request.headers.get("if-none-match", "").split(",")}
+    if etag in validators or "*" in validators:
+        return Response(status_code=304, headers=headers)
     return Response(
         content=r.data,
         media_type=r.mime,
-        headers={"Cache-Control": "public, max-age=604800, immutable", "Content-Disposition": "inline"},
+        headers=headers,
     )
 
 

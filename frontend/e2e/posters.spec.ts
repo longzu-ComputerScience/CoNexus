@@ -39,6 +39,7 @@ test("a cleared poster shows whole on the card and opens from the header; broken
     const toggle = p.getByRole("button", { name: "Xem poster" }).first();
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
     await expect(p.locator("#poster-panel")).toHaveAttribute("inert", "");
+    await expect(p.locator("#poster-panel img")).toHaveCount(0);
     await toggle.click();
     await expect(p.getByRole("button", { name: "Thu gọn poster" }).first()).toHaveAttribute("aria-expanded", "true");
     await expect(p.getByRole("figure", { name: "Poster cuộc thi" }).getByRole("img", { name: "Ảnh thử nghiệm" })).toBeVisible();
@@ -63,6 +64,7 @@ test("a cleared poster shows whole on the card and opens from the header; broken
     await card.scrollIntoViewIfNeeded();
     await failedImage;
     await expect(card.getByRole("img", { name: "Ảnh thử nghiệm" })).toHaveCount(0);
+    await expect(card.getByText("Ảnh chưa tải được")).toBeVisible();
     const after = (await card.boundingBox())?.height;
     if (before && after) expect(Math.abs(after - before)).toBeLessThanOrEqual(1);
     await ctx.close();

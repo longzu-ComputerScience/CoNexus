@@ -89,6 +89,8 @@ def image_json(c: Competition) -> dict | None:
         "thumb_url": None,
         "full_url": None,
     }
+    if c.image_source_url:
+        out["source_url"] = c.image_source_url
     if c.image_cached_at:  # resized copies stored by competitions/posters.py; the version busts browser caches
         v = int(c.image_cached_at.timestamp())
         out["thumb_url"] = f"/api/competitions/{c.slug}/poster/thumb?v={v}"

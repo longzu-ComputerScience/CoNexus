@@ -9,7 +9,9 @@ from sqlalchemy import select
 
 from conexus.competitions import posters
 from conexus.db import session_factory
+from conexus.ingestion.fetch import Fetcher, FetchResult
 from conexus.models import Competition, Job, PosterRendition
+from conexus.worker import run_one
 
 from .test_api import competition  # noqa: F401  (fixture)
 
@@ -44,12 +46,17 @@ def test_cleared_image_is_rendered_once_served_small_and_dropped_when_removed(
     image = {"url": "https://organizer.example.org/poster.png", "alt": "Poster", "rights": "permission_granted"}
     assert mod.patch(f"/api/admin/competitions/{comp_id}", json={"image": image}).status_code == 200
     with session_factory()() as db:
-        job = db.scalar(select(Job).where(Job.dedupe_key == f"poster:{comp_id}", Job.status == "queued"))
-        assert job is not None and job.kind == "posters.render"
-        monkeypatch.setattr(posters, "fetch", lambda url: (200, "image/png", _png(900, 1200)))
-        result = posters.render_job(db, job.payload)
-        db.commit()
+        job = db.scalar(select(Job).where(Job.dedupe_key.startswith(f"poster:{comp_id}:"), Job.status == "queued"))
+        assert job is not None and job.kind == "posters.render" and job.max_attempts == 2
+        monkeypatch.setattr(
+            Fetcher,
+            "_raw_get",
+            lambda self, url, **kw: FetchResult(url, url, 200, "image/png", _png(900, 1200)),
+        )
+        assert run_one(db, job)
+        result = job.result
         assert set(result["stored"]) == {"thumb", "large"} and result["original"] > result["stored"]["thumb"]
+        assert posters.render_job(db, job.payload) == {"skipped": "already rendered"}
 
     card = next(
         i
@@ -59,13 +66,46 @@ def test_cleared_image_is_rendered_once_served_small_and_dropped_when_removed(
     assert card["image"]["thumb_url"].startswith(f"/api/competitions/{competition}/poster/thumb?v=")
     r = anon.get(card["image"]["thumb_url"])
     assert r.status_code == 200 and r.headers["content-type"] == "image/webp"
-    assert "immutable" in r.headers["cache-control"]
+    assert r.headers["cache-control"] == "public, no-cache"
+    conditional = {"If-None-Match": r.headers["etag"]}
+    assert anon.get(card["image"]["thumb_url"], headers=conditional).status_code == 304
 
     # Removing the image drops the copies at once; the endpoint has nothing to serve.
     assert mod.patch(f"/api/admin/competitions/{comp_id}", json={"image": None}).status_code == 200
-    assert anon.get(f"/api/competitions/{competition}/poster/thumb").status_code == 404
+    assert anon.get(card["image"]["thumb_url"], headers=conditional).status_code == 404
     with session_factory()() as db:
         assert db.scalar(select(PosterRendition).where(PosterRendition.competition_id == comp_id)) is None
+
+
+@pytest.mark.parametrize("replacement", [None, "https://organizer.example.org/new.png"])
+def test_permission_change_during_render_discards_old_bytes(make_user, competition, monkeypatch, replacement):  # noqa: F811
+    mod = make_user(role="moderator")
+    with session_factory()() as db:
+        comp_id = db.scalar(select(Competition.id).where(Competition.slug == competition))
+    endpoint = f"/api/admin/competitions/{comp_id}"
+    image = {"url": "https://organizer.example.org/old.png", "alt": "Poster", "rights": "permission_granted"}
+    assert mod.patch(endpoint, json={"image": image}).status_code == 200
+
+    def fetch(url):
+        assert url == image["url"]
+        updated = {**image, "url": replacement} if replacement else None
+        assert mod.patch(endpoint, json={"image": updated}).status_code == 200
+        return 200, "image/png", _png(400, 600)
+
+    monkeypatch.setattr(posters, "fetch", fetch)
+    with session_factory()() as db:
+        key = f"poster:{comp_id}:"
+        old = db.scalar(select(Job).where(Job.dedupe_key.startswith(key), Job.status == "queued"))
+        assert run_one(db, old)
+        assert old.result == {"skipped": "image changed meanwhile"}
+        assert db.scalar(select(PosterRendition).where(PosterRendition.competition_id == comp_id)) is None
+        next_job = db.scalar(select(Job).where(Job.dedupe_key.startswith(key), Job.status == "queued"))
+        assert bool(next_job) == bool(replacement)
+        if next_job:
+            monkeypatch.setattr(posters, "fetch", lambda url: (200, "image/png", _png(600, 400)))
+            assert run_one(db, next_job)
+            thumb = db.get(PosterRendition, (comp_id, "thumb"))
+            assert thumb.source_url == replacement and thumb.width > thumb.height
 
 
 def test_unreviewed_candidates_are_never_fetched(competition, monkeypatch):  # noqa: F811
@@ -179,7 +219,7 @@ def test_granting_and_revoking_a_source_policy_updates_existing_candidates(make_
     db.expire_all()
     c = db.get(Competition, comp.id)
     assert (c.image_rights, c.image_rights_basis) == ("permission_granted", f"source_policy:{key}")
-    assert db.scalar(select(Job).where(Job.dedupe_key == f"poster:{comp.id}")) is not None
+    assert db.scalar(select(Job).where(Job.dedupe_key.startswith(f"poster:{comp.id}:"))) is not None
     admin.patch(f"/api/admin/sources/{src.id}", json={"image_policy": "none"})
     db.expire_all()
     c = db.get(Competition, comp.id)
