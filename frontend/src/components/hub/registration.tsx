@@ -4,6 +4,7 @@ import clsx from "clsx";
 import { ChevronDown } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 
+import type { RegistrationForm } from "@/lib/registration";
 import { track } from "@/lib/track";
 
 /** Fired by the header's "Chọn biểu mẫu đăng ký" button: scroll to the registration milestone and open its forms. */
@@ -19,7 +20,7 @@ export function openRegistrationForms() {
  * Enter and Space toggle it and screen readers announce the expanded state. Opened from the header button or a link
  * to #registration-forms, it scrolls into view and takes focus.
  */
-export function RegistrationForms({ forms, slug }: { forms: { label: string; url: string }[]; slug: string }) {
+export function RegistrationForms({ forms, slug }: { forms: RegistrationForm[]; slug: string }) {
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const listId = useId();
@@ -33,8 +34,13 @@ export function RegistrationForms({ forms, slug }: { forms: { label: string; url
       });
     };
     window.addEventListener(OPEN_REGISTRATION_EVENT, reveal);
-    if (window.location.hash === `#${REGISTRATION_ANCHOR}`) reveal();
-    return () => window.removeEventListener(OPEN_REGISTRATION_EVENT, reveal);
+    const revealFromHash = () => { if (window.location.hash === `#${REGISTRATION_ANCHOR}`) reveal(); };
+    window.addEventListener("hashchange", revealFromHash);
+    revealFromHash();
+    return () => {
+      window.removeEventListener(OPEN_REGISTRATION_EVENT, reveal);
+      window.removeEventListener("hashchange", revealFromHash);
+    };
   }, []);
   return (
     <div id={REGISTRATION_ANCHOR} className="mt-1.5 scroll-mt-24">
@@ -50,18 +56,14 @@ export function RegistrationForms({ forms, slug }: { forms: { label: string; url
         Biểu mẫu đăng ký theo đối tượng ({forms.length})
       </button>
       <ul id={listId} hidden={!open} className="mt-2 space-y-2 border-l-2 border-brand/30 pl-3 text-[14px]">
-        {forms.map((form) => (
-          <li key={form.url}><EntryFormLink form={form} slug={slug} /></li>
+        {forms.map((form, i) => (
+          <li key={form.url}>
+            <a className="link" href={form.url} target="_blank" rel="noopener noreferrer" onClick={() => track("registration_click", slug)}>
+              {form.label || `Biểu mẫu đăng ký ${i + 1}`}
+            </a>
+          </li>
         ))}
       </ul>
     </div>
-  );
-}
-
-export function EntryFormLink({ form, slug }: { form: { label: string; url: string }; slug: string }) {
-  return (
-    <a className="link" href={form.url} target="_blank" rel="noopener noreferrer" onClick={() => track("registration_click", slug)}>
-      {form.label.replace(/\s+(?:tại đây|here)\s*[.!]?$/i, "")}
-    </a>
   );
 }

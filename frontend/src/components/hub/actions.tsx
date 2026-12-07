@@ -11,6 +11,7 @@ import { useToast } from "@/components/toast";
 import { Button, ButtonLink, buttonClass, Checkbox, Field, Select, Textarea } from "@/components/ui";
 import { apiSend } from "@/lib/api";
 import { useMe } from "@/lib/auth";
+import type { RegistrationForm } from "@/lib/registration";
 import { rulesHref } from "@/lib/sources";
 import { track } from "@/lib/track";
 import type { CompetitionDetail, Role } from "@/lib/types";
@@ -22,7 +23,7 @@ const INTEREST_OPTIONS = [
   { value: "not_seeking", label: "Không còn tìm đội", hint: "" },
 ];
 
-export function CompetitionActions({ competition: c }: { competition: CompetitionDetail }) {
+export function CompetitionActions({ competition: c, forms }: { competition: CompetitionDetail; forms: RegistrationForm[] }) {
   const { loggedIn, me } = useMe();
   const router = useRouter();
   const pathname = usePathname();
@@ -57,12 +58,13 @@ export function CompetitionActions({ competition: c }: { competition: Competitio
   }
 
   // One primary action: register with the organiser when that is possible here, otherwise build a team.
-  const chooseForm = Boolean(c.entry_forms?.length);
-  const register = !closed && (chooseForm || (c.registration_url && c.registration_url !== c.rules_url));
+  const chooseForm = forms.length > 1;
+  const singleForm = forms.length === 1 ? forms[0] : null;
+  const register = forms.length > 0;
   const rules = rulesHref(c);
   return (
     <div className="mt-5 flex flex-wrap items-center gap-2">
-      {register && chooseForm && (
+      {chooseForm && (
         <a
           href={`#${REGISTRATION_ANCHOR}`}
           className={buttonClass("primary")}
@@ -75,8 +77,8 @@ export function CompetitionActions({ competition: c }: { competition: Competitio
           Chọn biểu mẫu đăng ký
         </a>
       )}
-      {register && !chooseForm && (
-        <a href={c.registration_url!} target="_blank" rel="noopener noreferrer" className={buttonClass("primary")} onClick={() => track("registration_click", c.slug)}>
+      {singleForm && (
+        <a href={singleForm.url} aria-describedby={singleForm.label ? "registration-audience" : undefined} target="_blank" rel="noopener noreferrer" className={buttonClass("primary")} onClick={() => track("registration_click", c.slug)}>
           Đăng ký với ban tổ chức <ArrowUpRight className="size-4" aria-hidden />
         </a>
       )}
@@ -112,6 +114,7 @@ export function CompetitionActions({ competition: c }: { competition: Competitio
       <ButtonLink href={`/assistant?c=${c.slug}`} variant="ghost">
         <MessageSquare className="size-4" aria-hidden /> Hỏi trợ lý
       </ButtonLink>
+      {singleForm?.label && <p id="registration-audience" className="w-full text-[13px] text-ink-2">{singleForm.label}</p>}
       {interestOpen && me && (
         <InterestDialog competition={c} onClose={() => setInterestOpen(false)} emailVerified={me.email_verified} />
       )}

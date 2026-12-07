@@ -1,5 +1,6 @@
 import { AlertTriangle } from "lucide-react";
 
+import { SectionTitle } from "@/components/ui";
 import { formatDeadline, formatVND, MODE_LABEL, teamSize } from "@/lib/format";
 import type { CompetitionDetail } from "@/lib/types";
 
@@ -32,12 +33,12 @@ export function KeyFacts({ competition: c }: { competition: CompetitionDetail })
   const shown = rows.filter((r) => r.value || r.required || disputed.has(r.field));
   return (
     <section aria-labelledby="facts">
-      <h2 id="facts" className="sr-only">Thông tin chính</h2>
-      <dl className="divide-y divide-line border-y border-line">
+      <SectionTitle id="facts">Thông tin chính</SectionTitle>
+      <dl className="divide-y divide-line rounded-lg border border-line bg-surface px-3.5">
         {shown.map((r) => (
-          <div key={r.field} className="grid grid-cols-[7rem_1fr] gap-3 py-2.5 text-[14px]">
+          <div key={r.field} className="grid grid-cols-[minmax(0,6.5rem)_minmax(0,1fr)] gap-3 py-2.5 text-[14px]">
             <dt className="text-ink-3">{r.label}</dt>
-            <dd className="min-w-0">
+            <dd className="wrap-anywhere">
               {r.value ? <span className="text-ink">{r.value}</span> : <span className="text-ink-3">Chưa rõ</span>}
               {disputed.has(r.field) && (
                 <a href={`#field-${disputed.get(r.field)}`} className="mt-0.5 flex items-center gap-1 text-[13px] text-accent hover:underline">
