@@ -188,69 +188,6 @@ def cmd_submit_seeds(args) -> None:
     print(f"submitted {len(urls)} urls")
 
 
-def cmd_catalog_gaps(args) -> None:
-    """Inspect existing verified cached documents. Queue bounded work after the preview."""
-    import hashlib
-
-    from sqlalchemy.engine import make_url
-
-    from conexus.ingestion.parse import parse
-    from conexus.ingestion.pipeline import _institutions, fetcher, linked_rulebook, queue_rulebook
-    from conexus.ingestion.replay import replay_detail
-    from conexus.models import SourceDocument
-
-    u = make_url(get_settings().database_url)
-    if u.host not in ("localhost", "127.0.0.1", "::1") or u.database != "conexus" or not 1 <= args.limit <= 24:
-        raise SystemExit("catalog-gaps requires a local catalog and a budget of 1–24 jobs")
-    with session_factory()() as db:
-        institutions = _institutions(db)
-        plan = []
-        catalog = db.scalars(
-            select(Competition)
-            .where(Competition.publication_state.in_(("published", "disputed")))
-            .order_by(Competition.slug)
-        ).all()
-        for c in catalog:
-            savepoint = db.begin_nested()
-            try:
-                preview = replay_detail(db, c, institutions)
-            finally:
-                savepoint.rollback()
-            if preview.get("updated_competitions") or preview.get("candidate_snapshot_updated"):
-                plan.append((c, None, None, dict(preview)))
-            for doc in db.scalars(select(SourceDocument).where(SourceDocument.competition_id == c.id)):
-                if not doc.source or doc.source.reliability != "official" or doc.state != "resolved":
-                    continue
-                paths = fetcher()._cache_paths(doc.url)
-                if not paths or not all(p.is_file() for p in paths):
-                    continue
-                cached = fetcher().get(doc.url)
-                if hashlib.sha256(cached.body).digest() != doc.content_hash:
-                    continue
-                candidate = linked_rulebook(db, c, doc, parse(cached))
-                if candidate:
-                    plan.append((c, doc.source_id, candidate, {"official_rulebook": candidate["url"]}))
-                    break
-        for c, source_id, candidate, preview in plan[: args.limit]:
-            queued = False
-            if args.apply:
-                queued = (
-                    queue_rulebook(db, source_id, candidate)
-                    if candidate
-                    else jobs.enqueue(
-                        db,
-                        "catalog.replay_detail",
-                        {"competition_id": str(c.id)},
-                        dedupe_key=f"detail:{c.id}",
-                        priority=120,
-                        max_attempts=2,
-                    )
-                )
-            print(json.dumps({"slug": c.slug, "preview": preview, "queued": queued}, ensure_ascii=False))
-        db.commit()
-        print(f"{len(catalog)} visible, {len(plan)} proposed, budget {args.limit}")
-
-
 def cmd_enrich_catalog(args) -> None:
     """Queue a bounded batch of reviewed official documents against known local editions."""
     from pathlib import Path
@@ -354,10 +291,6 @@ def main(argv: list[str] | None = None) -> None:
     ss = sub.add_parser("submit-seeds")
     ss.add_argument("--file")
     ss.set_defaults(fn=cmd_submit_seeds)
-    gaps = sub.add_parser("catalog-gaps")
-    gaps.add_argument("--apply", action="store_true")
-    gaps.add_argument("--limit", type=int, default=6)
-    gaps.set_defaults(fn=cmd_catalog_gaps)
     ec = sub.add_parser("enrich-catalog")
     ec.add_argument("file")
     ec.add_argument("--reprocess", action="store_true", help="re-extract even if the fetched bytes are unchanged")

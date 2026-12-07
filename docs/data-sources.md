@@ -86,9 +86,3 @@ the owner would need to request.
 `backend/conexus/data/catalog_sources.json` pairs individually reviewed URLs with existing edition slugs. From `backend`, run `python -m conexus.cli enrich-catalog conexus/data/catalog_sources.json` on the local database. The worker checks the publisher, identity cue and redirect destination. Fetches bypass cached bytes. The selected scope stays on the document for subsequent processing. Cases that cannot be matched go to review. Source scans and the catalog audit record HTTP or robots restrictions.
 
 The CTU final report uses a short reviewed excerpt because the university site returned 403 to the crawler. The worker records the article URL and labels the input as a reviewed excerpt. Image permissions and text retention follow the source policy.
-
-### Linked official rules and local catalog replay
-
-For an open or upcoming edition with missing overview, deliverables or judging criteria, a resolved page from an active registered official source can supply one rules link on the same domain. The worker checks the destination, the parent document, the edition year near the identity text and conflicting years in the link before merging. The parent content hash bounds repeat discovery. The fresh child fetch uses the normal source policy. A wrong edition goes to review. A successful download can produce zero accepted fields.
-
-From `backend`, run `python -m conexus.cli catalog-gaps --limit 6` to preview a local batch. Add `--apply` to enqueue it. Cached replay requires the original bytes, a published single-source edition and preserved manual edits. Ambiguous new section proposals remain attached to the document for inspection. The paired experiments record the response hash and the fetch outcome so refused requests count in end-to-end results. [Operational examples](../backend/eval/results/semantic.worker.json) · [Evaluation](evaluation.md#đánh-giá-ngữ-nghĩa-ngày-07122026)

@@ -93,8 +93,6 @@ CALL_TO_ACTION = CueSet(
         ("application period", 1.5),
         ("how to apply", 1.5),
         ("how to enter", 1.5),
-        ("entries open", 1.5),
-        ("entries close", 1.5),
     ]
 )
 UPDATE = CueSet(

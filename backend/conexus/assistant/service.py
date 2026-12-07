@@ -195,8 +195,7 @@ def route(text: str, focus_slug: str | None) -> tuple[str, dict]:
         focus
         and _has(
             "nop ho so|ho so du thi|giai thuong|giai nhat|co cau giai|bieu mau|"
-            "nop bai|bai du thi|can nop gi|nop proposal|ban ket|so khao|so loai|so tuyen|chung ket|"
-            "tap huan|tieu chi cham",
+            "nop bai|nop proposal|ban ket|so khao|so loai|so tuyen|chung ket|tap huan|tieu chi cham",
             f,
         )
         and not _has(_SEARCH_CUE, f)
@@ -264,7 +263,7 @@ def _direct_text(name: str, res: ToolResult, question: str = "") -> str:
                 or d.get("registration_url")
                 or "Chưa tìm thấy biểu mẫu đăng ký trong nguồn."
             )
-        if _has("nop ho so|ho so du thi|nop bai|bai du thi|can nop gi|nop proposal", f):
+        if _has("nop ho so|ho so du thi|nop bai|nop proposal", f):
             return d.get("deliverables") or "Nguồn hiện có chưa nêu thành phần bài dự thi."
     if name in ("check_eligibility", "get_competition_details"):
         return ""  # the verdict block says it; repeating it above the block adds nothing

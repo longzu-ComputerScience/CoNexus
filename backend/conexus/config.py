@@ -80,7 +80,6 @@ class Settings(BaseSettings):
 
     # Auto-publication: "baseline" (pipeline.decide_publication as evaluated), "shadow" (same decisions, and logs the
     # ones the risk checks in publication_risks would hold back), "risk_hold" (those go to review instead).
-    section_extraction_mode: Literal["shadow", "accept"] = "shadow"
     publication_policy: Literal["baseline", "shadow", "risk_hold"] = "shadow"
     worker_poll_interval_s: float = 2.0
     scheduler_enabled: bool = True
