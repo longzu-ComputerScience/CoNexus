@@ -15,7 +15,6 @@ test("key facts are visible and eligibility starts with the decision", async ({ 
     await expect(facts.getByText(label, { exact: true })).toBeVisible();
   }
   await expect(facts.getByText("Miễn phí", { exact: true })).toBeVisible();
-  await expect(page.locator("header").getByRole("list", { name: "Danh mục cuộc thi" }).getByText("Kinh doanh")).toBeVisible();
 
   const panel = page.getByRole("region", { name: "Điều kiện tham gia" });
   await expect(panel.getByText("Bạn đáp ứng điều kiện tham gia", { exact: true })).toBeVisible();
@@ -67,10 +66,6 @@ test("submission details stay scoped to their round and out of the timeline", as
   await expect(timeline.getByText("Hạn nhận bài", { exact: true })).toBeVisible();
   await expect(timeline.getByText(/Đã qua|10 MB|tải tệp bài viết/)).toHaveCount(0);
   const submission = page.getByRole("region", { name: "Yêu cầu bài thi" });
-  const overview = page.getByRole("region", { name: "Tổng quan" });
-  await expect(overview.getByRole("heading", { name: "Yêu cầu bài thi", level: 3 })).toBeVisible();
-  await expect(overview.getByRole("heading", { name: "Giải thưởng", level: 3 })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Yêu cầu bài thi", exact: true })).toHaveCount(1);
   await expect(submission.getByRole("heading", { name: "Hạn nhận bài" })).toBeVisible();
   await expect(submission.getByText(/tải tệp bài viết/)).toBeVisible();
   await expect(submission.getByRole("link", { name: "Mở biểu mẫu hoặc hướng dẫn nộp bài" })).toHaveAttribute("href", /docs\.google\.com\/forms/);
@@ -83,23 +78,4 @@ test("submission details stay scoped to their round and out of the timeline", as
   await expect(submission.getByRole("heading", { name: "Registration & Preliminary" })).toBeVisible();
   await expect(submission.getByText(/Concept proposal/)).toHaveCount(1);
   await expect(submission.getByRole("heading", { name: "Online Training Phase" })).toHaveCount(0);
-});
-
-test("short prize descriptions and a total remain visible without an introduction", async ({ page, request }) => {
-  await apiLogin(request, "admin@example.com");
-  const c = await api<CompetitionDetail>(request, "GET", `/api${startup}`);
-  const endpoint = `/api/admin/competitions/${c.id}`;
-  try {
-    await api(request, "PATCH", endpoint, { overview: null, prize_text: "Một máy tính bảng cho đội thắng cuộc.", prize_breakdown: null });
-    await page.goto(startup);
-    const overview = page.getByRole("region", { name: "Tổng quan" });
-    await expect(overview.getByText("Một máy tính bảng cho đội thắng cuộc.")).toBeVisible();
-    await expect(overview.getByRole("region", { name: "Yêu cầu bài thi" })).toHaveCount(0);
-    await api(request, "PATCH", endpoint, { prize_text: null, prize_total_vnd: 5000000 });
-    await page.reload();
-    await expect(overview.getByText(/Tổng giá trị.*5.000.000/)).toBeVisible();
-  } finally {
-    await api(request, "PATCH", endpoint, { overview: c.overview, prize_text: c.prize_text,
-      prize_total_vnd: c.prize_total_vnd, prize_breakdown: c.prize_breakdown ?? null });
-  }
 });

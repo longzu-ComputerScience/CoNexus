@@ -15,7 +15,7 @@ import logging
 import uuid
 
 from PIL import Image, UnidentifiedImageError
-from sqlalchemy import delete, select
+from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from conexus import jobs
@@ -28,8 +28,7 @@ log = logging.getLogger(__name__)
 MAX_BYTES = 8_000_000
 MAX_PIXELS = 40_000_000
 FORMATS = {"JPEG", "PNG", "WEBP", "GIF"}
-SIZES = {"thumb": 288, "large": 1600}  # longest side
-CONTENT_TYPES = frozenset({"image/jpeg", "image/png", "image/webp", "image/gif"})
+SIZES = {"thumb": 288, "large": 1600}  # longest side; the thumb is 3x the 96 px card frame for dense screens
 
 
 class PosterError(Exception):
@@ -70,19 +69,9 @@ def clear(db: Session, comp: Competition) -> None:
 
 def schedule(db: Session, comp: Competition) -> None:
     """Called whenever the image fields change: drop old copies; queue new ones for a displayable image."""
-    comp.image_updated_at = utcnow()
-    # Update the competition before touching renditions, in the same order as the rendering job.
-    db.flush()
     clear(db, comp)
     if comp.image_url and comp.image_rights in DISPLAYABLE_IMAGE_RIGHTS:
-        revision = comp.image_updated_at.isoformat()
-        jobs.enqueue(
-            db,
-            "posters.render",
-            {"competition_id": str(comp.id), "revision": revision},
-            dedupe_key=f"poster:{comp.id}:{revision}",
-            max_attempts=2,
-        )
+        jobs.enqueue(db, "posters.render", {"competition_id": str(comp.id)}, dedupe_key=f"poster:{comp.id}")
 
 
 def store(db: Session, comp: Competition, url: str, rendered: dict[str, tuple[bytes, int, int]]) -> None:
@@ -99,7 +88,7 @@ def store(db: Session, comp: Competition, url: str, rendered: dict[str, tuple[by
 def fetch(url: str) -> tuple[int, str, bytes]:
     from conexus.ingestion.fetch import Fetcher
 
-    fetcher = Fetcher(max_bytes=MAX_BYTES, content_types=CONTENT_TYPES)
+    fetcher = Fetcher(max_bytes=MAX_BYTES)
     try:
         res = fetcher.get(url, use_cache=False)
     finally:
@@ -111,39 +100,22 @@ def fetch(url: str) -> tuple[int, str, bytes]:
 def render_job(db: Session, payload: dict) -> dict:
     from conexus.ingestion.fetch import FetchError
 
-    competition_id = uuid.UUID(payload["competition_id"])
-    comp = db.get(Competition, competition_id)
+    comp = db.get(Competition, uuid.UUID(payload["competition_id"]))
     if comp is None or not comp.image_url or comp.image_rights not in DISPLAYABLE_IMAGE_RIGHTS:
         return {"skipped": "no displayable image"}
     url = comp.image_url
-    revision = comp.image_updated_at
-    if payload.get("revision") and (revision is None or revision.isoformat() != payload["revision"]):
-        return {"skipped": "image changed meanwhile"}
-    if comp.image_cached_at:
-        return {"skipped": "already rendered"}
     try:
         status, ctype, body = fetch(url)
     except FetchError as exc:
-        if exc.permanent:
-            raise jobs.PermanentError(str(exc)) from exc
-        raise
-    if status != 200 or ctype.split(";")[0].strip() not in CONTENT_TYPES:
-        raise jobs.PermanentError(f"status {status}, type {ctype}")
+        return {"failed": str(exc)}  # cards keep loading the original; nothing to retry against policy
+    if status != 200 or not ctype.startswith("image/"):
+        return {"failed": f"status {status}, type {ctype}"}
     try:
         rendered = render(body)
     except PosterError as exc:
-        raise jobs.PermanentError(str(exc)) from exc
-    comp = db.scalar(
-        select(Competition)
-        .where(Competition.id == competition_id)
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    )
-    if comp is None or comp.image_url != url or comp.image_updated_at != revision:
+        return {"failed": str(exc)}
+    db.refresh(comp)
+    if comp.image_url != url:
         return {"skipped": "image changed meanwhile"}
-    if comp.image_rights not in DISPLAYABLE_IMAGE_RIGHTS:
-        return {"skipped": "no displayable image"}
-    if comp.image_cached_at:
-        return {"skipped": "already rendered"}
     store(db, comp, url, rendered)
     return {"stored": {k: len(v[0]) for k, v in rendered.items()}, "original": len(body)}

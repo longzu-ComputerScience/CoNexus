@@ -123,19 +123,11 @@ def assert_public_url(url: str) -> None:
 class Fetcher:
     """One instance per worker process. Thread-safe per-host politeness and robots caching."""
 
-    def __init__(
-        self,
-        user_agent: str | None = None,
-        timeout: float | None = None,
-        max_bytes: int | None = None,
-        *,
-        content_types: frozenset[str] | None = None,
-    ):
+    def __init__(self, user_agent: str | None = None, timeout: float | None = None, max_bytes: int | None = None):
         s = get_settings()
         self.user_agent = user_agent or s.crawler_user_agent
         self.timeout = timeout or s.crawler_timeout_s
         self.max_bytes = max_bytes or s.crawler_max_bytes
-        self.content_types = content_types
         self._robots: dict[str, tuple[float, urllib.robotparser.RobotFileParser | None]] = {}
         self._last_hit: dict[str, float] = {}
         self._lock = threading.Lock()
@@ -213,7 +205,7 @@ class Fetcher:
                     # HTML may carry images inlined as base64 data: URIs (one news site ships 7 MB pages that are
                     # 99% two inline images). Read such pages up to a hard cap, drop the inline payloads, and apply
                     # the normal limit to what is left.
-                    html = self.content_types is None and "html" in ctype
+                    html = "html" in ctype
                     cap = self.max_bytes * HTML_INLINE_FACTOR if html else self.max_bytes
                     body = bytearray()
                     for chunk in resp.iter_bytes():
@@ -239,8 +231,7 @@ class Fetcher:
         return base / f"{key}.bin", base / f"{key}.json"
 
     def get(self, url: str, *, delay: float | None = None, use_cache: bool = True) -> FetchResult:
-        # Media bytes must follow the caller's rights and storage workflow, outside the document cache.
-        paths = self._cache_paths(url) if self.content_types is None else None
+        paths = self._cache_paths(url)
         if paths and use_cache and paths[0].exists():
             meta = json.loads(paths[1].read_text(encoding="utf-8"))
             return FetchResult(url, meta["final_url"], meta["status"], meta["content_type"], paths[0].read_bytes())
@@ -265,7 +256,6 @@ class Fetcher:
         if res.status >= 400:
             raise FetchError(f"HTTP {res.status}", permanent=True, status=res.status)
         base_type = res.content_type.split(";")[0].strip()
-        allowed = self.content_types if self.content_types is not None else ALLOWED_CONTENT_TYPES
-        if (base_type or self.content_types is not None) and base_type not in allowed:
+        if base_type and base_type not in ALLOWED_CONTENT_TYPES:
             raise FetchError(f"unsupported content type {base_type}", permanent=True)
         return res

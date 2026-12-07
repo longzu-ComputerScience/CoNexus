@@ -4,6 +4,13 @@ import { SectionTitle } from "@/components/ui";
 import { formatDeadline, formatVND, MODE_LABEL, teamSize } from "@/lib/format";
 import type { CompetitionDetail } from "@/lib/types";
 
+/** First prize line of a free-text prize description, short enough for a fact row. */
+export function prizeHeadline(text: string | null): string | null {
+  if (!text) return null;
+  const first = text.split(/\n|(?:^|\s)-\s/).map((s) => s.trim()).find(Boolean) ?? "";
+  return first.length > 70 ? `${first.slice(0, 68).trimEnd()}…` : first || null;
+}
+
 type Row = { field: string; label: string; value: string | null; required?: boolean };
 
 /**
@@ -13,7 +20,6 @@ type Row = { field: string; label: string; value: string | null; required?: bool
  */
 export function KeyFacts({ competition: c }: { competition: CompetitionDetail }) {
   const venue = [c.venue_detail, c.venue_city].filter(Boolean).join(", ") || null;
-  const prizeTotal = c.prize_breakdown?.total || (c.prize_total_vnd ? formatVND(c.prize_total_vnd) : null);
   const rows: Row[] = [
     { field: "registration_deadline", label: "Hạn đăng ký", value: c.deadline ? formatDeadline(c.deadline) : null, required: true },
     { field: "participation_mode", label: "Hình thức", value: c.participation_mode !== "unknown" ? MODE_LABEL[c.participation_mode] : null, required: true },
@@ -21,7 +27,7 @@ export function KeyFacts({ competition: c }: { competition: CompetitionDetail })
     { field: "team_size", label: "Quy mô đội", value: teamSize(c.team_min, c.team_max), required: true },
     { field: "cross_university", label: "Đội liên trường", value: c.cross_university === "allowed" ? "Được phép" : c.cross_university === "same_institution_only" ? "Chỉ cùng trường" : null },
     { field: "fee_vnd", label: "Lệ phí", value: c.fee_vnd !== null ? formatVND(c.fee_vnd) : c.fee_text, required: true },
-    { field: "prize_total_vnd", label: "Giải thưởng", value: prizeTotal ? `Tổng ${prizeTotal}` : null },
+    { field: "prize_total_vnd", label: "Giải thưởng", value: c.prize_total_vnd ? `Tổng ${formatVND(c.prize_total_vnd)}` : prizeHeadline(c.prize_text) },
   ];
   const disputed = new Map(c.conflicts.map((f) => [f === "venue_detail" ? "venue_city" : f === "fee_text" ? "fee_vnd" : f === "prize_text" ? "prize_total_vnd" : f, f]));
   const shown = rows.filter((r) => r.value || r.required || disputed.has(r.field));

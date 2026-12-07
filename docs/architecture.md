@@ -309,15 +309,19 @@ address, phone and other personal data are never extracted. The CV is not stored
 
 ## Competition posters
 
-Cards and the competition header show a poster when there is a recorded right to display it. A fixed frame
-contains the entire image. Cards reserve the full width for the title and put the frame beside the supporting
-facts. A 16:9 cover band previously cropped portrait posters and increased row height in the mixed grid.
-The latest layout uses a plain text surface and keeps the frame size on load failure. Discover renders
-CoNexus category artwork in CSS when there is no poster and the competition has a recognised category.
-The artwork is independent of the API image field and the poster audit.
+Cards and the competition header show a poster only with a recorded right to show it. Layout, chosen after
+comparing it with a 16:9 cover band in the browser on portrait, landscape, square, dark, light and busy test posters
+(`frontend/e2e/fixtures/posters`, synthetic): the whole poster in a small fixed frame (72x96 on cards, 93x124 in
+the header), never cropped, plus a faint blurred tint of it behind the top of the card or header. The cover band
+cropped portrait posters to the point of cutting their titles and made cards with a poster almost half as tall
+again as cards without, leaving rows unbalanced; the frame keeps card heights equal and text on a plain surface.
+A failed image leaves its frame empty (also when it fails before hydration), so nothing moves.
 
-The detail header mounts the full image when “Xem poster” is activated. The panel links to the image source and
-returns focus to the disclosure button on Escape or “Thu gọn”.
+The header opens the full poster below the title and actions with "Xem poster", and closes with "Thu gọn" or Esc;
+the panel is inert when closed and has no transition under reduced motion. A scroll- or pull-driven reveal was
+considered and not used: pulling at the top of a page is pull-to-refresh on phones, `overscroll-behavior` (which
+could disable it) is not Baseline, scroll-driven animations (`animation-timeline`) only became Baseline in October
+2026, and a gesture is not discoverable or keyboard-accessible; wheel or touch handlers would hijack scrolling.
 
 Declared images (og:image, JSON-LD) found while crawling are only candidates for a moderator (see "Cover images"
 above). Two URL patterns that are never a competition's own poster (a site-wide `thumbnail.png`, news-photo crops)
@@ -338,18 +342,16 @@ and covers only pages and images on that site's domain; images from anywhere els
 applies to candidates already found there and to new ones; revoking returns those images to review. Every displayed
 image records why in `image_rights_basis` (`organizer`, `moderator` or `source_policy:<key>`), and
 `python -m conexus.cli poster-report` counts live competitions as official / approved / auto_approved / pending /
-declined / unavailable. The 07/12/2026 audit gives the outcomes and source evidence for the current catalog.
-[Poster audit](../backend/eval/results/poster.activation.json)
+declined / unavailable. No source has a recorded permission today, so no image is shown yet.
 
 **Resized copies** (`competitions/posters.py`). Declared posters measured 101 KB median and up to 1.5 MB, for a
-small frame. When an image becomes displayable, the worker uses the crawler's Fetcher with an image MIME allowlist.
-The same public-address, redirect and robots.txt checks apply, with an 8 MB cap. The worker decodes
-JPEG, PNG, WebP or GIF within 40 megapixels and stores WebP copies (288 px and 1600 px on the longest side) in
-`poster_renditions`. A job is scoped to an image revision and checks that revision and the current rights again
-under a row lock before storing. A new revision gets its own job. Transient fetch errors get at most two attempts.
-The versioned `/api/competitions/{slug}/poster/{thumb|large}` responses use ETag revalidation after checking
-the current permission. Changing or removing the image drops the served copies. Until renditions exist, a
-displayable image can still load from the original source.
+96 px frame. When an image becomes displayable, the worker fetches it once through the crawler's Fetcher (public
+addresses only, before and after connecting and on every redirect; robots.txt; 8 MB cap), checks it decodes as
+JPEG, PNG, WebP or GIF within 40 megapixels, and stores WebP copies (288 px and 1600 px on the longest side) in
+`poster_renditions`. Cards and the header then load `/api/competitions/{slug}/poster/{thumb|large}` (versioned
+URL, cached for a week) and fall back to the original until the copies exist. The endpoint serves only stored
+copies of displayable images; it never fetches, so it is not an image proxy. Changing or removing the image drops
+the copies.
 
 ## Admin portal
 
