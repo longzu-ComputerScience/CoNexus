@@ -1,0 +1,110 @@
+[
+  {
+    "key": "hust-logo-70",
+    "url": "https://www.hust.edu.vn/uploads/sys/news/2025_08/tb-cong-bo-cuoc-thi-thiet-ke-logo-70-nam_31.7.2025.pdf",
+    "label": "competition",
+    "expected": {
+      "target_participants": [
+        "cựu sinh viên",
+        "yêu mến"
+      ],
+      "registration_opens_on": [
+        "2025-08-01"
+      ],
+      "registration_deadline": [
+        "2025-09-30"
+      ],
+      "deliverables": [
+        "2D",
+        "3D"
+      ],
+      "rounds": [
+        "2025-10-15"
+      ]
+    },
+    "assistant": {
+      "question": "Bài dự thi cần nộp gì?",
+      "contains": [
+        "2D",
+        "3D"
+      ]
+    }
+  },
+  {
+    "key": "ttn-startup",
+    "url": "https://www.ttn.edu.vn/index.php/vanban/ttkhcn/6441-khqhqt1119062501",
+    "label": "competition",
+    "expected": {
+      "overview": [
+        "học sinh",
+        "thực tiễn"
+      ],
+      "target_participants": [
+        "Cao Nguyên",
+        "Đại học Tây Nguyên"
+      ],
+      "registration_deadline": [
+        "2025-08-29",
+        "17:00"
+      ],
+      "rules_url": [
+        "byvn.net/XFbk"
+      ],
+      "deliverables": [
+        "xác nhận",
+        "phụ lục I"
+      ]
+    },
+    "assistant": {
+      "question": "Đối tượng dự thi gồm những ai?",
+      "contains": [
+        "Cao Nguyên",
+        "Tây Nguyên"
+      ]
+    }
+  },
+  {
+    "key": "imagine-cup-2027",
+    "url": "https://imaginecup.microsoft.com/Default.aspx",
+    "label": "competition",
+    "expected": {
+      "overview": [
+        "startup",
+        "Azure"
+      ],
+      "registration_opens_on": [
+        "2026-11-02"
+      ],
+      "registration_deadline": [
+        "2027-02-28"
+      ],
+      "rounds": [
+        "2027-03-16",
+        "2027-03-31"
+      ],
+      "prize_text": [
+        "250,000",
+        "million"
+      ],
+      "rules_url": [
+        "aka.ms"
+      ]
+    },
+    "assistant": {
+      "question": "Giải thưởng là gì?",
+      "contains": [
+        "250,000",
+        "million"
+      ]
+    }
+  },
+  {
+    "key": "qcwc-closure",
+    "url": "https://www.royalcwsociety.org/writing-competition",
+    "label": "competition_update",
+    "expected": {
+      "registration_url": null
+    },
+    "label_note": "2026 is closed. The mailing list and previous-year news cannot be an entrant form."
+  }
+]

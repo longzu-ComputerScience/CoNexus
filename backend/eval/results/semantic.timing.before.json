@@ -1,0 +1,56 @@
+{
+  "runs": [
+    {
+      "key": "ussh-startup",
+      "sha256": "eb557ad5102a9cc2c3d465d710fb61e9dd4e5a31831cf905c37320a8a33c6535",
+      "median_ms": 31.14,
+      "warm_ms": [
+        33.07,
+        33.22,
+        29.5,
+        29.45,
+        31.14
+      ],
+      "peak_python_bytes": 512619
+    },
+    {
+      "key": "world-press-photo",
+      "sha256": "ce8c3236ee460857ec1a4a12a2e309ea9546aec2b2ff5d64245e41ddcb9e7a5e",
+      "median_ms": 49.07,
+      "warm_ms": [
+        66.2,
+        49.07,
+        41.15,
+        41.41,
+        49.59
+      ],
+      "peak_python_bytes": 223680
+    },
+    {
+      "key": "sony-youth",
+      "sha256": "ccb607b5dbee4089604b6aae8269c93f3f0ba825cf68fe3f094a6c5cb5b46ba4",
+      "median_ms": 139.09,
+      "warm_ms": [
+        115.76,
+        139.09,
+        155.32,
+        144.22,
+        129.9
+      ],
+      "peak_python_bytes": 633777
+    },
+    {
+      "key": "hackclub-explorables",
+      "sha256": "b80d9128b6a9aad841d4165e2551bbc36538a841ed527b0c374c91d2a1084cc7",
+      "median_ms": 107.87,
+      "warm_ms": [
+        118.84,
+        104.09,
+        109.22,
+        104.56,
+        107.87
+      ],
+      "peak_python_bytes": 1795446
+    }
+  ]
+}

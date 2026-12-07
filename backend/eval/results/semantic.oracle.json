@@ -1,0 +1,38 @@
+{
+  "layer": "route and answer text with verified facts; no publication, retrieval, UI or provider",
+  "cases": [
+    {
+      "key": "hust-logo-70",
+      "source": "https://www.hust.edu.vn/uploads/sys/news/2025_08/tb-cong-bo-cuoc-thi-thiet-ke-logo-70-nam_31.7.2025.pdf",
+      "question": "Bài dự thi cần nộp gì?",
+      "verified_tool_input": {
+        "deliverables": "Logo 2D màu, bản đơn sắc và bản mô phỏng 3D."
+      },
+      "route": "get_competition_details",
+      "answer": "Logo 2D màu, bản đơn sắc và bản mô phỏng 3D.",
+      "passed": true
+    },
+    {
+      "key": "ttn-startup",
+      "source": "https://www.ttn.edu.vn/index.php/vanban/ttkhcn/6441-khqhqt1119062501",
+      "question": "Đối tượng dự thi gồm những ai?",
+      "verified_tool_input": {
+        "target_participants": "Học sinh THPT Thực hành Cao Nguyên và sinh viên Đại học Tây Nguyên."
+      },
+      "route": "get_competition_details",
+      "answer": "",
+      "passed": false
+    },
+    {
+      "key": "imagine-cup-2027",
+      "source": "https://imaginecup.microsoft.com/Default.aspx",
+      "question": "Giải thưởng là gì?",
+      "verified_tool_input": {
+        "prizes": "The champion receives USD 250,000 in cash and USD 1 million in Startup Credits."
+      },
+      "route": "get_competition_details",
+      "answer": "The champion receives USD 250,000 in cash and USD 1 million in Startup Credits.",
+      "passed": true
+    }
+  ]
+}

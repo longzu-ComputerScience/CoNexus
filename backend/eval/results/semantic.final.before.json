@@ -1,0 +1,254 @@
+{
+  "cases": [
+    {
+      "key": "hust-logo-70",
+      "url": "https://www.hust.edu.vn/uploads/sys/news/2025_08/tb-cong-bo-cuoc-thi-thiet-ke-logo-70-nam_31.7.2025.pdf",
+      "state": "fetched",
+      "classification": "unknown",
+      "section_candidates": {},
+      "classification_reasons": [],
+      "resolution": null,
+      "job_id": "8e2ed621-0890-4e6a-91ee-709ea304cc9f",
+      "decision": {},
+      "sha256": null,
+      "http": null,
+      "job": "queued",
+      "attempts": 1,
+      "error": "DNS resolution failed for www.hust.edu.vn",
+      "seconds": 0.03,
+      "slug": null,
+      "publication": null,
+      "checks": {
+        "target_participants": {
+          "verdict": "unavailable",
+          "observed": null
+        },
+        "registration_opens_on": {
+          "verdict": "unavailable",
+          "observed": null
+        },
+        "registration_deadline": {
+          "verdict": "unavailable",
+          "observed": null
+        },
+        "deliverables": {
+          "verdict": "unavailable",
+          "observed": null
+        },
+        "rounds": {
+          "verdict": "unavailable",
+          "observed": null
+        }
+      },
+      "public_checks": {
+        "target_participants": "unavailable",
+        "registration_opens_on": "unavailable",
+        "registration_deadline": "unavailable",
+        "deliverables": "unavailable",
+        "rounds": "unavailable"
+      },
+      "public_deadline": null,
+      "public_title": null,
+      "detail_http": null,
+      "indexed": false,
+      "evidence": {},
+      "assistant": {
+        "verdict": "unavailable",
+        "answer": null
+      }
+    },
+    {
+      "key": "ttn-startup",
+      "url": "https://www.ttn.edu.vn/index.php/vanban/ttkhcn/6441-khqhqt1119062501",
+      "state": "failed",
+      "classification": "unknown",
+      "section_candidates": {},
+      "classification_reasons": [],
+      "resolution": null,
+      "job_id": "c9cbd2fc-f59f-4c6d-bad2-fa3065691e92",
+      "decision": {},
+      "sha256": null,
+      "http": null,
+      "job": "failed",
+      "attempts": 1,
+      "error": "robots.txt disallows https://www.ttn.edu.vn/index.php/vanban/ttkhcn/6441-khqhqt1119062501",
+      "seconds": 0.02,
+      "slug": null,
+      "publication": null,
+      "checks": {
+        "overview": {
+          "verdict": "unavailable",
+          "observed": null
+        },
+        "target_participants": {
+          "verdict": "unavailable",
+          "observed": null
+        },
+        "registration_deadline": {
+          "verdict": "unavailable",
+          "observed": null
+        },
+        "rules_url": {
+          "verdict": "unavailable",
+          "observed": null
+        },
+        "deliverables": {
+          "verdict": "unavailable",
+          "observed": null
+        }
+      },
+      "public_checks": {
+        "overview": "unavailable",
+        "target_participants": "unavailable",
+        "registration_deadline": "unavailable",
+        "rules_url": "unavailable",
+        "deliverables": "unavailable"
+      },
+      "public_deadline": null,
+      "public_title": null,
+      "detail_http": null,
+      "indexed": false,
+      "evidence": {},
+      "assistant": {
+        "verdict": "unavailable",
+        "answer": null
+      }
+    },
+    {
+      "key": "imagine-cup-2027",
+      "url": "https://imaginecup.microsoft.com/Default.aspx",
+      "state": "resolved",
+      "classification": "competition",
+      "section_candidates": {},
+      "classification_reasons": [
+        "body:competition",
+        "body:prize",
+        "body:prizes",
+        "body:submission",
+        "body:judging",
+        "body:startup",
+        "cta:apply",
+        "cta:submit"
+      ],
+      "resolution": "rules-v1:new",
+      "job_id": "1404966d-c065-494c-a2be-739e67517b6c",
+      "decision": {
+        "state": "resolved",
+        "changes": [],
+        "accepted": [
+          "target_participants",
+          "categories",
+          "disciplines",
+          "registration_url",
+          "rules_url"
+        ],
+        "decision": "new",
+        "conflicts": [],
+        "publication": "review",
+        "competition_id": "83a263d7-8cd4-4927-acee-ff80045bf20f"
+      },
+      "sha256": "48bb0ffaadaf87005c7af03c7b298b719c140b3df110936381dd1d6efc4be379",
+      "http": 200,
+      "job": "succeeded",
+      "attempts": 1,
+      "error": null,
+      "seconds": 0.64,
+      "slug": "ready-to-compete",
+      "publication": "review",
+      "checks": {
+        "overview": {
+          "verdict": "missing",
+          "observed": null
+        },
+        "registration_opens_on": {
+          "verdict": "missing",
+          "observed": null
+        },
+        "registration_deadline": {
+          "verdict": "missing",
+          "observed": null
+        },
+        "rounds": {
+          "verdict": "missing",
+          "observed": []
+        },
+        "prize_text": {
+          "verdict": "missing",
+          "observed": null
+        },
+        "rules_url": {
+          "verdict": "match",
+          "observed": "https://aka.ms/ImagineCup2027TCs"
+        }
+      },
+      "public_checks": {
+        "overview": "unavailable",
+        "registration_opens_on": "unavailable",
+        "registration_deadline": "unavailable",
+        "rounds": "unavailable",
+        "prize_text": "unavailable",
+        "rules_url": "unavailable"
+      },
+      "public_deadline": null,
+      "public_title": null,
+      "detail_http": 404,
+      "indexed": true,
+      "evidence": {
+        "rules_url": "Liên kết “Review the Official rules →”"
+      },
+      "assistant": {
+        "verdict": "unavailable",
+        "answer": null
+      }
+    },
+    {
+      "key": "qcwc-closure",
+      "url": "https://www.royalcwsociety.org/writing-competition",
+      "state": "needs_review",
+      "classification": "unknown",
+      "section_candidates": {},
+      "classification_reasons": [
+        "no_call_to_action",
+        "title:competition"
+      ],
+      "resolution": null,
+      "job_id": "0f6a9696-ae16-4a8c-8782-eef6abe37712",
+      "decision": {
+        "state": "needs_review",
+        "reason": "weak_classification"
+      },
+      "sha256": "86ad8cda36e733263edf236ba02730ff4cf06206f778e9ea99acbce75403cd01",
+      "http": 200,
+      "job": "succeeded",
+      "attempts": 1,
+      "error": null,
+      "seconds": 0.9,
+      "slug": null,
+      "publication": null,
+      "checks": {
+        "registration_url": {
+          "verdict": "absent_as_expected",
+          "observed": null
+        }
+      },
+      "public_checks": {
+        "registration_url": "unavailable"
+      },
+      "public_deadline": null,
+      "public_title": null,
+      "detail_http": null,
+      "indexed": false,
+      "evidence": {},
+      "assistant": null
+    }
+  ],
+  "field_checks": {
+    "unavailable": 10,
+    "missing": 5,
+    "match": 1,
+    "absent_as_expected": 1
+  },
+  "records_created": 1,
+  "assistant_calls_to_provider": 0,
+  "network": "recorded responses and errors"
+}

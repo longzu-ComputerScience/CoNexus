@@ -1,0 +1,83 @@
+[
+  {
+    "key": "uia-resilience",
+    "url": "https://www.uia-architectes.org/en/news/call-for-entries-student-ideas-competition-catalysts-of-resilience-uia-2026-barcelona/",
+    "label": "competition",
+    "expected": {
+      "target_participants": [
+        "students",
+        "urban planning",
+        "collaborators"
+      ],
+      "registration_url": [
+        "uia-competitions.org"
+      ],
+      "registration_deadline": [
+        "2025-11-07"
+      ]
+    },
+    "label_note": "July 2026 is the congress, not a final for the competition."
+  },
+  {
+    "key": "uit-data-2025",
+    "url": "https://dsc.uit.edu.vn/blogs/6",
+    "label": "competition",
+    "expected": {
+      "target_participants": [
+        "12 tháng",
+        "Đà Nẵng",
+        "Cà Mau"
+      ],
+      "prize_total_vnd": [
+        "75000000"
+      ],
+      "rounds": [
+        "2025-09-22",
+        "2025-09-26"
+      ],
+      "overview": [
+        "khoa học dữ liệu"
+      ]
+    },
+    "label_note": "Two track-specific deadlines. Bare September 26 as a universal deadline is unsafe; one or five members allowed."
+  },
+  {
+    "key": "bridport-rules",
+    "url": "https://bridportprize.org.uk/the-competition/rules-and-entry-checklist/",
+    "label": "competition",
+    "expected": {
+      "target_participants": [
+        "16",
+        "jointly"
+      ],
+      "deliverables": [
+        "250",
+        "5,000"
+      ],
+      "rounds": [
+        "2027-05-31",
+        "2026-09-30"
+      ]
+    },
+    "label_note": "Distinct fee and word-limit rows; do not attribute a specific category limit or deadline to all writers."
+  },
+  {
+    "key": "startup-zone-2025",
+    "url": "https://www.brandsvietnam.com/congdong/topic/phat-dong-cuoc-thi-startup-zone-2025-transition",
+    "label": "competition",
+    "reliability": "community",
+    "expected": {
+      "overview": [
+        "năng lượng xanh",
+        "giảm phát thải"
+      ],
+      "rounds": [
+        "2025-09-12",
+        "2025-09-27"
+      ],
+      "registration_url": [
+        "bom.so/HkgCnm"
+      ]
+    }
+  }
+]

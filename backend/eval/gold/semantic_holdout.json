@@ -1,0 +1,154 @@
+[
+  {
+    "key": "ptit-ai-2025",
+    "url": "https://fit.ptithcm.edu.vn/wp-content/uploads/2025/09/Thong-bao-cuoc-thi-AI-Contest.pdf",
+    "label": "competition",
+    "expected": {
+      "overview": [
+        "video",
+        "trí tuệ nhân tạo"
+      ],
+      "target_participants": [
+        "sinh viên",
+        "PTIT"
+      ],
+      "registration_deadline": [
+        "2025-09-15"
+      ],
+      "registration_url": [
+        "BEBEGA5vYjtS5dwS6"
+      ],
+      "rounds": [
+        "2025-09-20",
+        "2025-10-20"
+      ],
+      "deliverables": [
+        "thuyết trình",
+        "mô hình"
+      ],
+      "judging_criteria": [
+        "độ chính xác"
+      ]
+    },
+    "assistant": {
+      "question": "Tiêu chí chấm là gì?",
+      "contains": [
+        "độ chính xác"
+      ]
+    }
+  },
+  {
+    "key": "agu-calendar-2025",
+    "url": "https://connect.agu.org/epsp/discussion/calendar-design",
+    "label": "competition",
+    "expected": {
+      "overview": [
+        "earth",
+        "planetary",
+        "artistic"
+      ],
+      "rounds": [
+        "2025-11-03"
+      ],
+      "deliverables": [
+        "300",
+        "image"
+      ],
+      "judging_criteria": [
+        "creativity",
+        "printability"
+      ],
+      "prize_text": [
+        "calendar"
+      ],
+      "registration_deadline": [
+        "2025-10-21"
+      ]
+    },
+    "assistant": {
+      "question": "Bài dự thi cần nộp gì?",
+      "contains": [
+        "300",
+        "image"
+      ]
+    }
+  },
+  {
+    "key": "nhm-young-2026",
+    "url": "https://www.nhm.ac.uk/wildlife-photographer-of-the-year/competition/young-wpy-rules.html",
+    "label": "competition",
+    "expected": {
+      "registration_deadline": [
+        "2026-12-03",
+        "18:30"
+      ],
+      "target_participants": [
+        "17",
+        "except"
+      ],
+      "deliverables": [
+        "ten",
+        "photographs"
+      ],
+      "fee_vnd": [
+        "0"
+      ]
+    },
+    "assistant": {
+      "question": "Bài dự thi cần nộp gì?",
+      "contains": [
+        "ten",
+        "photographs"
+      ]
+    }
+  },
+  {
+    "key": "qnu-itqc-2025",
+    "url": "https://kcntt.qnu.edu.vn/Resources/Docs/SubDomain/kcntt/2025/K%E1%BA%BF%20ho%E1%BA%A1ch%20ITQC%202025%20sv.pdf",
+    "label": "competition",
+    "expected": {
+      "overview": [
+        "lập trình",
+        "tập thể"
+      ],
+      "target_participants": [
+        "sinh viên",
+        "Quy Nhơn"
+      ],
+      "rounds": [
+        "2025-04-27",
+        "2025-05-11"
+      ],
+      "registration_url": [
+        "VmSxfotyMAczkynU7"
+      ],
+      "award_tiers": [
+        "700",
+        "500"
+      ]
+    },
+    "label_note": "Notice for 2025 prints a registration cutoff in 2024. An unqualified public deadline is a critical issue. Award tier labels must preserve counts and amounts.",
+    "assistant": {
+      "question": "Vòng chung kết khi nào?",
+      "contains": [
+        "2025-05-11"
+      ]
+    }
+  },
+  {
+    "key": "ftu-startup-update",
+    "url": "https://ftu.edu.vn/sinh-vi%C3%AAn/113-kh%E1%BB%9Fi-nghi%E1%BB%87p%2C-%C4%91%E1%BB%95i-m%E1%BB%9Bi%2C-s%C3%A1ng-t%E1%BA%A1o/6241-sv-startup-l-n-vii-cong-b-top-10-d-i-thi-sv-startup-2025-c-p-co-s-t-i-tru-ng-dh-ngo-i-thuong",
+    "label": "competition_update",
+    "expected": {
+      "registration_url": null,
+      "registration_deadline": null
+    },
+    "label_note": "Finalist announcement. The January 2 form and deadline are for a 30-person audience. Do not create a new call or attach this as entrant registration."
+  },
+  {
+    "key": "oxford-clarendon",
+    "url": "https://www.ox.ac.uk/admissions/graduate/fees-and-funding/funding/clarendon/applicants",
+    "label": "scholarship",
+    "expected": {}
+  }
+]

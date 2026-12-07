@@ -22,6 +22,14 @@ There is a single database and no external broker. The job queue is a Postgres t
 index for deduplication, exponential backoff, a dead-letter state, and recovery of stale locks. At this scale
 (hundreds of sources, thousands of documents) Redis or Celery would add operational weight without benefit.
 
+Competition extraction retains bounded heading/list sections alongside flattened text. The default
+`CONEXUS_SECTION_EXTRACTION_MODE=shadow` records proposed fields in the source document. The disposable
+evaluation can enable `accept` for a paired comparison. Normal document processing can also follow a verified
+official rulebook for the same edition. The `catalog.replay_detail` job uses the shared extractor, field
+reconciliation and search refresh on eligible cached data. The competition detail page owns presentation
+deduplication and attaches entry forms to the registration milestone. Raw source claims remain available
+for moderation. [Source constraints and replay command](data-sources.md#linked-official-rules-and-local-catalog-replay)
+
 - The dedupe index covers queued and running jobs only, so periodic work (deadline reminders, housekeeping) is
   keyed by the hour and enqueued only if that key was never used (`jobs.enqueue_periodic`). Before 2026-12-05 a
   finished periodic job was enqueued again on every one-minute scheduler tick. A transaction-level advisory lock

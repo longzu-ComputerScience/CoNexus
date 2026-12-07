@@ -1,5 +1,28 @@
 # CoNexus — Báo cáo bàn giao (Final Delivery Report)
 
+## 07/12/2026 · Trang cuộc thi, worker và nghiệm thu ngữ nghĩa
+
+**Các sửa lỗi trang chi tiết đã đạt kiểm thử local. Khả năng hiểu một ấn bản mới chưa đạt nghiệm thu.** Trên bốn nguồn giữ riêng đến sau khi chốt phương pháp, cả `41c4537` và bản sản phẩm `697c070` lấy đúng 1/16 dữ kiện kỳ vọng. Không có hồ sơ công khai trong tập cuối. Vì vậy phần trích xuất mới cho tổng quan, yêu cầu bài nộp và tiêu chí chấm theo heading vẫn chạy ở chế độ đề xuất nội bộ. [Phương pháp, mẫu và các phép đo](evaluation.md#đánh-giá-ngữ-nghĩa-ngày-07122026)
+
+| Câu hỏi bàn giao | Kết quả đã kiểm chứng |
+|---|---|
+| 1. Người dùng thấy gì? | Startup Challenge có một đoạn nêu đối tượng, một kết quả đối chiếu hồ sơ khi đăng nhập, và hai đường dẫn ghi rõ đối tượng ở mốc mở đăng ký. Tổng quan nêu hoạt động cố vấn và mục tiêu ươm mầm dự án gắn với 17 SDGs. |
+| 2. Sửa ở tầng nào? | Frontend sở hữu việc nhóm điều kiện và đặt form trong timeline. Mỗi click ra form có sự kiện đăng ký. Click chọn nhóm chỉ điều hướng nội trang. Worker chịu trách nhiệm về dữ kiện và nguồn bằng chứng. |
+| 3. Vì sao thất bại? | Parser làm phẳng heading, danh sách và bảng, ghép nhầm ngày của hoạt động phụ hoặc giữ nhầm giờ địa phương. Classifier thiếu tín hiệu mở nhận bài tiếng Anh. Có trường hợp title bị rỗng hoặc lấy nhầm tên tệp. Ở tập mới, rào cản truy cập khiến thiếu 10 dữ kiện, năm dữ kiện khác bị bỏ sót ngay trên trang đọc được. |
+| 4–5. Chọn phương pháp nào? | Giữ đối chiếu câu sau chuẩn hóa tối thiểu, phạm vi mục, vai trò ngày và múi giờ, kiểm tra tên tệp, ấn bản và nguồn. Chỉ phần có căn cứ được áp dụng vào dữ liệu. Việc tự nhận toàn bộ đoạn ngắn bên dưới heading không vượt cổng trên tập độc lập. Chưa có phép thử Gemini cho các trường này. |
+| 6. Trước và sau trên tập độc lập? | Tập đầu 1/22 → 1/22. Bốn nguồn bổ sung 1/13 → 1/13. Sau khi dùng hai nhóm này để sửa, chấm trên bốn nguồn khác cho kết quả 1/16 → 1/16. Trên năm ca đã biết là 2/19 → 10/19, có 7 dữ kiện dương tính xuất hiện qua API công khai. |
+| 7. Catalog có gì thay đổi? | Cùng 38 hồ sơ hiển thị, coverage trước và sau bằng nhau. 8 có overview, 31 có điều kiện, 8 có timeline riêng, 4 có bài nộp, 1 có tiêu chí, 6 có link thể lệ. Hai overview và hai mô tả đối tượng đã có nội dung cụ thể hoặc đúng phạm vi hơn. |
+| 8. Worker và con người làm gì? | Worker đọc lại bản có hash khớp, kiểm claim cũ, làm mới search và có thể chọn một link thể lệ từ nguồn chính thức đã đăng ký. Con người vẫn phải xác minh nguồn mới, tiêu đề mơ hồ, quyền truy cập và xung đột. Chưa chứng minh tự khám phá toàn web. |
+| 9. Cần duyệt bao nhiêu? | 28 mục mở cả trước và sau trên local, gồm 19 độ tin cậy thấp, 7 xung đột và 2 nghi trùng. Năm tiêu chí Thi nhân vọng nguyệt chỉ lưu trong snapshot của tài liệu. Chưa đo số phút kiểm duyệt. |
+| 10. Chi phí và hiệu năng? | 0 lần gọi LLM trong phép đo, không tải model mới. Bốn tài liệu đo parser có trung vị sau sửa 32,95–112,26 ms. Ba trang đo API compact có P95 15,7–27,2 ms. Bộ nhớ Python lớn nhất khoảng 1,72 MiB cho parse + extract trong mẫu này. |
+| 11. Giới hạn còn lại? | Recall tập cuối 1/6 khi nguồn đọc được, 1/16 đầu cuối cho tới dữ kiện nội bộ và 0/16 đến người dùng. Cỡ mẫu chưa cho phép ước lượng độ chính xác công bố. Oracle văn bản Assistant đạt 2/3, còn thiếu câu trả lời đối tượng Tây Nguyên dù đã cung cấp đúng dữ kiện. |
+
+**Dấu vết worker.** Sáu job local thành công ngay lần đầu. HUION và Startup Challenge cập nhật mục tiêu/chủ đề. Phim ngắn quốc tế và Video chọn nghề cập nhật đối tượng có thể tham gia. Toyama tải lại PDF HTTP 200, khớp đúng ấn bản nhưng không thêm dữ kiện. Thi nhân vọng nguyệt lưu đề xuất năm tiêu chí với số điểm 20, 25, 25, 15, 15. Sau sáu job, quét lại 38 hồ sơ với ngân sách 24 không đề xuất job nào. Regression trên worker kiểm lần đọc lại cùng nội dung, nguồn cập nhật, chỉnh sửa bởi moderator và sai ấn bản. Những tình huống này chạy bằng fixture có kiểm soát. [Sáu job, claim, SHA và heartbeat](../backend/eval/results/semantic.worker.json) · [Catalog trước](../backend/eval/results/semantic.catalog.before.json) · [Catalog sau](../backend/eval/results/semantic.catalog.after.json)
+
+**Kỹ thuật local.** PostgreSQL cùng FastAPI và Next.js phục vụ trên local, worker chạy loop và bật scheduler. Migration vẫn ở `a8357c18e421`. Backend 211 bài đạt, Playwright trên DB cô lập 22/22, Ruff, ESLint, TypeScript và production build local đạt. Kiểm giao diện thật có phiên khách và đăng nhập, màn hình 390/1365 px và hai theme. Sáu biến thể API dùng riêng cho frontend kiểm thiếu ngày, số lượng form và trạng thái đóng/hủy trong bản build production local. [QA giao diện thật](../backend/eval/results/semantic.visual.json) · [Sáu biến thể timeline](../backend/eval/results/semantic.registration-fixtures.json)
+
+## Lịch sử bàn giao
+
 Ngày 30/11/2026. Báo cáo cho chủ dự án. Mọi con số đều có lệnh tái lập trong `docs/evaluation.md`. Phần nào chưa
 kiểm chứng được ghi rõ ở mục Giới hạn.
 

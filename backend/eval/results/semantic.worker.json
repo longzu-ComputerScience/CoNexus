@@ -1,0 +1,156 @@
+{
+  "jobs": [
+    {
+      "id": "e46b073f-4144-4276-a4dc-8d25e88acf92",
+      "kind": "catalog.replay_detail",
+      "slug": "cuoc-thi-minh-hoa-huion-illustration-2026",
+      "status": "succeeded",
+      "attempts": 1,
+      "result": {
+        "visible": 1,
+        "overview": 1,
+        "comparable": 1,
+        "updated_competitions": 1
+      },
+      "seconds": 5.315549,
+      "claims": [
+        {
+          "field": "overview",
+          "method": "stated-purpose-v1",
+          "value": "Với chủ đề “Color – Sắc Màu”, cuộc thi khuyến khích người tham gia thể hiện thế giới màu sắc thông qua những tác phẩm minh họa mang dấu ấn cá nhân, đồng thời tạo cơ hội giao lưu và khẳng định khả năng sáng tạo trong cộng đồng nghệ thuật quốc tế.",
+          "state": "accepted",
+          "document": "367bce94-7391-4fe3-a393-fea89b2dac31"
+        }
+      ]
+    },
+    {
+      "id": "031dc2f6-d1bd-4683-9e6f-e38e2c4a7b37",
+      "kind": "catalog.replay_detail",
+      "slug": "cuoc-thi-phim-ngan-quoc-te-2026-2026-international-micro-short-drama-competition",
+      "status": "succeeded",
+      "attempts": 1,
+      "result": {
+        "visible": 1,
+        "comparable": 1,
+        "eligibility": 1,
+        "target_participants": 1,
+        "updated_competitions": 1
+      },
+      "seconds": 0.258436,
+      "claims": [
+        {
+          "field": "target_participants",
+          "method": "rules-v1",
+          "value": "- Các tổ chức sản xuất phim và đơn vị phát hành. - Các đơn vị phát sóng, nền tảng truyền thông. - Các trường đại học và cơ sở giáo dục. - Các nhà sáng tạo nội dung độc lập. - Cá nhân và các nhóm sản xuất phim trong và ngoài Trung Quốc.",
+          "state": "accepted",
+          "document": "d53b76ef-cf37-47ef-a04c-2c5ea12a89fb"
+        }
+      ]
+    },
+    {
+      "id": "df480650-a664-4c20-abb0-18b860ac33d1",
+      "kind": "document.process",
+      "slug": "cuoc-thi-the-15th-international-poster-triennial-in-toyama-2027",
+      "status": "succeeded",
+      "attempts": 1,
+      "result": {
+        "state": "resolved",
+        "changes": [],
+        "accepted": [],
+        "decision": "existing",
+        "conflicts": [],
+        "publication": "published",
+        "competition_id": "092b992a-4df4-4785-a248-c5840a94e358"
+      },
+      "seconds": 7.151116,
+      "url": "https://tad-toyama.jp/en/wp-content/uploads/2026/10/IPT2027_entrie_eng.pdf",
+      "match": "official_link:existing",
+      "http": 200,
+      "state": "resolved",
+      "hash": "c15f8080a6be28a129c5a3c6927b919a2bd4148841866eafe20cbc5d9aeb57ba"
+    },
+    {
+      "id": "5bd1fcc5-0b72-4dc2-8e8a-d5b9ad0b56f2",
+      "kind": "catalog.replay_detail",
+      "slug": "cuoc-thi-video-chon-nghe-chon-tuong-lai-2026",
+      "status": "succeeded",
+      "attempts": 1,
+      "result": {
+        "visible": 1,
+        "comparable": 1,
+        "eligibility": 1,
+        "target_participants": 1,
+        "updated_competitions": 1
+      },
+      "seconds": 0.207234,
+      "claims": [
+        {
+          "field": "target_participants",
+          "method": "rules-v1",
+          "value": "- Học sinh, học viên, sinh viên; giáo viên, giảng viên; cán bộ, viên chức, người lao động đang học tập hoặc công tác tại các cơ sở giáo dục trên toàn quốc",
+          "state": "accepted",
+          "document": "baccd683-841a-4d4c-b3f2-eae9e41fe62a"
+        }
+      ]
+    },
+    {
+      "id": "e74ad64b-09f2-4586-b359-f8633d56e78d",
+      "kind": "catalog.replay_detail",
+      "slug": "startup-challenge-2027",
+      "status": "succeeded",
+      "attempts": 1,
+      "result": {
+        "visible": 1,
+        "overview": 1,
+        "comparable": 1,
+        "updated_competitions": 1
+      },
+      "seconds": 0.145686,
+      "claims": [
+        {
+          "field": "overview",
+          "method": "stated-purpose-v1",
+          "value": "Với sứ mệnh kiến tạo sân chơi học thuật thực chiến cùng sự đồng hành của mạng lưới cố vấn chuyên môn, cuộc thi tìm kiếm và ươm mầm các dự án khởi nghiệp khả thi, giải quyết những vấn đề kinh tế – xã hội gắn với 17 Mục tiêu Phát triển Bền vững của Liên Hợp Quốc (SDGs).",
+          "state": "accepted",
+          "document": "b5957c05-dc18-44f5-a66e-5b0f20f52ee0"
+        }
+      ]
+    },
+    {
+      "id": "dc97af60-cef8-41eb-93d9-88a13ca5b00c",
+      "kind": "catalog.replay_detail",
+      "slug": "cuoc-thi-thi-nhan-vong-nguyet",
+      "status": "succeeded",
+      "attempts": 1,
+      "result": {
+        "visible": 1,
+        "comparable": 1,
+        "candidate_snapshot_updated": 1
+      },
+      "seconds": 0.487044,
+      "shadow": {
+        "judging_criteria": "Tác phẩm được chọn là thi phẩm trung đại, liên quan đến người phụ nữ Việt Nam: 20 điểm\nNêu được chủ đề, tư tưởng người viết: 25 điểm\nLàm rõ được thông điệp cốt lõi và ý nghĩ tác phẩm: 25 điểm\nThể hiện được góc nhìn riêng, sáng tạo: 15 điểm\nBố cục và trình bày: 15 điểm"
+      },
+      "public_judging": false
+    }
+  ],
+  "heartbeat": {
+    "pid": 33144,
+    "mode": "loop",
+    "seen": "2026-12-07T06:52:57.558606+00:00",
+    "age_seconds": 10.5,
+    "scheduler": true
+  },
+  "migration": "a8357c18e421",
+  "runtime": {
+    "postgres": "conexus",
+    "api_ready": 200,
+    "web_detail": 200,
+    "section_extraction_mode": "shadow"
+  },
+  "last_preview": {
+    "visible": 38,
+    "proposed": 0,
+    "limit": 24
+  }
+}
