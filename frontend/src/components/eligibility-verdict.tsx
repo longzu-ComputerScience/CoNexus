@@ -2,6 +2,7 @@ import clsx from "clsx";
 import { CheckCircle2, CircleHelp, XCircle } from "lucide-react";
 import Link from "next/link";
 
+import { normalizeRequirement } from "@/lib/participation";
 import type { EligibilityStatus, RuleResult } from "@/lib/types";
 
 export const RULE_LABEL: Record<string, string> = {
@@ -43,7 +44,9 @@ const STATUS_TONE = { met: "text-good", not_met: "text-bad", unknown: "text-acce
  * Source quotes stay in the competition's sources, except for conditions rules cannot evaluate, whose wording is the
  * condition itself.
  */
-export function EligibilityVerdict({ e, sourcesHref, profileHref = "/settings" }: { e: EligibilityData; sourcesHref?: string; profileHref?: string }) {
+export function EligibilityVerdict({ e, sourcesHref, profileHref = "/settings", statedRequirements = [] }: {
+  e: EligibilityData; sourcesHref?: string; profileHref?: string; statedRequirements?: string[];
+}) {
   const h = HEADLINE[e.status];
   // One qualifier for the whole verdict, decided by the API: "verified" only if every met condition is.
   const basis = e.basis ?? null;
@@ -64,10 +67,10 @@ export function EligibilityVerdict({ e, sourcesHref, profileHref = "/settings" }
         {shown.map((r, i) => (
           <li key={`${r.kind}-${i}`}>
             <p className="flex flex-wrap items-baseline gap-x-2">
-              <span className="text-ink-2">{RULE_LABEL[r.kind] ?? "Điều kiện"}</span>
-              {r.kind !== "rules_unstated" && <span className={clsx("font-medium", STATUS_TONE[r.status])}>{STATUS_WORD[r.status]}</span>}
+              <span className="text-ink-2">{r.kind === "other" && r.status === "unknown" ? "Cần đối chiếu với thể lệ" : RULE_LABEL[r.kind] ?? "Điều kiện"}</span>
+              {r.kind !== "rules_unstated" && !(r.kind === "other" && r.status === "unknown") && <span className={clsx("font-medium", STATUS_TONE[r.status])}>{STATUS_WORD[r.status]}</span>}
             </p>
-            {r.status !== "met" && <RuleDetail r={r} sourcesHref={sourcesHref} profileHref={profileHref} />}
+            {r.status !== "met" && <RuleDetail r={r.requirement && statedRequirements.includes(normalizeRequirement(r.requirement)) ? { ...r, requirement: null } : r} sourcesHref={sourcesHref} profileHref={profileHref} />}
           </li>
         ))}
       </ul>
@@ -92,7 +95,7 @@ function RuleDetail({ r, sourcesHref, profileHref }: { r: RuleResult; sourcesHre
     );
   return (
     <p className="text-[13px] text-ink-3">
-      {r.requirement ? <>“{r.requirement}”. </> : null}Cần đối chiếu với thể lệ.{sourcesHref && <> <a href={sourcesHref} className="link">Xem nguồn</a></>}
+      {r.requirement ? <>“{r.requirement}”. </> : null}{r.kind !== "other" && "Cần đối chiếu với thể lệ."}{sourcesHref && <> <a href={sourcesHref} className="link">Xem nguồn</a></>}
     </p>
   );
 }

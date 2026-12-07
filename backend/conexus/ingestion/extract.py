@@ -12,8 +12,16 @@ from datetime import date, datetime, time, timedelta, timezone
 from typing import Any
 
 from conexus.competitions.awards import award_tiers
+from conexus.config import get_settings
 from conexus.ingestion.parse import ParsedDocument
 from conexus.text import CueSet, fold, is_accented, keep_norm, nfc, squash_ws, strip_diacritics
+
+EXTRACTOR_VERSION = "2026-12-07.2"
+
+
+def extractor_version() -> str:
+    return f"{EXTRACTOR_VERSION}:{get_settings().section_extraction_mode}"
+
 
 METHOD = "rules-v1"
 ACTUAL_FINAL_METHOD = "official-final-actual-v1"
@@ -34,6 +42,7 @@ class Extraction:
     eligibility: list[dict] = field(default_factory=list)
     skill_mentions: list[dict] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    section_candidates: dict[str, str] = field(default_factory=dict)
 
     def set(self, name: str, value: Any, evidence: str | None, confidence: float, method: str = METHOD) -> None:
         if value is None or value == [] or value == "":
@@ -44,6 +53,8 @@ class Extraction:
 
     def as_json(self) -> dict:
         return {
+            "extractor_version": extractor_version(),
+            "section_candidates": self.section_candidates,
             "fields": {
                 k: {"value": _jsonable(v.value), "evidence": v.evidence, "confidence": v.confidence, "method": v.method}
                 for k, v in self.fields.items()
@@ -142,7 +153,7 @@ _D_EN1 = re.compile(r"\b(" + "|".join(_MONTHS_EN) + r")\.?\s+(\d{1,2})(?:st|nd|r
 _D_EN2 = re.compile(r"\b(\d{1,2})(?:st|nd|rd|th)?\s+(" + "|".join(_MONTHS_EN) + r")\.?,?\s*(\d{4})?", re.I)
 # "23h59", "17:00", "16g30" (common in official documents), "11:59 PM".
 _TIME = re.compile(
-    r"(?<![\d/])(\d{1,2})\s*(?:h|giờ|:(?=\s*\d{2})|g(?=\d{2}))\s*(\d{2})?"
+    r"(?<![\d/])(\d{1,2})\s*(?:h|giờ|:(?=\s*\d{2})|\.(?=\d{2}\s+(?:CET|CEST|GMT|UTC|JST)\b)|g(?=\d{2}))\s*(\d{2})?"
     r"(?:\s*(a\.?m\.?|p\.?m\.?|sáng|chiều|tối))?(?![\d/])",
     re.I,
 )
@@ -163,6 +174,7 @@ class DateMention:
     year: int | None
     time: time | None = None
     year_inferred: bool = False
+    offset_minutes: int | None = None
 
     def as_date(self) -> date | None:
         if self.year is None:
@@ -231,8 +243,10 @@ def find_dates(text: str) -> list[DateMention]:
         ma = _TIME.search(window_after)
         if mb and re.fullmatch(r"\s*(ngày|ngay|,|-|–)?\s*", window_before[mb[-1].end() :], re.I) is not None:
             tm = mb[-1]
+            clock_end = dm.start - len(window_before) + tm.end()
         elif ma and re.fullmatch(r"\s*[-,(–]?\s*(?:lúc|vào lúc|at)?\s*", window_after[: ma.start()], re.I):
             tm = ma
+            clock_end = dm.end + tm.end()
         if tm:
             hh = int(tm.group(1))
             mm = int(tm.group(2) or 0)
@@ -243,6 +257,21 @@ def find_dates(text: str) -> list[DateMention]:
                 hh = 0
             if 0 <= hh <= 23 and 0 <= mm <= 59:
                 dm.time = time(hh, mm)
+                suffix = text[clock_end : clock_end + 24]
+                zone = re.match(
+                    r"[ \t]*\(?[ \t]*(UTC|GMT|JST|ICT|CEST|CET)\b(?:\s*([+−-])(\d{1,2})(?::?(\d{2}))?)?", suffix, re.I
+                )
+                if zone:
+                    base = {"UTC": 0, "GMT": 0, "JST": 9, "ICT": 7, "CET": 1, "CEST": 2}[zone[1].upper()]
+                    if zone[2] and (base or int(zone[3]) > 14 or int(zone[4] or 0) > 59):
+                        dm.time = None
+                    else:
+                        delta = int(zone[3] or 0) * 60 + int(zone[4] or 0)
+                        dm.offset_minutes = base * 60 + (delta if zone[2] == "+" else -delta)
+                elif re.match(r"[ \t]*\(?[ \t]*(?:[A-Z]{2,5})\b", suffix) and not re.match(
+                    r"[ \t]*(?:AM|PM)\b", suffix
+                ):
+                    dm.time = None
     # Ranges like "15 - 20/12/2026" or "15/11 - 20/12/2026": earlier part inherits the year.
     for i in range(len(found) - 1):
         a, b = found[i], found[i + 1]
@@ -284,6 +313,7 @@ _DEADLINE_CUES = (
     "truoc",
     "closes",
     "close on",
+    "entries close",
     "due",
     "registration ends",
     "het han",
@@ -292,7 +322,17 @@ _DEADLINE_CUES = (
     "nhan bai den",
     "nop bai truoc",
 )
-_OPEN_CUES = ("mo don", "mo cong", "bat dau dang ky", "mo dang ky", "opens", "open on", "bat dau nhan", "bat dau")
+_OPEN_CUES = (
+    "entries open",
+    "mo don",
+    "mo cong",
+    "bat dau dang ky",
+    "mo dang ky",
+    "opens",
+    "open on",
+    "bat dau nhan",
+    "bat dau",
+)
 _REG_CONTEXT = (
     "dang ky",
     "dang ki",
@@ -432,11 +472,15 @@ def extract_dates(doc: ParsedDocument, ex: Extraction, reference: date) -> None:
             r"\b(?:quiz|bai (?:quiz|kiem tra)|bai thi vong|nop (?:poster|proposal|video)|submission deadline)\b", prefix
         ) and not re.search(r"\b(?:dang ky|registration)\b", prefix):
             continue
+        t = dm.time
+        if t and dm.offset_minutes is not None:
+            local = datetime.combine(d, t) + timedelta(minutes=420 - dm.offset_minutes)
+            d, t = local.date(), local.time()
         cue = _nearest_cue(prefix)
         if cue == "deadline" and not (is_range_start and reg_ctx):
-            deadlines.append((d, dm.time, sent, conf_base, any(c in fold(sent) for c in _EXTEND_CUES)))
+            deadlines.append((d, t, sent, conf_base, any(c in fold(sent) for c in _EXTEND_CUES)))
         elif cue != "event" and reg_ctx and is_range_end:
-            deadlines.append((d, dm.time, sent, conf_base - 0.05, False))
+            deadlines.append((d, t, sent, conf_base - 0.05, False))
         elif cue != "event" and reg_ctx and is_range_start:
             opens.append((d, sent, conf_base - 0.05))
         elif cue == "open":
@@ -464,7 +508,7 @@ def extract_dates(doc: ParsedDocument, ex: Extraction, reference: date) -> None:
             dates = find_dates(cutoff[1])
             if len(dates) == 1 and dates[0].year is not None and (day := dates[0].as_date()):
                 explicit[day] = sentence
-    if len(explicit) == 1 and "deadline_extension_mentioned" not in ex.notes:
+    if len(explicit) == 1 and not deadlines and "deadline_extension_mentioned" not in ex.notes:
         day, evidence = explicit.popitem()
         ex.set("registration_deadline", {"date": day.isoformat(), "time": None}, evidence, 0.94)
     if opens:
@@ -474,9 +518,22 @@ def extract_dates(doc: ParsedDocument, ex: Extraction, reference: date) -> None:
     # Rounds: "Vòng sơ loại: 01/12 - 15/12/2026 (online)"
     for m in _ROUND_LINE.finditer(text):
         name, rest = squash_ws(m.group(1)), m.group(2)
-        ds = find_dates(rest)
+        # Parenthetical tasks describe preparation or judging, sometimes on different dates.
+        schedule = re.sub(r"\([^()]*\)", " ", rest)
+        if not find_dates(schedule) and re.fullmatch(r"\s*\([^()]+\)[.;]?\s*", rest):
+            schedule = rest
+        ds = find_dates(schedule)
         infer_years(ds, anchor)
         dd = [x.as_date() for x in ds if x.as_date()]
+        # Vietnamese notices can share the month/year across consecutive dates.
+        shared = re.search(
+            r"\bngày\s+(\d{1,2})\s*(?:,|đến ngày)\s*(\d{1,2}) tháng (\d{1,2}) năm (20\d\d)", schedule, re.I
+        )
+        if shared and int(shared[1]) <= int(shared[2]):
+            try:
+                dd = [date(int(shared[4]), int(shared[3]), int(shared[k])) for k in (1, 2)]
+            except ValueError:
+                continue
         if not dd:
             continue
         frest = fold(rest)
@@ -858,7 +915,11 @@ _HEADING_LIKE = re.compile(r"^\s*([IVX]+\.|\d+\.|[A-ZĐ][A-ZÀ-Ỹ\s]{6,}:?$|#)"
 
 
 def eligibility_section(text: str) -> str | None:
-    m = _ELIG_HEAD.search(text)
+    # A reference to eligibility inside a rule or a link is not a section heading.
+    m = re.search(r"(?:^|\n)[ \t]*(?:[-•*]|\d+[.)])?[ \t]*" + _ELIG_HEAD.pattern, text, re.I)
+
+    if not m:
+        m = re.search(r"(?<=[.!?])[ \t]+(?:đối tượng (?:tham gia|dự thi)|eligibility)\s*:", text, re.I)
     if not m:
         return None
     rest = text[m.end() : m.end() + 900]
@@ -870,10 +931,13 @@ def eligibility_section(text: str) -> str | None:
         maxsplit=1,
         flags=re.I,
     )[0]
+    rest = re.sub(r"^\s*và phạm vi tham dự\s*:?", "", rest, flags=re.I)
     lines = rest.split("\n")
     out = []
     for i, line in enumerate(lines):
         if i > 0 and _HEADING_LIKE.match(line) and not line.strip().startswith(("-", "•", "+", "*")):
+            break
+        if re.match(r"\s*[-•]\s*Đối với [^,]{2,60}, đây là cơ hội\b", line, re.I):
             break
         out.append(line)
         if sum(len(x) for x in out) > 600:
@@ -886,7 +950,15 @@ _YEAR_WORDS = {"nhat": 1, "1": 1, "hai": 2, "2": 2, "ba": 3, "3": 3, "tu": 4, "4
 
 
 def extract_eligibility(doc: ParsedDocument, ex: Extraction, institutions: list[tuple[str, list[str]]]) -> None:
+    blocks = doc.sections.get("target_participants")
     sec = eligibility_section(doc.text)
+    if blocks and (sec or get_settings().section_extraction_mode == "accept"):
+        bounded = "\n".join(blocks)
+        if not sec or squash_ws(sec).removeprefix("- ") != squash_ws(bounded):
+            sec = bounded
+    if sec and len(sec) > 500:
+        ex.notes.append("audience_requires_review")
+        return
     scope_text = sec or ""
     f = fold(scope_text)
     if sec:
@@ -898,6 +970,11 @@ def extract_eligibility(doc: ParsedDocument, ex: Extraction, institutions: list[
             if re.search(
                 r"(danh cho|ap dung cho|open to|mo rong cho)\s+(tat ca\s+)?(cac\s+)?(ban\s+)?(sinh vien|hoc sinh|students)",  # noqa: E501
                 fs,
+            ) or (
+                len(s) <= 280
+                and re.search(
+                    r"\bopen to (?:all )?(?:professional |amateur )?(?:photographers|artists|entrants|teams)\b", fs
+                )
             ):
                 scope_text, f = s, fs
                 ex.set("target_participants", s[:500], s, 0.55)
@@ -913,7 +990,9 @@ def extract_eligibility(doc: ParsedDocument, ex: Extraction, institutions: list[
             _find_sentence(doc.text, ("liên trường", "khác trường", "các trường khác nhau", "different universities")),
             0.7,
         )
-    elif re.search(r"(cung (mot )?truong|cung don vi|same (university|school|institution))", full):
+    elif not re.search(r"(khong (?:bat buoc|can|phai)|not required to) [^.]{0,24}(cung|same)", full) and re.search(
+        r"(cung (mot )?truong|cung don vi|same (university|school|institution))", full
+    ):
         ex.set(
             "cross_university",
             "same_institution_only",
@@ -925,7 +1004,8 @@ def extract_eligibility(doc: ParsedDocument, ex: Extraction, institutions: list[
     # All hard rules are conjunctive. Keep alternative applicant groups together for manual verification.
     if re.search(
         r"\b(cuu (?:sinh vien|hoc vien)|alumni|graduates of|ngoai tru|tru thanh vien|except|"
-        r"nha thiet ke chuyen nghiep|nha van|doi tac than huu)\b",
+        r"nha thiet ke chuyen nghiep\b|nha van\b|doi tac than huu\b|khong bat buoc\b|"
+        r"it nhat \d+ (?:thanh vien|sinh vien)|giao vien\b|giang vien\b|nha sang tao\b)",
         f,
     ) or (
         re.search(r"\b(hoac|or)\b", f)
@@ -1160,7 +1240,7 @@ def clean_title(raw: str | None, site_name: str | None = None) -> str | None:
     if not raw:
         return None
     t = squash_ws(raw)
-    if site_name and t.endswith(site_name):
+    if site_name and t != site_name and t.endswith(site_name):
         t = t[: -len(site_name)].rstrip(" |-–—")
     t = _TITLE_SUFFIX.sub("", t) if len(t) > 40 else t
     t = _TITLE_PREFIX.sub("", t)
@@ -1468,6 +1548,15 @@ def extract_entry_requirements(doc: ParsedDocument, ex: Extraction) -> None:
     for _, statement in sentences(doc.text):
         if len(statement) > 330:
             continue
+        entry = re.fullmatch(
+            r"(?:[-•][ \t]*)?(?:entrants|participants|photographers|teams|you) "
+            r"(?:may|can|must) (?:enter|submit|upload) (?:up to |at least |exactly )?"
+            r"(?:one|two|three|four|five|\d+) (?:images?|photographs?|videos?|entries|projects?)\b[^|]*",
+            statement,
+            re.I,
+        )
+        if entry and len(statement) <= 280:
+            ex.set("deliverables", statement.lstrip("-• "), statement, 0.82, "submission-clause-v1")
         heading = re.match(
             r"(?i)^(?:[-•]\s*)?(?:judging criteria|evaluation criteria|tiêu chí (?:chấm điểm|đánh giá))\s*:\s*(.+)",
             statement,
@@ -1557,6 +1646,17 @@ def extract_all(
         ):
             ex.set("overview", sent, sent, 0.76)
             break
+    # Prefer an explicit purpose or activity in the announcement lead over an organizer-only sentence.
+    for _, sent in sentences(doc.text[:2400]):
+        purpose = re.search(
+            r"\b(?:cuộc thi (?:tìm kiếm|hướng đến|khuyến khích)|"
+            r"(?:contest|competition) (?:recognizes|celebrates|challenges participants to))\b",
+            sent,
+            re.I,
+        )
+        if purpose and len(sent) <= 280 and not re.search(r"https?://|[|]", sent):
+            ex.set("overview", sent, sent, 0.85, "stated-purpose-v1")
+            break
     for line in doc.text.splitlines():
         m = re.match(
             r"^\s*[-•]?\s*(bài dự thi gồm|hồ sơ dự thi gồm|sản phẩm cần nộp|"
@@ -1586,6 +1686,18 @@ def extract_all(
         value = "\n".join(items)
         if len(items) <= 8 and len(value) <= 700:
             ex.set("deliverables", value, checklist[0], 0.82)
+    for name, paragraphs in doc.sections.items():
+        # Use the complete bounded section. Omitting a trailing exception would change its meaning.
+        value = "\n".join(paragraphs)
+        if len(value) > 280:
+            continue
+        ex.section_candidates[name] = value
+        if get_settings().section_extraction_mode == "accept" and name in (
+            "overview",
+            "deliverables",
+            "judging_criteria",
+        ):
+            ex.set(name, value, value, 0.86, "section-span-v2")
     extract_entry_requirements(doc, ex)
     extract_jsonld(doc, ex)
     extract_dates(doc, ex, reference)

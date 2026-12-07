@@ -11,6 +11,7 @@ from datetime import UTC, date, timedelta
 from urllib.parse import urlparse
 
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from conexus import jobs
@@ -28,7 +29,7 @@ from conexus.config import get_settings
 from conexus.db import utcnow
 from conexus.ingestion.adapters import list_entries
 from conexus.ingestion.classify import classify
-from conexus.ingestion.extract import Extraction, actual_final, extract_all, is_letterhead
+from conexus.ingestion.extract import Extraction, actual_final, extract_all, extractor_version, is_letterhead
 from conexus.ingestion.fetch import BlockedByPolicy, Fetcher, FetchError, normalize_url
 from conexus.ingestion.parse import ParsedDocument, parse, parse_plain_text
 from conexus.ingestion.reconcile import reconcile
@@ -94,9 +95,20 @@ def sync_source(db: Session, source: Source, f: Fetcher | None = None) -> dict:
                     doc.classification_score, doc.classification_reasons = pre.score, ["title-prefilter", *pre.reasons]
                     prefiltered += 1
                     continue
-        elif doc.state == "skipped" or (doc.fetched_at and utcnow() - doc.fetched_at < REFETCH_AFTER):
+        elif (
+            doc.state == "failed"
+            and doc.http_status in (401, 403, 404, 410)
+            or doc.state == "skipped"
+            or (doc.fetched_at and utcnow() - doc.fetched_at < REFETCH_AFTER)
+        ):
             continue
-        if jobs.enqueue(db, "document.process", {"document_id": str(doc.id)}, dedupe_key=f"doc:{doc.id}", priority=50):
+        if jobs.enqueue(
+            db,
+            "document.process",
+            {"document_id": str(doc.id), "fresh": bool(doc.fetched_at)},
+            dedupe_key=f"doc:{doc.id}",
+            priority=50,
+        ):
             queued += 1
     source.last_success_at = utcnow()
     source.last_error = None
@@ -235,6 +247,14 @@ def ingest_parsed(
         doc.state = "needs_review"
         _review(db, "low_confidence", doc, "Không xác định được tên cuộc thi", {"reason": "missing_title"})
         return {"state": "needs_review", "reason": "missing_title"}
+    if parsed.kind == "pdf" and re.search(
+        r"(?:^Microsoft (?:Word|PowerPoint)\s*[-:]|\.(?:docx?|pptx?)$)", title_item.value, re.I
+    ):
+        doc.state = "needs_review"
+        _review(
+            db, "low_confidence", doc, "Cần xác minh tên cuộc thi trong văn bản PDF", {"reason": "file_metadata_title"}
+        )
+        return {"state": "needs_review", "reason": "file_metadata_title"}
     if cls.label == "unknown":
         doc.state = "needs_review"
         _review(
@@ -311,7 +331,21 @@ def ingest_parsed(
         db.flush()
     if comp.official_url is None and reliability in ("official", "semi_official"):
         comp.official_url = doc.url
-    result = reconcile(db, comp, doc, ex, reliability=reliability, is_update_doc=is_update)
+    partial_audience = "audience_requires_review" in ex.notes
+    result = reconcile(
+        db,
+        comp,
+        doc,
+        ex,
+        reliability=reliability,
+        is_update_doc=is_update,
+        fields=FIELD_NAMES - {"target_participants", "cross_university"} if partial_audience else None,
+    )
+    if partial_audience:
+        _review(
+            db, "low_confidence", doc, "Cần kiểm tra đầy đủ các điều kiện tham gia", {"field": "target_participants"}
+        )
+
     if title_item.value != comp.title and title_item.value not in (comp.aliases or []):
         comp.aliases = [*(comp.aliases or []), title_item.value][:10]
     before = (comp.image_url, comp.image_rights)
@@ -352,7 +386,10 @@ def ingest_parsed(
     comp.last_checked_at = utcnow()
     if comp.edition_year is None:
         comp.edition_year = edition_year(comp.title, comp.registration_deadline_on, comp.event_ends_on)
-    decide_publication(comp, reliability, cls.score, result.conflicts)
+    if partial_audience and comp.publication_state in ("draft", "review"):
+        comp.publication_state = "review"
+    else:
+        decide_publication(comp, reliability, cls.score, result.conflicts)
     doc.state, doc.competition_id = "resolved", comp.id
     doc.match_score, doc.match_method = res.score, f"{res.method}:{res.decision}"
     db.flush()
@@ -411,6 +448,25 @@ def image_policy_granted(source: Source | None, image_url: str, page_url: str) -
     )
 
 
+def _linked_edition_matches(db, comp, doc, match, lead):
+    parent = db.get(SourceDocument, uuid.UUID(match["parent"]))
+    if (
+        not parent
+        or parent.competition_id != comp.id
+        or parent.source_id != doc.source_id
+        or parent.state != "resolved"
+    ):
+        return False
+    if comp.edition_year != match["edition"]:
+        return False
+    # Require the edition year in the identity phrase or adjoining heading text.
+    identity = fold(match["identity"])
+    normalized = fold(lead)
+    pos = normalized.find(identity)
+    context = normalized[max(0, pos - 25) : pos + len(identity) + 35]
+    return pos >= 0 and set(re.findall(r"(?<!\d)20\d{2}(?!\d)", context)) == {str(comp.edition_year)}
+
+
 def ingest_catalog_evidence(db: Session, doc: SourceDocument, parsed: ParsedDocument, match: dict) -> dict:
     """Attach a curated source to an existing edition after the fetched identity and publisher agree."""
     comp = db.scalar(select(Competition).where(Competition.slug == match["slug"]).with_for_update())
@@ -427,6 +483,7 @@ def ingest_catalog_evidence(db: Session, doc: SourceDocument, parsed: ParsedDocu
         or not _on_domain(doc.final_url or parsed.url, source.domain)
         or len(identity) < 8
         or identity not in fold(lead)
+        or (match.get("kind") == "linked_rules" and not _linked_edition_matches(db, comp, doc, match, lead))
         or not fields
         or not fields <= FIELD_NAMES - {"title", "categories", "disciplines"}
     ):
@@ -479,7 +536,8 @@ def ingest_catalog_evidence(db: Session, doc: SourceDocument, parsed: ParsedDocu
         )
     doc.extraction = {**ex.as_json(), "catalog_match": match}
     doc.competition_id, doc.state = comp.id, "resolved"
-    doc.match_score, doc.match_method = None, "reviewed_catalog:existing"
+    doc.match_score = None
+    doc.match_method = "official_link:existing" if match.get("kind") == "linked_rules" else "reviewed_catalog:existing"
     comp.last_checked_at, comp.summary = utcnow(), build_summary(comp)
     decide_publication(comp, "official", 0, result.conflicts)
     refresh_search(db, comp)
@@ -494,6 +552,93 @@ def ingest_catalog_evidence(db: Session, doc: SourceDocument, parsed: ParsedDocu
     }
 
 
+def linked_rulebook(db: Session, comp: Competition, doc: SourceDocument, parsed: ParsedDocument) -> dict | None:
+    """One hop from a registered official source, only for a dated edition with gaps.
+    A candidate is checked again against the fetched document before reconciliation."""
+    from conexus.competitions.status import status_of
+
+    source = doc.source
+    if (
+        not source
+        or source.reliability != "official"
+        or source.status != "active"
+        or source.permission in ("prohibited", "manual_only")
+        or not comp.edition_year
+        or status_of(comp) not in ("open", "closing_soon", "upcoming")
+        or not _on_domain(doc.final_url or doc.url, source.domain)
+    ):
+        return None
+    gaps = [k for k in ("overview", "deliverables", "judging_criteria") if not getattr(comp, k)]
+    if not gaps:
+        return None
+    identity = (doc.extraction or {}).get("catalog_match", {}).get("identity") or comp.title
+    if len(identity.split()) < 3 or len(identity) < 12:
+        return None
+    digest = bytes(doc.content_hash).hex() if doc.content_hash else None
+    prior = db.scalars(
+        select(SourceDocument.extraction).where(
+            SourceDocument.extraction["catalog_match"]["parent"].astext == str(doc.id)
+        )
+    )
+    if any((row.get("catalog_match") or {}).get("parent_hash") in (None, digest) for row in prior):
+        return None
+    for link in parsed.rules_links:
+        url = normalize_url(link.url)
+        # The upload directory can predate the edition. Check the document filename and its label.
+        filename = urlparse(url).path.rsplit("/", 1)[-1]
+        years = set(re.findall(r"(?<!\d)20\d{2}(?!\d)", f"{link.text} {filename}"))
+        if (
+            not url.startswith("https://")
+            or len(url) > 600
+            or url == doc.url
+            or not _on_domain(url, source.domain)
+            or (years and years != {str(comp.edition_year)})
+            or db.scalar(select(SourceDocument.id).where(SourceDocument.url == url))
+        ):
+            continue
+        return {
+            "url": url,
+            "source": source.key,
+            "slug": comp.slug,
+            "identity": identity,
+            "fields": gaps,
+            "edition": comp.edition_year,
+            "kind": "linked_rules",
+            "parent": str(doc.id),
+            "parent_hash": digest,
+        }
+    return None
+
+
+def queue_rulebook(db: Session, source_id, candidate: dict) -> bool:
+    doc_id = db.scalar(
+        insert(SourceDocument)
+        .values(source_id=source_id, url=candidate["url"], extraction={"catalog_match": candidate})
+        .on_conflict_do_nothing(index_elements=[SourceDocument.url])
+        .returning(SourceDocument.id)
+    )
+    if not doc_id:
+        return False
+    return jobs.enqueue(
+        db,
+        "document.process",
+        {"document_id": str(doc_id), "catalog_match": candidate},
+        dedupe_key=f"doc:{doc_id}",
+        priority=120,
+        max_attempts=2,
+    )
+
+
+@jobs.handler("catalog.replay_detail")
+def replay_detail_job(db: Session, payload: dict) -> dict:
+    from conexus.ingestion.replay import replay_detail
+
+    comp = db.scalar(
+        select(Competition).where(Competition.id == uuid.UUID(payload["competition_id"])).with_for_update()
+    )
+    return dict(replay_detail(db, comp, _institutions(db), apply=True)) if comp else {}
+
+
 def process_document(
     db: Session,
     doc_id: uuid.UUID,
@@ -501,12 +646,18 @@ def process_document(
     force: dict | None = None,
     reprocess: bool = False,
     catalog_match: dict | None = None,
+    fresh: bool = False,
 ) -> dict:
     doc = db.get(SourceDocument, doc_id)
     if doc is None:
         raise jobs.PermanentError("document not found")
     previous_match = (doc.extraction or {}).get("catalog_match")
     catalog_match = catalog_match or previous_match
+    if catalog_match and catalog_match.get("kind") == "linked_rules":
+        if not doc.source or doc.source.status != "active" or doc.source.permission in ("prohibited", "manual_only"):
+            raise jobs.PermanentError("supplemental source access disabled")
+        # Retain the scope on a failed fetch or identity review as well as on accepted documents.
+        doc.extraction = {**(doc.extraction or {}), "catalog_match": catalog_match}
     if catalog_match and (excerpt := catalog_match.get("verified_excerpt")):
         if catalog_match.get("kind") != "final_report" or len(excerpt) > 280:
             raise jobs.PermanentError("manual evidence must be a short final report excerpt")
@@ -526,7 +677,7 @@ def process_document(
     f = f or fetcher()
     delay = doc.source.crawl_delay_s if doc.source else 2.0
     try:
-        res = f.get(doc.url, delay=delay, use_cache=False) if catalog_match else f.get(doc.url, delay=delay)
+        res = f.get(doc.url, delay=delay, use_cache=False) if catalog_match or fresh else f.get(doc.url, delay=delay)
     except BlockedByPolicy as exc:
         doc.state, doc.error = "failed", str(exc)
         db.commit()
@@ -546,6 +697,7 @@ def process_document(
         and not reprocess
         and doc.content_hash == digest
         and doc.state in ("resolved", "skipped", "needs_review")
+        and (doc.state != "resolved" or (doc.extraction or {}).get("extractor_version") == extractor_version())
         and (not catalog_match or catalog_match == previous_match)
     ):
         if doc.competition_id:
@@ -574,6 +726,10 @@ def process_document(
         if catalog_match
         else ingest_parsed(db, doc, parsed, force=force)
     )
+    if doc.state == "resolved" and not catalog_match and doc.competition_id:
+        candidate = linked_rulebook(db, db.get(Competition, doc.competition_id), doc, parsed)
+        if candidate:
+            out["linked_rules_queued"] = queue_rulebook(db, doc.source_id, candidate)
     db.commit()
     return out
 
@@ -612,6 +768,7 @@ def _job_process_document(db: Session, payload: dict) -> dict:
         force=payload.get("force"),
         reprocess=bool(payload.get("reprocess")),
         catalog_match=payload.get("catalog_match"),
+        fresh=bool(payload.get("fresh")),
     )
 
 

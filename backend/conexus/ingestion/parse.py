@@ -70,6 +70,7 @@ class ParsedDocument:
     # Cover image the page declares for itself (Open Graph / Twitter card / schema.org Event). Only a candidate for
     # a moderator: the page's own metadata does not grant a right to reuse the image.
     image_url: str | None = None
+    sections: dict[str, list[str]] = field(default_factory=dict)
 
 
 def _to_dt(value) -> datetime | None:
@@ -169,6 +170,95 @@ def _guess_language(text: str) -> str:
     return "vi" if vi_chars > 15 else "en"
 
 
+_SECTION_FIELDS = {
+    "eligibility": "target_participants",
+    "who can enter": "target_participants",
+    "doi tuong du thi": "target_participants",
+    "doi tuong tham gia": "target_participants",
+    "submissions include": "deliverables",
+    "evaluation criteria": "judging_criteria",
+    "submission requirements": "deliverables",
+    "bai du thi gom": "deliverables",
+    "judging criteria": "judging_criteria",
+    "tieu chi cham diem": "judging_criteria",
+    "competition objective": "overview",
+    "muc tieu cuoc thi": "overview",
+}
+
+
+def line_sections(text: str) -> dict[str, list[str]]:
+    """Read bounded lists and paragraphs from the main text when DOM roles are unavailable (PDF or bold labels).
+    Repeated labels may belong to different tracks. Never merge their requirements."""
+    fields = {}
+    seen = set()
+    lines = text.splitlines()
+    for i, line in enumerate(lines):
+        label = re.sub(r"^\s*(?:[IVX]+|\d+)[.)]\s+", "", line, flags=re.I).strip().rstrip(":")
+        name = _SECTION_FIELDS.get(fold(label.split("(")[0]).strip())
+        if not name:
+            continue
+        if name in seen:
+            fields.pop(name, None)
+            continue
+        seen.add(name)
+        blocks = []
+        for item in lines[i + 1 :]:
+            if not item.strip():
+                continue
+            bullet = re.match(r"^\s*[-•+]\s+(.+)$", item)
+            if not bullet:
+                if not blocks and len(item) <= 280 and item.rstrip().endswith((".", "!", "?")):
+                    # Accept a prose paragraph only if the next nonblank line is another section or EOF.
+                    blocks.append(item.strip())
+                    continue
+                if blocks and not (
+                    item.rstrip().endswith(":")
+                    or re.match(r"^(?:[IVX]+|\d+)[.)]\s", item)
+                    or fold(item)
+                    in {*_SECTION_FIELDS, "key dates", "timeline", "prizes", "rules", "contact", "schedule"}
+                ):
+                    blocks = []
+                break
+            blocks.append(bullet[1].strip())
+        if blocks and sum(map(len, blocks)) <= 280:
+            if "(" in label:
+                blocks.insert(0, label)
+            fields[name] = blocks
+    return fields
+
+
+def _field_sections(tree, article: str) -> dict[str, list[str]]:
+    """Only simple sibling blocks under an explicit heading in the extracted article.
+    Reject ambiguous repeated sections (often multiple tracks), nested headings and mixed tables."""
+    sections = {}
+    seen = set()
+    article = squash_ws(article)
+    for heading in tree.xpath("//h2|//h3|//h4"):
+        role = _SECTION_FIELDS.get(fold(squash_ws(heading.text_content())).strip(" :?"))
+        if not role:
+            continue
+        if role in seen:
+            sections.pop(role, None)
+            continue
+        seen.add(role)
+        blocks = []
+        for node in heading.itersiblings():
+            if node.tag in ("h1", "h2", "h3", "h4", "h5", "h6"):
+                break
+            if not isinstance(node.tag, str):
+                continue
+            if node.tag not in ("p", "ul", "ol") or node.xpath(".//table|.//form|.//script|.//ul|.//ol"):
+                blocks = []
+                break
+            for block in node.xpath("./li") if node.tag in ("ul", "ol") else [node]:
+                content = squash_ws(block.text_content())
+                if content:
+                    blocks.append(content)
+        if blocks and all(b in article for b in blocks):
+            sections[role] = blocks
+    return sections
+
+
 def parse_html(res: FetchResult) -> ParsedDocument:
     raw = res.text
     tree = lxml_html.fromstring(raw) if raw.strip() else None
@@ -201,6 +291,7 @@ def parse_html(res: FetchResult) -> ParsedDocument:
         rules_links=rules,
         links=links,
         image_url=image,
+        sections={**line_sections(text), **(_field_sections(tree, text) if tree is not None else {})},
     )
 
 
@@ -264,6 +355,7 @@ def parse_pdf(res: FetchResult) -> ParsedDocument:
         published_at=None,
         language=_guess_language(text),
         kind="pdf",
+        sections=line_sections(text),
     )
 
 

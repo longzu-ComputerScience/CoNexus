@@ -1,6 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
+import { participantStatements } from "../src/lib/participation";
+import { apiLogin } from "./helpers";
+
 test("anonymous visitor searches competitions and inspects provenance", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Cuộc thi cho sinh viên" })).toBeVisible();
@@ -48,3 +51,32 @@ for (const path of ["/", "/login", "/register", "/about/data", "/about/privacy"]
     expect(serious.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
   });
 }
+
+test("registration resources and participation terms remain accessible with and without a profile", async ({ page }) => {
+  const slug = "startup-challenge-2027";
+  const detail = await (await page.request.get("/api/competitions/" + slug)).json();
+  expect(detail.entry_forms).toHaveLength(2);
+  for (const signedIn of [false, true]) {
+    if (signedIn) await apiLogin(page.request, "minhanh@example.com");
+    await page.goto("/competitions/" + slug);
+    const eligibility = page.getByRole("region", { name: "Điều kiện tham gia" });
+    if (signedIn) await expect(eligibility.getByText("Chưa xác định đủ điều kiện")).toBeVisible();
+    expect((await eligibility.innerText()).split(detail.target_participants).length - 1).toBe(1);
+    await page.getByRole("link", { name: "Chọn biểu mẫu đăng ký" }).focus();
+    await page.keyboard.press("Enter");
+    const milestone = page.locator("section[aria-labelledby=timeline] #entry-forms");
+    await expect(milestone).toBeFocused();
+    await expect(milestone).toContainText("Mở đăng ký");
+    await expect(milestone.getByRole("link")).toHaveCount(2);
+    for (const form of detail.entry_forms) await expect(milestone.locator(`a[href="${form.url}"]`)).toBeVisible();
+  }
+});
+
+test("participation wording preserves distinct audiences, exclusions and thresholds", () => {
+  const audience = "Sinh viên toàn quốc";
+  const extra = ["Sinh viên Tôn Đức Thắng", "Chỉ sinh viên Tôn Đức Thắng", "Sinh viên hoặc cựu sinh viên Tôn Đức Thắng",
+    "Không áp dụng cho cựu sinh viên", "Nhóm phải có ít nhất 50% sinh viên Tôn Đức Thắng"];
+  const rules = [audience + ".", ...extra, ...extra].map((raw_text) => ({ kind: "other", params: {}, raw_text, origin: "official" }));
+  expect(participantStatements(audience, rules).conditions).toEqual(extra);
+  expect(participantStatements(null, rules).conditions).toEqual([audience + ".", ...extra]);
+});

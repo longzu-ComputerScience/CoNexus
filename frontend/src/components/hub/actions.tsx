@@ -56,15 +56,17 @@ export function CompetitionActions({ competition: c }: { competition: Competitio
   }
 
   // One primary action: register with the organiser when that is possible here, otherwise build a team.
-  const chooseForm = Boolean(c.entry_forms?.length);
-  const register = !closed && (chooseForm || (c.registration_url && c.registration_url !== c.rules_url));
+  const chooseForm = c.entry_forms.length > 1;
+  const singleForm = c.entry_forms.length === 1 ? c.entry_forms[0] : null;
+  const registerUrl = singleForm?.url ?? (c.registration_url !== c.rules_url ? c.registration_url : null);
+  const register = !closed && (chooseForm || registerUrl);
   const rules = rulesHref(c);
   return (
     <div className="mt-5 flex flex-wrap items-center gap-2">
       {register && chooseForm && <a href="#entry-forms" className={buttonClass("primary")}>Chọn biểu mẫu đăng ký</a>}
       {register && !chooseForm && (
-        <a href={c.registration_url!} target="_blank" rel="noopener noreferrer" className={buttonClass("primary")} onClick={() => track("registration_click", c.slug)}>
-          Đăng ký với ban tổ chức <ArrowUpRight className="size-4" aria-hidden />
+        <a href={registerUrl!} target="_blank" rel="noopener noreferrer" className={buttonClass("primary")} onClick={() => track("registration_click", c.slug)}>
+          {singleForm?.label || "Đăng ký với ban tổ chức"} <ArrowUpRight className="size-4" aria-hidden />
         </a>
       )}
       {c.me?.team ? (

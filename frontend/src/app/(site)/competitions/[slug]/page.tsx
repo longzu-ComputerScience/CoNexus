@@ -38,7 +38,10 @@ export default async function CompetitionPage(props: PageProps<"/competitions/[s
   const c = await load(slug);
   if (!c) notFound();
   const rel = relativeDeadline(c.deadline);
+  const hasForms = c.entry_forms.length > 0;
+  const registrationField = c.opens_on ? "registration_opens_on" : c.deadline ? "registration_deadline" : "registration";
   const timeline = [
+    hasForms && !c.opens_on && !c.deadline && { field: "registration", label: "Đăng ký dự thi", day: "", date: "" },
     c.opens_on && { field: "registration_opens_on", label: "Mở đăng ký", day: c.opens_on, date: formatDate(c.opens_on) },
     c.deadline && { field: "registration_deadline", label: "Hạn đăng ký", day: c.deadline.date, date: formatDeadline(c.deadline), strong: true },
     ...c.rounds.map((r) => ({
@@ -116,28 +119,26 @@ export default async function CompetitionPage(props: PageProps<"/competitions/[s
           )}
           <EligibilityPanel competition={c} />
 
-          {c.entry_forms?.length > 0 && (
-            <section aria-labelledby="entry-forms">
-              <SectionTitle id="entry-forms">Biểu mẫu theo đối tượng</SectionTitle>
-              <ul className="space-y-2">
-                {c.entry_forms.map((form) => (
-                  <li key={form.url}><EntryFormLink form={form} slug={c.slug} /></li>
-                ))}
-              </ul>
-            </section>
-          )}
           {timeline.length > 0 && (
             <section aria-labelledby="timeline">
               <SectionTitle id="timeline">Thời gian</SectionTitle>
               <ol className="relative border-l border-line pl-5">
                 {timeline.map((t, i) => (
-                  <li key={i} className="relative pb-4 last:pb-0">
+                  <li key={i} id={hasForms && t.field === registrationField ? "entry-forms" : undefined}
+                    tabIndex={hasForms && t.field === registrationField ? -1 : undefined} className="relative scroll-mt-24 pb-4 last:pb-0">
                     <span aria-hidden className={`absolute -left-[25px] top-1.5 size-2.5 rounded-full border-2 ${t.strong ? "border-brand bg-brand" : "border-line-strong bg-surface"}`} />
-                    <p className="tabular text-[13px] text-ink-3">{t.date}</p>
+                    {t.date && <p className="tabular text-[13px] text-ink-3">{t.date}</p>}
                     <p className={`text-[15px] ${t.strong ? "font-semibold" : ""}`}>
                       {t.label}
                       {t.extra && <span className="ml-2 text-[13px] font-normal text-ink-3">{t.extra}</span>}
                     </p>
+                    {hasForms && t.field === registrationField && (
+                      <ul aria-label="Biểu mẫu đăng ký" className="mt-2 space-y-1.5 text-sm">
+                        {c.entry_forms.map((form) => (
+                          <li key={form.url}><EntryFormLink form={form} slug={c.slug} /></li>
+                        ))}
+                      </ul>
+                    )}
                     {t.instructions && <p className="mt-0.5 whitespace-pre-line text-[14px] leading-relaxed text-ink-2">{t.instructions}</p>}
                     {t.resource && <a className="link text-sm" href={t.resource} target="_blank" rel="noopener noreferrer">Mở tài liệu của mốc này</a>}
                     {/* The deadline is marked in the key facts already. */}
