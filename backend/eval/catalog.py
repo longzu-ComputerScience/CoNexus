@@ -12,6 +12,12 @@ from conexus.models import Competition, FieldValue, ReviewItem, Source, SourceDo
 from eval.common import write_result
 
 
+def claims_for(db, comp_id, name: str) -> list[FieldValue]:
+    return db.scalars(
+        select(FieldValue).where(FieldValue.competition_id == comp_id, FieldValue.field_name == name)
+    ).all()
+
+
 def snapshot(db):
     rows = []
     competitions = db.scalars(
@@ -34,7 +40,15 @@ def snapshot(db):
             "judging": bool(comp.judging_criteria),
             "official_resource": bool(comp.official_url),
             "rules": bool(comp.rules_url),
+            # Added with the evidence-grounded reader (ingestion/semantic.py).
+            "eligibility_rules": bool(comp.eligibility_rules),
+            "eligibility_groups": len({(r.params or {}).get("group") for r in comp.eligibility_rules} - {None}) > 1,
+            "round_details": any(row.deliverables or row.resources or row.instructions for row in comp.rounds),
+            "prize_breakdown": bool(comp.prize_breakdown),
+            "semantic_read": any(((doc.extraction or {}).get("semantic") or {}).get("result") for doc in docs),
         }
+        overview_fv = next((fv for fv in claims_for(db, comp.id, "overview") if fv.state == "accepted"), None)
+        fields["overview_grounded"] = bool(overview_fv and (overview_fv.extraction_method or "").startswith("semantic"))
         claims = db.scalars(select(FieldValue).where(FieldValue.competition_id == comp.id)).all()
         rows.append(
             {

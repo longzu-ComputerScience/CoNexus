@@ -6,7 +6,7 @@ import uuid
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import AliasChoices, BaseModel, Field, field_validator
 from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
@@ -27,8 +27,26 @@ class TeamSizeIn(BaseModel):
     max: int | None = Field(default=None, ge=1, le=20)
 
 
+class ResourceIn(BaseModel):
+    label: str = Field(default="", max_length=200)
+    url: str = Field(max_length=600, pattern=r"^https?://[^\s/@]+(?:/[^\s]*)?$")
+
+
+class PrizeTierIn(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    count: int | None = Field(default=None, ge=1, le=1000)
+    value: str | None = Field(default=None, max_length=200)
+    benefits: str | None = Field(default=None, max_length=600)
+    track: str | None = Field(default=None, max_length=120)
+
+
+class PrizeBreakdownIn(BaseModel):
+    total: str | None = Field(default=None, max_length=120)
+    tiers: list[PrizeTierIn] = Field(default_factory=list, max_length=20)
+
+
 class RoundIn(BaseModel):
-    kind: Literal["round", "submission", "results"] = "round"
+    kind: Literal["round", "submission", "results", "evaluation", "event", "training"] = "round"
     resource_url: str | None = Field(default=None, max_length=600, pattern=r"^https?://[^\s/@]+(?:/[^\s]*)?$")
     name: str = Field(min_length=1, max_length=200)
     starts_on: date | None = None
@@ -37,6 +55,11 @@ class RoundIn(BaseModel):
     location: str | None = Field(default=None, max_length=300)
     instructions: str | None = Field(default=None, max_length=500)
     mandatory_attendance: bool | None = None
+    deliverables: str | None = Field(default=None, max_length=600)
+    resources: list[ResourceIn] | None = Field(default=None, max_length=6)
+    schedule_status: Literal["planned", "tentative", "rescheduled", "actual"] | None = None
+    # The detail view calls it "time"; the editor sends rounds back in that shape.
+    time_text: str | None = Field(default=None, max_length=40, validation_alias=AliasChoices("time_text", "time"))
 
 
 class RuleIn(BaseModel):
@@ -102,6 +125,7 @@ class CompetitionEdit(BaseModel):
     fee_vnd: int | None = Field(default=None, ge=0)
     fee_text: str | None = Field(default=None, max_length=300)
     prize_text: str | None = Field(default=None, max_length=2000)
+    prize_breakdown: PrizeBreakdownIn | None = None
     prize_total_vnd: int | None = Field(default=None, ge=0)
     registration_url: str | None = Field(default=None, max_length=600, pattern=r"^https?://")
     rules_url: str | None = Field(default=None, max_length=600, pattern=r"^https?://")
@@ -122,6 +146,7 @@ class CompetitionEdit(BaseModel):
 
 SCALARS = (
     "entry_forms",
+    "prize_breakdown",
     "overview",
     "title",
     "organizer_name",

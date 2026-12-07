@@ -421,6 +421,77 @@ Search and matching were re-run on 2026-12-06 without code changes to them: sear
 and 0.807 when last committed; the ranking prefers open calls, so results move with the date and with corrected
 records); matching quality unchanged.
 
+## 16. Evidence-grounded competition reading (2026-12-07)
+
+`eval/semantic_dossier.py` with the gold file `eval/gold/semantic_dossier.json`: 22 cached competition pages (dev 5,
+validation 12, held-out 5; one more page could not be fetched, DNS failure) and three personas (year-3 student at
+HCMUS in TP.HCM, year-1 at HUST in Hà Nội, year-2 at TDTU). Model `gemini-3.5-flash-lite`, one structured-output call
+per page plus at most one repair call when the overview is rejected. Every claim must carry a quote that is on the
+page; `ingestion/semantic.py` drops claims whose quote is missing, whose date (day and month together), amount or
+number is not in the quote, whose institution is not named on the page, or whose link is not one of the page's own
+links. The model never decides eligibility: it only proposes conditions, which the deterministic engine evaluates.
+
+Methods: **rules** (pipeline as before), **lead overview** (first paragraph, extractive baseline), **hybrid** (rules
+plus the validated reading under `DEFAULT_POLICY`). The prompt was changed on dev and validation only (v1 → v2:
+how to use "other" conditions); the held-out labels were written before its single run, with prompt v2 frozen.
+Adoption gates, set before the held-out run: zero false "eligible", no more false "ineligible" than the rules,
+deadlines no worse than the rules, at least 70% of overviews publishable with no factual error on reading, no wrong
+links.
+
+| | Rules | Hybrid |
+|---|---|---|
+| Overview publishable, dev / validation / held-out | 2/5, 0/12, 1/5 | 5/5, 11/12, 5/5 |
+| Overview coverage of labelled points (lead baseline 0.48 / 0.50 / 0.55) | 0.27, 0.02, 0.20 | 0.95, 0.79, 1.00 |
+| Eligibility (persona × page) correct, validation | 16 of 36 | 27 of 36 |
+| False eligible / false ineligible, validation | 0 / 2 | 0 / 0 |
+| Eligibility correct, held-out | 7 of 15 (2 false eligible, 6 unknown for want of a source rule) | 15 of 15 |
+| Deadline correct, held-out | 4 of 5 (1 wrong) | 4 of 5 (same wrong one, now a review item) |
+| Round recall, validation / held-out | 0.40, 0.33 | 1.00, 1.00 |
+| Registration link recall, validation / held-out | 0.00, 0.33 | 0.75, 0.67 |
+| Prize tiers exactly right, validation | 0 of 6 | 5 of 6 |
+
+Remaining "unknown" answers in the hybrid are conditions a profile cannot decide (alumni status, nationality,
+"any field of study" wording); they are shown as "Cần tự đối chiếu" with the organiser's wording, not as failures.
+
+What the held-out run found, reported as is:
+- **Deadlines failed the gate as first configured** (`dates: "fill"`): on one page the reading supplied a deadline
+  the rules did not have, from a participation window the labels leave unset. Following the gate, dates are no
+  longer taken from the reading (`dates: "off"`): a reading-only deadline or a disagreement with the rules becomes a
+  moderator review item (`deadline_suggestion`, `deadline_disagreement`). Re-scoring the stored answers under the
+  final policy, with no new model calls (`--reuse`), gives the table above (`semantic_dossier.{split}.final.json`).
+- One round date was attached to the wrong event (a topic-announcement date read as a regional final); the quote
+  contains the date, so the validator cannot catch it.
+- Two overview sentences are imprecise on manual reading (voting "through an online system" where the page says the
+  fan page; "distant contestants" generalised from finalists in TP.HCM). No invented names, amounts or dates.
+
+Corrections found later on the live catalog, re-checked on all three splits without changes to their scores:
+day and month must now appear together in a quote, link markers (`[L2]`) are stripped before matching a quote, and
+site-internal links (Cloudflare `/cdn-cgi/` e-mail protection) are not registration links.
+
+Artifacts: `semantic_dossier.dev.v1.json`, `dev.v2`, `dev.v4`, `validation.json` (v1), `validation.v2`–`v4`,
+`heldout.json` (the single held-out run), `*.final.json` (re-scored under the final validator and policy).
+Cost of the benchmark runs: roughly 60 calls, about 0.2 M input and 0.15 M output tokens.
+
+### On the local catalog through the worker
+
+`catalog.enrich` (scheduled daily when `CONEXUS_SEMANTIC_READING=on`, or `python -m conexus.cli catalog-gaps`) chose
+documents of live competitions, the worker re-read them through `document.process`, and `reconcile` kept every
+moderator and organiser value. 26 documents were read (29 provider calls, 6 transient "unavailable" failures retried
+after the 2-hour window; 62 k input and 43 k output tokens for the stored readings). 3 catalog runs and 136
+document jobs succeeded, none failed. Coverage of the 38 visible competitions (`catalog.semantic.before.json` →
+`catalog.semantic.after.json`): grounded overview 0 → 11 (any overview 8 → 16), milestones 8 → 15, round details
+2 → 9, registration resource 19 → 23, deliverables 4 → 12, judging 1 → 3, prize breakdown 0 → 11, structured
+eligibility 23 → 26, alternative audience groups 0 → 2. Deadlines unchanged at 34 (by policy).
+
+Two problems surfaced on the live run and were fixed before the counts above were taken:
+- The first readings filled 3 deadlines (under the earlier `fill` policy) and took 2 Cloudflare e-mail links as
+  registration links; with those, 5 competitions moved from review to published. All five were returned to review
+  through the admin API (audited), the values were withdrawn by re-validating the stored answers, and a link found
+  only by the reading can no longer satisfy the auto-publication rule (`link_from_reading`).
+- A rules PDF discovered through a competition's own link resolved to a new record with a letterhead title. That
+  record (never public) was archived through the admin API, and a linked document must now resolve to the
+  competition that links to it, or it goes to review (`linked_document_identity`).
+
 ## 11. Functional tests
 
 ### Competition Intelligence, 06/12/2026

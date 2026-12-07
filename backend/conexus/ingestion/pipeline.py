@@ -10,10 +10,11 @@ import uuid
 from datetime import UTC, date, timedelta
 from urllib.parse import urlparse
 
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from conexus import jobs
+from conexus.assistant import providers
 from conexus.competitions import posters
 from conexus.competitions.service import (
     CRITICAL_FIELDS,
@@ -26,6 +27,7 @@ from conexus.competitions.service import (
 from conexus.competitions.status import local_now
 from conexus.config import get_settings
 from conexus.db import utcnow
+from conexus.ingestion import semantic
 from conexus.ingestion.adapters import list_entries
 from conexus.ingestion.classify import classify
 from conexus.ingestion.extract import Extraction, actual_final, extract_all, is_letterhead
@@ -163,7 +165,11 @@ def publication_risks(comp: Competition, db: Session | None = None) -> list[str]
     return risks
 
 
-def decide_publication(comp: Competition, reliability: str, cls_score: float, conflicts: list[str]) -> None:
+def decide_publication(
+    comp: Competition, reliability: str, cls_score: float, conflicts: list[str], *, link_from_reading: bool = False
+) -> None:
+    """`link_from_reading`: the registration link was found only by the LLM reading; it is shown, but the decision to
+    publish without a moderator stays on what the rules extraction established, as evaluated."""
     critical_conflict = any(c in CRITICAL_FIELDS for c in conflicts)
     if critical_conflict:
         if comp.publication_state == "published":
@@ -175,9 +181,9 @@ def decide_publication(comp: Competition, reliability: str, cls_score: float, co
         return
     # Auto-publication needs a concrete way to take part: a registration deadline, or a registration link
     # together with an event date. Everything else waits for a moderator.
+    link = bool(comp.registration_url or comp.entry_forms) and not link_from_reading
     has_core = bool(comp.title) and (
-        comp.registration_deadline_on is not None
-        or (bool(comp.registration_url or comp.entry_forms) and comp.event_ends_on is not None)
+        comp.registration_deadline_on is not None or (link and comp.event_ends_on is not None)
     )
     trusted = reliability in ("official", "semi_official", "aggregator")
     if has_core and trusted and cls_score >= 6.0:
@@ -200,6 +206,7 @@ def ingest_parsed(
     *,
     reference: date | None = None,
     force: dict | None = None,
+    expected_competition_id: uuid.UUID | None = None,
 ) -> dict:
     """Classify, extract, resolve and reconcile one parsed document. Commits nothing; caller owns the session.
 
@@ -224,9 +231,11 @@ def ingest_parsed(
     doc.published_at = published
     ref = reference or (published.astimezone(UTC).date() if published else local_now().date())
     source = doc.source
-    ex: Extraction = extract_all(parsed, reference=ref, institutions=_institutions(db), site_name=parsed.site_name)
+    institutions = _institutions(db)
+    ex: Extraction = extract_all(parsed, reference=ref, institutions=institutions, site_name=parsed.site_name)
     previous_extraction = doc.extraction
-    doc.extraction = ex.as_json()
+    reading = semantic_reading(db, doc, parsed, ref, ex, institutions, previous_extraction)
+    doc.extraction = {**ex.as_json(), **({"semantic": reading} if reading else {})}
     title_item = ex.fields.get("title")
     if title_item is not None and is_letterhead(doc.title):
         # Official PDFs carry the issuing body as their title; list the source under the competition's name.
@@ -271,6 +280,23 @@ def ingest_parsed(
             reg_url=reg_url,
             is_update=is_update,
         )
+    if expected_competition_id and not (res.decision == "existing" and res.competition_id == expected_competition_id):
+        # A page found through a competition's own links must turn out to be that edition; otherwise a moderator
+        # decides, and no new competition is created from it.
+        doc.state = "needs_review"
+        expected = db.get(Competition, expected_competition_id)
+        _review(
+            db,
+            "duplicate_candidate",
+            doc,
+            f"Tài liệu liên kết từ hồ sơ chưa khớp ấn bản: {title_item.value[:150]}",
+            {
+                "reason": "linked_document_identity",
+                "candidates": [{"competition_id": str(expected_competition_id), "title": expected and expected.title}],
+                "resolved": {"decision": res.decision, "competition_id": str(res.competition_id or "")},
+            },
+        )
+        return {"state": "needs_review", "reason": "linked_document_identity"}
     if res.decision == "review":
         doc.state = "needs_review"
         _review(
@@ -341,18 +367,49 @@ def ingest_parsed(
                     kind=r.get("kind", "round"),
                     resource_url=r.get("resource_url"),
                     instructions=r.get("instructions"),
-                    name=r["name"],
+                    name=r["name"][:200],
                     starts_on=r["starts_on"],
                     ends_on=r["ends_on"],
                     mode=r["mode"],
+                    location=(r.get("location") or "")[:300] or None,
+                    deliverables=r.get("deliverables") or None,
+                    resources=r.get("resources") or None,
+                    schedule_status=r.get("schedule_status"),
+                    time_text=" ".join(filter(None, [r.get("time"), r.get("timezone")]))[:40] or None,
                 )
             )
     rebuild_requirements(db, comp, ex.skill_mentions)
+    for note in ex.notes:
+        kind, _, proposed = note.partition(":")
+        if kind in ("deadline_disagreement", "deadline_suggestion"):
+            summary = (
+                "Hai cách đọc cho hạn đăng ký khác nhau"
+                if kind == "deadline_disagreement"
+                else "Chỉ bộ đọc ngữ nghĩa tìm thấy hạn đăng ký"
+            )
+            _review(
+                db,
+                "low_confidence",
+                doc,
+                f"{summary}: {comp.title[:150]}",
+                {
+                    "reason": kind,
+                    "competition_id": str(comp.id),
+                    "rules": deadline.value if deadline else None,
+                    "semantic": proposed,
+                },
+            )
     comp.summary = build_summary(comp)
     comp.last_checked_at = utcnow()
     if comp.edition_year is None:
         comp.edition_year = edition_year(comp.title, comp.registration_deadline_on, comp.event_ends_on)
-    decide_publication(comp, reliability, cls.score, result.conflicts)
+    decide_publication(
+        comp,
+        reliability,
+        cls.score,
+        result.conflicts,
+        link_from_reading="registration_from_reading_only" in ex.notes,
+    )
     doc.state, doc.competition_id = "resolved", comp.id
     doc.match_score, doc.match_method = res.score, f"{res.method}:{res.decision}"
     db.flush()
@@ -494,6 +551,78 @@ def ingest_catalog_evidence(db: Session, doc: SourceDocument, parsed: ParsedDocu
     }
 
 
+def _semantic_calls_today(db: Session, today: date) -> int:
+    n = db.scalar(
+        text(
+            "SELECT coalesce(sum((extraction->'semantic'->>'calls')::int), 0) FROM source_documents "
+            "WHERE extraction->'semantic'->>'read_on' = :d"
+        ),
+        {"d": today.isoformat()},
+    )
+    return int(n or 0)
+
+
+def semantic_reading(
+    db: Session,
+    doc: SourceDocument,
+    parsed: ParsedDocument,
+    ref: date,
+    ex: Extraction,
+    institutions: list,
+    previous: dict | None,
+) -> dict | None:
+    """Merge an evidence-checked LLM reading of the page into `ex` (see ingestion/semantic.py) and return the record
+    kept on the document. The reading of an unchanged page is reused, never paid for twice; with no provider, over
+    the daily budget or on provider failure the rules extraction stands alone and the record says why."""
+    settings = get_settings()
+    if settings.semantic_reading != "on":
+        return None
+    content = doc.content_hash or hashlib.sha256(parsed.text.encode()).digest()
+    key = f"{semantic.VERSION}:{content.hex()}"
+    today = local_now().date()
+    prev = (previous or {}).get("semantic") or {}
+    if prev.get("key") == key and prev.get("result"):
+        # The model's answer is kept; the current validator is re-run on it, so a stricter or corrected check applies
+        # to pages read earlier without asking the model again.
+        stored = semantic.Semantic.from_json(prev["result"])
+        if stored.raw:
+            _, links = semantic.page_input(parsed, ref)
+            sem = semantic.validate(stored.raw, parsed, links, ref)
+            sem.raw, sem.usage = stored.raw, stored.usage
+        else:
+            sem = stored
+        record = {**prev, "reused": True, "result": sem.as_json()}
+    else:
+        if _semantic_calls_today(db, today) >= settings.semantic_daily_calls:
+            return {"key": key, "skipped": "daily_budget"}
+        provider = providers.build(settings, "primary")
+        if provider is None:
+            return {"key": key, "skipped": "not_configured"}
+        provider.timeout_s = max(provider.timeout_s, settings.semantic_timeout_s)
+        try:
+            sem = semantic.read(provider, parsed, ref)
+        except providers.ProviderError as exc:
+            log.warning("semantic reading failed for %s: %s", doc.id, exc.kind)
+            return {
+                "key": key,
+                "read_on": today.isoformat(),
+                "read_at": utcnow().isoformat(timespec="seconds"),
+                "calls": 1,
+                "error": exc.kind,
+            }
+        record = {
+            "key": key,
+            "read_on": today.isoformat(),
+            "calls": sem.usage.get("calls", 1),
+            "provider": provider.name,
+            "model": provider.model,
+            "usage": sem.usage,
+            "result": sem.as_json(),
+        }
+    semantic.apply(sem, ex, institutions)
+    return record
+
+
 def process_document(
     db: Session,
     doc_id: uuid.UUID,
@@ -501,6 +630,8 @@ def process_document(
     force: dict | None = None,
     reprocess: bool = False,
     catalog_match: dict | None = None,
+    fresh: bool = False,
+    expected_competition_id: uuid.UUID | None = None,
 ) -> dict:
     doc = db.get(SourceDocument, doc_id)
     if doc is None:
@@ -526,7 +657,7 @@ def process_document(
     f = f or fetcher()
     delay = doc.source.crawl_delay_s if doc.source else 2.0
     try:
-        res = f.get(doc.url, delay=delay, use_cache=False) if catalog_match else f.get(doc.url, delay=delay)
+        res = f.get(doc.url, delay=delay, use_cache=not (catalog_match or fresh))
     except BlockedByPolicy as exc:
         doc.state, doc.error = "failed", str(exc)
         db.commit()
@@ -572,7 +703,7 @@ def process_document(
     out = (
         ingest_catalog_evidence(db, doc, parsed, catalog_match)
         if catalog_match
-        else ingest_parsed(db, doc, parsed, force=force)
+        else ingest_parsed(db, doc, parsed, force=force, expected_competition_id=expected_competition_id)
     )
     db.commit()
     return out
@@ -612,6 +743,10 @@ def _job_process_document(db: Session, payload: dict) -> dict:
         force=payload.get("force"),
         reprocess=bool(payload.get("reprocess")),
         catalog_match=payload.get("catalog_match"),
+        fresh=bool(payload.get("fresh")),
+        expected_competition_id=uuid.UUID(payload["expected_competition_id"])
+        if payload.get("expected_competition_id")
+        else None,
     )
 
 

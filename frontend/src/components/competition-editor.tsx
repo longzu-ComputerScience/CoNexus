@@ -133,6 +133,10 @@ export function CompetitionEditor({ competition, onSubmit, submitLabel = "Lưu t
           <label>Đến ngày<Input type="date" min={r.starts_on ?? undefined} value={r.ends_on ?? ""} onChange={(e) => updateRound(i, { ends_on: e.target.value || null })} /></label>
           <label>Hướng dẫn<Textarea maxLength={500} value={r.instructions ?? ""} onChange={(e) => updateRound(i, { instructions: e.target.value || null })} /></label>
           <label>Link tài liệu<Input type="url" maxLength={600} value={r.resource_url ?? ""} onChange={(e) => updateRound(i, { resource_url: e.target.value || null })} /></label>
+          <label>Cần nộp ở mốc này<Textarea maxLength={600} value={r.deliverables ?? ""} onChange={(e) => updateRound(i, { deliverables: e.target.value || null })} /></label>
+          <label>Tình trạng lịch<Select value={r.schedule_status ?? "planned"} onChange={(e) => updateRound(i, { schedule_status: e.target.value as Round["schedule_status"] })}>
+            <option value="planned">Theo kế hoạch</option><option value="tentative">Dự kiến</option><option value="rescheduled">Đã dời lịch</option><option value="actual">Đã diễn ra</option>
+          </Select></label>
           <button type="button" className="link w-fit text-sm" onClick={() => set({ rounds: form.rounds.filter((_, n) => n !== i) })}>Bỏ mốc</button>
         </fieldset>)}
         {form.rounds.length < 10 && <button type="button" className="link text-sm" onClick={() => set({ rounds: [...form.rounds, {

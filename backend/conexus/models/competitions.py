@@ -121,6 +121,7 @@ class Competition(Base):
     deliverables: Mapped[str | None] = mapped_column(Text)
     judging_criteria: Mapped[str | None] = mapped_column(Text)
     prize_text: Mapped[str | None] = mapped_column(Text)
+    prize_breakdown: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))  # {"total", "tiers": [...]}
     prize_total_vnd: Mapped[int | None] = mapped_column(BigInteger)
     official_url: Mapped[str | None] = mapped_column(String(600))
     registration_url: Mapped[str | None] = mapped_column(String(600))
@@ -170,6 +171,11 @@ class CompetitionRound(Base):
     resource_url: Mapped[str | None] = mapped_column(String(600))
     instructions: Mapped[str | None] = mapped_column(Text)
     mandatory_attendance: Mapped[bool | None] = mapped_column(Boolean)
+    # From an evidence-checked reading of the official page (ingestion/semantic.py); None when not stated.
+    deliverables: Mapped[str | None] = mapped_column(Text)
+    resources: Mapped[list | None] = mapped_column(JSONB(none_as_null=True))  # [{"label", "url"}]
+    schedule_status: Mapped[str | None] = mapped_column(String(12))  # planned | tentative | rescheduled | actual
+    time_text: Mapped[str | None] = mapped_column(String(40))  # e.g. "8:00", "17:00 GMT+7", as printed
 
 
 ELIGIBILITY_KINDS = (

@@ -251,6 +251,18 @@ def cmd_enrich_catalog(args) -> None:
     print(f"queued {queued}/{len(entries)} reviewed documents")
 
 
+def cmd_catalog_gaps(args) -> None:
+    """Queue one catalog.enrich run now (the scheduler runs it daily when semantic reading is on); the worker does
+    the work and stores the plan on the job. --dry-run plans without queueing any document."""
+    import time
+
+    payload = {"limit": args.limit, "dry_run": args.dry_run}
+    with session_factory()() as db:
+        ok = jobs.enqueue(db, "catalog.enrich", payload, dedupe_key=f"catalog.enrich:manual:{int(time.time())}")
+        db.commit()
+    print("queued catalog.enrich" if ok else "a catalog.enrich run is already queued")
+
+
 def cmd_dev_fixtures(_args) -> None:
     from conexus.devdata import load
 
@@ -295,6 +307,10 @@ def main(argv: list[str] | None = None) -> None:
     ec.add_argument("file")
     ec.add_argument("--reprocess", action="store_true", help="re-extract even if the fetched bytes are unchanged")
     ec.set_defaults(fn=cmd_enrich_catalog)
+    cg = sub.add_parser("catalog-gaps", help="queue a bounded catalog enrichment run on the worker")
+    cg.add_argument("--limit", type=int, default=10)
+    cg.add_argument("--dry-run", action="store_true")
+    cg.set_defaults(fn=cmd_catalog_gaps)
     sub.add_parser("dev-fixtures").set_defaults(fn=cmd_dev_fixtures)
     a = sub.add_parser("create-admin")
     a.add_argument("--email", required=True)

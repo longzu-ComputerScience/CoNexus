@@ -157,6 +157,29 @@ def search_competitions(ctx: Ctx, a: SearchArgs) -> ToolResult:
     return ToolResult(data, {"type": "competitions", "items": items} if items else None)
 
 
+def _eligibility_groups(c) -> dict:
+    groups: dict[str, dict] = {}
+    common, team, exclusions = [], [], []
+    for r in c.eligibility_rules:
+        p = r.params or {}
+        text = r.raw_text or r.kind
+        if p.get("scope") == "team":
+            team.append(text)
+        elif p.get("exclusion"):
+            exclusions.append(text)
+        elif p.get("group"):
+            group = groups.setdefault(p["group"], {"audience": p.get("group_label"), "conditions": []})
+            group["conditions"].append(text)
+        else:
+            common.append(text)
+    return {
+        "all_entrants": common,
+        "one_of_groups": list(groups.values()),
+        "team_rules": team,
+        "exclusions": exclusions,
+    }
+
+
 def get_competition_details(ctx: Ctx, a: SlugArgs) -> ToolResult:
     c = _competition(ctx, a.slug)
     tax = load_taxonomy()
@@ -183,6 +206,8 @@ def get_competition_details(ctx: Ctx, a: SlugArgs) -> ToolResult:
         "entry_forms": c.entry_forms or [],
         "prizes": c.prize_text,
         "prize_total_vnd": c.prize_total_vnd,
+        # Tiers whose amounts were checked against the official wording; null when not read.
+        "prize_breakdown": c.prize_breakdown,
         "rules_url": c.rules_url,
         "judging_criteria": c.judging_criteria,
         "target_participants": c.target_participants,
@@ -199,10 +224,16 @@ def get_competition_details(ctx: Ctx, a: SlugArgs) -> ToolResult:
                 "starts_on": r.starts_on and r.starts_on.isoformat(),
                 "mode": r.mode,
                 "mandatory_attendance": r.mandatory_attendance,
+                "deliverables": r.deliverables,
+                "resources": r.resources or [],
+                "schedule_status": r.schedule_status,
+                "time": r.time_text,
             }
             for r in c.rounds
         ],
         "eligibility_rules_quoted": [r.raw_text or r.kind for r in c.eligibility_rules],
+        # Alternative audiences: a person needs to meet one whole group. Team rules and exclusions are separate.
+        "eligibility_groups": _eligibility_groups(c),
         "suggested_roles": [
             tax.roles[k].name_vi
             for k in ctx.db.scalars(

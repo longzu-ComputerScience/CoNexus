@@ -51,7 +51,11 @@ export type CompetitionCard = {
 
 export type EligibilityStatus = "eligible" | "ineligible" | "unknown";
 
-export type RuleResult = { kind: string; status: "met" | "not_met" | "unknown"; message: string; basis: string | null; raw_text: string | null; requirement?: string | null; gap?: "profile" | "source" | "organizer" | null };
+export type RuleResult = {
+  kind: string; status: "met" | "not_met" | "unknown"; message: string; basis: string | null; raw_text: string | null; requirement?: string | null; gap?: "profile" | "source" | "organizer" | null;
+  /** Alternative ways in ("g1", "g2"...): one whole group must be met. Rules without a group apply to everyone. */
+  group?: string | null; group_label?: string | null;
+};
 
 export type ProvenanceEntry = {
   id: string;
@@ -77,6 +81,8 @@ export type CompetitionDetail = CompetitionCard & {
   cross_university: "allowed" | "same_institution_only" | "unknown";
   fee_text: string | null;
   award_tiers: { name: string; count: number | null; benefit: string; text: string }[];
+  /** Prize tiers read from the official text with each amount checked against its quote; null when not read. */
+  prize_breakdown?: { total: string | null; tiers: { name: string; count: number | null; value: string | null; benefits: string | null; track: string | null }[] } | null;
   prize_text: string | null;
   deliverables: string | null;
   judging_criteria: string | null;
@@ -85,7 +91,11 @@ export type CompetitionDetail = CompetitionCard & {
   rules_url: string | null;
   event_starts_on: string | null;
   actual_final_source?: { url: string | null; title: string | null } | null;
-  rounds: { name: string; kind: "round" | "submission" | "results"; resource_url: string | null; instructions: string | null; starts_on: string | null; ends_on: string | null; mode: string; location: string | null; mandatory_attendance: boolean | null }[];
+  rounds: {
+    name: string; kind: "round" | "submission" | "results" | "evaluation" | "event" | "training"; resource_url: string | null; instructions: string | null;
+    starts_on: string | null; ends_on: string | null; mode: string; location: string | null; mandatory_attendance: boolean | null;
+    deliverables?: string | null; resources?: { url: string; label: string }[]; schedule_status?: "planned" | "tentative" | "rescheduled" | "actual" | null; time?: string | null;
+  }[];
   eligibility_rules: { kind: string; params: Record<string, unknown>; raw_text: string | null; origin: string }[];
   suggested_roles: { role_key: string; name: string; name_en: string; origin: string; rationale: string | null; skills: { slug: string; name: string; importance: string }[] }[];
   skill_requirements: { skill_id: number; name: string; importance: string; origin: string; evidence: string | null }[];

@@ -103,6 +103,29 @@ as `rejected`, so the same image is not suggested again. Images are loaded from 
 16:9 box, lazily and without a referrer. There is no image proxy, because an optimiser open to arbitrary hosts
 would be an abuse surface. Downloading approved images into our own storage is deferred.
 
+**Evidence-grounded reading** (`ingestion/semantic.py`, off unless `CONEXUS_SEMANTIC_READING=on`). After the rules
+extraction, the page's public text (never user data) goes to the configured LLM once, with structured output. The
+answer proposes an overview, audiences with conditions (alternative groups, team rules, exclusions), milestones with
+activities, deliverables, resources and schedule status, registration links per audience, prize tiers,
+deliverables and judging criteria, each with a quote. The validator keeps only what the page supports (quote on the
+page; dates, amounts and numbers inside their quote; institutions named on the page; links that are the page's own
+and usable). `apply` merges the result into the extraction under `DEFAULT_POLICY`; the merged values then go through
+`reconcile` like any other reading, so moderator and organiser values stay. Dates are never taken from the reading:
+a reading-only deadline or a disagreement with the rules becomes a review item. A link found only by the reading is
+shown but cannot by itself publish a competition. Eligibility is still decided by the deterministic engine
+(`matching/eligibility.py`): one group of an audience must be met in full; alumni, nationality and similar
+conditions a profile cannot decide are shown for the person to check. The answer is stored on the document keyed by
+reader version and content hash; an unchanged page is never read twice, and the current validator is re-run on the
+stored answer when the page is reprocessed. Provider failures fall back to the rules extraction.
+
+**Catalog enrichment** (`ingestion/enrich.py`, job `catalog.enrich`, daily from the scheduler when the reading is
+on, or `python -m conexus.cli catalog-gaps [--dry-run] [--limit N]`). Finds live competitions, lists their gaps, and
+queues their documents for `document.process` (fresh fetch when the copy is older than 3 days), plus official pages
+the dossier already links to on a registered official source. Bounds: a per-run limit, the daily provider-call
+budget (`CONEXUS_SEMANTIC_DAILY_CALLS`), a 7-day cooldown after an empty reading and 2 hours after a provider
+failure, and one queued job per document and reader version. A linked page must resolve to the competition that
+links to it, or it goes to review. The plan (queued, skipped with reason, discovered) is stored on the job.
+
 ## Search
 
 `search/query.py` turns a query into structured filters shown as removable chips: mode/city ("online", "ở
@@ -462,3 +485,12 @@ Overview and applicant-specific forms use the existing accepted-field ledger. Th
 Run `python -m eval.detail_replay` from the backend for a rolled-back preview. `--apply` commits eligible changes to the local database. The replay selects single-source published records backed by identical cached bytes and skips human scalar edits. It preserves prior field claims and refreshes the index. Multi-source changes go through normal document reconciliation. Migrations preserve existing round and eligibility edits recorded in the audit log.
 
 CoNexus startup commands disable Uvicorn proxy-header rewriting. With the default empty `CONEXUS_TRUSTED_INGRESS_NETWORKS`, rate limits use the transport peer. For an isolated gateway that overwrites `X-Real-IP` from a verified client address, configure only the CIDR of that gateway. Duplicate, malformed or chained values fall back to the peer. The local Next rewrite preserves client headers and is unsuitable as a trusted gateway. Anonymous requests over this path can share a bucket. Before enabling the option on a deployment, verify the backend peer, header overwrite and direct-backend isolation on that deployment. Vercel documents header handling at its own ingress. [Vercel request headers](https://vercel.com/docs/headers/request-headers#x-real-ip)
+
+**Detail page layout (2026-12-07).** Overview, then eligibility, then the timeline. Eligibility lists conditions for
+everyone, then "Thuộc một trong các nhóm sau" with one block per audience, then team rules and exclusions apart; a
+signed-in student sees the verdict and the group it was decided on, with links to add missing profile facts. The
+registration forms sit in the "Mở đăng ký" milestone (the deadline milestone when no opening date is known) inside a
+native-button disclosure; the header's "Chọn biểu mẫu đăng ký" scrolls there, opens it and moves focus, and a link
+to `#registration-forms` does the same. Each milestone shows its activities, what to submit, its resources and a
+past / upcoming / tentative / rescheduled state computed in Vietnam time. The prize breakdown is a list of tiers with
+count, value and benefits. Sources stay in one disclosure with "Kiểm tra lần cuối" and "Báo thông tin sai".

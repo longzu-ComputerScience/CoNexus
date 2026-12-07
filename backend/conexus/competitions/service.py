@@ -40,6 +40,7 @@ SCALAR_COLUMNS = {
     "fee_text": "fee_text",
     "prize_total_vnd": "prize_total_vnd",
     "prize_text": "prize_text",
+    "prize_breakdown": "prize_breakdown",
     "registration_url": "registration_url",
     "rules_url": "rules_url",
     "categories": "categories",

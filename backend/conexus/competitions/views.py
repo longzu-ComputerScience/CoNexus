@@ -267,6 +267,7 @@ def detail(db: Session, c: Competition, *, compact: bool = False) -> dict:
         "fee_text": c.fee_text,
         "prize_text": c.prize_text,
         "award_tiers": award_tiers(c.prize_text),
+        "prize_breakdown": c.prize_breakdown,
         "deliverables": c.deliverables,
         "judging_criteria": c.judging_criteria,
         "official_url": c.official_url,
@@ -285,6 +286,10 @@ def detail(db: Session, c: Competition, *, compact: bool = False) -> dict:
                 "mode": r.mode,
                 "location": r.location,
                 "mandatory_attendance": r.mandatory_attendance,
+                "deliverables": r.deliverables,
+                "resources": r.resources or [],
+                "schedule_status": r.schedule_status,
+                "time": r.time_text,
             }
             for r in c.rounds
         ],

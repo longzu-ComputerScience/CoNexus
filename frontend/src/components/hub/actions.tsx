@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import useSWR from "swr";
 
+import { openRegistrationForms, REGISTRATION_ANCHOR } from "@/components/hub/registration";
 import { Dialog } from "@/components/overlay";
 import { useToast } from "@/components/toast";
 import { Button, ButtonLink, buttonClass, Checkbox, Field, Select, Textarea } from "@/components/ui";
@@ -61,7 +62,19 @@ export function CompetitionActions({ competition: c }: { competition: Competitio
   const rules = rulesHref(c);
   return (
     <div className="mt-5 flex flex-wrap items-center gap-2">
-      {register && chooseForm && <a href="#entry-forms" className={buttonClass("primary")}>Chọn biểu mẫu đăng ký</a>}
+      {register && chooseForm && (
+        <a
+          href={`#${REGISTRATION_ANCHOR}`}
+          className={buttonClass("primary")}
+          onClick={(e) => {
+            e.preventDefault();
+            history.replaceState(null, "", `#${REGISTRATION_ANCHOR}`);
+            openRegistrationForms();
+          }}
+        >
+          Chọn biểu mẫu đăng ký
+        </a>
+      )}
       {register && !chooseForm && (
         <a href={c.registration_url!} target="_blank" rel="noopener noreferrer" className={buttonClass("primary")} onClick={() => track("registration_click", c.slug)}>
           Đăng ký với ban tổ chức <ArrowUpRight className="size-4" aria-hidden />
@@ -268,9 +281,4 @@ export function ReportDialog({ open, onOpenChange, targetType, targetId }: { ope
       </div>
     </Dialog>
   );
-}
-
-export function EntryFormLink({ form, slug }: { form: { label: string; url: string }; slug: string }) {
-  return <a className="link" href={form.url} target="_blank" rel="noopener noreferrer"
-    onClick={() => track("registration_click", slug)}>{form.label.replace(/\s+(?:tại đây|here)\s*[.!]?$/i, "")}</a>;
 }

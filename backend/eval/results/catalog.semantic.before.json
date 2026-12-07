@@ -1,0 +1,1365 @@
+{
+  "as_of": "2026-12-07T16:19+07:00",
+  "size": 38,
+  "source_registry_size": 28,
+  "review_open": {
+    "low_confidence": 19,
+    "field_conflict": 7,
+    "duplicate_candidate": 2
+  },
+  "totals": {
+    "overview": 8,
+    "eligibility": 31,
+    "milestones": 8,
+    "round_instructions": 2,
+    "registration_resource": 19,
+    "registration_deadline": 34,
+    "prizes": 16,
+    "awards": 15,
+    "deliverables": 4,
+    "judging": 1,
+    "official_resource": 10,
+    "rules": 6,
+    "eligibility_rules": 23,
+    "eligibility_groups": 0,
+    "round_details": 2,
+    "prize_breakdown": 0,
+    "semantic_read": 0,
+    "overview_grounded": 0
+  },
+  "rows": [
+    {
+      "slug": "14th-phodar-biennial-series-awards-traces-remain-2026",
+      "status": "open",
+      "publication": "published",
+      "fields": {
+        "overview": false,
+        "eligibility": true,
+        "milestones": false,
+        "round_instructions": false,
+        "registration_resource": true,
+        "registration_deadline": true,
+        "prizes": false,
+        "awards": false,
+        "deliverables": true,
+        "judging": false,
+        "official_resource": true,
+        "rules": false,
+        "eligibility_rules": false,
+        "eligibility_groups": false,
+        "round_details": false,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://phodar.net/en/regulations",
+          "trust": "official",
+          "state": "resolved"
+        },
+        {
+          "url": "https://ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-eur2000-tu-cuoc-thi-nhiep-anh-14th-phodar-biennial-series-awards-traces-remain-do-phodar-foundation-to-chuc-2027-mien-phi-tham-du-6ae60e3f6a5bf451a018b3f1",
+          "trust": "aggregator",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "slug": "asia-pacific-youth-aigc-creative-innovation-competition-2026",
+      "status": "closed",
+      "publication": "published",
+      "fields": {
+        "overview": false,
+        "eligibility": true,
+        "milestones": false,
+        "round_instructions": false,
+        "registration_resource": false,
+        "registration_deadline": true,
+        "prizes": false,
+        "awards": false,
+        "deliverables": false,
+        "judging": false,
+        "official_resource": false,
+        "rules": false,
+        "eligibility_rules": true,
+        "eligibility_groups": false,
+        "round_details": false,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://ybox.vn/cuoc-thi/chau-a-thai-binh-duong-cuoc-thi-asia-pacific-youth-aigc-creative-innovation-do-apyda-to-chuc-2026-mien-phi-tham-du-6b09b22722ab6d6d96b41058",
+          "trust": "aggregator",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "slug": "chinh-thuc-mo-don-dang-ky-tham-gia-chung-ket-mien-bac-vsic-2026",
+      "status": "unknown",
+      "publication": "published",
+      "fields": {
+        "overview": false,
+        "eligibility": false,
+        "milestones": true,
+        "round_instructions": false,
+        "registration_resource": true,
+        "registration_deadline": false,
+        "prizes": false,
+        "awards": false,
+        "deliverables": false,
+        "judging": false,
+        "official_resource": false,
+        "rules": false,
+        "eligibility_rules": false,
+        "eligibility_groups": false,
+        "round_details": false,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://youth.com.vn/posts/chi-nh-thu-c-mo-don-dang-ky-tham-gia-chung-ke-t-mie-n-ba-c-vsic-2026",
+          "trust": "aggregator",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "slug": "chinh-thuc-mo-don-vong-1-cuoc-thi-mastermind-2026",
+      "status": "closed",
+      "publication": "published",
+      "fields": {
+        "overview": false,
+        "eligibility": true,
+        "milestones": false,
+        "round_instructions": false,
+        "registration_resource": true,
+        "registration_deadline": true,
+        "prizes": false,
+        "awards": false,
+        "deliverables": false,
+        "judging": false,
+        "official_resource": false,
+        "rules": false,
+        "eligibility_rules": true,
+        "eligibility_groups": false,
+        "round_details": false,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://youth.com.vn/posts/2026-ecftu-mm26-chinh-thuc-mo-don-vong-1-cuoc-thi-mastermind-2026",
+          "trust": "aggregator",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "slug": "co-hoi-nhan-2-000-000-vnd-tai-cuoc-thi-viet-doc-mot-cuon-sach-hay-hieu-mot-net-van-hoa-do-2026",
+      "status": "closing_soon",
+      "publication": "published",
+      "fields": {
+        "overview": false,
+        "eligibility": true,
+        "milestones": false,
+        "round_instructions": false,
+        "registration_resource": true,
+        "registration_deadline": true,
+        "prizes": false,
+        "awards": false,
+        "deliverables": false,
+        "judging": false,
+        "official_resource": false,
+        "rules": false,
+        "eligibility_rules": false,
+        "eligibility_groups": false,
+        "round_details": false,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-2000000-vnd-tai-cuoc-thi-viet-doc-mot-cuon-sach-hay-hieu-mot-net-van-hoa-do-nha-nam-to-chuc-2026-mien-phi-tham-du-bieu-dien-nghe-thuat-du-kieu-mong-nguyet-kham-pha-tieng-long-tram-nam-do-lop-quan-ly-van-hoa-192z-dh-van-hoa-tphcm-to-chuc-2026-mien-phi-tham-du-6b06cb3c46d3b9619d5e8bc5",
+          "trust": "aggregator",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "slug": "co-hoi-nhan-giay-chung-nhan-va-tham-gia-thi-toeic-quoc-te-tai-hoi-thi-olympic-tieng-anh-ho-2026",
+      "status": "open",
+      "publication": "published",
+      "fields": {
+        "overview": false,
+        "eligibility": true,
+        "milestones": true,
+        "round_instructions": false,
+        "registration_resource": true,
+        "registration_deadline": true,
+        "prizes": false,
+        "awards": false,
+        "deliverables": false,
+        "judging": false,
+        "official_resource": true,
+        "rules": true,
+        "eligibility_rules": true,
+        "eligibility_groups": false,
+        "round_details": false,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://hoatdong.hoisinhvien.com.vn/olympicenglish",
+          "trust": "official",
+          "state": "resolved"
+        },
+        {
+          "url": "https://ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-giay-chung-nhan-va-tham-gia-thi-toeic-quoc-te-tai-hoi-thi-olympic-tieng-anh-hoc-sinh-sinh-vien-toan-quoc-lan-thu-viii-2026-mien-phi-tham-du-6b083345332e566d7ebbbcc4",
+          "trust": "aggregator",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "slug": "cuoc-thi-ai-agents-in-action-2027",
+      "status": "open",
+      "publication": "published",
+      "fields": {
+        "overview": false,
+        "eligibility": true,
+        "milestones": false,
+        "round_instructions": false,
+        "registration_resource": false,
+        "registration_deadline": true,
+        "prizes": true,
+        "awards": true,
+        "deliverables": false,
+        "judging": false,
+        "official_resource": false,
+        "rules": false,
+        "eligibility_rules": true,
+        "eligibility_groups": false,
+        "round_details": false,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-100000-hkd-khoang-328000000-vnd-tai-cuoc-thi-ai-agents-in-action-do-vien-han-lam-khoa-hoc-trung-quoc-phoi-hop-cung-cac-don-vi-to-chuc-2026-mien-phi-tham-du-6b06c51c7c77e361a3ca1710",
+          "trust": "aggregator",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "slug": "cuoc-thi-am-thuc-nau-ngon-chuan-chef-cung-ichiban-2026",
+      "status": "closed",
+      "publication": "published",
+      "fields": {
+        "overview": false,
+        "eligibility": true,
+        "milestones": false,
+        "round_instructions": false,
+        "registration_resource": true,
+        "registration_deadline": true,
+        "prizes": true,
+        "awards": true,
+        "deliverables": false,
+        "judging": false,
+        "official_resource": false,
+        "rules": false,
+        "eligibility_rules": false,
+        "eligibility_groups": false,
+        "round_details": false,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-10000000-vnd-tai-cuoc-thi-am-thuc-nau-ngon-chuan-chef-cung-ichiban-do-ichiban-to-chuc-2026-mien-phi-tham-du-6af6b3eea4a6a34a8bd80eb5",
+          "trust": "aggregator",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "slug": "cuoc-thi-anh-22nd-wildlife-2026",
+      "status": "closing_soon",
+      "publication": "published",
+      "fields": {
+        "overview": false,
+        "eligibility": true,
+        "milestones": false,
+        "round_instructions": false,
+        "registration_resource": true,
+        "registration_deadline": true,
+        "prizes": false,
+        "awards": false,
+        "deliverables": false,
+        "judging": false,
+        "official_resource": false,
+        "rules": false,
+        "eligibility_rules": true,
+        "eligibility_groups": false,
+        "round_details": false,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-eur2000-tai-cuoc-thi-anh-22nd-wildlife-do-extremadura-birdwatching-fair-fio-to-chuc-2027-mien-phi-tham-du-6af3f157fe036a463cabc97c",
+          "trust": "aggregator",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "slug": "cuoc-thi-doi-moi-sang-tao-cong-nghe-cap-thanh-pho-innox-vuot-gioi-han-cham-tuong-lai-2026",
+      "status": "ended",
+      "publication": "disputed",
+      "fields": {
+        "overview": false,
+        "eligibility": true,
+        "milestones": false,
+        "round_instructions": false,
+        "registration_resource": false,
+        "registration_deadline": true,
+        "prizes": true,
+        "awards": true,
+        "deliverables": false,
+        "judging": false,
+        "official_resource": true,
+        "rules": false,
+        "eligibility_rules": true,
+        "eligibility_groups": false,
+        "round_details": false,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://qlkh.vhu.edu.vn/Resources/Docs/SubDomain/qlkh/VHE_Thong%20bao%20dieu%20chinh%20va%20thay%20doi%20thoi%20gian%20cuoc%20thi%20doi%20moi%20sang%20tao%20cong%20nghe%20-%2016.4.2026.pdf",
+          "trust": "official",
+          "state": "resolved"
+        },
+        {
+          "url": "https://vhu.edu.vn/Resources/Docs/SubDomain/qlkh/2025-2026/Th%C3%B4ng%20b%C3%A1o/VHE_Thong%20bao%20cuoc%20thi%20doi%20moi%20sang%20tao%20cong%20nghe%20(dang%20website).pdf",
+          "trust": "official",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": [
+        "event_ends_on",
+        "registration_deadline",
+        "target_participants"
+      ]
+    },
+    {
+      "slug": "cuoc-thi-du-an-khoi-nghiep-tiem-nang-dai-hoc-can-tho-nam-2026-ctu-startup-2026",
+      "status": "ended",
+      "publication": "published",
+      "fields": {
+        "overview": true,
+        "eligibility": true,
+        "milestones": false,
+        "round_instructions": false,
+        "registration_resource": false,
+        "registration_deadline": true,
+        "prizes": true,
+        "awards": true,
+        "deliverables": true,
+        "judging": false,
+        "official_resource": true,
+        "rules": true,
+        "eligibility_rules": true,
+        "eligibility_groups": false,
+        "round_details": false,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://crd.ctu.edu.vn/images/upload/thongbao/2026/The_le_CTU_Startup_2026signedsignedsignedsigned.pdf",
+          "trust": "official",
+          "state": "resolved"
+        },
+        {
+          "url": "https://www.ctu.edu.vn/webctu_test/tin-tuc-su-kien/ctu-startup-2026-tu-y-tuong-tiem-nang-den-hanh-trinh-khoi-nghiep-trong-sinh-vien.html",
+          "trust": "official",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "slug": "cuoc-thi-geoid-discovery-mua-xiii-2026",
+      "status": "unknown",
+      "publication": "published",
+      "fields": {
+        "overview": false,
+        "eligibility": true,
+        "milestones": false,
+        "round_instructions": false,
+        "registration_resource": true,
+        "registration_deadline": false,
+        "prizes": true,
+        "awards": true,
+        "deliverables": false,
+        "judging": false,
+        "official_resource": false,
+        "rules": false,
+        "eligibility_rules": true,
+        "eligibility_groups": false,
+        "round_details": false,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://ybox.vn/cuoc-thi/hcm-co-hoi-nhan-250000-vnd-gcn-tai-cuoc-thi-hoc-thuat-geoid-discovery-mua-xiii-do-doan-thanh-nien-cong-san-hcm-phoi-hop-cung-cac-don-vi-to-chuc-2026-mien-phi-tham-du-6b0bb2e6332e566d7ebc0c61",
+          "trust": "aggregator",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "slug": "cuoc-thi-khoi-nghiep-sinh-vien-van-hien-nam-2026-vhe-startup-challenge",
+      "status": "ended",
+      "publication": "published",
+      "fields": {
+        "overview": false,
+        "eligibility": true,
+        "milestones": true,
+        "round_instructions": false,
+        "registration_resource": false,
+        "registration_deadline": true,
+        "prizes": false,
+        "awards": false,
+        "deliverables": false,
+        "judging": false,
+        "official_resource": true,
+        "rules": true,
+        "eligibility_rules": true,
+        "eligibility_groups": false,
+        "round_details": false,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://vhu.edu.vn/Resources/Docs/SubDomain/HomePage/2026/THANG%205/VHU_TT%20HTDN%20_%20the%20le%20cuoc%20thi%20khoi%20nghiep%20danh%20cho%20SV%20VHE%20myH26%202605%20(1).pdf",
+          "trust": "official",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "slug": "cuoc-thi-minh-hoa-huion-illustration-2026",
+      "status": "open",
+      "publication": "published",
+      "fields": {
+        "overview": true,
+        "eligibility": true,
+        "milestones": false,
+        "round_instructions": false,
+        "registration_resource": true,
+        "registration_deadline": true,
+        "prizes": false,
+        "awards": false,
+        "deliverables": false,
+        "judging": false,
+        "official_resource": false,
+        "rules": false,
+        "eligibility_rules": false,
+        "eligibility_groups": false,
+        "round_details": false,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-may-tinh-bang-ve-huion-kamvas-pad-12-tu-cuoc-thi-minh-hoa-huion-illustration-do-huion-and-medibang-to-chuc-2026-mien-phi-tham-du-6af9dd815f38d66752f2c5ae",
+          "trust": "aggregator",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "slug": "cuoc-thi-nang-cao-nhan-thuc-ve-giai-phap-do-thi-xanh-tai-viet-nam-competition-raising-awar-2017",
+      "status": "ended",
+      "publication": "published",
+      "fields": {
+        "overview": false,
+        "eligibility": false,
+        "milestones": false,
+        "round_instructions": false,
+        "registration_resource": false,
+        "registration_deadline": true,
+        "prizes": false,
+        "awards": false,
+        "deliverables": false,
+        "judging": false,
+        "official_resource": false,
+        "rules": false,
+        "eligibility_rules": false,
+        "eligibility_groups": false,
+        "round_details": false,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://ybox.vn/cuoc-thi/cuoc-thi-nang-cao-nhan-thuc-ve-giai-phap-do-thi-xanh-tai-viet-nam-competition-raising-awareness-on-green-city-solutions-in-vietnam-5aea4f0ac504054b847e3653",
+          "trust": "aggregator",
+          "state": "resolved"
+        },
+        {
+          "url": "https://ybox.vn/cuoc-thi/cuoc-thi-nang-cao-nhan-thuc-ve-giai-phap-do-thi-xanh-tai-viet-nam-competition-raising-awareness-on-green-city-solutions-in-vietnam-5aea4f0ac504054b847e3654",
+          "trust": "aggregator",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "slug": "cuoc-thi-new-media-writing-2027",
+      "status": "open",
+      "publication": "published",
+      "fields": {
+        "overview": true,
+        "eligibility": true,
+        "milestones": false,
+        "round_instructions": false,
+        "registration_resource": true,
+        "registration_deadline": true,
+        "prizes": false,
+        "awards": false,
+        "deliverables": false,
+        "judging": true,
+        "official_resource": true,
+        "rules": false,
+        "eligibility_rules": true,
+        "eligibility_groups": false,
+        "round_details": false,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://newmediawritingprize.co.uk/faqs/",
+          "trust": "official",
+          "state": "resolved"
+        },
+        {
+          "url": "https://ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-1000-tu-cuoc-thi-new-media-writing-do-new-media-writing-prize-cic-to-chuc-2027-mien-phi-tham-du-6b0af62b332e566d7ebc0056",
+          "trust": "aggregator",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "slug": "cuoc-thi-phim-ngan-quoc-te-2026-2026-international-micro-short-drama-competition",
+      "status": "closed",
+      "publication": "published",
+      "fields": {
+        "overview": false,
+        "eligibility": true,
+        "milestones": false,
+        "round_instructions": false,
+        "registration_resource": false,
+        "registration_deadline": true,
+        "prizes": false,
+        "awards": false,
+        "deliverables": false,
+        "judging": false,
+        "official_resource": false,
+        "rules": false,
+        "eligibility_rules": false,
+        "eligibility_groups": false,
+        "round_details": false,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-gcn-tai-cuoc-thi-international-micro-short-drama-do-tong-cuc-phat-thanh-va-truyen-hinh-quoc-gia-trung-quoc-to-chuc-2026-mien-phi-tham-du-6ae8b1dc55e92c7fc55c3a6b",
+          "trust": "aggregator",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "slug": "cuoc-thi-sang-tac-video-clip-va-infographic-ve-phong-chong-tac-hai-thuoc-la-tren-tiktok-2026",
+      "status": "open",
+      "publication": "published",
+      "fields": {
+        "overview": false,
+        "eligibility": true,
+        "milestones": false,
+        "round_instructions": false,
+        "registration_resource": false,
+        "registration_deadline": true,
+        "prizes": true,
+        "awards": false,
+        "deliverables": false,
+        "judging": false,
+        "official_resource": false,
+        "rules": false,
+        "eligibility_rules": false,
+        "eligibility_groups": false,
+        "round_details": false,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-8000000-vnd-gcn-tai-cuoc-thi-sang-tac-video-clip-va-infographic-ve-phong-chong-tac-hai-thuoc-la-tren-tiktok-do-trung-uong-doan-tncs-ho-chi-minh-to-chuc-2026-mien-phi-tham-du-6b0ae6df332e566d7ebbff9d",
+          "trust": "aggregator",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "slug": "cuoc-thi-sang-tao-nghe-thuat-2027",
+      "status": "open",
+      "publication": "published",
+      "fields": {
+        "overview": false,
+        "eligibility": true,
+        "milestones": false,
+        "round_instructions": false,
+        "registration_resource": false,
+        "registration_deadline": true,
+        "prizes": false,
+        "awards": false,
+        "deliverables": false,
+        "judging": false,
+        "official_resource": false,
+        "rules": false,
+        "eligibility_rules": true,
+        "eligibility_groups": false,
+        "round_details": false,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-giay-chung-nhan-tai-cuoc-thi-sang-tao-nghe-thuat-do-thap-truc-trai-phoi-hop-cung-bao-tang-my-thuat-nhan-dan-to-chuc-2026-mien-phi-tham-du-6b006150f1c5e248d9ca6a5c",
+          "trust": "aggregator",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "slug": "cuoc-thi-the-15th-international-poster-triennial-in-toyama-2027",
+      "status": "upcoming",
+      "publication": "published",
+      "fields": {
+        "overview": false,
+        "eligibility": true,
+        "milestones": false,
+        "round_instructions": false,
+        "registration_resource": true,
+        "registration_deadline": true,
+        "prizes": false,
+        "awards": false,
+        "deliverables": false,
+        "judging": false,
+        "official_resource": true,
+        "rules": true,
+        "eligibility_rules": true,
+        "eligibility_groups": false,
+        "round_details": false,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://tad-toyama.jp/en/ipt",
+          "trust": "official",
+          "state": "resolved"
+        },
+        {
+          "url": "https://ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-1000000-tai-cuoc-thi-the-15th-international-poster-triennial-in-toyama-do-toyama-prefectural-museum-of-art-and-design-to-chuc-2027-mien-phi-tham-du-6aebeec1dc89a3793f091acc",
+          "trust": "aggregator",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "slug": "cuoc-thi-thiet-ke-tranh-co-dong-tuyen-truyen-phong-chong-ma-tuy-2026",
+      "status": "closed",
+      "publication": "published",
+      "fields": {
+        "overview": false,
+        "eligibility": true,
+        "milestones": false,
+        "round_instructions": false,
+        "registration_resource": false,
+        "registration_deadline": true,
+        "prizes": true,
+        "awards": true,
+        "deliverables": false,
+        "judging": false,
+        "official_resource": false,
+        "rules": false,
+        "eligibility_rules": true,
+        "eligibility_groups": false,
+        "round_details": false,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://ybox.vn/cuoc-thi/hcm-co-hoi-nhan-10000000-vnd-tu-cuoc-thi-thiet-ke-tranh-co-dong-tuyen-truyen-phong-chong-ma-tuy-do-nha-van-hoa-thanh-nien-tphcm-to-chuc-2026-mien-phi-tham-du-6afa5a7f5f38d66752f2d432",
+          "trust": "aggregator",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "slug": "cuoc-thi-thi-nhan-vong-nguyet",
+      "status": "unknown",
+      "publication": "published",
+      "fields": {
+        "overview": false,
+        "eligibility": true,
+        "milestones": false,
+        "round_instructions": false,
+        "registration_resource": true,
+        "registration_deadline": false,
+        "prizes": false,
+        "awards": false,
+        "deliverables": false,
+        "judging": false,
+        "official_resource": false,
+        "rules": false,
+        "eligibility_rules": false,
+        "eligibility_groups": false,
+        "round_details": false,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://youth.com.vn/posts/mo-don-dang-ky-cuoc-thi-thi-nhan-vong-nguyet-mua-2",
+          "trust": "aggregator",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "slug": "cuoc-thi-tim-kiem-y-tuong-khoi-nghiep-sinh-vien-mo-rong-tdtu-nam-hoc-2026-2027-tdtu-s-inno",
+      "status": "closed",
+      "publication": "published",
+      "fields": {
+        "overview": true,
+        "eligibility": true,
+        "milestones": true,
+        "round_instructions": true,
+        "registration_resource": true,
+        "registration_deadline": true,
+        "prizes": true,
+        "awards": true,
+        "deliverables": false,
+        "judging": false,
+        "official_resource": true,
+        "rules": true,
+        "eligibility_rules": true,
+        "eligibility_groups": false,
+        "round_details": true,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://cecs.tdtu.edu.vn/node/2900",
+          "trust": "official",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "slug": "cuoc-thi-video-chon-nghe-chon-tuong-lai-2026",
+      "status": "closed",
+      "publication": "published",
+      "fields": {
+        "overview": true,
+        "eligibility": true,
+        "milestones": false,
+        "round_instructions": false,
+        "registration_resource": false,
+        "registration_deadline": true,
+        "prizes": true,
+        "awards": true,
+        "deliverables": false,
+        "judging": false,
+        "official_resource": false,
+        "rules": false,
+        "eligibility_rules": false,
+        "eligibility_groups": false,
+        "round_details": false,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-30000000-vnd-gcn-tai-cuoc-thi-video-chon-nghe-chon-tuong-lai-do-bao-giao-duc-va-thoi-dai-phoi-hop-cung-cac-don-vi-to-chuc-2026-mien-phi-tham-du-6af5d0492115fd71ecadfb74",
+          "trust": "aggregator",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "slug": "cuoc-thi-viet-nhung-dau-chan-xanh-2017",
+      "status": "ended",
+      "publication": "published",
+      "fields": {
+        "overview": false,
+        "eligibility": true,
+        "milestones": false,
+        "round_instructions": false,
+        "registration_resource": false,
+        "registration_deadline": true,
+        "prizes": true,
+        "awards": true,
+        "deliverables": false,
+        "judging": false,
+        "official_resource": false,
+        "rules": false,
+        "eligibility_rules": true,
+        "eligibility_groups": false,
+        "round_details": false,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://ybox.vn/cuoc-thi/cuoc-thi-viet-nhung-dau-chan-xanh-2017-5aea4e356a36c34b1de8e981",
+          "trust": "aggregator",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "slug": "cuoc-thi-viet-online-toi-tre-toi-ngam-2016",
+      "status": "ended",
+      "publication": "published",
+      "fields": {
+        "overview": true,
+        "eligibility": false,
+        "milestones": false,
+        "round_instructions": false,
+        "registration_resource": false,
+        "registration_deadline": true,
+        "prizes": false,
+        "awards": false,
+        "deliverables": false,
+        "judging": false,
+        "official_resource": false,
+        "rules": false,
+        "eligibility_rules": false,
+        "eligibility_groups": false,
+        "round_details": false,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://ybox.vn/cuoc-thi/cuoc-thi-viet-online-toi-tre-toi-ngam-5aea4db64af4ec4ad4dd51c0",
+          "trust": "aggregator",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "slug": "cuoc-thi-viet-truyen-dai-ky-dong-van-2027",
+      "status": "upcoming",
+      "publication": "published",
+      "fields": {
+        "overview": false,
+        "eligibility": true,
+        "milestones": false,
+        "round_instructions": false,
+        "registration_resource": false,
+        "registration_deadline": true,
+        "prizes": false,
+        "awards": false,
+        "deliverables": false,
+        "judging": false,
+        "official_resource": false,
+        "rules": false,
+        "eligibility_rules": true,
+        "eligibility_groups": false,
+        "round_details": false,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://ybox.vn/cuoc-thi/toan-quoc-co-hoi-xuat-ban-sach-giay-doc-quyen-gcn-tai-cuoc-thi-viet-truyen-dai-ky-dong-van-do-dong-van-to-chuc-2026-mien-phi-tham-du-6b030b4857a16548b988f3bb",
+          "trust": "aggregator",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "slug": "cuoc-thi-vi-sao-toi-hoc-tieng-trung-2026",
+      "status": "closed",
+      "publication": "published",
+      "fields": {
+        "overview": false,
+        "eligibility": false,
+        "milestones": false,
+        "round_instructions": false,
+        "registration_resource": true,
+        "registration_deadline": true,
+        "prizes": false,
+        "awards": false,
+        "deliverables": false,
+        "judging": false,
+        "official_resource": false,
+        "rules": false,
+        "eligibility_rules": false,
+        "eligibility_groups": false,
+        "round_details": false,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-gcn-tai-cuoc-thi-vi-sao-toi-hoc-tieng-trung-do-cau-chuyen-han-tu-to-chuc-2026-mien-phi-tham-du-6afd8e20ea3a056c2b689ce5",
+          "trust": "aggregator",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "slug": "dau-truong-esports-lien-minh-huyen-thoai-2026",
+      "status": "ended",
+      "publication": "published",
+      "fields": {
+        "overview": false,
+        "eligibility": true,
+        "milestones": true,
+        "round_instructions": false,
+        "registration_resource": true,
+        "registration_deadline": true,
+        "prizes": true,
+        "awards": true,
+        "deliverables": false,
+        "judging": false,
+        "official_resource": false,
+        "rules": false,
+        "eligibility_rules": true,
+        "eligibility_groups": false,
+        "round_details": false,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://ybox.vn/cuoc-thi/hn-co-hoi-nhan-8000000-vnd-tai-cuoc-thi-dau-truong-esports-lien-minh-huyen-thoai-do-trung-tam-van-hoa-han-quoc-to-chuc-2026-mien-phi-tham-du-6b01b77aa5c72a48d34dfe96",
+          "trust": "aggregator",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "slug": "doc-sach-det-uoc-mo-mua-11-2026",
+      "status": "closed",
+      "publication": "published",
+      "fields": {
+        "overview": false,
+        "eligibility": true,
+        "milestones": true,
+        "round_instructions": false,
+        "registration_resource": false,
+        "registration_deadline": true,
+        "prizes": true,
+        "awards": true,
+        "deliverables": false,
+        "judging": false,
+        "official_resource": false,
+        "rules": false,
+        "eligibility_rules": true,
+        "eligibility_groups": false,
+        "round_details": false,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-3000000-vnd-gcn-tai-cuoc-thi-doc-sach-det-uoc-mo-mua-11-do-bna-viet-nam-to-chuc-2026-mien-phi-tham-du-6b0845abe2ddea6d9d73d31f",
+          "trust": "aggregator",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "slug": "ideas4wood-2026-2027-design-contest",
+      "status": "open",
+      "publication": "published",
+      "fields": {
+        "overview": true,
+        "eligibility": true,
+        "milestones": false,
+        "round_instructions": false,
+        "registration_resource": true,
+        "registration_deadline": true,
+        "prizes": true,
+        "awards": true,
+        "deliverables": true,
+        "judging": false,
+        "official_resource": true,
+        "rules": false,
+        "eligibility_rules": true,
+        "eligibility_groups": false,
+        "round_details": false,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://i4w.it/bando/",
+          "trust": "official",
+          "state": "resolved"
+        },
+        {
+          "url": "https://i4w.it/en/contacts/",
+          "trust": "official",
+          "state": "resolved"
+        },
+        {
+          "url": "https://ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-5000-eur-tu-cuoc-thi-thiet-ke-ideas4wood-do-tabu-spa-to-chuc-20262027-mien-phi-tham-du-6ae9f691ce0244519e41aa34",
+          "trust": "aggregator",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "slug": "registration-for-the-asian-hackathon-for-green-future-2026",
+      "status": "ended",
+      "publication": "published",
+      "fields": {
+        "overview": false,
+        "eligibility": true,
+        "milestones": true,
+        "round_instructions": true,
+        "registration_resource": true,
+        "registration_deadline": true,
+        "prizes": true,
+        "awards": true,
+        "deliverables": true,
+        "judging": false,
+        "official_resource": true,
+        "rules": true,
+        "eligibility_rules": true,
+        "eligibility_groups": false,
+        "round_details": true,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://foundationforgreenfuture.com/en/launch-of-the-asian-hackathon-for-green-future-2026/",
+          "trust": "official",
+          "state": "resolved"
+        },
+        {
+          "url": "https://foundationforgreenfuture.com/wp-content/uploads/2026/04/17.04-ASIAN-HACKATHON-FOR-GREEN-FUTURE-2026_RULES-AND-REGULATIONS_Final.pdf",
+          "trust": "official",
+          "state": "resolved"
+        },
+        {
+          "url": "https://lsvn.vn/phat-dong-cuoc-thi-asian-hackathon-for-green-future-2026-voi-tong-giai-thuong-24-000-usd-a171269.html",
+          "trust": "community",
+          "state": "resolved"
+        },
+        {
+          "url": "https://vneconomy.vn/techconnect/phat-dong-cuoc-thi-asian-hackathon-for-green-future-2026.htm",
+          "trust": "community",
+          "state": "resolved"
+        },
+        {
+          "url": "https://www.haui.edu.vn/vn/page/ts/detail/67666",
+          "trust": "official",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": [
+        "categories",
+        "disciplines",
+        "prize_text",
+        "registration_url"
+      ]
+    },
+    {
+      "slug": "sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-2026",
+      "status": "closing_soon",
+      "publication": "published",
+      "fields": {
+        "overview": false,
+        "eligibility": true,
+        "milestones": false,
+        "round_instructions": false,
+        "registration_resource": true,
+        "registration_deadline": true,
+        "prizes": false,
+        "awards": false,
+        "deliverables": false,
+        "judging": false,
+        "official_resource": false,
+        "rules": false,
+        "eligibility_rules": true,
+        "eligibility_groups": false,
+        "round_details": false,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://ybox.vn/cuoc-thi/hn-cuoc-thi-sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-do-doan-thanh-nien-truong-dai-hoc-kinh-te-dhqghn-to-chuc-2026-mien-phi-tham-du-6b09ad9e22ab6d6d96b41001",
+          "trust": "aggregator",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "slug": "scmission-contest-2018-planning-in-fmcg-supply-chain",
+      "status": "ended",
+      "publication": "published",
+      "fields": {
+        "overview": false,
+        "eligibility": false,
+        "milestones": false,
+        "round_instructions": false,
+        "registration_resource": false,
+        "registration_deadline": true,
+        "prizes": false,
+        "awards": false,
+        "deliverables": false,
+        "judging": false,
+        "official_resource": false,
+        "rules": false,
+        "eligibility_rules": false,
+        "eligibility_groups": false,
+        "round_details": false,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://ybox.vn/cuoc-thi/scmission-contest-2018-planning-in-fmcg-supply-chain-5aea4fbcb7503c4bdfdffc00",
+          "trust": "aggregator",
+          "state": "resolved"
+        },
+        {
+          "url": "https://ybox.vn/cuoc-thi/scmission-contest-2018-planning-in-fmcg-supply-chain-5aea4fbcb7503c4bdfdffc01",
+          "trust": "aggregator",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "slug": "speak-2017",
+      "status": "ended",
+      "publication": "published",
+      "fields": {
+        "overview": false,
+        "eligibility": false,
+        "milestones": true,
+        "round_instructions": false,
+        "registration_resource": false,
+        "registration_deadline": true,
+        "prizes": true,
+        "awards": true,
+        "deliverables": false,
+        "judging": false,
+        "official_resource": false,
+        "rules": false,
+        "eligibility_rules": false,
+        "eligibility_groups": false,
+        "round_details": false,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://ybox.vn/cuoc-thi/speak-5aea4eb6dcbf054b5c59d0bc",
+          "trust": "aggregator",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "slug": "startup-challenge-2027",
+      "status": "open",
+      "publication": "published",
+      "fields": {
+        "overview": true,
+        "eligibility": true,
+        "milestones": false,
+        "round_instructions": false,
+        "registration_resource": true,
+        "registration_deadline": true,
+        "prizes": false,
+        "awards": false,
+        "deliverables": false,
+        "judging": false,
+        "official_resource": false,
+        "rules": false,
+        "eligibility_rules": true,
+        "eligibility_groups": false,
+        "round_details": false,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://ybox.vn/cuoc-thi/toan-quoc-cuoc-thi-startup-challenge-do-khoa-quan-tri-kinh-doanh-truong-dai-hoc-ton-duc-thang-cung-cac-don-vi-khac-dong-to-chuc-2027-mien-phi-tham-du-6b057e9cc8bb2c0dfe56b780",
+          "trust": "aggregator",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "slug": "tam-nhin-thuong-hieu-2026-canh-cong-cua-mua-thi-thu-nam-chinh-thuc-mo-ra",
+      "status": "closed",
+      "publication": "published",
+      "fields": {
+        "overview": false,
+        "eligibility": true,
+        "milestones": false,
+        "round_instructions": false,
+        "registration_resource": false,
+        "registration_deadline": true,
+        "prizes": false,
+        "awards": false,
+        "deliverables": false,
+        "judging": false,
+        "official_resource": false,
+        "rules": false,
+        "eligibility_rules": true,
+        "eligibility_groups": false,
+        "round_details": false,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://youth.com.vn/posts/tam-nhin-thuong-hieu-2026-canh-cong-cua-mua-thi-thu-nam-chinh-thuc-mo-ra",
+          "trust": "aggregator",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": []
+    },
+    {
+      "slug": "vietnam-track-cuoc-thi-chia-se-anh-dip-tet-2018",
+      "status": "unknown",
+      "publication": "published",
+      "fields": {
+        "overview": false,
+        "eligibility": false,
+        "milestones": false,
+        "round_instructions": false,
+        "registration_resource": false,
+        "registration_deadline": false,
+        "prizes": true,
+        "awards": true,
+        "deliverables": false,
+        "judging": false,
+        "official_resource": false,
+        "rules": false,
+        "eligibility_rules": false,
+        "eligibility_groups": false,
+        "round_details": false,
+        "prize_breakdown": false,
+        "semantic_read": false,
+        "overview_grounded": false
+      },
+      "sources": [
+        {
+          "url": "https://ybox.vn/cuoc-thi/toan-quoc-vietnam-track-cuoc-thi-chia-se-anh-dip-tet-2018-5aea4f907593914bcbceea29",
+          "trust": "aggregator",
+          "state": "resolved"
+        }
+      ],
+      "conflicts": []
+    }
+  ]
+}

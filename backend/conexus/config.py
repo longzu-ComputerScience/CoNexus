@@ -81,6 +81,11 @@ class Settings(BaseSettings):
     # Auto-publication: "baseline" (pipeline.decide_publication as evaluated), "shadow" (same decisions, and logs the
     # ones the risk checks in publication_risks would hold back), "risk_hold" (those go to review instead).
     publication_policy: Literal["baseline", "shadow", "risk_hold"] = "shadow"
+    # Evidence-grounded reading of competition pages with the configured LLM (ingestion/semantic.py). Only public
+    # page text is sent. "off": rules only. "on": validated claims are merged into the rules extraction.
+    semantic_reading: Literal["off", "on"] = "off"
+    semantic_daily_calls: int = 80  # provider calls per local day across all workers; over budget = rules only
+    semantic_timeout_s: float = 120.0
     worker_poll_interval_s: float = 2.0
     scheduler_enabled: bool = True
 

@@ -1,7 +1,11 @@
 """Deterministic, explainable eligibility checks (individual and team level).
 
 Result per rule: met / not_met / unknown, with the basis of a "met" (declared vs verified data).
-Overall: any not_met -> ineligible; else any unknown -> unknown; else eligible.
+Rules may form alternative groups (params.group): "students of any university OR alumni of school X" is two groups,
+one rule each. Rules inside a group must all hold; one satisfied group is enough; rules without a group apply to
+everyone. Overall: a failed common rule or every group failed -> ineligible; else anything still open -> unknown;
+else eligible. Team conditions (params.scope == "team") and exclusions are shown with the competition, not decided
+per person.
 No rule at all is not evidence of eligibility: it means the sources did not state conditions, so the result is
 unknown with the reason "rules_unstated". That gap belongs to the competition, not to the person, so the team
 optimiser uses `person_status`, which does not count it against an individual candidate.
@@ -42,6 +46,9 @@ class RuleResult:
     # Why an "unknown" is unknown: profile (the person can add the fact), source (conditions not stated),
     # organizer (a condition rules cannot evaluate; check it in the official rules).
     gap: str | None = None
+    # Alternative group this rule belongs to, and how the organiser describes that group of entrants.
+    group: str | None = None
+    group_label: str | None = None
 
 
 TEAM_LEVEL_KINDS = frozenset({"team_size", "cross_university"})
@@ -79,6 +86,8 @@ def requirement(rule: dict) -> str | None:
     kind, p = rule["kind"], rule.get("params") or {}
     if kind == "student_status":
         levels = p.get("levels", ["undergraduate"])
+        if levels == ["high_school"]:
+            return "Học sinh trung học"
         if "high_school" in levels:
             return "Học sinh, sinh viên"
         if "graduate" in levels and "undergraduate" in levels:
@@ -94,6 +103,8 @@ def requirement(rule: dict) -> str | None:
         return "Ngành " + ", ".join(DISCIPLINE_VI.get(d, d) for d in p.get("disciplines", []))
     if kind == "age_range":
         return _range(p.get("min"), p.get("max"), "Độ tuổi")
+    if kind == "other" and p.get("relation") == "alumni":
+        return "Cựu sinh viên " + ", ".join(p.get("institutions", []))
     return rule.get("raw_text")
 
 
@@ -137,6 +148,40 @@ def _overall(results: list[RuleResult]) -> str:
     return "eligible"
 
 
+def _with_groups(results: list[RuleResult]) -> tuple[str, list[RuleResult]]:
+    """Combine common rules (AND) with alternative groups (OR); return the verdict and the rules worth showing:
+    when one group is satisfied, only that group's rules; otherwise every group, so the person sees each way in."""
+    common = [r for r in results if r.group is None]
+    groups: dict[str, list[RuleResult]] = {}
+    for r in results:
+        if r.group is not None:
+            groups.setdefault(r.group, []).append(r)
+    if not groups:
+        return _overall(results), results
+    verdicts = {g: _overall(rs) for g, rs in groups.items()}
+    if any(v == "eligible" for v in verdicts.values()):
+        chosen = next(g for g, v in verdicts.items() if v == "eligible")
+        alt, shown = "eligible", groups[chosen]
+    elif all(v == "ineligible" for v in verdicts.values()):
+        alt, shown = "ineligible", [r for rs in groups.values() for r in rs]
+    else:
+        # Failed alternatives are not the person's problem while another one is still open.
+        alt = "unknown"
+        shown = [r for g, rs in groups.items() if verdicts[g] != "ineligible" for r in rs]
+    status = _overall(
+        [
+            *common,
+            RuleResult("group", "not_met" if alt == "ineligible" else "unknown" if alt == "unknown" else "met", ""),
+        ]
+    )
+    return status, [*common, *shown]
+
+
+def decided_per_person(rule: dict) -> bool:
+    p = rule.get("params") or {}
+    return rule["kind"] not in TEAM_LEVEL_KINDS and p.get("scope") != "team" and not p.get("exclusion")
+
+
 def _norm_city(c: str | None) -> str | None:
     if not c:
         return None
@@ -149,7 +194,8 @@ def _norm_city(c: str | None) -> str | None:
 def check_person(rules: list[dict], p: PersonFacts, *, today: date | None = None) -> EligibilityResult:
     out: list[RuleResult] = []
     today = today or date.today()
-    if not any(r["kind"] not in TEAM_LEVEL_KINDS for r in rules):
+    rules = [r for r in rules if decided_per_person(r)]
+    if not rules:
         return EligibilityResult("unknown", [RULES_UNSTATED], rules_stated=False)
     for r in rules:
         kind, params, raw = r["kind"], r.get("params") or {}, r.get("raw_text")
@@ -230,16 +276,16 @@ def check_person(rules: list[dict], p: PersonFacts, *, today: date | None = None
                 )
                 ok = (lo is None or age >= lo) and (hi is None or age <= hi)
                 out.append(RuleResult(kind, "met" if ok else "not_met", f"Độ tuổi {age}.", "declared", raw))
-        elif kind in TEAM_LEVEL_KINDS:
-            continue  # team-level
         else:
             out.append(RuleResult(kind, "unknown", "Điều kiện cần tự kiểm tra trong thể lệ.", None, raw))
-    individual = [r for r in rules if r["kind"] not in TEAM_LEVEL_KINDS]
-    for r, res in zip(individual, out, strict=True):
+    for r, res in zip(rules, out, strict=True):
         res.requirement = requirement(r)
+        res.group = (r.get("params") or {}).get("group")
+        res.group_label = (r.get("params") or {}).get("group_label")
         if res.status == "unknown":
             res.gap = "profile" if r["kind"] in KNOWN_KINDS else "organizer"
-    return EligibilityResult(_overall(out), out)
+    status, shown = _with_groups(out)
+    return EligibilityResult(status, shown)
 
 
 def check_team(
@@ -272,7 +318,7 @@ def check_team(
             out.append(RuleResult("cross_university", "met", "Các thành viên cùng trường."))
     elif cross_university == "unknown" and len({m.institution_id for m in members if m.institution_id}) > 1:
         out.append(RuleResult("cross_university", "unknown", "Đội liên trường; thể lệ chưa nêu rõ có cho phép."))
-    stated = any(r["kind"] not in TEAM_LEVEL_KINDS for r in rules)
+    stated = any(decided_per_person(r) for r in rules)
     if not stated:
         out.append(RULES_UNSTATED)
     for m in members if stated else []:
