@@ -492,6 +492,10 @@ Two problems surfaced on the live run and were fixed before the counts above wer
   record (never public) was archived through the admin API, and a linked document must now resolve to the
   competition that links to it, or it goes to review (`linked_document_identity`).
 
+Regression checks after the run (`search.2026-12-07.json`, `recommendation.2026-12-07.json`): search hybrid MRR
+0.925 and nDCG@10 0.816 (0.887 and 0.801 on 2026-12-06); recommendations unchanged (dev nDCG@5 0.767, test 0.915,
+no ineligible competition in any top 10).
+
 ## 11. Functional tests
 
 ### Competition Intelligence, 06/12/2026

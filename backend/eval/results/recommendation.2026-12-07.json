@@ -1,0 +1,143 @@
+{
+  "gold": "eval/gold/recommendation.yaml",
+  "results": {
+    "baseline (score, eligibility tiers)": {
+      "dev": {
+        "ndcg@5": 0.724,
+        "precision@5": 0.567,
+        "recall@10": 0.689,
+        "coverage": "5/6",
+        "ineligible_in_top10": 0
+      },
+      "test": {
+        "ndcg@5": 0.743,
+        "precision@5": 0.5,
+        "recall@10": 0.833,
+        "coverage": "5/6",
+        "ineligible_in_top10": 0
+      },
+      "latency_ms": {
+        "n": 12,
+        "p50_ms": 16.5,
+        "p95_ms": 67.6,
+        "mean_ms": 25.6
+      },
+      "sql_statements_max": 12
+    },
+    "simple (category overlap)": {
+      "dev": {
+        "ndcg@5": 0.674,
+        "precision@5": 0.533,
+        "recall@10": 0.647,
+        "coverage": "5/6",
+        "ineligible_in_top10": 0
+      },
+      "test": {
+        "ndcg@5": 0.425,
+        "precision@5": 0.4,
+        "recall@10": 0.744,
+        "coverage": "5/6",
+        "ineligible_in_top10": 0
+      },
+      "latency_ms": {
+        "n": 12,
+        "p50_ms": 23.7,
+        "p95_ms": 36.8,
+        "mean_ms": 26.3
+      },
+      "sql_statements_max": 26
+    },
+    "proposed": {
+      "dev": {
+        "ndcg@5": 0.767,
+        "precision@5": 0.6,
+        "recall@10": 0.789,
+        "coverage": "6/6",
+        "ineligible_in_top10": 0
+      },
+      "test": {
+        "ndcg@5": 0.915,
+        "precision@5": 0.7,
+        "recall@10": 0.967,
+        "coverage": "6/6",
+        "ineligible_in_top10": 0
+      },
+      "latency_ms": {
+        "n": 12,
+        "p50_ms": 16.1,
+        "p95_ms": 35.0,
+        "mean_ms": 19.3
+      },
+      "sql_statements_max": 12
+    },
+    "proposed without mode/location fit": {
+      "dev": {
+        "ndcg@5": 0.746,
+        "precision@5": 0.6,
+        "recall@10": 0.789,
+        "coverage": "6/6",
+        "ineligible_in_top10": 0
+      },
+      "test": {
+        "ndcg@5": 0.888,
+        "precision@5": 0.633,
+        "recall@10": 0.967,
+        "coverage": "6/6",
+        "ineligible_in_top10": 0
+      },
+      "latency_ms": {
+        "n": 12,
+        "p50_ms": 15.6,
+        "p95_ms": 32.9,
+        "mean_ms": 18.9
+      },
+      "sql_statements_max": 12
+    },
+    "proposed without major-derived fields": {
+      "dev": {
+        "ndcg@5": 0.767,
+        "precision@5": 0.6,
+        "recall@10": 0.789,
+        "coverage": "6/6",
+        "ineligible_in_top10": 0
+      },
+      "test": {
+        "ndcg@5": 0.823,
+        "precision@5": 0.633,
+        "recall@10": 0.967,
+        "coverage": "6/6",
+        "ineligible_in_top10": 0
+      },
+      "latency_ms": {
+        "n": 12,
+        "p50_ms": 16.6,
+        "p95_ms": 22.6,
+        "mean_ms": 17.1
+      },
+      "sql_statements_max": 12
+    },
+    "proposed without cold-start candidates": {
+      "dev": {
+        "ndcg@5": 0.745,
+        "precision@5": 0.567,
+        "recall@10": 0.689,
+        "coverage": "5/6",
+        "ineligible_in_top10": 0
+      },
+      "test": {
+        "ndcg@5": 0.915,
+        "precision@5": 0.7,
+        "recall@10": 0.967,
+        "coverage": "6/6",
+        "ineligible_in_top10": 0
+      },
+      "latency_ms": {
+        "n": 12,
+        "p50_ms": 18.7,
+        "p95_ms": 26.4,
+        "mean_ms": 18.9
+      },
+      "sql_statements_max": 12
+    }
+  }
+}
