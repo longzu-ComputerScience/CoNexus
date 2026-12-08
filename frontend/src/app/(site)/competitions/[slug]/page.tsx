@@ -109,10 +109,13 @@ export default async function CompetitionPage(props: PageProps<"/competitions/[s
           </div>
           <h1 className="mt-2 max-w-4xl text-[26px] font-semibold leading-tight tracking-tight sm:text-[30px]">{c.title}</h1>
           {(c.organizer || c.categories.length > 0) && (
-            <p className="mt-2 text-[14px] text-ink-2">
-              {c.organizer}
-              {c.organizer && c.categories.length > 0 && <span className="text-ink-3"> · </span>}
-              <span className="text-ink-3">{c.categories.map((k) => CATEGORY_LABEL[k] ?? k).join(", ")}</span>
+            <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] text-ink-2">
+              {c.organizer && <span>{c.organizer}</span>}
+              {c.categories.map((category) => (
+                <span key={category} className="rounded-sm bg-surface-2 px-1.5 py-0.5 text-[12px]">
+                  {CATEGORY_LABEL[category] ?? category}
+                </span>
+              ))}
             </p>
           )}
         </PosterHeader>
