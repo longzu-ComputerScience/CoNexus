@@ -7,11 +7,12 @@ import { StatusLabel } from "@/components/competition-card";
 import { PosterHeader } from "@/components/cover-image";
 import { CompetitionActions } from "@/components/hub/actions";
 import { EligibilityPanel } from "@/components/hub/eligibility";
-import { KeyFacts, prizeHeadline } from "@/components/hub/facts";
+import { KeyFacts } from "@/components/hub/facts";
+import { CompetitionOverview } from "@/components/hub/overview";
 import { RegistrationForms } from "@/components/hub/registration";
 import { RoleSection } from "@/components/hub/role-coverage";
 import { SourcesAndRules } from "@/components/hub/sources";
-import { RoundRequirements, submissionRequirements } from "@/components/hub/submission";
+import { activityNote } from "@/components/hub/submission";
 import { TeammateTabs } from "@/components/hub/teammates";
 import { TrackView } from "@/components/track";
 import { Badge, Note, SectionTitle } from "@/components/ui";
@@ -60,6 +61,7 @@ export default async function CompetitionPage(props: PageProps<"/competitions/[s
         r.time,
       ].filter(Boolean).join(" · "),
       extra: [r.mode !== "unknown" ? MODE_LABEL[r.mode] : null, r.location].filter(Boolean).join(" · ") || undefined,
+      note: activityNote(r) ?? undefined,
     })),
     c.event_ends_on && (c.actual_final_source || !c.rounds.some((r) => r.ends_on === c.event_ends_on)) && {
       key: "end",
@@ -82,15 +84,6 @@ export default async function CompetitionPage(props: PageProps<"/competitions/[s
       !(c.status === "closed" && (t.key === "opens" || t.key === "deadline")),
   );
   const critical = c.conflicts.filter((f) => CRITICAL.includes(f));
-  const prizeShort = prizeHeadline(c.prize_text);
-  const breakdown = c.prize_breakdown?.tiers.length ? c.prize_breakdown : null;
-  const tiers = breakdown ? [] : c.award_tiers ?? [];
-  const tierText = new Set(tiers.map((t) => t.text));
-  const prizeNotes = c.prize_text?.split(/\n+/).filter((line) => !tierText.has(line.trim().replace(/^[-•] ?/, ""))).join("\n");
-  const prizeMore = !breakdown && c.prize_text && (c.prize_total_vnd || prizeShort !== c.prize_text.replace(/^[\s-]+/, "").trim());
-  const hasPrizes = Boolean(breakdown || tiers.length || prizeMore);
-  const { general, rounds } = submissionRequirements(c);
-  const hasRequirements = Boolean(general || rounds.length || c.judging_criteria);
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-16 pt-5 sm:px-6">
@@ -130,20 +123,15 @@ export default async function CompetitionPage(props: PageProps<"/competitions/[s
 
       <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
         <aside aria-label="Thông tin chính" className="lg:col-start-2 lg:row-start-1">
-          <div className="lg:sticky lg:top-20">
+          <div className="space-y-8">
             <KeyFacts competition={c} />
+            <EligibilityPanel competition={c} />
             <TrackView slug={c.slug} />
           </div>
         </aside>
 
         <div className="min-w-0 space-y-10 lg:col-start-1 lg:row-start-1">
-          {c.overview && (
-            <section aria-labelledby="overview">
-              <SectionTitle id="overview">Tổng quan</SectionTitle>
-              <p className="text-[15px] leading-relaxed text-ink-2">{c.overview}</p>
-            </section>
-          )}
-          <EligibilityPanel competition={c} />
+          <CompetitionOverview competition={c} />
 
           {timeline.length > 0 && (
             <section aria-labelledby="timeline">
@@ -164,6 +152,7 @@ export default async function CompetitionPage(props: PageProps<"/competitions/[s
                         <span>{t.label}</span>
                         {t.extra && <> <span className="ml-1.5 text-[13px] font-normal text-ink-3">{t.extra}</span></>}
                       </p>
+                      {t.note && <p className="text-[13px] text-ink-3">{t.note}</p>}
                       {t.announcement && <a className="link text-sm" href={t.announcement} target="_blank" rel="noopener noreferrer">Thông báo kết quả</a>}
                       {t.key === formsAt && showFormChooser && <RegistrationForms forms={forms} slug={c.slug} />}
                       {/* The deadline is marked in the key facts already. */}
@@ -176,30 +165,6 @@ export default async function CompetitionPage(props: PageProps<"/competitions/[s
                   );
                 })}
               </ol>
-            </section>
-          )}
-
-          {hasPrizes && (
-            <section aria-labelledby="awards" className="space-y-4">
-              <SectionTitle id="awards">Giải thưởng</SectionTitle>
-              {breakdown && <PrizeTable breakdown={breakdown} />}
-              {tiers.length > 0 && prizeNotes && <Detail label="Giải thưởng" text={prizeNotes} />}
-              {tiers.length > 0 && <dl className="divide-y divide-line">
-                {tiers.map((tier) => <div key={tier.text} className="grid gap-1 py-2 sm:grid-cols-[10rem_1fr]">
-                  <dt className="font-medium">{tier.count != null && tier.count + " × "}{tier.name}</dt>
-                  <dd className="text-[14px] leading-relaxed text-ink-2">{tier.benefit}</dd>
-                </div>)}
-              </dl>}
-              {!tiers.length && prizeMore && <Detail label="Giải thưởng" text={c.prize_text!} />}
-            </section>
-          )}
-
-          {hasRequirements && (
-            <section aria-labelledby="details" className="space-y-4">
-              <SectionTitle id="details">Yêu cầu bài thi</SectionTitle>
-              {general && <Detail label="Yêu cầu chung" text={general} />}
-              <RoundRequirements rounds={rounds} />
-              {c.judging_criteria && <Detail label="Tiêu chí chấm" text={c.judging_criteria} />}
             </section>
           )}
 
@@ -221,41 +186,7 @@ export default async function CompetitionPage(props: PageProps<"/competitions/[s
 
 type Milestone = {
   key: string; field: string; label: string; date: string; day: string; end: string; strong?: boolean; extra?: string;
-  announcement?: string | null; status?: string;
+  announcement?: string | null; status?: string; note?: string;
 };
 
 const STATUS_NOTE: Record<string, string> = { tentative: "Dự kiến", rescheduled: "Đã dời lịch" };
-
-function PrizeTable({ breakdown }: { breakdown: NonNullable<CompetitionDetail["prize_breakdown"]> }) {
-  return (
-    <div>
-      {breakdown.total && <p className="text-[14px] text-ink-2"><span className="text-ink-3">Tổng giá trị: </span>{breakdown.total}</p>}
-      <dl aria-label="Cơ cấu giải thưởng" className="mt-2 divide-y divide-line">
-        {breakdown.tiers.map((t, i) => (
-          <div key={i} className="grid gap-x-4 gap-y-0.5 py-2.5 sm:grid-cols-[minmax(9rem,13rem)_1fr]">
-            <dt className="font-medium">
-              {t.count != null && t.count > 1 && <span className="tabular">{t.count} × </span>}
-              {t.name}
-              {t.track && <span className="block text-[13px] font-normal text-ink-3">{t.track}</span>}
-            </dt>
-            <dd className="text-[14px] leading-relaxed text-ink-2">
-              {t.value && <span className="font-medium text-ink">{t.value}</span>}
-              {t.value && t.benefits && <br />}
-              {t.benefits}
-              {!t.value && !t.benefits && "Chưa công bố giá trị"}
-            </dd>
-          </div>
-        ))}
-      </dl>
-    </div>
-  );
-}
-
-function Detail({ label, text }: { label: string; text: string }) {
-  return (
-    <div>
-      <p className="text-[13px] text-ink-3">{label}</p>
-      <p className="mt-0.5 whitespace-pre-line text-[14px] leading-relaxed text-ink-2">{text.replace(/\s+-\s+/g, "\n- ").trim()}</p>
-    </div>
-  );
-}

@@ -6,8 +6,18 @@ type Round = CompetitionDetail["rounds"][number];
 const normalized = (text: string | null | undefined) =>
   text?.normalize("NFC").replace(/\s+/g, " ").trim().replace(/\.$/, "") ?? "";
 
+/**
+ * A round whose only content is a short line about what happens in it ("Đánh giá, chọn Top 30") asks nothing of the
+ * entrant; that line belongs with the round's date in the timeline, not among the submission requirements.
+ */
+export function activityNote(r: Round): string | null {
+  if (r.deliverables || r.resources?.length || r.resource_url || r.kind === "submission") return null;
+  const text = r.instructions?.trim();
+  return text && text.length <= 120 && !text.includes("\n") ? text : null;
+}
+
 export function submissionRequirements(c: CompetitionDetail) {
-  const rounds = c.rounds.filter((r) => r.instructions || r.deliverables || r.resources?.length || r.resource_url);
+  const rounds = c.rounds.filter((r) => (r.instructions || r.deliverables || r.resources?.length || r.resource_url) && !activityNote(r));
   const general = rounds.some((r) => [r.deliverables, r.instructions].some(
     (text) => normalized(text) === normalized(c.deliverables),
   )) ? null : c.deliverables;
@@ -47,7 +57,7 @@ export function RoundRequirements({ rounds }: { rounds: Round[] }) {
         const deadline = r.ends_on ?? r.starts_on;
         return (
           <div key={i} className="space-y-2 py-3">
-            <h3 className="text-[15px] font-semibold">{r.name}</h3>
+            <h4 className="text-[14px] font-semibold text-ink">{r.name}</h4>
             {r.kind === "submission" && deadline && (
               <p className="tabular text-[13px] text-ink-3">
                 {r.ends_on ? "Đến " : ""}{[formatDate(deadline), r.time].filter(Boolean).join(" · ")}

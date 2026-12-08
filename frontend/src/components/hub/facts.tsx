@@ -11,7 +11,16 @@ export function prizeHeadline(text: string | null): string | null {
   return first.length > 70 ? `${first.slice(0, 68).trimEnd()}…` : first || null;
 }
 
-type Row = { field: string; label: string; value: string | null; required?: boolean };
+/** The prize in a few words: the total when stated, else the top prize's value from the breakdown, else the text. */
+function prizeFact(c: CompetitionDetail): string | null {
+  if (c.prize_total_vnd) return `Tổng ${formatVND(c.prize_total_vnd)}`;
+  if (c.prize_breakdown?.total) return `Tổng ${c.prize_breakdown.total}`;
+  const top = c.prize_breakdown?.tiers.find((t) => t.value);
+  if (top) return `${top.name}: ${top.value}`;
+  return prizeHeadline(c.prize_text);
+}
+
+type Row ={ field: string; label: string; value: string | null; required?: boolean };
 
 /**
  * The facts a student decides on, in that order. Fields everyone asks about (deadline, format, team size, fee) say
@@ -27,7 +36,7 @@ export function KeyFacts({ competition: c }: { competition: CompetitionDetail })
     { field: "team_size", label: "Quy mô đội", value: teamSize(c.team_min, c.team_max), required: true },
     { field: "cross_university", label: "Đội liên trường", value: c.cross_university === "allowed" ? "Được phép" : c.cross_university === "same_institution_only" ? "Chỉ cùng trường" : null },
     { field: "fee_vnd", label: "Lệ phí", value: c.fee_vnd !== null ? formatVND(c.fee_vnd) : c.fee_text, required: true },
-    { field: "prize_total_vnd", label: "Giải thưởng", value: c.prize_total_vnd ? `Tổng ${formatVND(c.prize_total_vnd)}` : prizeHeadline(c.prize_text) },
+    { field: "prize_total_vnd", label: "Giải thưởng", value: prizeFact(c) },
   ];
   const disputed = new Map(c.conflicts.map((f) => [f === "venue_detail" ? "venue_city" : f === "fee_text" ? "fee_vnd" : f === "prize_text" ? "prize_total_vnd" : f, f]));
   const shown = rows.filter((r) => r.value || r.required || disputed.has(r.field));
