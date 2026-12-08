@@ -260,3 +260,60 @@ def test_rule_results_say_what_is_required_and_why_unknown():
     assert by_kind["other"].gap == "organizer" and by_kind["other"].requirement == "Có thư giới thiệu của khoa"
     assert by_kind["age_range"].gap == "profile" and by_kind["age_range"].requirement == "Độ tuổi 18–23"
     assert check_person([], facts()).rules[0].gap == "source"
+
+
+STUDENT = {"kind": "student_status", "params": {"levels": ["undergraduate"]}}
+
+
+def test_an_unchecked_exclusion_keeps_the_verdict_open():
+    # "Not members of the organising committee" cannot be read from a profile: the person has to confirm it.
+    rules = [STUDENT, {"kind": "other", "params": {"exclusion": True}, "raw_text": "Thành viên Ban tổ chức"}]
+    res = check_person(rules, facts())
+    excl = next(r for r in res.rules if r.exclusion)
+    assert res.status == "unknown" and excl.status == "unknown" and excl.gap == "organizer"
+    # A failed condition still decides, whatever the exclusion says.
+    hn_only = [*rules, {"kind": "city_in", "params": {"cities": ["Hà Nội"]}}]
+    assert check_person(hn_only, facts()).status == "ineligible"
+
+
+def test_a_structured_exclusion_is_inverted():
+    rules = [STUDENT, {"kind": "city_in", "params": {"cities": ["Hà Nội"], "exclusion": True}}]
+    assert check_person(rules, facts()).status == "eligible"  # studies in TP.HCM: not excluded
+    hn = facts(institution_city="Hà Nội", city="Hà Nội")
+    res = check_person(rules, hn)
+    assert res.status == "ineligible" and any(r.exclusion and r.status == "not_met" for r in res.rules)
+    assert check_person(rules, facts(institution_city=None, city=None)).status == "unknown"
+
+
+def test_exclusions_apply_whichever_group_the_person_enters_through():
+    rules = [
+        {**STUDENT, "params": {"levels": ["undergraduate"], "group": "g1", "group_label": "Sinh viên"}},
+        {"kind": "other", "params": {"group": "g2", "relation": "alumni", "institutions": ["TDTU"]}, "raw_text": "Cựu SV"},
+        {"kind": "other", "params": {"exclusion": True}, "raw_text": "Giám khảo và người thân"},
+    ]
+    res = check_person(rules, facts())
+    excl = next(r for r in res.rules if r.exclusion)
+    assert excl.group is None and res.status == "unknown"
+
+
+def test_team_conditions_do_not_decide_a_personal_verdict():
+    rules = [STUDENT, {"kind": "other", "params": {"scope": "team"}, "raw_text": "Đội tối đa 5 người"}]
+    res = check_person(rules, facts())
+    assert res.status == "eligible" and all(r.kind == "student_status" for r in res.rules)
+
+
+def test_disputed_participants_make_any_verdict_unknown():
+    rules = [STUDENT, {"kind": "city_in", "params": {"cities": ["TP.HCM"]}}]
+    for person in (facts(), facts(institution_city="Hà Nội", city="Hà Nội")):
+        res = check_person(rules, person, disputed=True)
+        assert res.status == "unknown" and res.rules[0].kind == "source_conflict" and res.rules[0].gap == "conflict"
+    assert check_person(rules, facts(study_year=None), disputed=True).rules[0].kind == "source_conflict"
+
+
+def test_one_failed_alternative_group_is_not_ineligible():
+    rules = [
+        {"kind": "city_in", "params": {"cities": ["Hà Nội"], "group": "g1", "group_label": "Sinh viên Hà Nội"}},
+        {**STUDENT, "params": {"levels": ["undergraduate"], "group": "g2", "group_label": "Sinh viên toàn quốc"}},
+    ]
+    res = check_person(rules, facts())
+    assert res.status == "eligible" and {r.group for r in res.rules} == {"g2"}

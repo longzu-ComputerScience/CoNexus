@@ -1,11 +1,12 @@
 "use client";
 
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Users } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import useSWR from "swr";
 
 import { EligibilityVerdict, type EligibilityData } from "@/components/eligibility-verdict";
-import { Panel, SectionTitle, Skeleton } from "@/components/ui";
+import { Button, Panel, SectionTitle, Skeleton } from "@/components/ui";
 import { useMe } from "@/lib/auth";
 import type { CompetitionDetail } from "@/lib/types";
 
@@ -66,85 +67,117 @@ function RuleList({ rules }: { rules: Rule[] }) {
   );
 }
 
+function Labeled({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div>
+      <p className="text-[13px] text-ink-3">{label}</p>
+      {children}
+    </div>
+  );
+}
+
 /**
- * Who may enter. Alternative audiences are shown as "one of these groups"; conditions on the team and exclusions are
- * listed apart from personal conditions. For a signed-in student the check against their profile comes first. The
- * organiser's own wording is shown only when it says more than the structured conditions.
+ * Who may enter, in one compact panel. Signed in: the verdict against the profile (one of three), one line that
+ * matters for it, and every detail behind one disclosure. Signed out, or while the check cannot run: who the
+ * competition is for in one line, the conditions behind the same disclosure. Team rules are about the team being
+ * formed and never decide the personal verdict; they are listed apart.
  */
 export function EligibilityPanel({ competition: c }: { competition: CompetitionDetail }) {
   const { loggedIn } = useMe();
-  const { data, error, isLoading } = useSWR<EligibilityData>(loggedIn ? `/api/competitions/${c.slug}/eligibility` : null);
+  const { data, error, isLoading, mutate } = useSWR<EligibilityData>(loggedIn ? `/api/competitions/${c.slug}/eligibility` : null);
   const layout = ruleLayout(c.eligibility_rules);
-  const personal = layout.common.length + layout.groups.length > 0;
-  const hasRules = c.eligibility_rules.length > 0;
   const described = new Set([...layout.groups.map((g) => norm(g.label)), ...c.eligibility_rules.map((r) => norm(r.raw_text))]);
   const wording = c.target_participants
     ?.split(/\n+|\s+-\s+/)
     .map((l) => l.replace(/^[-•]\s*/, "").trim())
     .filter((l) => l && !described.has(norm(l)));
-  const disputed = c.conflicts.includes("target_participants");
-  const verdict = loggedIn && personal ? data : undefined;
-  const eligible = verdict?.status === "eligible";
-  const groupResults = new Set(verdict?.rules.filter((r) => verdict.status !== "ineligible" || r.status === "not_met").map((r) => r.group));
-  const extraGroups = layout.groups.filter((g) => eligible || !groupResults.has(g.id));
-  const extraCommon = !verdict || eligible ? layout.common : [];
-  const personalRules = (extraCommon.length > 0 || extraGroups.length > 0) && (
-    <div className="space-y-2 text-[15px]">
-      <RuleList rules={extraCommon} />
-      {extraGroups.length > 1 && <p className="text-[14px] text-ink-2">Thuộc một trong các nhóm sau:</p>}
-      {extraGroups.map((g) => (
-        <div key={g.id} className={layout.groups.length > 1 ? "border-l-2 border-line pl-3" : undefined}>
-          {g.label && <p className="text-[15px] text-ink">{g.label}</p>}
-          {eligible && groupResults.has(g.id) && <p className="text-[13px] text-good">Nhóm phù hợp với hồ sơ</p>}
-          <RuleList rules={g.rules} />
-        </div>
-      ))}
-    </div>
+  const stated = c.eligibility_rules.length > 0 || Boolean(c.target_participants);
+
+  const teamRules = layout.team.length > 0 && (
+    <Labeled label="Quy định về đội (áp dụng cho cả đội, không phải điều kiện cá nhân)"><RuleList rules={layout.team} /></Labeled>
   );
-  const limited = disputed || layout.team.length > 0 || layout.exclusions.length > 0 || Boolean(wording?.length);
-  return (
-    <section aria-labelledby="eligibility">
-      <SectionTitle id="eligibility">Điều kiện tham gia</SectionTitle>
-      <Panel as="div" className="space-y-3 px-4 py-3.5">
-        {!hasRules && !c.target_participants && <p className="text-[15px] text-ink-2">Nguồn hiện có chưa nêu rõ đối tượng tham gia.</p>}
+  const organiserWording = wording && wording.length > 0 && (
+    <Labeled label="Nguyên văn ban tổ chức">
+      <p className="mt-1 whitespace-pre-line text-[14px] leading-relaxed text-ink-2">{wording.map((l) => (wording.length > 1 ? `- ${l}` : l)).join("\n")}</p>
+    </Labeled>
+  );
+  // The competition's own conditions, for when there is no personal verdict to show them against.
+  const conditions = (
+    <>
+      {layout.common.length > 0 && <Labeled label="Áp dụng cho mọi thí sinh"><RuleList rules={layout.common} /></Labeled>}
+      {layout.groups.length > 0 && (
+        <Labeled label={layout.groups.length > 1 ? "Thuộc một trong các nhóm sau" : "Đối tượng"}>
+          <ul className="mt-1 space-y-1.5 text-[14px]">
+            {layout.groups.map((g) => (
+              <li key={g.id}>
+                {g.label && <p className="text-ink">{g.label}</p>}
+                <RuleList rules={g.rules} />
+              </li>
+            ))}
+          </ul>
+        </Labeled>
+      )}
+      {layout.exclusions.length > 0 && <Labeled label="Không áp dụng cho"><RuleList rules={layout.exclusions} /></Labeled>}
+    </>
+  );
 
-        {personal && loggedIn && isLoading && <Skeleton className="h-16" />}
-        {personal && loggedIn && error && !data && <p className="text-sm text-ink-3">Chưa kiểm tra được điều kiện lúc này. Tải lại trang để thử lại.</p>}
-        {verdict ? (
-          <EligibilityVerdict e={verdict} sourcesHref="#sources" compact limited={limited} additionalConditions={personalRules} />
-        ) : personalRules}
+  const audience = [
+    ...layout.common.slice(0, 2).map(describeRule),
+    layout.groups.length === 1 ? layout.groups[0].label : layout.groups.length > 1 ? `một trong ${layout.groups.length} nhóm đối tượng` : null,
+  ].filter(Boolean).join("; ");
+  const disputed = c.conflicts.includes("target_participants");
 
-        {(layout.team.length > 0 || layout.exclusions.length > 0) && (
-          <dl className="space-y-2 text-[14px]">
-            {layout.team.length > 0 && (
-              <div>
-                <dt className="text-[13px] text-ink-3">Quy định về đội</dt>
-                <dd><RuleList rules={layout.team} /></dd>
-              </div>
-            )}
-            {layout.exclusions.length > 0 && (
-              <div>
-                <dt className="text-[13px] text-ink-3">Không áp dụng cho</dt>
-                <dd><RuleList rules={layout.exclusions} /></dd>
-              </div>
-            )}
-          </dl>
-        )}
-
-        {wording && wording.length > 0 && (
-          <p className="whitespace-pre-line text-[14px] leading-relaxed text-ink-2">{wording.map((l) => (wording.length > 1 ? `- ${l}` : l)).join("\n")}</p>
+  let body: ReactNode;
+  if (data) {
+    body = (
+      <EligibilityVerdict
+        e={data}
+        sourcesHref="#sources"
+        details={(teamRules || organiserWording) && <>{teamRules}{organiserWording}</>}
+      />
+    );
+  } else if (loggedIn && isLoading) {
+    body = <div aria-busy className="space-y-2"><Skeleton className="h-5 w-64" /><Skeleton className="h-4 w-48" /></div>;
+  } else {
+    body = (
+      <div className="space-y-1.5 text-sm">
+        {!stated ? (
+          <p className="flex items-center gap-2 text-[15px] text-ink-2"><Users className="size-[18px] shrink-0 text-ink-3" aria-hidden />Nguồn hiện có chưa nêu rõ đối tượng tham gia.</p>
+        ) : (
+          <p className="flex items-start gap-2 text-[15px] text-ink">
+            <Users className="mt-0.5 size-[18px] shrink-0 text-ink-3" aria-hidden />
+            <span>{audience ? `Dành cho: ${audience.charAt(0).toLowerCase()}${audience.slice(1)}` : "Có điều kiện riêng, xem chi tiết bên dưới"}</span>
+          </p>
         )}
         {disputed && (
-          <a href="#field-target_participants" className="inline-flex items-center gap-1 text-[13px] text-accent hover:underline">
+          <a href="#field-target_participants" className="inline-flex items-center gap-1 pl-[26px] text-[13px] text-accent hover:underline">
             <AlertTriangle className="size-3.5 shrink-0" aria-hidden /> Các nguồn ghi khác nhau về đối tượng tham gia
           </a>
         )}
-        {personal && !loggedIn && (
-          <p className="text-[13px] text-ink-3">
-            <Link href={`/login?next=/competitions/${c.slug}`} className="link">Đăng nhập</Link> để đối chiếu với hồ sơ của bạn.
+        {stated && (
+          <details className="pl-[26px]">
+            <summary className="w-fit cursor-pointer rounded-sm py-0.5 text-[13px] font-medium text-brand-ink hover:underline">Xem chi tiết điều kiện</summary>
+            <div className="mt-2 space-y-3 border-l-2 border-line pl-3">{conditions}{teamRules}{organiserWording}</div>
+          </details>
+        )}
+        {!loggedIn && (
+          <p className="pl-[26px] text-[13px] text-ink-3">
+            <Link href={`/login?next=/competitions/${c.slug}`} className="link">Đăng nhập</Link> để kiểm tra với hồ sơ của bạn.
           </p>
         )}
-      </Panel>
+        {loggedIn && error && (
+          <p className="flex flex-wrap items-center gap-x-2 pl-[26px] text-[13px] text-ink-3">
+            Chưa kiểm tra được với hồ sơ của bạn lúc này.
+            <Button variant="ghost" size="sm" className="h-7 px-2" onClick={() => mutate()}>Thử lại</Button>
+          </p>
+        )}
+      </div>
+    );
+  }
+  return (
+    <section aria-labelledby="eligibility">
+      <SectionTitle id="eligibility">Điều kiện tham gia</SectionTitle>
+      <Panel as="div" className="px-4 py-3.5">{body}</Panel>
     </section>
   );
 }

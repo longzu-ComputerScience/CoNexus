@@ -27,7 +27,7 @@ from conexus.competitions.service import CATEGORY_LABELS_VI
 from conexus.competitions.views import card, counts, provenance
 from conexus.ingestion.extract import ACTUAL_FINAL_METHOD
 from conexus.matching import coverage
-from conexus.matching.build import person_facts
+from conexus.matching.build import disputed_competitions, person_facts
 from conexus.matching.eligibility import check_person, requirement
 from conexus.matching.recommend import recommend_competitions, recommend_teams, unknown_reason
 from conexus.models import Competition, CompetitionRequirement, EligibilityRule, Profile, Team, TeamMember, User
@@ -119,7 +119,8 @@ def search_competitions(ctx: Ctx, a: SearchArgs) -> ToolResult:
         ):
             rules[r.competition_id].append({"kind": r.kind, "params": r.params, "raw_text": r.raw_text})
         facts = person_facts(ctx.db, prof)
-        elig = {c.id: check_person(rules[c.id], facts) for c in comps}
+        disputed = disputed_competitions(ctx.db, [c.id for c in comps])
+        elig = {c.id: check_person(rules[c.id], facts, disputed=c.id in disputed) for c in comps}
     teams, pool = counts(ctx.db, [c.id for c in comps])
     items = []
     for h in hits:
@@ -274,7 +275,7 @@ def check_eligibility(ctx: Ctx, a: SlugArgs) -> ToolResult:
         {"kind": r.kind, "params": r.params, "raw_text": r.raw_text}
         for r in ctx.db.scalars(select(EligibilityRule).where(EligibilityRule.competition_id == c.id))
     ]
-    res = check_person(rules, person_facts(ctx.db, prof))
+    res = check_person(rules, person_facts(ctx.db, prof), disputed=c.id in disputed_competitions(ctx.db, [c.id]))
     view = _eligibility_view(res)
     view["student_status_verified"] = prof.student_verified_at is not None
     block = {"type": "eligibility", "slug": c.slug, "title": c.title, **res.as_json()}

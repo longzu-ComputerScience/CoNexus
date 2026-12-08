@@ -17,6 +17,7 @@ from conexus.models import (
     CompetitionInterest,
     CompetitionRequirement,
     EligibilityRule,
+    FieldValue,
     Institution,
     Profile,
     Skill,
@@ -97,6 +98,27 @@ def person(db: Session, prof: Profile, *, eligibility: str = "eligible", role_ke
         eligibility=eligibility,
         institution_id=prof.institution_id,
         role_key=role_key,
+    )
+
+
+# Fields whose disagreement between sources changes who may enter.
+ELIGIBILITY_FIELDS = ("target_participants", "eligibility")
+
+
+def disputed_competitions(db: Session, comp_ids: list[uuid.UUID]) -> set[uuid.UUID]:
+    """Competitions whose sources disagree about who may enter; no personal verdict is reliable for them."""
+    if not comp_ids:
+        return set()
+    return set(
+        db.scalars(
+            select(FieldValue.competition_id)
+            .where(
+                FieldValue.competition_id.in_(comp_ids),
+                FieldValue.field_name.in_(ELIGIBILITY_FIELDS),
+                FieldValue.state == "conflict",
+            )
+            .distinct()
+        )
     )
 
 

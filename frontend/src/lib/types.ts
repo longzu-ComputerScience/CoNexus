@@ -52,7 +52,11 @@ export type CompetitionCard = {
 export type EligibilityStatus = "eligible" | "ineligible" | "unknown";
 
 export type RuleResult = {
-  kind: string; status: "met" | "not_met" | "unknown"; message: string; basis: string | null; raw_text: string | null; requirement?: string | null; gap?: "profile" | "source" | "organizer" | null;
+  kind: string; status: "met" | "not_met" | "unknown"; message: string; basis: string | null; raw_text: string | null; requirement?: string | null;
+  /** Why an unknown is unknown: profile (the person can add it), source (not stated), organizer (check the rules yourself), conflict (sources disagree). */
+  gap?: "profile" | "source" | "organizer" | "conflict" | null;
+  /** The rule excludes people; met means the person is not excluded. */
+  exclusion?: boolean;
   /** Alternative ways in ("g1", "g2"...): one whole group must be met. Rules without a group apply to everyone. */
   group?: string | null; group_label?: string | null;
 };

@@ -306,7 +306,7 @@ export function Composer({ team, onInvited }: { team: TeamView; onInvited: () =>
                       <div className="min-w-0 flex-1">
                         <p className="text-sm">
                           <Link href={`/u/${c.handle}`} className="font-medium hover:underline" target="_blank">{c.display_name}</Link>
-                          {c.eligibility === "unknown" && <Tip content="Chưa đủ thông tin để xác nhận điều kiện tham gia"><CircleHelp className="ml-1 inline size-3.5 text-accent" aria-label="Điều kiện chưa rõ" /></Tip>}
+                          {c.eligibility === "unknown" && <Tip content="Chưa đủ thông tin để kết luận về điều kiện tham gia"><CircleHelp className="ml-1 inline size-3.5 text-accent" aria-label="Chưa đủ thông tin về điều kiện" /></Tip>}
                         </p>
                         <p className="text-[12px] text-ink-3">{c.major ?? "—"} · hợp vai trò {c.best_role}</p>
                         {c.skill_gains.length > 0 && (

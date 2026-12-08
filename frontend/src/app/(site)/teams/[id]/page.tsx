@@ -1,12 +1,13 @@
 "use client";
 
-import { CheckCircle2, CircleHelp, Crown, Lock, Share2, Unlock, XCircle } from "lucide-react";
+import { Crown, Lock, Share2, Unlock } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import useSWR from "swr";
 
+import { VERDICT } from "@/components/eligibility-verdict";
 import { ReportDialog } from "@/components/hub/actions";
 import { Dialog, Tabs, TabPanel } from "@/components/overlay";
 import { TeamChat } from "@/components/team/chat";
@@ -200,13 +201,12 @@ function TeamPage() {
 }
 
 function TeamEligibility({ e }: { e: NonNullable<TeamView["eligibility"]> }) {
-  const Icon = e.status === "eligible" ? CheckCircle2 : e.status === "ineligible" ? XCircle : CircleHelp;
-  const tone = e.status === "eligible" ? "text-good" : e.status === "ineligible" ? "text-bad" : "text-accent";
+  const v = VERDICT[e.status];
   return (
     <section>
       <SectionTitle>Điều kiện của đội</SectionTitle>
-      <p className={`flex items-center gap-1.5 text-sm font-medium ${tone}`}><Icon className="size-4" />
-        {e.status === "eligible" ? "Đáp ứng các điều kiện đã biết" : e.status === "ineligible" ? "Có điều kiện chưa đáp ứng" : "Cần kiểm tra thêm"}
+      <p className={`flex items-center gap-1.5 text-sm font-medium ${v.tone}`}><v.Icon className="size-4" aria-hidden />
+        {e.status === "eligible" ? "Đội đủ điều kiện tham gia" : e.status === "ineligible" ? "Đội không đủ điều kiện tham gia" : v.personal}
       </p>
       <ul className="mt-2 space-y-1 text-[13px] text-ink-2">
         {e.rules.map((r, i) => <li key={i}>{r.status === "met" ? "✓" : r.status === "not_met" ? "✕" : "?"} {r.message}</li>)}

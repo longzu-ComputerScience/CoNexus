@@ -29,6 +29,6 @@ test("from a competition page the assistant checks the signed-in student's eligi
   await expect(verdict.getByText(/Điều kiện tham gia ·/)).toBeVisible();
   // The page admits two alternative groups (alumni of the organising university, or students of any university or
   // college); the fixture student meets the second, and the answer names the group it was decided on.
-  await expect(verdict.getByText("Bạn đáp ứng điều kiện tham gia", { exact: true })).toBeVisible();
-  await expect(verdict.getByText(/^Theo nhóm: Sinh viên/)).toBeVisible();
+  await expect(verdict.getByText("Bạn đủ điều kiện tham gia", { exact: true })).toBeVisible();
+  await expect(verdict.getByText(/^Nhóm sinh viên/)).toBeVisible();
 });

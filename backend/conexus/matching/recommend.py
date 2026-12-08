@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 from conexus.competitions.service import CATEGORY_LABELS_VI
 from conexus.competitions.status import ACTIVE_STATUSES, local_now, status_of, status_sql
 from conexus.matching.build import (
+    disputed_competitions,
     person,
     person_facts,
     relations,
@@ -104,6 +105,7 @@ def recommend_competitions(
     if comps:
         for r in db.scalars(select(EligibilityRule).where(EligibilityRule.competition_id.in_([c.id for c in comps]))):
             rules_by_comp[r.competition_id].append({"kind": r.kind, "params": r.params, "raw_text": r.raw_text})
+    disputed = disputed_competitions(db, [c.id for c in comps])
     reqs_by_comp: dict = defaultdict(list)
     if comps:
         for r in db.scalars(
@@ -118,7 +120,7 @@ def recommend_competitions(
     cold = proposed and "cold_start" not in ablate and not (prof.interest_categories or disciplines or me.skills)
     out = []
     for comp in comps:
-        elig = check_person(rules_by_comp[comp.id], facts)
+        elig = check_person(rules_by_comp[comp.id], facts, disputed=comp.id in disputed)
         if elig.status == "ineligible":
             continue
         reasons, cautions = [], []
@@ -193,6 +195,8 @@ def unknown_reason(elig) -> str:
     """Why an eligibility result is unknown, in a form the person can act on."""
     if not elig.rules_stated:
         return "Nguồn chưa nêu điều kiện tham gia"
+    if any(r.kind == "source_conflict" for r in elig.rules):
+        return "Các nguồn ghi khác nhau về đối tượng tham gia"
     missing = [r.message for r in elig.rules if r.status == "unknown"]
     return "Cần kiểm tra: " + missing[0] if len(missing) == 1 else f"Cần kiểm tra {len(missing)} điều kiện"
 

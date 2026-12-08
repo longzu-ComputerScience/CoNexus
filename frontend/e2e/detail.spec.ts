@@ -17,21 +17,20 @@ test("key facts are visible and eligibility starts with the decision", async ({ 
   await expect(facts.getByText("Miễn phí", { exact: true })).toBeVisible();
 
   const panel = page.getByRole("region", { name: "Điều kiện tham gia" });
-  await expect(panel.getByText("Bạn đáp ứng điều kiện tham gia", { exact: true })).toBeVisible();
-  await expect(panel.getByRole("listitem").filter({ hasText: "Tư cách sinh viên" }).getByText("Đạt", { exact: true })).toBeVisible();
-  const basis = panel.getByText(/Theo thông tin bạn khai báo/);
-  await expect(basis).toBeHidden();
-  const summary = panel.locator("summary");
-  await summary.press("Enter");
-  await expect(basis).toBeVisible();
-  await expect(panel.getByText("Thuộc một trong các nhóm sau:")).toBeVisible();
-  await expect(panel.getByText(/^Cựu học viên/)).toBeVisible();
+  await expect(panel.getByText("Bạn đủ điều kiện tham gia", { exact: true })).toBeVisible();
+  // One line says which group and on what basis; the conditions themselves wait behind one disclosure.
+  await expect(panel.getByText(/^Nhóm sinh viên.*theo thông tin bạn khai báo\.$/)).toBeVisible();
+  const condition = panel.getByRole("listitem").filter({ hasText: "Tư cách sinh viên" });
+  await expect(condition).toBeHidden();
+  await panel.locator("summary").press("Enter");
+  await expect(condition.getByText("Đạt", { exact: true })).toBeVisible();
+  await expect(panel.locator("details")).toHaveCount(1);
   const axe = await new AxeBuilder({ page }).include("section[aria-labelledby='eligibility'], aside[aria-label='Thông tin chính']")
     .withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
   expect(axe.violations.map((v) => v.id)).toEqual([]);
 });
 
-test("profile gaps, exclusions and team conditions are visible without opening details", async ({ page, request }) => {
+test("an open condition keeps the verdict at 'not enough information' with the profile action in view", async ({ page, request }) => {
   await apiLogin(request, "admin@example.com");
   await apiLogin(page.request, "minhanh@example.com");
   const c = await api<CompetitionDetail>(request, "GET", `/api${startup}`);
@@ -45,16 +44,22 @@ test("profile gaps, exclusions and team conditions are visible without opening d
     ] });
     await page.goto(startup);
     const panel = page.getByRole("region", { name: "Điều kiện tham gia" });
-    await expect(panel.getByText("Chưa xác định đủ điều kiện", { exact: true })).toBeVisible();
+    await expect(panel.getByText("Chưa đủ thông tin để kết luận", { exact: true })).toBeVisible();
+    await expect(panel.getByText(/^Hồ sơ chưa có ngày sinh\./)).toBeVisible();
+    await expect(panel.getByRole("link", { name: "Cập nhật hồ sơ" })).toHaveAttribute("href", "/settings");
+    const team = panel.getByText("Đội phải có ít nhất hai thành viên.");
+    await expect(team).toBeHidden();
+    await panel.getByText("Xem chi tiết điều kiện").click();
     await expect(panel.getByRole("link", { name: "Thêm ngày sinh vào hồ sơ" })).toHaveAttribute("href", "/settings");
-    await expect(panel.getByText("Đội phải có ít nhất hai thành viên.")).toBeVisible();
-    await expect(panel.getByText("Thành viên ban tổ chức không được dự thi.")).toBeVisible();
+    await expect(team).toBeVisible();
+    await expect(panel.getByText("Thành viên ban tổ chức không được dự thi.", { exact: false })).toBeVisible();
+    await expect(panel.getByText("Cần tự xác nhận", { exact: true })).toBeVisible();
     await api(request, "PATCH", endpoint, { eligibility_rules: [
       { kind: "student_status", params: { levels: ["high_school"] }, raw_text: "Chỉ dành cho học sinh trung học." },
     ] });
     await page.reload();
-    await expect(panel.getByText("Bạn không đáp ứng điều kiện tham gia", { exact: true })).toBeVisible();
-    await expect(panel.getByText("Yêu cầu: Học sinh trung học.")).toBeVisible();
+    await expect(panel.getByText("Bạn không đủ điều kiện tham gia", { exact: true })).toBeVisible();
+    await expect(panel.getByText("Yêu cầu: Học sinh trung học.", { exact: true })).toBeVisible();
   } finally {
     await api(request, "PATCH", endpoint, { eligibility_rules: c.eligibility_rules });
   }
