@@ -12,7 +12,7 @@ test("two members chat in their team room; leaving revokes access", async ({ bro
   const mate = await mateCtx.newPage();
   await apiLogin(leaderCtx.request, "ngochan@example.com");
   await apiLogin(mateCtx.request, "giabao@example.com");
-  const team = await createTeam(leaderCtx.request, `E2E chat ${Date.now() % 100000}`, [{ title: "Thuyết trình", skill: "thuyết trình" }]);
+  const team = await createTeam(leaderCtx.request, `E2E chat ${Date.now() % 100000}`, [{ title: "Thuyết trình", skill: "thuyết trình" }], [mateCtx.request]);
   const mine = await api<MyTeams>(mateCtx.request, "GET", "/api/me/teams");
   for (const t of mine.teams.filter((x) => x.competition.slug === team.slug)) await api(mateCtx.request, "POST", `/api/teams/${t.id}/leave`);
   await api(mateCtx.request, "PUT", `/api/competitions/${team.slug}/interest`, { status: "seeking_team", visible_in_pool: true });

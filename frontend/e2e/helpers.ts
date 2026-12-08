@@ -41,12 +41,23 @@ export async function createTeam(
   request: APIRequestContext,
   name: string,
   roles: { title: string; skill: string; importance?: "critical" | "important" | "nice" }[],
+  /** Accounts that will join: the competition must not rule them out (e.g. a city-only competition). */
+  joiners: APIRequestContext[] = [],
 ): Promise<{ id: string; slug: string }> {
   const mine = await api<MyTeams>(request, "GET", "/api/me/teams");
   const taken = new Set(mine.teams.map((t) => t.competition.slug));
   const list = await api<{ items: { slug: string }[] }>(request, "GET", "/api/competitions?page_size=50");
-  const slug = list.items.map((c) => c.slug).find((s) => !taken.has(s));
-  expect(slug, "an open competition without a team of this account").toBeTruthy();
+  let slug: string | undefined;
+  for (const s of list.items.map((c) => c.slug).filter((x) => !taken.has(x))) {
+    const verdicts = await Promise.all(
+      joiners.map((j) => api<{ status: string }>(j, "GET", `/api/competitions/${s}/eligibility`).then((e) => e.status)),
+    );
+    if (!verdicts.includes("ineligible")) {
+      slug = s;
+      break;
+    }
+  }
+  expect(slug, "an open competition without a team of this account, open to the joiners").toBeTruthy();
   const team = await api<{ id: string }>(request, "POST", "/api/teams", {
     competition_slug: slug, name, max_members: 4, use_suggested_roles: false,
   });
