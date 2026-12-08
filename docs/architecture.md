@@ -167,10 +167,8 @@ scoring for comparison.
 Each rule result also carries `requirement` (what it asks for, in a few words) and `gap` for an unknown one:
 `profile` (the person can add the fact), `source` (conditions not stated) or `organizer` (a condition rules
 cannot evaluate). The verdict's `basis` is `verified` only when every met condition was checked on verified data;
-one declared fact makes it `declared`. The competition page shows the conclusion first, one line per condition
-(Đạt / Không đạt / Chưa rõ), only the failed ones for an ineligible verdict, and the next step for an unknown
-one. Source quotes stay in the page's Sources section, except for conditions rules cannot evaluate, whose wording
-is the condition itself.
+one declared fact makes it `declared`. How the verdict is shown is described in "Detail page, eligibility and
+search (2026-12-08)".
 
 ## Skill intelligence
 
@@ -495,6 +493,47 @@ native-button disclosure; the header's "Chọn biểu mẫu đăng ký" scrolls 
 to `#registration-forms` does the same. Each milestone shows its activities, what to submit, its resources and a
 past / upcoming / tentative / rescheduled state computed in Vietnam time. The prize breakdown is a list of tiers with
 count, value and benefits. Sources stay in one disclosure with "Kiểm tra lần cuối" and "Báo thông tin sai".
+
+## Detail page, eligibility and search (2026-12-08)
+
+**Eligibility verdict.** Every surface (competition page, assistant cards, recommendations, team composer, team page)
+shows one of three verdicts with the same words: "Đủ điều kiện", "Không đủ điều kiện", "Chưa đủ thông tin"
+(`frontend/src/components/eligibility-verdict.tsx`, `VERDICT`). Signed out, loading and a failed request are page
+states, never a verdict. `check_person` decides it:
+
+- Alternative audiences are OR groups, conditions inside a group are AND, common conditions apply to every group. One
+  failed group does not make a person ineligible while another group is still open.
+- Team-level conditions (size, cross-university, `scope: team`) never decide a person's verdict; they are shown apart
+  and checked on the team.
+- An exclusion ("không áp dụng cho …") is inverted when it is structured (meeting the excluded condition fails), and
+  stays "Chưa đủ thông tin" when it is only text ("Cần tự xác nhận bạn không thuộc trường hợp này"). It applies to
+  every group.
+- A competition whose eligibility fields are in conflict between sources (`field_values.state = 'conflict'`) is
+  "Chưa đủ thông tin" with that reason first, whatever the profile says (`disputed_competitions`).
+- A missing profile fact or a condition rules cannot read keeps the verdict open; it never becomes eligible.
+
+The panel states the verdict and one line of why (the group decided on, the failed requirement, or what is missing
+with a link to the profile), and puts every condition, team rule, exclusion and the organiser's wording in one
+"Xem chi tiết điều kiện" disclosure. Recommendation cards say in a few words what to check.
+
+**Overview.** The main column starts with "Tổng quan": the introduction, then prizes, then "Yêu cầu bài thi"
+(deliverables and judging criteria that apply to every round; a round's own requirements stay in its milestone). The
+aside holds "Thông tin chính" (key facts) and eligibility. Nothing is shown that the sources do not state: prize tiers
+come from the record, and consecutive tiers with the same benefits are written once. A short activity note with no
+deliverable is not treated as a requirement. The timeline keeps its rules (no "Đã qua" label, "Sắp tới" on the next
+milestone only, "Dự kiến" and "Đã dời lịch"). On a phone the primary action has its own row and the secondary ones
+share the next.
+
+**Instant search.** The search box on Discover searches as the visitor types (`useLiveQuery` in
+`frontend/src/components/discovery-controls.tsx`): 300 ms after the last keystroke (1000 ms while an IME is
+composing, so Vietnamese Telex input is not cut mid-word) the query is written to the URL and the server-rendered
+results update; Enter searches at once. The first update of a typing run pushes a history entry, the rest replace
+it, and a run ends after 1.5 s of quiet or on Enter, so Back returns to the previous search, not the previous
+letter. Back and forward put the URL's query back in the box. Filters and the category stay; the page resets to 1.
+Responses that arrive after a newer query are ignored. While results load the list dims slightly after 200 ms
+without blocking input. Analytics records a search only when its results stay on screen for 1.5 s (whether it was empty and the category, never the text), so intermediate results while typing are not counted. Measured on the dev
+corpus: one request per typing run, 356–444 ms from the last key to results, search API p50 130 ms and p95 155 ms
+(n=42); query embedding takes about 5 ms, so no cache was added.
 
 ## Sign in with Google (2026-12-08)
 
