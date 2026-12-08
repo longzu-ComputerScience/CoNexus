@@ -1,10 +1,10 @@
 "use client";
 
 import clsx from "clsx";
-import { Search, SlidersHorizontal, X } from "lucide-react";
+import { Loader2, Search, SlidersHorizontal, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { createContext, type ReactNode, type TransitionStartFunction, useContext, useState, useTransition } from "react";
+import { createContext, type ReactNode, type TransitionStartFunction, useContext, useEffect, useRef, useState, useTransition } from "react";
 
 import { CATEGORY_LABEL, MODE_LABEL } from "@/lib/format";
 import { Sheet } from "./overlay";
@@ -30,10 +30,11 @@ export function DiscoveryProvider({ children }: { children: ReactNode }) {
   return <Pending.Provider value={{ pending, start }}>{children}</Pending.Provider>;
 }
 
+// While new results load, the current ones stay readable and clickable; they only dim if the wait is noticeable.
 export function ResultsRegion({ children }: { children: ReactNode }) {
   const { pending } = useContext(Pending);
   return (
-    <div aria-busy={pending} className={clsx("transition-opacity duration-150", pending && "pointer-events-none opacity-55")}>
+    <div aria-busy={pending} className={clsx("transition-opacity", pending ? "opacity-60 delay-200 duration-200" : "duration-100")}>
       {children}
     </div>
   );
@@ -45,12 +46,13 @@ function useFilters() {
   const params = useSearchParams();
   const { pending, start } = useContext(Pending);
 
-  function update(mutate: (sp: URLSearchParams) => void) {
-    const sp = new URLSearchParams(params.toString());
+  // `replace` keeps one history entry for a run of typing instead of one per pause.
+  function update(mutate: (sp: URLSearchParams) => void, history: "push" | "replace" = "push") {
+    const sp = new URLSearchParams(window.location.search);
     mutate(sp);
     sp.delete("page");
     const s = sp.toString();
-    start(() => router.push(s ? `${pathname}?${s}` : pathname, { scroll: false }));
+    start(() => router[history](s ? `${pathname}?${s}` : pathname, { scroll: false }));
   }
 
   const cats = params.getAll("category");
@@ -59,7 +61,8 @@ function useFilters() {
   const size = params.get("team_size") ?? "";
   const free = Boolean(params.get("free"));
   const recruiting = Boolean(params.get("recruiting"));
-  const set = (key: string, value: string | null) => update((sp) => (value ? sp.set(key, value) : sp.delete(key)));
+  const set = (key: string, value: string | null, history: "push" | "replace" = "push") =>
+    update((sp) => (value ? sp.set(key, value) : sp.delete(key)), history);
   const toggleCategory = (c: string) =>
     update((sp) => {
       const next = cats.includes(c) ? cats.filter((x) => x !== c) : [...cats, c];
@@ -77,8 +80,9 @@ function useFilters() {
     ...(recruiting ? [{ key: "rec", label: "Có đội đang tuyển", remove: () => set("recruiting", null) }] : []),
   ];
   const q = params.get("q") ?? "";
+  const urlQuery = q;
   const clearHref = q ? `/?q=${encodeURIComponent(q)}` : "/";
-  return { update, set, toggleCategory, cats, status, mode, size, free, recruiting, active, clearHref, pending };
+  return { update, set, toggleCategory, cats, status, mode, size, free, recruiting, active, clearHref, pending, urlQuery };
 }
 
 type Filters = ReturnType<typeof useFilters>;
@@ -95,8 +99,9 @@ export function DiscoveryControls({
   total: number | null;
 }) {
   const f = useFilters();
-  const [q, setQ] = useState(initialQuery);
   const [sheet, setSheet] = useState(false);
+  const live = useLiveQuery(initialQuery, f);
+  const q = live.value;
 
   return (
     <div className="mt-5">
@@ -104,18 +109,25 @@ export function DiscoveryControls({
         role="search"
         onSubmit={(e) => {
           e.preventDefault();
-          f.set("q", q.trim() || null);
+          live.commit();
         }}
         className="flex gap-2"
       >
         <label htmlFor="q" className="sr-only">Tìm cuộc thi</label>
         <div className="relative flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" aria-hidden />
+          {f.pending ? (
+            <Loader2 className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-ink-3" aria-hidden />
+          ) : (
+            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" aria-hidden />
+          )}
           <input
             id="q"
             type="search"
             value={q}
-            onChange={(e) => setQ(e.target.value)}
+            onChange={(e) => live.change(e.target.value, (e.nativeEvent as InputEvent).isComposing)}
+            onCompositionStart={() => live.composing(true)}
+            onCompositionEnd={(e) => live.composing(false, e.currentTarget.value)}
+            aria-describedby="results-title"
             placeholder="Ví dụ: cuộc thi AI cho sinh viên UIT, online hoặc tại TP.HCM"
             className="h-11 w-full rounded-md border border-line-strong bg-surface pl-9 pr-9 text-[15px] placeholder:text-ink-3 hover:border-ink-3 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25 [&::-webkit-search-cancel-button]:hidden"
             autoComplete="off"
@@ -126,16 +138,12 @@ export function DiscoveryControls({
               type="button"
               aria-label="Xóa từ khóa"
               className="absolute right-1.5 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded text-ink-3 hover:text-ink"
-              onClick={() => {
-                setQ("");
-                f.set("q", null);
-              }}
+              onClick={() => live.clear()}
             >
               <X className="size-4" />
             </button>
           )}
         </div>
-        <Button type="submit" size="lg" loading={f.pending} className="max-sm:hidden">Tìm</Button>
         <Button
           type="button"
           variant="secondary"
@@ -225,6 +233,91 @@ export function DiscoveryControls({
       </Sheet>
     </div>
   );
+}
+
+const TYPING_PAUSE_MS = 300;
+// A Vietnamese or other IME holds a word open while it is being composed; wait longer before searching mid-word.
+const COMPOSING_PAUSE_MS = 1000;
+// A search that stays on screen this long has been read: the next change starts a new history entry.
+const SETTLED_MS = 1500;
+
+/**
+ * The search box searches as the person types. Each pause in typing updates the URL (the source of truth for the
+ * results), so the server runs the same hybrid search as before; Enter searches at once. The first update of a run
+ * of typing adds one history entry, later ones replace it, so Back returns to the previous search in one step; a run
+ * ends when its results have stayed on screen for a moment, or on Enter. When
+ * the URL changes from elsewhere (Back/Forward, a link), the box shows what the URL says.
+ */
+function useLiveQuery(initial: string, f: Filters) {
+  const [value, setValue] = useState(initial);
+  const [seenUrl, setSeenUrl] = useState(f.urlQuery);
+  // Queries this box itself sent: a URL change to one of them is our own navigation landing, not an outside change.
+  const [sent, setSent] = useState<string[]>([]);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const typing = useRef(false); // a run of typing has already added its history entry
+  const settle = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const composingNow = useRef(false);
+
+  if (f.urlQuery !== seenUrl) {
+    setSeenUrl(f.urlQuery);
+    if (!sent.includes(f.urlQuery)) setValue(f.urlQuery);
+    // Our latest query has landed: anything that changes the URL from now on comes from elsewhere.
+    else if (f.urlQuery === sent.at(-1)) setSent([]);
+  }
+
+  function cancel() {
+    if (timer.current) clearTimeout(timer.current);
+    if (settle.current) clearTimeout(settle.current);
+    timer.current = settle.current = null;
+  }
+  function send(text: string, endOfRun: boolean) {
+    cancel();
+    const query = text.trim();
+    const current = new URLSearchParams(window.location.search).get("q") ?? "";
+    if (query !== current) {
+      setSent((list) => [...list.slice(-9), query]);
+      f.set("q", query || null, typing.current ? "replace" : "push");
+      typing.current = true;
+    }
+    if (endOfRun) typing.current = false;
+    else settle.current = setTimeout(() => (typing.current = false), SETTLED_MS);
+  }
+
+  useEffect(() => {
+    // Back/Forward: show the query of the page the browser returned to, and start a new run of typing.
+    const onPop = () => {
+      cancel();
+      typing.current = false;
+      setValue(new URLSearchParams(window.location.search).get("q") ?? "");
+    };
+    window.addEventListener("popstate", onPop);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      cancel();
+    };
+  }, []);
+
+  return {
+    value,
+    change(next: string, composing: boolean) {
+      setValue(next);
+      cancel();
+      const wait = composing || composingNow.current ? COMPOSING_PAUSE_MS : TYPING_PAUSE_MS;
+      timer.current = setTimeout(() => send(next, false), wait);
+    },
+    composing(on: boolean, text?: string) {
+      composingNow.current = on;
+      if (!on && text !== undefined) {
+        cancel();
+        timer.current = setTimeout(() => send(text, false), TYPING_PAUSE_MS);
+      }
+    },
+    commit: () => send(value, true),
+    clear() {
+      setValue("");
+      send("", true);
+    },
+  };
 }
 
 function CategoryChips({ f, counts }: { f: Filters; counts: Record<string, number> | null }) {
