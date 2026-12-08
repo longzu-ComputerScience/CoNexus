@@ -197,8 +197,13 @@ def unknown_reason(elig) -> str:
         return "Nguồn chưa nêu điều kiện tham gia"
     if any(r.kind == "source_conflict" for r in elig.rules):
         return "Các nguồn ghi khác nhau về đối tượng tham gia"
-    missing = [r.message for r in elig.rules if r.status == "unknown"]
-    return "Cần kiểm tra: " + missing[0] if len(missing) == 1 else f"Cần kiểm tra {len(missing)} điều kiện"
+    missing = [r for r in elig.rules if r.status == "unknown"]
+    if len(missing) != 1:
+        return f"Cần kiểm tra {len(missing)} điều kiện"
+    if missing[0].kind == "other":
+        return "Cần tự đối chiếu một điều kiện trong thể lệ"
+    # The rule message may end with its own advice ("; cần tự đối chiếu"); the card keeps only what to check.
+    return "Cần kiểm tra: " + missing[0].message.split(";")[0].rstrip(".")
 
 
 def recommend_teams(db: Session, user_id: uuid.UUID, comp: Competition, limit: int = 10) -> list[dict]:

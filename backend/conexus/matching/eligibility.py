@@ -294,9 +294,8 @@ def check_person(
         elif kind == "age_range":
             lo, hi = params.get("min"), params.get("max")
             if p.date_of_birth is None:
-                out.append(
-                    RuleResult(kind, "unknown", f"Giới hạn độ tuổi {lo or ''}–{hi or ''}; cần tự kiểm tra.", None, raw)
-                )
+                span = f"{lo}–{hi} tuổi" if lo and hi else f"từ {lo} tuổi" if lo else f"đến {hi} tuổi"
+                out.append(RuleResult(kind, "unknown", f"Giới hạn độ tuổi {span}; cần tự đối chiếu.", None, raw))
             else:
                 age = (
                     today.year
