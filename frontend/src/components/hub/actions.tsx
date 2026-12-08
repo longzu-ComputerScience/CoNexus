@@ -62,12 +62,21 @@ export function CompetitionActions({ competition: c, forms }: { competition: Com
   const singleForm = forms.length === 1 ? forms[0] : null;
   const register = forms.length > 0;
   const rules = rulesHref(c);
+  // On a phone: the primary action has its own full-width row; the team actions share the next row with the
+  // watch and assistant buttons, which show their labels from `sm` up (screen readers always get them).
+  const lead = "w-full sm:w-auto";
+  // Grow to share the row but never shrink below the label: a long label wraps to its own row instead of truncating.
+  const shared = "max-w-full shrink-0 flex-auto sm:flex-none";
+  // Alone (an ended competition), the two utility buttons keep their labels.
+  const compact = Boolean(c.me?.team) || !closed || Boolean(!register && rules);
+  const iconOnPhone = compact ? "max-sm:w-10 max-sm:px-0" : undefined;
+  const phoneLabel = compact ? "max-sm:sr-only" : undefined;
   return (
     <div className="mt-5 flex flex-wrap items-center gap-2">
       {chooseForm && (
         <a
           href={`#${REGISTRATION_ANCHOR}`}
-          className={buttonClass("primary")}
+          className={buttonClass("primary", "md", lead)}
           onClick={(e) => {
             e.preventDefault();
             history.replaceState(null, "", `#${REGISTRATION_ANCHOR}`);
@@ -78,41 +87,42 @@ export function CompetitionActions({ competition: c, forms }: { competition: Com
         </a>
       )}
       {singleForm && (
-        <a href={singleForm.url} aria-describedby={singleForm.label ? "registration-audience" : undefined} target="_blank" rel="noopener noreferrer" className={buttonClass("primary")} onClick={() => track("registration_click", c.slug)}>
+        <a href={singleForm.url} aria-describedby={singleForm.label ? "registration-audience" : undefined} target="_blank" rel="noopener noreferrer" className={buttonClass("primary", "md", lead)} onClick={() => track("registration_click", c.slug)}>
           Đăng ký với ban tổ chức <ArrowUpRight className="size-4" aria-hidden />
         </a>
       )}
       {c.me?.team ? (
-        <ButtonLink href={`/teams/${c.me.team.id}`} variant={register ? "secondary" : "primary"}>
-          <Users className="size-4" aria-hidden /> Đội của bạn: {c.me.team.name}
+        <ButtonLink href={`/teams/${c.me.team.id}`} variant={register ? "secondary" : "primary"} className={register ? shared : lead}>
+          <Users className="size-4 shrink-0" aria-hidden /> <span className="truncate">Đội của bạn: {c.me.team.name}</span>
         </ButtonLink>
       ) : (
         !closed && (
           <ButtonLink
             href={loggedIn ? `/teams/new?competition=${c.slug}` : `/login?next=${encodeURIComponent(`/teams/new?competition=${c.slug}`)}`}
             variant={register ? "secondary" : "primary"}
+            className={register ? shared : lead}
           >
             <Plus className="size-4" aria-hidden /> Tạo đội
           </ButtonLink>
         )
       )}
       {!closed && !c.me?.team && (
-        <Button variant="secondary" onClick={() => requireLogin() && setInterestOpen(true)}>
-          <UserCheck className="size-4" aria-hidden />
-          {interest ? INTEREST_OPTIONS.find((o) => o.value === interest.status)?.label ?? "Quan tâm" : "Tìm đồng đội"}
+        <Button variant="secondary" className={shared} onClick={() => requireLogin() && setInterestOpen(true)}>
+          <UserCheck className="size-4 shrink-0" aria-hidden />
+          <span className="truncate">{interest ? INTEREST_OPTIONS.find((o) => o.value === interest.status)?.label ?? "Quan tâm" : "Tìm đồng đội"}</span>
         </Button>
       )}
       {!register && rules && (
-        <a href={rules} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary")} onClick={() => track("rules_click", c.slug)}>
+        <a href={rules} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary", "md", shared)} onClick={() => track("rules_click", c.slug)}>
           Xem thể lệ <ArrowUpRight className="size-4" aria-hidden />
         </a>
       )}
-      <Button variant="ghost" onClick={toggleWatch} loading={busy} aria-pressed={watching}>
+      <Button variant="ghost" className={iconOnPhone} onClick={toggleWatch} loading={busy} aria-pressed={watching} title={watching ? "Đang theo dõi" : "Theo dõi"}>
         {watching ? <BellOff className="size-4" aria-hidden /> : <Bell className="size-4" aria-hidden />}
-        {watching ? "Đang theo dõi" : "Theo dõi"}
+        <span className={phoneLabel}>{watching ? "Đang theo dõi" : "Theo dõi"}</span>
       </Button>
-      <ButtonLink href={`/assistant?c=${c.slug}`} variant="ghost">
-        <MessageSquare className="size-4" aria-hidden /> Hỏi trợ lý
+      <ButtonLink href={`/assistant?c=${c.slug}`} variant="ghost" className={iconOnPhone} title="Hỏi trợ lý">
+        <MessageSquare className="size-4" aria-hidden /> <span className={phoneLabel}>Hỏi trợ lý</span>
       </ButtonLink>
       {singleForm?.label && <p id="registration-audience" className="w-full text-[13px] text-ink-2">{singleForm.label}</p>}
       {interestOpen && me && (
