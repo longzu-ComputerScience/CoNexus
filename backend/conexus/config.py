@@ -54,6 +54,11 @@ class Settings(BaseSettings):
     github_token: str | None = Field(default=None, description="Server token for public GitHub API reads")
     github_oauth_client_id: str | None = None
     github_oauth_client_secret: str | None = None
+    # Sign-in with Google (OpenID Connect, authorization code flow with PKCE). Both values come from a "Web application"
+    # OAuth client in Google Cloud whose authorised redirect URI is {public_web_url}/api/auth/google/callback. The
+    # sign-in option is offered only when both are set.
+    google_oauth_client_id: str | None = None
+    google_oauth_client_secret: str | None = None
     # Assistant LLM. Provider and model are both required to enable it; nothing is assumed. The base URL of each
     # provider is fixed here (operators may set one for "openai_compatible"); clients can never choose it.
     llm_provider: LLMProvider = "none"

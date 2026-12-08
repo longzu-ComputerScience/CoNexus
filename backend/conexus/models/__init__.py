@@ -30,8 +30,10 @@ from conexus.models.identity import (
     ConnectedAccount,
     EmailOutbox,
     Institution,
+    OAuthFlow,
     Profile,
     User,
+    UserIdentity,
     UserSession,
 )
 from conexus.models.ops import AnalyticsEvent, AuditEvent, Job, RateLimitBucket, ReviewItem, WorkerHeartbeat
@@ -79,6 +81,8 @@ __all__ = [
     "TeamRole",
     "User",
     "UserSession",
+    "UserIdentity",
+    "OAuthFlow",
     "UserSkill",
     "Watch",
 ]

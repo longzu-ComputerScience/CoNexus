@@ -3,6 +3,8 @@ export type Me = {
   email: string;
   role: "student" | "organizer" | "moderator" | "admin";
   email_verified: boolean;
+  /** False for accounts created with Google that have not set a password. */
+  has_password: boolean;
   onboarded: boolean;
   handle: string | null;
   display_name: string | null;

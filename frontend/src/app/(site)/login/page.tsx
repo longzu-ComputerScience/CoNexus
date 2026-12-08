@@ -6,6 +6,7 @@ import { Suspense, useState } from "react";
 import { useSWRConfig } from "swr";
 
 import { AuthShell, safeNext } from "@/components/auth-shell";
+import { GoogleButton, GoogleResult, googleStartHref, OrDivider, useGoogleAvailable } from "@/components/google-sign-in";
 import { Button, Field, Input, Note } from "@/components/ui";
 import { apiSend } from "@/lib/api";
 
@@ -17,6 +18,7 @@ function LoginForm() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const google = useGoogleAvailable();
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -41,7 +43,14 @@ function LoginForm() {
       footer={<>Chưa có tài khoản? <Link href={`/register${params.get("next") ? `?next=${encodeURIComponent(params.get("next")!)}` : ""}`} className="link">Tạo tài khoản</Link></>}
     >
       <form onSubmit={submit} className="space-y-4" noValidate>
+        <GoogleResult code={params.get("google")} />
         {error && <Note tone="bad">{error}</Note>}
+        {google && (
+          <>
+            <GoogleButton href={googleStartHref("login", params.get("next"))} />
+            <OrDivider />
+          </>
+        )}
         <Field label="Email" htmlFor="email">
           <Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         </Field>

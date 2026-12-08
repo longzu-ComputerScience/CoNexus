@@ -94,3 +94,18 @@ test("protected pages ask anonymous visitors to sign in", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Quản trị CoNexus" })).toBeVisible();
 });
 
+
+test("Google sign-in is offered only when the server has it configured", async ({ page, request }) => {
+  // The E2E server runs without Google credentials.
+  expect(await (await request.get("/api/auth/providers")).json()).toEqual({ google: false });
+  await page.goto("/login");
+  await expect(page.getByLabel("Email")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Tiếp tục với Google" })).toHaveCount(0);
+  // Starting anyway returns to the login page with an explanation, never to Google.
+  await page.goto("/api/auth/google/start");
+  await expect(page).toHaveURL(/\/login\?google=unavailable/);
+  await expect(page.getByText("Đăng nhập bằng Google hiện chưa được bật.")).toBeVisible();
+  // An e-mail collision explains how to link instead of merging accounts.
+  await page.goto("/login?google=account_exists");
+  await expect(page.getByText(/liên kết Google trong Cài đặt/)).toBeVisible();
+});

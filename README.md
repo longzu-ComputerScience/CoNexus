@@ -151,6 +151,17 @@ GitHub tokens unreadable). Never run `cli reprocess --reset` or fixtures against
 (both refuse when `CONEXUS_ENV=production`); the test harness refuses any database host other than localhost
 outside CI.
 
+**Sign in with Google (optional).** The button appears only when both `CONEXUS_GOOGLE_OAUTH_CLIENT_ID` and
+`CONEXUS_GOOGLE_OAUTH_CLIENT_SECRET` are set on the API. The project owner creates the OAuth client in Google Cloud
+Console (Google Auth Platform: Branding, Audience, then Clients, type "Web application"); CoNexus does not create one.
+Authorised redirect URIs are `{CONEXUS_PUBLIC_WEB_URL}/api/auth/google/callback`, one per origin, for example
+`http://localhost:3010/api/auth/google/callback` for development and
+`https://conexus-pro.vercel.app/api/auth/google/callback` for production (the `/api/*` rewrite sends it to FastAPI on
+the same origin, so the path-scoped state cookie arrives). No JavaScript origin is needed: the code is exchanged by the
+server. Scopes are `openid email profile`, which Google does not treat as sensitive, so no app verification is needed
+for them; an app left in "Testing" accepts only its listed test users. Set the secret as an encrypted environment
+variable, never in the repository. Design and security properties: `docs/architecture.md`, "Sign in with Google".
+
 **Worker.** A Vercel Function cannot host the always-on worker. Account emails are sent right after the response by
 a FastAPI background task, and the queued `email.send` job only retries a failure. Whether the Python runtime keeps an
 invocation alive for background work after the response is not documented by Vercel (its documented mechanism,

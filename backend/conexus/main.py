@@ -18,6 +18,21 @@ from conexus.db import get_engine
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
+
+class RedactOAuthCallbacks(logging.Filter):
+    """Access logs show OAuth callbacks without their query string, which carries the authorization code."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        if isinstance(args, tuple) and len(args) >= 3 and isinstance(args[2], str):
+            path, _, query = args[2].partition("?")
+            if query and path.endswith("/callback"):
+                record.args = (*args[:2], f"{path}?[redacted]", *args[3:])
+        return True
+
+
+logging.getLogger("uvicorn.access").addFilter(RedactOAuthCallbacks())
+
 app = FastAPI(
     title="CoNexus API",
     version="0.1.0",

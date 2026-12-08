@@ -1,22 +1,26 @@
 "use client";
 
 import { ShieldCheck } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import useSWR, { useSWRConfig } from "swr";
 
+import { GoogleResult, googleStartHref } from "@/components/google-sign-in";
 import { Dialog } from "@/components/overlay";
 import { AboutFields, GoalFields, type ProfileDraft, StudyFields } from "@/components/profile-fields";
 import { RequireLogin } from "@/components/require-login";
 import { useToast } from "@/components/toast";
 import { Button, Checkbox, Field, Input, Note, Panel, Select } from "@/components/ui";
 import { apiGet, apiSend } from "@/lib/api";
+import { useMe } from "@/lib/auth";
 import type { Profile } from "@/lib/types";
 
 const SECTIONS = [
   { id: "profile", label: "Hồ sơ" },
   { id: "privacy", label: "Quyền riêng tư" },
   { id: "verification", label: "Xác minh sinh viên" },
+  { id: "sign-in", label: "Đăng nhập" },
   { id: "data", label: "Dữ liệu & tài khoản" },
 ];
 
@@ -28,6 +32,8 @@ function Settings() {
   const [saving, setSaving] = useState<string | null>(null);
   const draft: ProfileDraft = profile ? { ...profile, institution_id: profile.institution?.id ?? null, ...overrides } : overrides;
   const set = (p: ProfileDraft) => setOverrides((d) => ({ ...d, ...p }));
+  const { data: ids } = useSWR<Identities>("/api/auth/identities");
+  const sections = SECTIONS.filter((s) => s.id !== "sign-in" || (ids && showSignIn(ids)));
 
   async function save(section: string, fields: (keyof ProfileDraft)[]) {
     setSaving(section);
@@ -52,7 +58,7 @@ function Settings() {
       <nav aria-label="Mục cài đặt" className="min-w-0 lg:sticky lg:top-20 lg:self-start">
         <h1 className="mb-3 text-[22px] font-semibold tracking-tight">Cài đặt</h1>
         <ul className="flex gap-1 overflow-x-auto lg:flex-col">
-          {SECTIONS.map((s) => (
+          {sections.map((s) => (
             <li key={s.id}><a href={`#${s.id}`} className="block whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm text-ink-2 hover:bg-surface-2 hover:text-ink">{s.label}</a></li>
           ))}
         </ul>
@@ -104,6 +110,7 @@ function Settings() {
         </Panel>
 
         <StudentVerification profile={profile} />
+        <Suspense><SignInMethods /></Suspense>
         <DataSection />
         <BlockedUsers />
       </div>
@@ -156,10 +163,75 @@ function StudentVerification({ profile }: { profile: Profile }) {
   );
 }
 
+type Identities = {
+  has_password: boolean;
+  google_available: boolean;
+  identities: { provider: string; email: string | null; linked_at: string }[];
+};
+
+/** Shown when Google is offered here, or still linked from when it was. */
+const showSignIn = (ids: Identities) => ids.google_available || ids.identities.length > 0;
+
+function SignInMethods() {
+  const toast = useToast();
+  const params = useSearchParams();
+  const { data, mutate } = useSWR<Identities>("/api/auth/identities");
+  const [busy, setBusy] = useState(false);
+  if (!data || !showSignIn(data)) return null;
+  const linked = data.identities.find((i) => i.provider === "google");
+
+  async function unlink() {
+    setBusy(true);
+    try {
+      await apiSend("DELETE", "/api/auth/identities/google");
+      await mutate();
+      toast("good", "Đã hủy liên kết Google.");
+    } catch (e) {
+      toast("bad", (e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Panel className="p-5" as="section">
+      <h2 id="sign-in" className="scroll-mt-20 text-[17px] font-semibold">Đăng nhập</h2>
+      <div className="mt-4 space-y-4">
+        <GoogleResult code={params.get("google")} />
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-medium">Google</p>
+            <p className="text-[13px] text-ink-3">
+              {linked
+                ? `Đã liên kết${linked.email ? ` với ${linked.email}` : ""}.`
+                : "Liên kết để đăng nhập bằng tài khoản Google. Mật khẩu hiện tại vẫn dùng được."}
+            </p>
+          </div>
+          {linked ? (
+            <Button variant="secondary" loading={busy} disabled={!data.has_password} onClick={unlink}>Hủy liên kết</Button>
+          ) : (
+            <a href={googleStartHref("link")} className="inline-flex h-9 shrink-0 items-center justify-center rounded-md border border-line px-3.5 text-sm font-medium hover:bg-surface-2">
+              Liên kết Google
+            </a>
+          )}
+        </div>
+        {!data.has_password && (
+          <p className="text-[13px] text-ink-3">
+            Tài khoản này chưa có mật khẩu nên Google là cách đăng nhập duy nhất. Muốn đặt mật khẩu, dùng{" "}
+            <Link href="/forgot-password" className="link">Quên mật khẩu</Link> với email của bạn.
+          </p>
+        )}
+      </div>
+    </Panel>
+  );
+}
+
 function DataSection() {
   const toast = useToast();
   const router = useRouter();
   const { mutate } = useSWRConfig();
+  const { me } = useMe();
+  const passwordless = me?.has_password === false;
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -179,7 +251,7 @@ function DataSection() {
   async function remove() {
     setBusy(true);
     try {
-      await apiSend("POST", "/api/me/delete-account", { password });
+      await apiSend("POST", "/api/me/delete-account", passwordless ? { confirm_email: password } : { password });
       await mutate("/api/auth/me", undefined, { revalidate: true });
       router.replace("/");
       toast("good", "Tài khoản và dữ liệu cá nhân đã được xóa.");
@@ -209,12 +281,22 @@ function DataSection() {
         open={open}
         onOpenChange={setOpen}
         title="Xóa tài khoản vĩnh viễn?"
-        description="Thao tác này không thể hoàn tác. Nhập mật khẩu để xác nhận."
+        description={
+          passwordless
+            ? "Thao tác này không thể hoàn tác. Nhập email của tài khoản để xác nhận. Nếu bạn đăng nhập bằng Google đã lâu, CoNexus sẽ yêu cầu đăng nhập lại trước."
+            : "Thao tác này không thể hoàn tác. Nhập mật khẩu để xác nhận."
+        }
         footer={<><Button variant="ghost" onClick={() => setOpen(false)}>Hủy</Button><Button variant="danger" loading={busy} disabled={!password} onClick={remove}>Xóa vĩnh viễn</Button></>}
       >
-        <Field label="Mật khẩu" htmlFor="del-pw">
-          <Input id="del-pw" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-        </Field>
+        {passwordless ? (
+          <Field label="Email tài khoản" htmlFor="del-pw">
+            <Input id="del-pw" type="email" autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} />
+          </Field>
+        ) : (
+          <Field label="Mật khẩu" htmlFor="del-pw">
+            <Input id="del-pw" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          </Field>
+        )}
       </Dialog>
     </Panel>
   );

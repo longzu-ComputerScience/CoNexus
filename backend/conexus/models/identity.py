@@ -49,7 +49,8 @@ class User(Base):
 
     id: Mapped[uuid.UUID] = uuid_pk()
     email: Mapped[str] = mapped_column(CITEXT, unique=True)
-    password_hash: Mapped[str] = mapped_column(String(255))
+    # None for an account created through a sign-in provider that has never set a password.
+    password_hash: Mapped[str | None] = mapped_column(String(255))
     email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     role: Mapped[str] = mapped_column(String(16), default="student")
     status: Mapped[str] = mapped_column(String(16), default="active")
@@ -70,6 +71,55 @@ class UserSession(Base):
     last_seen_at: Mapped[datetime] = ts_created()
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     user_agent: Mapped[str | None] = mapped_column(String(300))
+
+
+IDENTITY_PROVIDERS = ("google",)
+
+
+class UserIdentity(Base):
+    """A sign-in provider account linked to a user, identified by the provider's stable subject (`sub`), never by
+    e-mail. One provider account belongs to one user, and a user links at most one account per provider."""
+
+    __tablename__ = "user_identities"
+    __table_args__ = (
+        choice("provider", IDENTITY_PROVIDERS),
+        UniqueConstraint("provider", "subject", name="uq_user_identities_provider_subject"),
+        UniqueConstraint("user_id", "provider", name="uq_user_identities_user_provider"),
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    provider: Mapped[str] = mapped_column(String(16))
+    subject: Mapped[str] = mapped_column(String(255))
+    # The provider's address at the last sign-in, for display; it can change and never identifies the account.
+    email: Mapped[str | None] = mapped_column(String(320))
+    created_at: Mapped[datetime] = ts_created()
+    last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+OAUTH_INTENTS = ("login", "link")
+
+
+class OAuthFlow(Base):
+    """One sign-in attempt with a provider, kept server-side so the callback can be handled by any instance. The
+    browser holds the state in a cookie; the row holds its hash, the nonce and the PKCE verifier (encrypted), and is
+    consumed once."""
+
+    __tablename__ = "oauth_flows"
+    __table_args__ = (choice("provider", IDENTITY_PROVIDERS), choice("intent", OAUTH_INTENTS))
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    state_hash: Mapped[bytes] = mapped_column(LargeBinary(32), unique=True)
+    provider: Mapped[str] = mapped_column(String(16))
+    intent: Mapped[str] = mapped_column(String(8))
+    # For "link": the signed-in user who started it; the callback must come from the same user.
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    nonce: Mapped[str] = mapped_column(String(64))
+    verifier_encrypted: Mapped[bytes] = mapped_column(LargeBinary)
+    next_path: Mapped[str | None] = mapped_column(String(300))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = ts_created()
 
 
 AUTH_TOKEN_PURPOSES = ("verify_email", "reset_password", "verify_student_email")

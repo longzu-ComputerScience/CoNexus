@@ -428,6 +428,7 @@ string). This could not be checked here without access to the Vercel and Supabas
 - **Auth**: argon2id passwords. Opaque session cookies are stored as SHA-256 in the database, `HttpOnly`,
   `SameSite=Lax`, and `Secure` behind HTTPS. Email verification, password reset, and student verification by
   institution email domain.
+- **Sign in with Google**: optional OpenID Connect, see the section of that name.
 - **CSRF**: state-changing requests need `X-Requested-With: conexus` and a same-origin `Origin`. The API exposes
   no CORS.
 - **IDOR**: every object is loaded through access checks (team membership, profile visibility, ownership).
@@ -494,3 +495,59 @@ native-button disclosure; the header's "Chọn biểu mẫu đăng ký" scrolls 
 to `#registration-forms` does the same. Each milestone shows its activities, what to submit, its resources and a
 past / upcoming / tentative / rescheduled state computed in Vietnam time. The prize breakdown is a list of tiers with
 count, value and benefits. Sources stay in one disclosure with "Kiểm tra lần cuối" and "Báo thông tin sai".
+
+## Sign in with Google (2026-12-08)
+
+Optional, enabled when the API has `CONEXUS_GOOGLE_OAUTH_CLIENT_ID` and `CONEXUS_GOOGLE_OAUTH_CLIENT_SECRET`
+(`GET /api/auth/providers` tells the web app whether to show the button; it never returns the settings). It ends in
+the same opaque session cookie as password sign-in, so the rest of the app does not know how a user signed in.
+Code: `backend/conexus/services/google_signin.py`, routes in `api/auth.py`, tests in `tests/test_google_signin.py`.
+
+**Flow.** Authorization code flow with PKCE (S256), server side:
+
+1. `GET /api/auth/google/start?next=&intent=login|link` stores an `oauth_flows` row (hash of a random `state`,
+   `nonce`, the PKCE verifier encrypted with the token key, the intent, the starting user for a link, a sanitised
+   return path, 10-minute expiry), sets the raw `state` in an `HttpOnly`, `SameSite=Lax` cookie scoped to the callback
+   path, and redirects to Google with scopes `openid email profile` and `prompt=select_account`.
+2. `GET /api/auth/google/callback` requires the `state` parameter to equal the cookie (constant-time) and consumes
+   the row in one `UPDATE ... WHERE used_at IS NULL AND expires_at > now() RETURNING`, so a replay, a forged state or a
+   callback in another browser finds nothing. The row is stored server-side so any API instance can finish the flow.
+3. The code is exchanged server-to-server with the client secret and verifier. The ID token's RS256 signature is
+   checked against Google's JWKS (cached an hour), then `iss` (either Google issuer form), `aud`, `exp`/`iat` with 60 s
+   leeway, `nonce`, and `azp` when present. Access and refresh tokens are discarded; nothing from Google is logged
+   (access logs show callbacks without their query string).
+4. Every outcome redirects the browser to a page that explains it (`/login?google=<code>`, or the Settings "Đăng nhập"
+   section for a link), never to a JSON error.
+
+**Accounts.** A Google account is identified by `sub` in `user_identities` (unique per provider and subject, and one
+Google account per user). E-mail is never the key:
+
+- First sign-in with a new `sub` creates a student account without a password, but only when Google says the e-mail is
+  verified. The CoNexus e-mail counts as verified only where Google is authoritative for it (gmail.com, or a Workspace
+  account with `hd`). Student status is never inferred; it keeps its own verification.
+- If the e-mail already belongs to a CoNexus account, sign-in is refused with `account_exists` and the page explains
+  how to link. Proving control of a Google account with the same address does not prove control of that CoNexus
+  account (the address may be unverified there, or reassigned), so there is no automatic merge.
+- Linking happens only from Settings by a signed-in user; the callback must be finished by the same user who started
+  it. A Google account linked elsewhere is refused (`taken`).
+- Google sign-in never sets a role. Moderator and admin accounts keep password sign-in only (`staff`); suspended
+  accounts are refused (`inactive`).
+- A concurrent first sign-in with the same Google account resolves to the one account that won (unique constraint).
+
+**Passwordless accounts.** `users.password_hash` is nullable. Password sign-in on such an account fails like a wrong
+password (a dummy hash is checked to keep timing the same). Google cannot be unlinked while it is the only way in;
+"Quên mật khẩu" sets a password through the e-mail. Deleting the account asks for the e-mail typed back and a session
+created within 15 minutes, otherwise `reauth_required` (sign in with Google again). Export lists linked identities
+without secrets; deletion cascades them. Expired `oauth_flows` rows are removed by housekeeping.
+
+**Verification status.** The flow is tested end to end against a fake Google (a locally generated RSA key signs the
+ID tokens and the token endpoint is stubbed): success, sign-up, linking, collisions, unverified e-mail, bad signature,
+issuer, audience, expiry, `azp`, nonce, missing or forged state, replay, login CSRF, expired attempt, cancellation,
+provider errors and timeouts, suspended and staff accounts, the race, open redirects and the passwordless lifecycle.
+It has **not** been run against Google itself, because no OAuth client exists for this project yet. After the owner
+configures one, check once by hand: sign-up, sign-in, link and unlink, and a cancelled consent screen.
+
+**Rejected.** Matching accounts by e-mail (account takeover risk above). Google Identity Services one-tap with a
+JavaScript ID-token callback (adds a third-party script to every page and a second verification path; the redirect
+flow needs none). Storing Google refresh tokens (no Google API is called after sign-in).
+

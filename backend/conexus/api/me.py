@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import io
 import uuid
-from datetime import date
+from datetime import date, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Request, Response, UploadFile
@@ -15,7 +15,7 @@ from conexus.api.deps import audit, current_user, verified_user
 from conexus.config import get_settings
 from conexus.db import get_db, utcnow
 from conexus.errors import AppError, not_found
-from conexus.models import Institution, Profile, Project, Skill, SkillEvidence, User, UserSkill
+from conexus.models import Institution, Profile, Project, Skill, SkillEvidence, User, UserSession, UserSkill
 from conexus.models.identity import DISCIPLINES, GOALS, SEEKING, VISIBILITY, WORK_MODES
 from conexus.security import rate_limit
 from conexus.services import accounts
@@ -488,7 +488,12 @@ def export_data(user: User = Depends(current_user), db: Session = Depends(get_db
 
 
 class DeleteIn(BaseModel):
-    password: str = Field(max_length=128)
+    password: str | None = Field(default=None, max_length=128)
+    # Accounts without a password confirm by typing their e-mail, from a session started in the last few minutes.
+    confirm_email: str | None = Field(default=None, max_length=320)
+
+
+RECENT_SIGN_IN = timedelta(minutes=15)
 
 
 @router.post("/delete-account", status_code=204)
@@ -499,10 +504,18 @@ def delete_account(
     user: User = Depends(current_user),
     db: Session = Depends(get_db),
 ):
-    from conexus.security import verify_password
+    from conexus.security import token_hash, verify_password
 
-    if not verify_password(user.password_hash, body.password):
-        raise AppError(403, "invalid_password", "Mật khẩu không đúng.")
+    if user.password_hash is not None:
+        if not verify_password(user.password_hash, body.password or ""):
+            raise AppError(403, "invalid_password", "Mật khẩu không đúng.")
+    else:
+        token = request.cookies.get(get_settings().session_cookie_name) or ""
+        sess = db.get(UserSession, token_hash(token))
+        if sess is None or utcnow() - sess.created_at > RECENT_SIGN_IN:
+            raise AppError(403, "reauth_required", "Hãy đăng nhập lại bằng Google rồi thực hiện thao tác này.")
+        if (body.confirm_email or "").strip().lower() != user.email.lower():
+            raise AppError(403, "invalid_confirmation", "Email xác nhận không khớp với tài khoản.")
     audit(db, request, None, "account.delete_requested", "user", str(user.id))
     accounts.delete_account(db, user)
     db.commit()

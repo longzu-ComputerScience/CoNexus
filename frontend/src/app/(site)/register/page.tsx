@@ -6,6 +6,7 @@ import { Suspense, useState } from "react";
 import { useSWRConfig } from "swr";
 
 import { AuthShell } from "@/components/auth-shell";
+import { GoogleButton, googleStartHref, OrDivider, useGoogleAvailable } from "@/components/google-sign-in";
 import { Button, Field, Input, Note } from "@/components/ui";
 import { ApiError, apiSend } from "@/lib/api";
 
@@ -17,6 +18,7 @@ function RegisterForm() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const google = useGoogleAvailable();
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -51,6 +53,12 @@ function RegisterForm() {
     >
       <form onSubmit={submit} className="space-y-4" noValidate>
         {error && <Note tone="bad">{error}</Note>}
+        {google && (
+          <>
+            <GoogleButton href={googleStartHref("login", params.get("next"))} />
+            <OrDivider />
+          </>
+        )}
         <Field label="Tên hiển thị" htmlFor="display_name" error={errors.display_name} hint="Tên bạn muốn đồng đội thấy.">
           <Input id="display_name" autoComplete="name" maxLength={80} aria-invalid={Boolean(errors.display_name)} value={form.display_name} onChange={(e) => setForm({ ...form, display_name: e.target.value })} />
         </Field>

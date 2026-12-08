@@ -23,6 +23,7 @@ from conexus.models import (
     AuthToken,
     Competition,
     EmailOutbox,
+    OAuthFlow,
     RateLimitBucket,
     TeamApplication,
     UserSession,
@@ -74,6 +75,8 @@ def housekeeping(db: Session, payload: dict) -> dict:
     now = utcnow()
     s = db.execute(delete(UserSession).where(UserSession.expires_at < now)).rowcount
     t = db.execute(delete(AuthToken).where(AuthToken.expires_at < now - timedelta(days=7))).rowcount
+    # Finished or abandoned sign-in attempts: the encrypted PKCE verifier has no use after the ten-minute window.
+    o = db.execute(delete(OAuthFlow).where(OAuthFlow.expires_at < now - timedelta(days=1))).rowcount
     r = db.execute(delete(RateLimitBucket).where(RateLimitBucket.window_start < now - timedelta(days=1))).rowcount
     a = db.execute(
         update(TeamApplication)
@@ -97,6 +100,7 @@ def housekeeping(db: Session, payload: dict) -> dict:
     return {
         "sessions": s,
         "tokens": t,
+        "oauth_flows": o,
         "rate_buckets": r,
         "expired_applications": a,
         "old_jobs": j,
