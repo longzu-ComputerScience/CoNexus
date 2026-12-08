@@ -334,8 +334,10 @@ def check_team(
     team_max: int | None,
     cross_university: str,
     planned_size: int | None = None,
+    disputed: bool = False,
 ) -> EligibilityResult:
-    """Team-level constraints plus each member's individual result."""
+    """Team-level constraints plus each member's individual result. When the sources disagree about who may enter,
+    that is said once instead of judging each member on conditions that may be wrong."""
     out: list[RuleResult] = []
     size = planned_size if planned_size is not None else len(members)
     if team_max is not None and size > team_max:
@@ -359,7 +361,9 @@ def check_team(
     stated = any(decided_per_person(r) for r in rules)
     if not stated:
         out.append(RULES_UNSTATED)
-    for m in members if stated else []:
+    elif disputed:
+        out.append(source_conflict())
+    for m in members if stated and not disputed else []:
         res = check_person(rules, m)
         if res.status != "eligible":
             worst = "not_met" if res.status == "ineligible" else "unknown"

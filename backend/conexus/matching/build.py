@@ -122,6 +122,10 @@ def disputed_competitions(db: Session, comp_ids: list[uuid.UUID]) -> set[uuid.UU
     )
 
 
+def is_disputed(db: Session, comp_id: uuid.UUID) -> bool:
+    return bool(disputed_competitions(db, [comp_id]))
+
+
 def competition_rules(db: Session, comp_id: uuid.UUID) -> list[dict]:
     return [
         {"kind": r.kind, "params": r.params, "raw_text": r.raw_text}
@@ -200,6 +204,7 @@ def candidate_pool(
     not blocked, eligibility not failed, cross-university rule."""
     pool = Pool()
     rules = competition_rules(db, comp.id)
+    disputed = is_disputed(db, comp.id)
     in_team = set(
         db.scalars(
             select(TeamMember.user_id).where(TeamMember.competition_id == comp.id, TeamMember.status == "active")
@@ -242,7 +247,7 @@ def candidate_pool(
         ):
             counts["cross_university"] += 1
             continue
-        elig = check_person(rules, person_facts(db, prof))
+        elig = check_person(rules, person_facts(db, prof), disputed=disputed)
         if elig.status == "ineligible":
             counts["ineligible"] += 1
             continue
@@ -291,6 +296,7 @@ def team_problem(
     )
     if extra_candidates:
         have = {c.user_id for c in pool.candidates}
+        rules, disputed = competition_rules(db, comp.id), is_disputed(db, comp.id)
         for uid in extra_candidates:
             if uid in have or uid in member_ids:
                 continue
@@ -300,7 +306,7 @@ def team_problem(
                     person(
                         db,
                         prof,
-                        eligibility=check_person(competition_rules(db, comp.id), person_facts(db, prof)).person_status,
+                        eligibility=check_person(rules, person_facts(db, prof), disputed=disputed).person_status,
                     )
                 )
     open_slots = max(0, team.max_members - len(members))

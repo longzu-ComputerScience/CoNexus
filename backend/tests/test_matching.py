@@ -288,7 +288,11 @@ def test_a_structured_exclusion_is_inverted():
 def test_exclusions_apply_whichever_group_the_person_enters_through():
     rules = [
         {**STUDENT, "params": {"levels": ["undergraduate"], "group": "g1", "group_label": "Sinh viên"}},
-        {"kind": "other", "params": {"group": "g2", "relation": "alumni", "institutions": ["TDTU"]}, "raw_text": "Cựu SV"},
+        {
+            "kind": "other",
+            "params": {"group": "g2", "relation": "alumni", "institutions": ["TDTU"]},
+            "raw_text": "Cựu SV",
+        },
         {"kind": "other", "params": {"exclusion": True}, "raw_text": "Giám khảo và người thân"},
     ]
     res = check_person(rules, facts())
@@ -317,3 +321,16 @@ def test_one_failed_alternative_group_is_not_ineligible():
     ]
     res = check_person(rules, facts())
     assert res.status == "eligible" and {r.group for r in res.rules} == {"g2"}
+
+
+def test_disputed_sources_are_stated_once_on_the_team_verdict():
+    rules = [STUDENT, {"kind": "city_in", "params": {"cities": ["TP.HCM"]}}]
+    outsider = facts(institution_city="Hà Nội", city="Hà Nội")
+    plain = check_team(rules, [facts(), outsider], team_min=1, team_max=3, cross_university="allowed")
+    assert plain.status == "ineligible"
+    res = check_team(rules, [facts(), outsider], team_min=1, team_max=3, cross_university="allowed", disputed=True)
+    assert res.status == "unknown"
+    assert [r.kind for r in res.rules if r.status != "met"] == ["source_conflict"]
+    # Team rules that do not come from the disputed fields still apply.
+    too_big = check_team(rules, [facts()] * 4, team_min=1, team_max=3, cross_university="allowed", disputed=True)
+    assert too_big.status == "ineligible"

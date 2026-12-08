@@ -414,3 +414,41 @@ def test_members_only_teams_are_never_recommended_to_outsiders(make_user, compet
     seeker.post("/api/me/skills", json={"skill_id": skill["id"], "self_level": "advanced"})
     ids = {i["team"]["id"] for i in seeker.get(f"/api/competitions/{competition}/recommended-teams").json()["items"]}
     assert teams["public"] in ids and teams["members"] not in ids
+
+
+def test_disputed_eligibility_never_refuses_a_member_on_the_disputed_rules(make_user, competition):
+    """When the sources disagree about who may enter, every surface says "not enough information": the page, the team
+    verdict and joining (which only refuses a definite "ineligible")."""
+    from conexus.models import FieldValue
+
+    owner, mate = make_user("Trưởng nhóm"), make_user("Năm nhất")
+    mate.patch("/api/me/profile", json={"study_year": 1})
+    with session_factory()() as db:
+        c = db.query(Competition).filter_by(slug=competition).one()
+        db.add(EligibilityRule(competition_id=c.id, kind="study_year_range", params={"min": 3, "max": 4}))
+        db.commit()
+        comp_id = c.id
+    assert mate.get(f"/api/competitions/{competition}/eligibility").json()["status"] == "ineligible"
+    team = make_team(owner, competition)
+    mate.put(f"/api/competitions/{competition}/interest", json={"status": "seeking_team", "visible_in_pool": True})
+    invite = owner.post(f"/api/teams/{team}/invitations", json={"invites": [{"user_id": mate.user["id"]}]}).json()
+    app_id = invite["results"][0]["application_id"]
+    assert mate.post(f"/api/applications/{app_id}/accept").status_code == 422
+
+    with session_factory()() as db:
+        db.add(
+            FieldValue(
+                competition_id=comp_id,
+                field_name="target_participants",
+                value="Sinh viên năm 1 trở lên",
+                extraction_method="test",
+                state="conflict",
+            )
+        )
+        db.commit()
+    verdict = mate.get(f"/api/competitions/{competition}/eligibility").json()
+    assert verdict["status"] == "unknown" and verdict["rules"][0]["kind"] == "source_conflict"
+    assert mate.post(f"/api/applications/{app_id}/accept").status_code == 200
+    team_verdict = owner.get(f"/api/teams/{team}").json()["eligibility"]
+    assert team_verdict["status"] == "unknown"
+    assert "source_conflict" in [r["kind"] for r in team_verdict["rules"]]
