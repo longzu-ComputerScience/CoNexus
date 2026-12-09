@@ -12,6 +12,7 @@ import { RequireLogin } from "@/components/require-login";
 import { ProfileCompletion } from "@/components/profile-completion";
 import { SkillGraphView } from "@/components/skill-graph";
 import { GitHubPanel } from "@/components/skills/github-panel";
+import { useAssistantSubject } from "@/components/assistant/session";
 import { useToast } from "@/components/toast";
 import { Button, EmptyState, Field, Input, Panel, SectionTitle, Select, Skeleton, Textarea } from "@/components/ui";
 import { apiSend } from "@/lib/api";
@@ -43,6 +44,7 @@ function SkillsPage({ me }: { me: Me }) {
   const graph = graphQ.data;
   const refresh = (what: keyof typeof AFFECTS) => Promise.all(AFFECTS[what].map((k) => mutate(k)));
   const [deciding, setDeciding] = useState<Set<string>>(new Set());
+  useAssistantSubject({ kind: "profile", label: "hồ sơ năng lực của bạn" });
 
   const evidence = useMemo(() => {
     const m: Record<number, Evidence[]> = {};

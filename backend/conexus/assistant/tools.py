@@ -46,6 +46,9 @@ class Ctx:
     db: Session
     user: User | None
     focus_slug: str | None = None
+    # What the page being viewed is about, after the server checked it: "competition", "team" (the viewer's own team
+    # in focus_slug's competition) or "profile" (the viewer's own). Never taken from the client as is.
+    subject: str | None = None
 
     @property
     def profile(self) -> Profile | None:

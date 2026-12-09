@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { Assistant } from "@/components/assistant/assistant";
+import { AssistantFullPage } from "@/components/assistant/full-page";
 
 export const metadata: Metadata = { title: "Trợ lý" };
 
@@ -15,7 +15,7 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
         Tìm cuộc thi, kiểm tra điều kiện, xem đội còn thiếu kỹ năng gì và soạn tin tuyển thành viên. Mọi kết quả lấy từ dữ liệu của CoNexus.
       </p>
       <div className="mt-6">
-        <Assistant key={`${focus ?? "all"}:${question ?? ""}`} focusSlug={focus} initialQuestion={question} />
+        <AssistantFullPage focusSlug={focus} question={question} />
       </div>
     </div>
   );

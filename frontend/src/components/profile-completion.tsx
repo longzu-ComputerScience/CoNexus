@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import useSWR from "swr";
 
+import { useAssistant } from "@/components/assistant/session";
 import { useToast } from "@/components/toast";
 import { Button, Panel } from "@/components/ui";
 import { apiSend } from "@/lib/api";
@@ -40,6 +41,7 @@ export function ProfileCompletion({ userId }: { userId: string }) {
   const { data, mutate } = useSWR<Data>("/api/me/profile/suggestions");
   const [dismissed, setDismissed] = useState<string[]>(() => readDismissed(userId));
   const [busy, setBusy] = useState<string | null>(null);
+  const assistant = useAssistant();
   if (!data) return null;
   const proposals = data.proposals.filter((p) => !dismissed.includes(keyOf(p)));
   if (proposals.length === 0 && data.missing.length === 0) return null;
@@ -70,7 +72,7 @@ export function ProfileCompletion({ userId }: { userId: string }) {
     <Panel className="mt-6 p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-[17px] font-semibold tracking-tight">Hoàn thiện hồ sơ</h2>
-        <Link href={`/assistant?q=${encodeURIComponent("Hồ sơ của mình nên bổ sung gì?")}`} className="link text-[13px]">Hỏi trợ lý</Link>
+        <button type="button" onClick={() => assistant.openWith("Hồ sơ của mình nên bổ sung gì?")} className="link text-[13px]">Hỏi trợ lý</button>
       </div>
       {proposals.length > 0 && (
         <ul className="mt-2 divide-y divide-line">

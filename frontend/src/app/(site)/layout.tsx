@@ -1,10 +1,12 @@
 import Link from "next/link";
 
+import { AssistantLauncher } from "@/components/assistant/launcher";
+import { AssistantProvider } from "@/components/assistant/session";
 import { Header } from "@/components/header";
 
 export default function SiteLayout({ children }: LayoutProps<"/">) {
   return (
-    <>
+    <AssistantProvider>
       <Header />
       <main id="main" className="flex-1">
         {children}
@@ -17,6 +19,7 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
           <Link href="/submit" className="hover:text-ink">Gửi thông tin cuộc thi</Link>
         </div>
       </footer>
-    </>
+      <AssistantLauncher />
+    </AssistantProvider>
   );
 }

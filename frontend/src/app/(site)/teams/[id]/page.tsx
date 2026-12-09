@@ -7,6 +7,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import useSWR from "swr";
 
+import { useAssistant, useAssistantSubject } from "@/components/assistant/session";
 import { VERDICT } from "@/components/eligibility-verdict";
 import { ReportDialog } from "@/components/hub/actions";
 import { Dialog, Tabs, TabPanel } from "@/components/overlay";
@@ -36,6 +37,11 @@ function TeamPage() {
   const [rolesOpen, setRolesOpen] = useState(false);
   const [recruitOpen, setRecruitOpen] = useState(params.get("recruit") === "1");
   const [report, setReport] = useState(false);
+  const assistant = useAssistant();
+  // A member asks about their own team (the server checks membership again); anyone else about its competition.
+  useAssistantSubject(
+    !team ? null : team.viewer.is_member ? { kind: "team", teamId: team.id, label: team.name } : { kind: "competition", slug: team.competition.slug, label: team.competition.title },
+  );
 
   if (error) return <div className="mx-auto max-w-lg px-4 py-16"><EmptyState title="Không tìm thấy đội">{(error as ApiError).status === 404 ? "Đội không tồn tại hoặc chỉ hiển thị với thành viên." : (error as Error).message}</EmptyState></div>;
   if (!team) return <div className="mx-auto max-w-5xl space-y-4 px-4 py-10"><Skeleton className="h-24" /><Skeleton className="h-64" /></div>;
@@ -184,7 +190,7 @@ function TeamPage() {
           {tab === "composer" && is_member && (
             <>
               <p className="mb-3 text-[13px] text-ink-3">
-                <Link className="link" href={`/assistant?c=${team.competition.slug}&q=${encodeURIComponent("Đội của mình còn thiếu kỹ năng gì?")}`}>Hỏi trợ lý</Link> về kỹ năng đội còn thiếu và cách tuyển thêm.
+                <button type="button" className="link" onClick={() => assistant.openWith("Đội của mình còn thiếu kỹ năng gì?")}>Hỏi trợ lý</button> về kỹ năng đội còn thiếu và cách tuyển thêm.
               </p>
               <Composer team={team} onInvited={() => mutate()} />
             </>

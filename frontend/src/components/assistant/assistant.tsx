@@ -6,22 +6,12 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import useSWR from "swr";
 
-import { ApiError, apiSend, fetcher } from "@/lib/api";
+import { fetcher } from "@/lib/api";
 import { useMe } from "@/lib/auth";
-import type { CompetitionDetail } from "@/lib/types";
 import { LoaderMark } from "../brand";
 import { Button, Note } from "../ui";
-import { type Block, Blocks } from "./blocks";
-
-type ChatResult = {
-  answer: string;
-  blocks: Block[];
-  tools: { name: string; ok: boolean }[];
-  mode: "llm" | "direct";
-  provider: string | null;
-  fallback: { reason?: string; attempts: { provider: string; reason: string }[] } | null;
-};
-type Turn = { role: "user"; content: string } | { role: "assistant"; content: string; result: ChatResult };
+import { Blocks } from "./blocks";
+import { type Subject, useAssistant } from "./session";
 
 const TOOL_LABEL: Record<string, string> = {
   search_competitions: "tìm cuộc thi",
@@ -35,8 +25,12 @@ const TOOL_LABEL: Record<string, string> = {
   draft_recruitment: "soạn tin tuyển",
 };
 
-function suggestions(focus: boolean, loggedIn: boolean): string[] {
-  if (focus)
+function suggestions(subject: Subject | null, loggedIn: boolean): string[] {
+  if (subject?.kind === "team" && loggedIn)
+    return ["Đội mình còn thiếu kỹ năng gì?", "Soạn mô tả tuyển thành viên cho đội mình", "Hạn đăng ký và hình thức thi thế nào?"];
+  if (subject?.kind === "profile" && loggedIn)
+    return ["Hồ sơ của mình nên bổ sung gì?", "Gợi ý cuộc thi hợp với hồ sơ của mình"];
+  if (subject?.kind === "competition")
     return loggedIn
       ? ["Mình có đủ điều kiện tham gia không?", "Đội nào đang tuyển hợp với mình?", "Đội mình còn thiếu kỹ năng gì?", "Soạn mô tả tuyển thành viên cho đội mình"]
       : ["Cuộc thi này yêu cầu những gì?", "Hạn đăng ký và hình thức thi thế nào?"];
@@ -45,73 +39,47 @@ function suggestions(focus: boolean, loggedIn: boolean): string[] {
     : ["Tìm cuộc thi AI online còn hạn đăng ký", "Cuộc thi khởi nghiệp cho sinh viên TP.HCM"];
 }
 
-export function Assistant({ focusSlug, initialQuestion }: { focusSlug?: string; initialQuestion?: string }) {
+export function subjectLink(s: Subject): string | null {
+  if (s.kind === "competition") return `/competitions/${s.slug}`;
+  if (s.kind === "team") return `/teams/${s.teamId}`;
+  return "/me/skills";
+}
+
+const same = (a: Subject | null, b: Subject | null) => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * The conversation: turns, the wait, errors and the question box. `page` scrolls with the window; `panel` scrolls
+ * inside its own box, so a new answer never moves the page underneath.
+ */
+export function AssistantView({ variant }: { variant: "page" | "panel" }) {
   const { loggedIn } = useMe();
+  const { turns, pending, error, subject, ask, stop } = useAssistant();
   const { data: status } = useSWR<{ llm_available: boolean }>("/api/assistant/status", fetcher);
-  const { data: focus } = useSWR<CompetitionDetail>(focusSlug ? `/api/competitions/${focusSlug}` : null, fetcher);
-  const [turns, setTurns] = useState<Turn[]>([]);
   const [input, setInput] = useState("");
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState<{ message: string; retry: string } | null>(null);
-  const abort = useRef<AbortController | null>(null);
-  const endRef = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const end = useRef<HTMLDivElement>(null);
+  const field = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "end", behavior: "smooth" });
-  }, [turns.length, pending]);
-  // No abort on unmount: React may simulate one in development, and the user can stop a request with "Dừng".
-  // A question handed over from another screen (profile, team) is asked once, so it need not be typed again.
-  const asked = useRef(false);
-  useEffect(() => {
-    if (initialQuestion && !asked.current) {
-      asked.current = true;
-      void ask(initialQuestion);
+    if (variant === "panel") {
+      const el = list.current;
+      if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+    } else if (turns.length > 0 || pending) {
+      end.current?.scrollIntoView({ block: "end", behavior: "smooth" });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
-  }, []);
+  }, [turns.length, pending, variant]);
 
-  async function ask(text: string) {
-    const q = text.trim();
-    if (!q || pending) return;
-    const prior = turns.slice(-10).map((t) => ({ role: t.role, content: t.content.slice(0, 2000) || "…" }));
-    setTurns((ts) => [...ts, { role: "user", content: q }]);
+  async function submit(text: string) {
+    if (!text.trim() || pending) return;
     setInput("");
-    setError(null);
-    setPending(true);
-    const ctrl = new AbortController();
-    abort.current = ctrl;
-    try {
-      const res = await apiSend<ChatResult>(
-        "POST",
-        "/api/assistant/chat",
-        { messages: [...prior, { role: "user", content: q.slice(0, 2000) }], competition_slug: focusSlug ?? null },
-        { signal: ctrl.signal },
-      );
-      setTurns((ts) => [...ts, { role: "assistant", content: res.answer, result: res }]);
-    } catch (e) {
-      // Drop the unanswered question so the history sent next time stays well-formed.
-      setTurns((ts) => ts.slice(0, -1));
-      if (e instanceof DOMException && e.name === "AbortError") {
-        setInput(q);
-      } else {
-        setError({ message: e instanceof ApiError ? e.message : "Chưa nhận được trả lời.", retry: q });
-      }
-    } finally {
-      setPending(false);
-      abort.current = null;
-    }
+    await ask(text);
   }
 
-  return (
-    <div className="flex flex-col gap-5">
-      {focusSlug && (
-        <p className="text-sm text-ink-3">
-          Đang hỏi về{" "}
-          <Link href={`/competitions/${focusSlug}`} className="link font-medium">
-            {focus?.title ?? "cuộc thi đang xem"}
-          </Link>
-        </p>
-      )}
+  const lastAsked = [...turns].reverse().find((t) => t.role === "user");
+  const subjectChanged = lastAsked?.role === "user" && !same(lastAsked.subject, subject);
+
+  const body = (
+    <>
       {status && !status.llm_available && (
         <Note tone="unknown" title="Mô hình AI chưa được bật trên máy chủ này">
           Trợ lý vẫn tra cứu cuộc thi, điều kiện, đội và hồ sơ trực tiếp từ dữ liệu, nhưng trả lời bằng câu mẫu thay vì diễn giải.
@@ -119,12 +87,18 @@ export function Assistant({ focusSlug, initialQuestion }: { focusSlug?: string; 
       )}
 
       <ol className="flex flex-col gap-5" aria-live="polite">
-        {turns.map((t, i) =>
-          t.role === "user" ? (
-            <li key={i} className="self-end max-w-[85%] rounded-lg bg-surface-2 px-3.5 py-2 text-sm text-ink">
-              {t.content}
-            </li>
-          ) : (
+        {turns.map((t, i) => {
+          if (t.role === "user") {
+            const prev = turns.slice(0, i).reverse().find((x) => x.role === "user");
+            const moved = t.subject && (!prev || prev.role !== "user" || !same(prev.subject, t.subject));
+            return (
+              <li key={i} className="flex flex-col items-end gap-1">
+                {moved && t.subject && <span className="text-[12px] text-ink-3">Về {t.subject.label}</span>}
+                <span className="max-w-[85%] rounded-lg bg-surface-2 px-3.5 py-2 text-sm text-ink">{t.content}</span>
+              </li>
+            );
+          }
+          return (
             <li key={i} className="assistant-turn flex flex-col gap-3">
               {t.content && <p className="whitespace-pre-line text-[15px] leading-relaxed text-ink">{t.content}</p>}
               <Blocks blocks={t.result.blocks} answer={t.result.mode === "llm" ? t.result.answer : null} />
@@ -133,15 +107,15 @@ export function Assistant({ focusSlug, initialQuestion }: { focusSlug?: string; 
                 {t.result.mode === "direct" ? "Trả lời bằng câu mẫu, không qua mô hình AI." : null}
               </p>
             </li>
-          ),
-        )}
+          );
+        })}
         {pending && (
           <li className="flex items-center gap-3">
             {/* The long wait of the app (a model call): the mark's nodes, as for a slow page, not a generic spinner. */}
             <span role="status" className="inline-flex items-center gap-2 text-sm text-ink-3">
               <LoaderMark className="size-5" /> Đang tra cứu dữ liệu
             </span>
-            <Button variant="ghost" size="sm" onClick={() => abort.current?.abort()}>
+            <Button variant="ghost" size="sm" onClick={stop}>
               <Square className="size-3.5" aria-hidden /> Dừng
             </Button>
           </li>
@@ -162,12 +136,12 @@ export function Assistant({ focusSlug, initialQuestion }: { focusSlug?: string; 
 
       {turns.length === 0 && !pending && (
         <div className="flex flex-wrap gap-2">
-          {suggestions(Boolean(focusSlug), loggedIn).map((s) => (
+          {suggestions(subject, loggedIn).map((s) => (
             <button
               key={s}
               type="button"
-              onClick={() => ask(s)}
-              className="rounded-full border border-line px-3 py-1.5 text-sm text-ink-2 transition-colors hover:border-line-strong hover:text-ink focus-visible:outline-2 focus-visible:outline-brand"
+              onClick={() => submit(s)}
+              className="rounded-full border border-line px-3 py-1.5 text-left text-sm text-ink-2 transition-colors duration-(--motion-press) hover:border-line-strong hover:text-ink focus-visible:outline-2 focus-visible:outline-brand"
             >
               {s}
             </button>
@@ -179,35 +153,72 @@ export function Assistant({ focusSlug, initialQuestion }: { focusSlug?: string; 
           <Link href="/login?next=/assistant" className="link">Đăng nhập</Link> để kiểm tra điều kiện, nhận gợi ý theo hồ sơ và tìm đội.
         </p>
       )}
+    </>
+  );
 
-      <form
-        className="sticky bottom-3 flex items-end gap-2 rounded-lg border border-line-strong bg-surface p-2 shadow-sm"
-        onSubmit={(e) => {
-          e.preventDefault();
-          ask(input);
+  const form = (
+    <form
+      className={clsx(
+        "flex items-end gap-2 rounded-lg border border-line-strong bg-surface p-2",
+        variant === "page" ? "sticky bottom-3 shadow-sm" : "",
+      )}
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit(input);
+      }}
+    >
+      <label htmlFor={`assistant-input-${variant}`} className="sr-only">Câu hỏi cho trợ lý</label>
+      <textarea
+        ref={field}
+        id={`assistant-input-${variant}`}
+        data-assistant-input
+        rows={1}
+        maxLength={2000}
+        value={input}
+        onChange={(e) => setInput(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+            e.preventDefault();
+            submit(input);
+          }
         }}
-      >
-        <label htmlFor="assistant-input" className="sr-only">Câu hỏi cho trợ lý</label>
-        <textarea
-          id="assistant-input"
-          rows={1}
-          maxLength={2000}
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-              e.preventDefault();
-              ask(input);
-            }
-          }}
-          placeholder={focusSlug ? "Hỏi về cuộc thi này" : "Bạn đang tìm cuộc thi hay đồng đội thế nào?"}
-          className="max-h-40 min-h-9 flex-1 resize-none bg-transparent px-2 py-1.5 text-[15px] text-ink outline-none placeholder:text-ink-3"
-        />
-        <Button type="submit" size="sm" disabled={pending || !input.trim()} aria-label="Gửi" className={clsx("shrink-0")}>
-          <ArrowUp className="size-4" aria-hidden />
-        </Button>
-      </form>
-      <div ref={endRef} />
+        placeholder={subject ? `Hỏi về ${subject.kind === "profile" ? "hồ sơ của bạn" : subject.kind === "team" ? "đội này" : "cuộc thi này"}` : "Bạn đang tìm cuộc thi hay đồng đội thế nào?"}
+        className="max-h-40 min-h-9 flex-1 resize-none bg-transparent px-2 py-1.5 text-[15px] text-ink outline-none placeholder:text-ink-3"
+      />
+      <Button type="submit" size="sm" disabled={pending || !input.trim()} aria-label="Gửi" className="shrink-0">
+        <ArrowUp className="size-4" aria-hidden />
+      </Button>
+    </form>
+  );
+
+  const about = subject && (
+    <p className="text-[13px] text-ink-3">
+      {subjectChanged ? "Câu hỏi tiếp theo sẽ về " : "Đang hỏi về "}
+      {subjectLink(subject) ? (
+        <Link href={subjectLink(subject)!} className="link font-medium">{subject.label}</Link>
+      ) : (
+        <span className="font-medium text-ink-2">{subject.label}</span>
+      )}
+    </p>
+  );
+
+  if (variant === "panel") {
+    return (
+      <div className="flex min-h-0 flex-1 flex-col">
+        <div ref={list} className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain px-4 py-4">
+          {about}
+          {body}
+        </div>
+        <div className="border-t border-line p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{form}</div>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-5">
+      {about}
+      {body}
+      {form}
+      <div ref={end} />
     </div>
   );
 }
