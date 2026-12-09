@@ -3,8 +3,9 @@
 import { Check, EyeOff, FileUp, Pencil, Plus, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
-import useSWR from "swr";
+import useSWR, { useSWRConfig } from "swr";
 
+import { LoadFailed } from "@/components/load-failed";
 import { Dialog } from "@/components/overlay";
 import { SkillPicker } from "@/components/profile-fields";
 import { RequireLogin } from "@/components/require-login";
@@ -19,12 +20,29 @@ import type { Evidence, Me, SkillGraph, SkillSummary } from "@/lib/types";
 
 type Project = { id: string; title: string; description: string | null; url: string | null; user_role: string | null; team_size: number | null; source: string; is_hidden: boolean; started_on: string | null; ended_on: string | null };
 
+// What each kind of change can alter. Profile suggestions read skills, evidence and projects, so every change here
+// refreshes them; projects change only when a project (or a GitHub repository) does.
+const SKILLS = "/api/me/skills";
+const GRAPH = "/api/me/graph";
+const PROJECTS = "/api/me/projects";
+const SUGGESTIONS = "/api/me/profile/suggestions";
+const AFFECTS = {
+  evidence: [SKILLS, GRAPH, SUGGESTIONS],
+  project: [PROJECTS, SKILLS, GRAPH, SUGGESTIONS],
+  everything: [PROJECTS, SKILLS, GRAPH, SUGGESTIONS],
+} as const;
+
 function SkillsPage({ me }: { me: Me }) {
   const toast = useToast();
-  const { data: skills, mutate: reloadSkills } = useSWR<{ skills: SkillSummary[]; pending_suggestions: number }>("/api/me/skills");
-  const { data: graph, mutate: reloadGraph } = useSWR<SkillGraph>("/api/me/graph");
-  const { data: projects, mutate: reloadProjects } = useSWR<{ projects: Project[] }>("/api/me/projects");
-  const reload = () => { reloadSkills(); reloadGraph(); reloadProjects(); };
+  const { mutate } = useSWRConfig();
+  const skillsQ = useSWR<{ skills: SkillSummary[]; pending_suggestions: number }>(SKILLS);
+  const graphQ = useSWR<SkillGraph>(GRAPH);
+  const projectsQ = useSWR<{ projects: Project[] }>(PROJECTS);
+  const suggestionsQ = useSWR(SUGGESTIONS);
+  const skills = skillsQ.data;
+  const graph = graphQ.data;
+  const refresh = (what: keyof typeof AFFECTS) => Promise.all(AFFECTS[what].map((k) => mutate(k)));
+  const [deciding, setDeciding] = useState<Set<string>>(new Set());
 
   const evidence = useMemo(() => {
     const m: Record<number, Evidence[]> = {};
@@ -37,12 +55,33 @@ function SkillsPage({ me }: { me: Me }) {
   );
 
   async function setEvidence(id: string, status: string) {
+    if (deciding.has(id)) return; // one decision per suggestion at a time
+    setDeciding((d) => new Set(d).add(id));
     try {
       await apiSend("PATCH", `/api/me/evidence/${id}`, { status });
-      reload();
+      await refresh("evidence");
     } catch (e) {
       toast("bad", (e as Error).message);
+    } finally {
+      setDeciding((d) => {
+        const n = new Set(d);
+        n.delete(id);
+        return n;
+      });
     }
+  }
+
+  // The panels above the graph (suggestions to confirm, profile completion) depend on these two reads. Waiting for
+  // both before drawing the page keeps them from appearing later and pushing everything down. Both are small.
+  const waiting = (!skills && !skillsQ.error) || (!suggestionsQ.data && !suggestionsQ.error);
+  if (waiting) {
+    return (
+      <div className="mx-auto min-h-[calc(100dvh-3.5rem)] max-w-6xl space-y-4 px-4 pb-16 pt-8 sm:px-6">
+        <Skeleton className="h-9 w-64" />
+        <Skeleton className="h-5 w-[28rem] max-w-full" />
+        <Skeleton className="mt-8 h-[420px]" />
+      </div>
+    );
   }
 
   return (
@@ -57,7 +96,9 @@ function SkillsPage({ me }: { me: Me }) {
         {me.handle && <Link href={`/u/${me.handle}`} className="link text-sm">Xem như người khác thấy</Link>}
       </div>
 
-      <ProfileCompletion />
+      {skillsQ.error && !skills && <LoadFailed className="mt-6" error={skillsQ.error} retry={() => skillsQ.mutate()} />}
+
+      <ProfileCompletion userId={me.id} />
 
       {suggestions.length > 0 && (
         <Panel className="mt-6 p-4">
@@ -72,9 +113,9 @@ function SkillsPage({ me }: { me: Me }) {
                   {e.excerpt && <p className="truncate font-mono text-[12px] text-ink-3">{e.excerpt}</p>}
                 </div>
                 <div className="flex gap-1.5">
-                  <Button size="sm" variant="secondary" onClick={() => setEvidence(e.id, "confirmed")}><Check className="size-3.5" /> Đúng</Button>
-                  <Button size="sm" variant="ghost" onClick={() => setEvidence(e.id, "rejected")}><X className="size-3.5" /> Sai</Button>
-                  <Button size="sm" variant="ghost" onClick={() => setEvidence(e.id, "hidden")} aria-label="Ẩn khỏi hồ sơ công khai"><EyeOff className="size-3.5" /></Button>
+                  <Button size="sm" variant="secondary" disabled={deciding.has(e.id)} onClick={() => setEvidence(e.id, "confirmed")}><Check className="size-3.5" /> Đúng</Button>
+                  <Button size="sm" variant="ghost" disabled={deciding.has(e.id)} onClick={() => setEvidence(e.id, "rejected")}><X className="size-3.5" /> Sai</Button>
+                  <Button size="sm" variant="ghost" disabled={deciding.has(e.id)} onClick={() => setEvidence(e.id, "hidden")} aria-label="Ẩn khỏi hồ sơ công khai"><EyeOff className="size-3.5" /></Button>
                 </div>
               </li>
             ))}
@@ -85,7 +126,7 @@ function SkillsPage({ me }: { me: Me }) {
 
       <section className="mt-8" aria-labelledby="graph">
         <SectionTitle id="graph">Đồ thị năng lực</SectionTitle>
-        {!graph ? <Skeleton className="h-[520px]" /> : graph.skills.length === 0 ? (
+        {graphQ.error && !graph ? <LoadFailed error={graphQ.error} retry={() => graphQ.mutate()} /> : !graph ? <Skeleton className="h-[420px]" /> : graph.skills.length === 0 ? (
           <EmptyState title="Chưa có kỹ năng nào">Thêm kỹ năng bạn tự tin, mô tả một dự án hoặc kết nối GitHub ở bên dưới.</EmptyState>
         ) : (
           <SkillGraphView graph={graph} evidence={evidence} />
@@ -93,22 +134,22 @@ function SkillsPage({ me }: { me: Me }) {
       </section>
 
       <div className="mt-10 grid gap-8 lg:grid-cols-2 [&>*]:min-w-0">
-        <SelfSkills skills={skills?.skills ?? []} onChanged={reload} />
-        <Projects projects={projects?.projects} onChanged={reload} />
+        {skills ? <SelfSkills skills={skills.skills} onChanged={() => refresh("evidence")} /> : <section />}
+        <Projects projects={projectsQ.data?.projects} error={projectsQ.error} retry={() => projectsQ.mutate()} onChanged={() => refresh("project")} />
       </div>
 
       <div className="mt-10 grid gap-8 lg:grid-cols-2 [&>*]:min-w-0">
         <section aria-labelledby="github">
           <SectionTitle id="github">GitHub</SectionTitle>
-          <Panel className="p-4"><GitHubPanel onChanged={reload} /></Panel>
+          <Panel className="p-4"><GitHubPanel onChanged={() => refresh("everything")} /></Panel>
         </section>
-        <CvImport onChanged={reload} />
+        <CvImport onChanged={() => refresh("evidence")} />
       </div>
     </div>
   );
 }
 
-function SelfSkills({ skills, onChanged }: { skills: SkillSummary[]; onChanged: () => void }) {
+function SelfSkills({ skills, onChanged }: { skills: SkillSummary[]; onChanged: () => unknown }) {
   const toast = useToast();
   const mine = skills.filter((s) => s.sources.includes("self_reported") || s.self_level);
   async function patch(id: number, body: object) {
@@ -146,7 +187,7 @@ function SelfSkills({ skills, onChanged }: { skills: SkillSummary[]; onChanged: 
 
 const EMPTY: Omit<Project, "id" | "source"> = { title: "", description: "", url: "", user_role: "", team_size: null, is_hidden: false, started_on: null, ended_on: null };
 
-function Projects({ projects, onChanged }: { projects?: Project[]; onChanged: () => void }) {
+function Projects({ projects, error, retry, onChanged }: { projects?: Project[]; error?: unknown; retry: () => unknown; onChanged: () => unknown }) {
   const toast = useToast();
   const [editing, setEditing] = useState<Partial<Project> | null>(null);
   const [busy, setBusy] = useState(false);
@@ -173,7 +214,7 @@ function Projects({ projects, onChanged }: { projects?: Project[]; onChanged: ()
     <section aria-labelledby="projects">
       <SectionTitle id="projects" action={<Button size="sm" variant="secondary" onClick={() => setEditing({ ...EMPTY })}><Plus className="size-3.5" /> Thêm dự án</Button>}>Dự án</SectionTitle>
       <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
-        {!projects && <li className="p-3.5"><Skeleton className="h-10" /></li>}
+        {!projects && (error ? <li className="p-2"><LoadFailed error={error} retry={retry} /></li> : <li className="p-3.5"><Skeleton className="h-10" /></li>)}
         {projects?.length === 0 && <li className="px-3.5 py-3 text-sm text-ink-3">Mô tả dự án đã làm (môn học, cuộc thi, CLB…) để CoNexus gợi ý kỹ năng có bằng chứng.</li>}
         {projects?.map((p) => (
           <li key={p.id} className="flex items-start gap-2 px-3.5 py-2.5">
@@ -184,7 +225,7 @@ function Projects({ projects, onChanged }: { projects?: Project[]; onChanged: ()
             {p.source === "manual" && (
               <>
                 <button onClick={() => setEditing(p)} className="rounded p-1.5 text-ink-3 hover:text-ink" aria-label={`Sửa ${p.title}`}><Pencil className="size-4" /></button>
-                <button onClick={() => confirm(`Xóa dự án “${p.title}” và bằng chứng liên quan?`) && apiSend("DELETE", `/api/me/projects/${p.id}`).then(onChanged)} className="rounded p-1.5 text-ink-3 hover:text-bad" aria-label={`Xóa ${p.title}`}><Trash2 className="size-4" /></button>
+                <button onClick={() => confirm(`Xóa dự án “${p.title}” và bằng chứng liên quan?`) && apiSend("DELETE", `/api/me/projects/${p.id}`).then(onChanged, (e) => toast("bad", (e as Error).message))} className="rounded p-1.5 text-ink-3 hover:text-bad" aria-label={`Xóa ${p.title}`}><Trash2 className="size-4" /></button>
               </>
             )}
           </li>
@@ -267,7 +308,7 @@ function ProfileSuggestions({ items, onDone }: { items: FieldSuggestion[]; onDon
   );
 }
 
-function CvImport({ onChanged }: { onChanged: () => void }) {
+function CvImport({ onChanged }: { onChanged: () => unknown }) {
   const toast = useToast();
   const [text, setText] = useState("");
   const [fields, setFields] = useState<FieldSuggestion[]>([]);
@@ -321,5 +362,5 @@ function CvImport({ onChanged }: { onChanged: () => void }) {
 }
 
 export default function Page() {
-  return <RequireLogin>{(me) => <SkillsPage me={me} />}</RequireLogin>;
+  return <RequireLogin tall>{(me) => <SkillsPage me={me} />}</RequireLogin>;
 }
