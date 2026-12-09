@@ -6,16 +6,17 @@ import useSWR from "swr";
 import { Input, Select, Skeleton } from "@/components/ui";
 import { apiSend } from "@/lib/api";
 import { formatDateTime, timeAgo } from "@/lib/format";
+import { LoadFailed } from "@/components/load-failed";
 import { useAction } from "./common";
 
 export function Users() {
   const act = useAction();
   const [q, setQ] = useState("");
-  const { data, mutate } = useSWR<{ users: { id: string; email: string; role: string; status: string; display_name: string; handle: string; created_at: string; email_verified: boolean }[] }>(`/api/admin/users${q ? `?q=${encodeURIComponent(q)}` : ""}`);
+  const { data, error, mutate } = useSWR<{ users: { id: string; email: string; role: string; status: string; display_name: string; handle: string; created_at: string; email_verified: boolean }[] }>(`/api/admin/users${q ? `?q=${encodeURIComponent(q)}` : ""}`);
   return (
     <div>
       <Input aria-label="Tìm người dùng" placeholder="Tìm theo email hoặc tên" className="mb-3 h-9 max-w-sm" value={q} onChange={(e) => setQ(e.target.value)} />
-      {!data ? <Skeleton className="h-40" /> : (
+      {error && !data ? <LoadFailed error={error} retry={() => mutate()} /> : !data ? <Skeleton className="h-40" /> : (
         <ul className="divide-y divide-line rounded-lg border border-line bg-surface text-sm">
           {data.users.map((u) => (
             <li key={u.id} className="flex flex-col gap-2 px-4 py-2 sm:flex-row sm:items-center">
@@ -32,8 +33,8 @@ export function Users() {
 }
 
 export function Audit() {
-  const { data } = useSWR<{ events: { id: string; action: string; target_type: string; target_id: string | null; data: Record<string, unknown>; created_at: string }[] }>("/api/admin/audit");
-  if (!data) return <Skeleton className="h-40" />;
+  const { data, error, mutate } = useSWR<{ events: { id: string; action: string; target_type: string; target_id: string | null; data: Record<string, unknown>; created_at: string }[] }>("/api/admin/audit");
+  if (!data) return error ? <LoadFailed error={error} retry={() => mutate()} /> : <Skeleton className="h-40" />;
   return (
     <ul className="divide-y divide-line rounded-lg border border-line bg-surface text-[13px]">
       {data.events.map((e) => (

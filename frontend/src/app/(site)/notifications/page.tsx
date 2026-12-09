@@ -8,10 +8,11 @@ import { RequireLogin } from "@/components/require-login";
 import { Button, EmptyState, Skeleton } from "@/components/ui";
 import { apiSend } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
+import { LoadFailed } from "@/components/load-failed";
 import type { Notification } from "@/lib/types";
 
 function Notifications() {
-  const { data, mutate } = useSWR<{ unread: number; items: Notification[] }>("/api/me/notifications?limit=100");
+  const { data, error, mutate } = useSWR<{ unread: number; items: Notification[] }>("/api/me/notifications?limit=100");
   async function read(ids: string[] | "all") {
     await apiSend("POST", "/api/me/notifications/read", ids === "all" ? { all: true } : { ids });
     mutate();
@@ -22,7 +23,7 @@ function Notifications() {
         <h1 className="text-[26px] font-semibold tracking-tight">Thông báo</h1>
         {data && data.unread > 0 && <Button size="sm" variant="ghost" onClick={() => read("all")}>Đánh dấu đã đọc tất cả</Button>}
       </div>
-      {!data ? <Skeleton className="mt-6 h-60" /> : data.items.length === 0 ? (
+      {error && !data ? <LoadFailed error={error} retry={() => mutate()} /> : !data ? <Skeleton className="mt-6 h-60" /> : data.items.length === 0 ? (
         <div className="mt-6"><EmptyState title="Chưa có thông báo">Theo dõi một cuộc thi để nhận nhắc hạn và thông báo khi thể lệ hoặc thời hạn thay đổi.</EmptyState></div>
       ) : (
         <ul className="mt-6 divide-y divide-line rounded-lg border border-line bg-surface">

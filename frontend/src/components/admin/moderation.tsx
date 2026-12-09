@@ -7,12 +7,13 @@ import { Badge, Button, EmptyState, Skeleton } from "@/components/ui";
 import { apiSend } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
 import type { CompetitionCard } from "@/lib/types";
+import { LoadFailed } from "@/components/load-failed";
 import { useAction } from "./common";
 
 export function Claims() {
   const act = useAction();
-  const { data, mutate } = useSWR<{ claims: { id: string; organization_name: string; position: string | null; work_email: string | null; evidence: string; created_at: string; competition: CompetitionCard; user: { display_name: string; handle: string } }[] }>("/api/admin/claims");
-  if (!data) return <Skeleton className="h-40" />;
+  const { data, error, mutate } = useSWR<{ claims: { id: string; organization_name: string; position: string | null; work_email: string | null; evidence: string; created_at: string; competition: CompetitionCard; user: { display_name: string; handle: string } }[] }>("/api/admin/claims");
+  if (!data) return error ? <LoadFailed error={error} retry={() => mutate()} /> : <Skeleton className="h-40" />;
   if (data.claims.length === 0) return <EmptyState title="Không có yêu cầu đang chờ" />;
   return (
     <ul className="space-y-3">
@@ -33,8 +34,8 @@ export function Claims() {
 
 export function Reports() {
   const act = useAction();
-  const { data, mutate } = useSWR<{ reports: { id: string; target_type: string; target_id: string; target: Record<string, string> | null; reason: string; details: string | null; created_at: string; reporter: string | null }[] }>("/api/admin/reports");
-  if (!data) return <Skeleton className="h-40" />;
+  const { data, error, mutate } = useSWR<{ reports: { id: string; target_type: string; target_id: string; target: Record<string, string> | null; reason: string; details: string | null; created_at: string; reporter: string | null }[] }>("/api/admin/reports");
+  if (!data) return error ? <LoadFailed error={error} retry={() => mutate()} /> : <Skeleton className="h-40" />;
   if (data.reports.length === 0) return <EmptyState title="Không có báo cáo mở" />;
   return (
     <ul className="space-y-3">

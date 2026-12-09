@@ -42,7 +42,7 @@ function useTheme() {
 }
 
 export function Header() {
-  const { me, loggedIn, loading, mutate } = useMe();
+  const { me, loggedIn, mutate } = useMe();
   const pathname = usePathname();
   const router = useRouter();
   const toast = useToast();
@@ -59,7 +59,13 @@ export function Header() {
   }
 
   async function logout() {
-    await apiSend("POST", "/api/auth/logout");
+    try {
+      await apiSend("POST", "/api/auth/logout");
+    } catch (e) {
+      toast("bad", (e as Error).message);
+      return;
+    }
+    // The session change clears every cached response of this account (SessionScope in providers).
     await mutate(undefined, { revalidate: true });
     toast("good", "Đã đăng xuất.");
     router.push("/");
@@ -102,7 +108,7 @@ export function Header() {
               ) : null}
             </Link>
           )}
-          {!loading && !loggedIn && (
+          {me === null && (
             <div className="hidden items-center gap-2 sm:flex">
               <ButtonLink href={`/login?next=${encodeURIComponent(pathname)}`} variant="ghost" size="sm">
                 Đăng nhập

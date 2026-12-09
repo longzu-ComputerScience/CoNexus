@@ -5,8 +5,10 @@ import { ArrowUp, Flag, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { ReportDialog } from "@/components/hub/actions";
+import { LoadFailed } from "@/components/load-failed";
 import { Button, EmptyState, Skeleton } from "@/components/ui";
 import { ApiError, apiGet, apiSend } from "@/lib/api";
+import { useMe } from "@/lib/auth";
 
 type Message = { id: string; seq: number; kind: "text" | "system"; body: string; sender: { id: string; name: string } | null; mine: boolean; created_at: string };
 type Page = { messages: Message[]; has_more: boolean; last_read_seq: number; unread: number };
@@ -31,6 +33,10 @@ function touch(ref: { current: number }) {
   ref.current = Date.now();
 }
 
+// What was typed but not sent, and sends that failed, per account and team. Switching to another tab of the team
+// page unmounts the room; this brings both back. Memory only: nothing is written to storage, and a reload clears it.
+const unsent = new Map<string, { text: string; failed: Outgoing[] }>();
+
 function merge(a: Message[], b: Message[]): Message[] {
   const byId = new Map(a.map((m) => [m.id, m]));
   for (const m of b) byId.set(m.id, m);
@@ -39,11 +45,15 @@ function merge(a: Message[], b: Message[]): Message[] {
 
 /** The team's own room. Readable by current members only; the server enforces it on every request. */
 export function TeamChat({ teamId, onRead }: { teamId: string; onRead?: () => void }) {
+  const { me } = useMe();
+  const key = `${me?.id ?? ""}:${teamId}`;
   const [messages, setMessages] = useState<Message[] | null>(null);
   const [hasMore, setHasMore] = useState(false);
-  const [outgoing, setOutgoing] = useState<Outgoing[]>([]);
-  const [text, setText] = useState("");
+  const [outgoing, setOutgoing] = useState<Outgoing[]>(() => unsent.get(key)?.failed ?? []);
+  const [text, setText] = useState(() => unsent.get(key)?.text ?? "");
   const [lost, setLost] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<unknown>(null);
+  const [attempt, setAttempt] = useState(0);
   const [reportId, setReportId] = useState<string | null>(null);
   const listRef = useRef<HTMLOListElement>(null);
   const lastSeq = useRef(0);
@@ -56,19 +66,16 @@ export function TeamChat({ teamId, onRead }: { teamId: string; onRead?: () => vo
 
   const lastActivity = useRef(0);
 
-  // First page, then poll for newer messages while the tab is visible.
+  useEffect(() => {
+    unsent.set(key, { text, failed: outgoing.filter((o) => o.state === "failed") });
+  }, [key, text, outgoing]);
+
+  // First page, then poll for newer messages while the tab is visible. Polling starts only once the first page is
+  // in: a room that failed to load shows the failure and a retry instead of an endless placeholder.
   useEffect(() => {
     let stop = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     touch(lastActivity);
-    apiGet<Page>(`/api/teams/${teamId}/messages`)
-      .then((p) => {
-        if (stop) return;
-        setMessages(p.messages);
-        setHasMore(p.has_more);
-        lastSeq.current = p.messages.at(-1)?.seq ?? 0;
-      })
-      .catch(fail);
     const poll = async () => {
       if (stop || document.visibilityState !== "visible") return;
       try {
@@ -92,14 +99,27 @@ export function TeamChat({ teamId, onRead }: { teamId: string; onRead?: () => vo
     const onVisible = () => {
       if (document.visibilityState === "visible") void poll();
     };
-    document.addEventListener("visibilitychange", onVisible);
-    schedule();
+    apiGet<Page>(`/api/teams/${teamId}/messages`)
+      .then((p) => {
+        if (stop) return;
+        setMessages(p.messages);
+        setHasMore(p.has_more);
+        setLoadError(null);
+        lastSeq.current = p.messages.at(-1)?.seq ?? 0;
+        document.addEventListener("visibilitychange", onVisible);
+        schedule();
+      })
+      .catch((e) => {
+        if (stop) return;
+        fail(e);
+        setLoadError(e);
+      });
     return () => {
       stop = true;
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [teamId, fail]);
+  }, [teamId, fail, attempt]);
 
   // Keep the view at the newest message unless the reader scrolled up; report what has been read.
   useEffect(() => {
@@ -148,6 +168,7 @@ export function TeamChat({ teamId, onRead }: { teamId: string; onRead?: () => vo
   }
 
   if (lost) return <EmptyState title={lost} />;
+  if (!messages && loadError) return <LoadFailed error={loadError} retry={() => setAttempt((n) => n + 1)} />;
   if (!messages) return <Skeleton className="h-80" />;
 
   return (

@@ -7,11 +7,12 @@ import { Suspense, useState } from "react";
 import useSWR, { useSWRConfig } from "swr";
 
 import { GoogleResult, googleStartHref } from "@/components/google-sign-in";
+import { LoadFailed } from "@/components/load-failed";
 import { Dialog } from "@/components/overlay";
 import { AboutFields, GoalFields, type ProfileDraft, StudyFields } from "@/components/profile-fields";
 import { RequireLogin } from "@/components/require-login";
 import { useToast } from "@/components/toast";
-import { Button, Checkbox, Field, Input, Note, Panel, Select } from "@/components/ui";
+import { Button, Checkbox, Field, Input, Note, Panel, Select, Skeleton } from "@/components/ui";
 import { apiGet, apiSend } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import type { Profile } from "@/lib/types";
@@ -27,7 +28,7 @@ const SECTIONS = [
 function Settings() {
   const toast = useToast();
   const { mutate } = useSWRConfig();
-  const { data: profile, mutate: reload } = useSWR<Profile>("/api/me/profile");
+  const { data: profile, error: profileError, mutate: reload } = useSWR<Profile>("/api/me/profile");
   const [overrides, setOverrides] = useState<ProfileDraft>({});
   const [saving, setSaving] = useState<string | null>(null);
   const draft: ProfileDraft = profile ? { ...profile, institution_id: profile.institution?.id ?? null, ...overrides } : overrides;
@@ -52,7 +53,13 @@ function Settings() {
     }
   }
 
-  if (!profile) return null;
+  if (!profile) {
+    return (
+      <div className="mx-auto min-h-[calc(100dvh-3.5rem)] max-w-5xl space-y-4 px-4 pb-16 pt-8 sm:px-6">
+        {profileError ? <LoadFailed error={profileError} retry={() => reload()} /> : <><Skeleton className="h-8 w-40" /><Skeleton className="h-72" /></>}
+      </div>
+    );
+  }
   return (
     <div className="mx-auto grid max-w-5xl gap-8 px-4 pb-16 pt-8 sm:px-6 lg:grid-cols-[12rem_1fr]">
       <nav aria-label="Mục cài đặt" className="min-w-0 lg:sticky lg:top-20 lg:self-start">
@@ -321,5 +328,5 @@ function BlockedUsers() {
 }
 
 export default function SettingsPage() {
-  return <RequireLogin>{() => <Settings />}</RequireLogin>;
+  return <RequireLogin tall>{() => <Settings />}</RequireLogin>;
 }

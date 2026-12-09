@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useState } from "react";
 import useSWR from "swr";
 
+import { LoadFailed } from "@/components/load-failed";
 import { Tabs, TabPanel } from "@/components/overlay";
 import { RequireLogin } from "@/components/require-login";
+import { ApplicationActions } from "@/components/team/application-actions";
 import { useToast } from "@/components/toast";
 import { Badge, Button, EmptyState, Skeleton } from "@/components/ui";
 import { apiSend } from "@/lib/api";
@@ -22,20 +24,26 @@ const STATUS: Record<string, { label: string; tone: "neutral" | "good" | "bad" |
 
 function Inbox() {
   const toast = useToast();
-  const { data, mutate } = useSWR<Apps>("/api/me/applications");
-  const { data: conns, mutate: reloadConns } = useSWR<{ connections: Conn[] }>("/api/me/connections");
+  const { data, error, mutate } = useSWR<Apps>("/api/me/applications");
+  const { data: conns, error: connsError, mutate: reloadConns } = useSWR<{ connections: Conn[] }>("/api/me/connections");
   const [tab, setTab] = useState("invites");
+  const [busy, setBusy] = useState<string | null>(null);
   async function act(path: string, ok: string) {
+    if (busy) return; // one answer at a time: a double press must not send two
+    setBusy(path);
     try {
       await apiSend("POST", path);
       toast("good", ok);
-      mutate();
-      reloadConns();
+      await Promise.all([mutate(), reloadConns()]);
     } catch (e) {
       toast("bad", (e as Error).message);
+    } finally {
+      setBusy(null);
     }
   }
+  if (error && !data) return <div className="mx-auto max-w-3xl px-4 py-10"><LoadFailed error={error} retry={() => mutate()} /></div>;
   if (!data) return <div className="mx-auto max-w-3xl px-4 py-10"><Skeleton className="h-60" /></div>;
+  const reload = () => Promise.all([mutate(), reloadConns()]);
   const pendingInvites = data.invitations.filter((a) => a.status === "pending").length;
   const incomingConns = (conns?.connections ?? []).filter((c) => c.incoming && c.status === "pending").length;
   return (
@@ -48,28 +56,16 @@ function Inbox() {
         { value: "connections", label: "Kết nối", count: incomingConns || undefined },
       ]}>
         <TabPanel value="invites">
-          <AppList items={data.invitations} empty="Chưa có lời mời nào." render={(a) => a.status === "pending" && (
-            <div className="flex gap-2">
-              <Button size="sm" onClick={() => act(`/api/applications/${a.id}/accept`, `Bạn đã vào đội ${a.team.name}.`)}>Đồng ý</Button>
-              <Button size="sm" variant="ghost" onClick={() => act(`/api/applications/${a.id}/decline`, "Đã từ chối lời mời.")}>Từ chối</Button>
-            </div>
-          )} />
+          <AppList items={data.invitations} empty="Chưa có lời mời nào." render={(a) => <ApplicationActions app={a} kind="invite" onDone={reload} />} />
         </TabPanel>
         <TabPanel value="requests">
-          <AppList items={data.requests} empty="Bạn chưa gửi yêu cầu tham gia đội nào." render={(a) => a.status === "pending" && (
-            <Button size="sm" variant="ghost" onClick={() => act(`/api/applications/${a.id}/withdraw`, "Đã rút yêu cầu.")}>Rút yêu cầu</Button>
-          )} />
+          <AppList items={data.requests} empty="Bạn chưa gửi yêu cầu tham gia đội nào." render={(a) => <ApplicationActions app={a} kind="request" onDone={reload} />} />
         </TabPanel>
         <TabPanel value="review">
-          <AppList items={data.to_review} empty="Không có yêu cầu nào cần duyệt." showUser render={(a) => (
-            <div className="flex gap-2">
-              <Button size="sm" onClick={() => act(`/api/applications/${a.id}/accept`, `${a.user.display_name} đã vào đội.`)}>Nhận</Button>
-              <Button size="sm" variant="ghost" onClick={() => act(`/api/applications/${a.id}/decline`, "Đã từ chối.")}>Từ chối</Button>
-            </div>
-          )} />
+          <AppList items={data.to_review} empty="Không có yêu cầu nào cần duyệt." showUser render={(a) => <ApplicationActions app={a} kind="review" onDone={reload} />} />
         </TabPanel>
         <TabPanel value="connections">
-          {!conns ? <Skeleton className="h-32" /> : conns.connections.length === 0 ? <EmptyState title="Chưa có kết nối nào">Kết nối với người trong danh sách tìm đội để trao đổi trước khi lập đội.</EmptyState> : (
+          {connsError && !conns ? <LoadFailed error={connsError} retry={() => reloadConns()} /> : !conns ? <Skeleton className="h-32" /> : conns.connections.length === 0 ? <EmptyState title="Chưa có kết nối nào">Kết nối với người trong danh sách tìm đội để trao đổi trước khi lập đội.</EmptyState> : (
             <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
               {conns.connections.map((c) => (
                 <li key={c.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center">
@@ -81,8 +77,8 @@ function Inbox() {
                   </div>
                   {c.incoming && c.status === "pending" && (
                     <div className="flex gap-2">
-                      <Button size="sm" onClick={() => act(`/api/connections/${c.id}/accept`, "Đã kết nối. Hai bạn có thể xem thông tin liên hệ của nhau.")}>Đồng ý</Button>
-                      <Button size="sm" variant="ghost" onClick={() => act(`/api/connections/${c.id}/decline`, "Đã từ chối.")}>Từ chối</Button>
+                      <Button size="sm" disabled={busy !== null} onClick={() => act(`/api/connections/${c.id}/accept`, "Đã kết nối. Hai bạn có thể xem thông tin liên hệ của nhau.")}>Đồng ý</Button>
+                      <Button size="sm" variant="ghost" disabled={busy !== null} onClick={() => act(`/api/connections/${c.id}/decline`, "Đã từ chối.")}>Từ chối</Button>
                     </div>
                   )}
                 </li>

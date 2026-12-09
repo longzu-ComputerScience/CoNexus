@@ -12,6 +12,7 @@ import { apiSend } from "@/lib/api";
 import { FIELD_LABEL, formatFieldValue, timeAgo } from "@/lib/format";
 import { RELIABILITY_LABEL } from "@/lib/sources";
 import type { CompetitionDetail, ProvenanceEntry } from "@/lib/types";
+import { LoadFailed } from "@/components/load-failed";
 import { KIND, useAction } from "./common";
 
 const PAGE = 20;
@@ -49,7 +50,7 @@ export function ReviewQueue() {
   const query = new URLSearchParams({ limit: String(PAGE), offset: String((page - 1) * PAGE) });
   if (kind) query.set("kind", kind);
   if (priority) query.set("priority", priority);
-  const { data, mutate } = useSWR<{ items: ReviewItem[]; counts: Partial<Record<Priority, number>>; total: number }>(`/api/admin/review?${query}`);
+  const { data, error, mutate } = useSWR<{ items: ReviewItem[]; counts: Partial<Record<Priority, number>>; total: number }>(`/api/admin/review?${query}`);
   const all = data ? Object.values(data.counts).reduce((a, b) => a + (b ?? 0), 0) : 0;
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE)) : 1;
 
@@ -76,7 +77,7 @@ export function ReviewQueue() {
         </Select>
         <p className="text-[13px] text-ink-3">Mục ưu tiên cao nhất và chờ lâu nhất ở trên.</p>
       </div>
-      {!data ? <Skeleton className="h-60" /> : data.items.length === 0 ? (
+      {error && !data ? <LoadFailed error={error} retry={() => mutate()} /> : !data ? <Skeleton className="h-60" /> : data.items.length === 0 ? (
         <EmptyState title={priority || kind ? "Không có mục nào khớp bộ lọc" : "Hàng chờ trống"}>
           {priority || kind ? "Bỏ bộ lọc để xem các mục khác." : "Không còn mục nào cần quyết định."}
         </EmptyState>
@@ -196,9 +197,9 @@ const STATE_LABEL: Record<string, string> = { accepted: "Đang hiển thị", co
 
 /** Every distinct value for the disputed field, side by side with the sources and quotes behind it, one click to choose. */
 function ConflictCompare({ item, onPick }: { item: ReviewItem; onPick: (body: object, ok: string) => void }) {
-  const { data } = useSWR<CompetitionDetail & { provenance: Record<string, ProvenanceEntry[]> }>(`/api/admin/competitions/${item.competition!.id}`);
+  const { data, error, mutate } = useSWR<CompetitionDetail & { provenance: Record<string, ProvenanceEntry[]> }>(`/api/admin/competitions/${item.competition!.id}`);
   const field = item.payload.field!;
-  if (!data) return <Skeleton className="mt-3 h-24" />;
+  if (!data) return error ? <LoadFailed error={error} retry={() => mutate()} /> : <Skeleton className="mt-3 h-24" />;
   const groups = new Map<string, ProvenanceEntry[]>();
   for (const e of data.provenance[field] ?? []) {
     if (e.state !== "conflict" && e.state !== "accepted" && e.state !== "candidate") continue;
