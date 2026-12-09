@@ -15,7 +15,7 @@ import type { CompetitionCard, CompetitionDetail } from "@/lib/types";
 import { useAction } from "./common";
 
 const STATE_LABEL: Record<string, string> = { review: "Chờ duyệt", draft: "Nháp", published: "Đã đăng", disputed: "Tranh chấp", archived: "Lưu trữ" };
-const RIGHTS_LABEL: Record<string, string> = { organizer_provided: "BTC cung cấp", permission_granted: "Đã được phép", unreviewed: "Chưa xét quyền", rejected: "Không dùng" };
+const RIGHTS_LABEL: Record<string, string> = { organizer_provided: "BTC cung cấp", permission_granted: "Đã được phép", source_preview: "Ảnh xem trước của nguồn", unreviewed: "Chưa xét quyền", rejected: "Không dùng" };
 
 /** Presets the dashboard links to; each maps to API filters. */
 const VIEWS: Record<string, { label: string; filters: Record<string, string> }> = {
