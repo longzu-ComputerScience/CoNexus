@@ -42,15 +42,19 @@ export function CompetitionActions({ competition: c, forms }: { competition: Com
     return true;
   }
 
+  // Optimistic: watching is a reversible, idempotent setting (PUT/DELETE), so the button shows the new state at once
+  // and goes back, with the error, if the server refuses. A second press while one is in flight is ignored.
   async function toggleWatch() {
-    if (!requireLogin()) return;
+    if (!requireLogin() || busy) return;
+    const next = !watching;
     setBusy(true);
+    setWatching(next);
     try {
-      if (watching) await apiSend("DELETE", `/api/competitions/${c.slug}/watch`);
-      else await apiSend("PUT", `/api/competitions/${c.slug}/watch`, { notify_deadline: true, notify_changes: true });
-      setWatching(!watching);
-      toast("good", watching ? "Đã bỏ theo dõi." : "Bạn sẽ nhận nhắc hạn và thông báo khi thông tin thay đổi.");
+      if (next) await apiSend("PUT", `/api/competitions/${c.slug}/watch`, { notify_deadline: true, notify_changes: true });
+      else await apiSend("DELETE", `/api/competitions/${c.slug}/watch`);
+      toast("good", next ? "Bạn sẽ nhận nhắc hạn và thông báo khi thông tin thay đổi." : "Đã bỏ theo dõi.");
     } catch (e) {
+      setWatching(!next);
       toast("bad", (e as Error).message);
     } finally {
       setBusy(false);
@@ -117,7 +121,7 @@ export function CompetitionActions({ competition: c, forms }: { competition: Com
           Xem thể lệ <ArrowUpRight className="size-4" aria-hidden />
         </a>
       )}
-      <Button variant="ghost" className={iconOnPhone} onClick={toggleWatch} loading={busy} aria-pressed={watching} title={watching ? "Đang theo dõi" : "Theo dõi"}>
+      <Button variant="ghost" className={iconOnPhone} onClick={toggleWatch} aria-pressed={watching} title={watching ? "Đang theo dõi" : "Theo dõi"}>
         {watching ? <BellOff className="size-4" aria-hidden /> : <Bell className="size-4" aria-hidden />}
         <span className={phoneLabel}>{watching ? "Đang theo dõi" : "Theo dõi"}</span>
       </Button>
