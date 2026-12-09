@@ -5,7 +5,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from conexus.api.deps import current_user, optional_user, verified_user
@@ -109,7 +109,7 @@ def team_payload(db: Session, team: Team, viewer: User | None) -> dict:
         apps = db.scalars(
             select(TeamApplication).where(TeamApplication.team_id == team.id, TeamApplication.status == "pending")
         ).all()
-        out["pending"] = [_app_payload(db, a) for a in apps]
+        out["pending"] = _app_payloads(db, apps)
     if is_member:
         rules = competition_rules(db, comp.id)
         facts = [person_facts(db, db.get(Profile, uuid.UUID(m["user_id"]))) for m in members]
@@ -126,26 +126,46 @@ def team_payload(db: Session, team: Team, viewer: User | None) -> dict:
     return out
 
 
+def _by_id(db: Session, model, ids) -> dict:
+    ids = {i for i in ids if i is not None}
+    if not ids:
+        return {}
+    key = model.user_id if model is Profile else model.id
+    return {getattr(x, key.key): x for x in db.scalars(select(model).where(key.in_(ids)))}
+
+
+def _app_payloads(db: Session, apps) -> list[dict]:
+    """Applications with their person, team, role and competition, loaded in one query per kind."""
+    profiles = _by_id(db, Profile, (a.user_id for a in apps))
+    teams = _by_id(db, Team, (a.team_id for a in apps))
+    roles = _by_id(db, TeamRole, (a.team_role_id for a in apps))
+    comps = _by_id(db, Competition, (t.competition_id for t in teams.values()))
+    out = []
+    for a in apps:
+        prof, team, role = profiles[a.user_id], teams[a.team_id], roles.get(a.team_role_id)
+        out.append(
+            {
+                "id": str(a.id),
+                "direction": a.direction,
+                "status": a.status,
+                "message": a.message,
+                "role": role.title if role else None,
+                "created_at": a.created_at.isoformat(),
+                "expires_at": a.expires_at.isoformat() if a.expires_at else None,
+                "user": {"user_id": str(a.user_id), "handle": prof.handle, "display_name": prof.display_name},
+                "team": {
+                    "id": str(team.id),
+                    "name": team.name,
+                    "slug": team.slug,
+                    "competition": card(comps[team.competition_id]),
+                },
+            }
+        )
+    return out
+
+
 def _app_payload(db: Session, a: TeamApplication) -> dict:
-    prof = db.get(Profile, a.user_id)
-    team = db.get(Team, a.team_id)
-    role = db.get(TeamRole, a.team_role_id) if a.team_role_id else None
-    return {
-        "id": str(a.id),
-        "direction": a.direction,
-        "status": a.status,
-        "message": a.message,
-        "role": role.title if role else None,
-        "created_at": a.created_at.isoformat(),
-        "expires_at": a.expires_at.isoformat() if a.expires_at else None,
-        "user": {"user_id": str(a.user_id), "handle": prof.handle, "display_name": prof.display_name},
-        "team": {
-            "id": str(team.id),
-            "name": team.name,
-            "slug": team.slug,
-            "competition": card(db.get(Competition, team.competition_id)),
-        },
-    }
+    return _app_payloads(db, [a])[0]
 
 
 # ----------------------------------------------------------------------------------------------- CRUD
@@ -350,9 +370,9 @@ def my_applications(user: User = Depends(current_user), db: Session = Depends(ge
         )
     ).all()
     return {
-        "invitations": [_app_payload(db, a) for a in incoming],
-        "requests": [_app_payload(db, a) for a in outgoing],
-        "to_review": [_app_payload(db, a) for a in to_review],
+        "invitations": _app_payloads(db, incoming),
+        "requests": _app_payloads(db, outgoing),
+        "to_review": _app_payloads(db, to_review),
     }
 
 
@@ -433,27 +453,69 @@ def set_member_role(
 
 @router.get("/me/teams")
 def my_teams(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    rows = db.scalars(
-        select(Team)
+    """The viewer's teams with what each one needs from them. A fixed number of queries whatever the team count."""
+    rows = db.execute(
+        select(Team, TeamMember)
         .join(TeamMember, TeamMember.team_id == Team.id)
-        .where(TeamMember.user_id == user.id, TeamMember.status == "active")
+        .where(TeamMember.user_id == user.id, TeamMember.status == "active", Team.status != "disbanded")
         .order_by(Team.updated_at.desc())
     ).all()
-    return {
-        "teams": [
+    if not rows:
+        return {"teams": []}
+    ids = [t.id for t, _ in rows]
+    active = (TeamMember.team_id.in_(ids)) & (TeamMember.status == "active")
+    members: dict = {}
+    for team_id, role_id, n in db.execute(
+        select(TeamMember.team_id, TeamMember.team_role_id, func.count())
+        .where(active)
+        .group_by(TeamMember.team_id, TeamMember.team_role_id)
+    ):
+        members.setdefault(team_id, {})[role_id] = n
+    roles: dict = {}
+    for r in db.scalars(
+        select(TeamRole).where(TeamRole.team_id.in_(ids)).order_by(TeamRole.team_id, TeamRole.position)
+    ):
+        roles.setdefault(r.team_id, []).append(r)
+    comps = _by_id(db, Competition, (t.competition_id for t, _ in rows))
+    owned = [t.id for t, _ in rows if t.owner_id == user.id]
+    pending = dict(
+        db.execute(
+            select(TeamApplication.team_id, func.count())
+            .where(
+                TeamApplication.team_id.in_(owned),
+                TeamApplication.direction == "request",
+                TeamApplication.status == "pending",
+            )
+            .group_by(TeamApplication.team_id)
+        ).all()
+        if owned
+        else []
+    )
+    unread = chat.unread_counts(db, user.id, ids)
+    out = []
+    for t, m in rows:
+        filled = members.get(t.id, {})
+        own_role = next((r.title for r in roles.get(t.id, []) if r.id == m.team_role_id), None)
+        out.append(
             {
                 "id": str(t.id),
                 "slug": t.slug,
                 "name": t.name,
                 "status": t.status,
                 "is_owner": t.owner_id == user.id,
-                "members": len(svc.active_members(db, t.id)),
+                "my_role": own_role or m.role_title,
+                "members": sum(filled.values()),
                 "max_members": t.max_members,
-                "competition": card(db.get(Competition, t.competition_id)),
+                "recruitment_open": t.recruitment_open,
+                "open_roles": [r.title for r in roles.get(t.id, []) if filled.get(r.id, 0) < r.slots]
+                if t.recruitment_open
+                else [],
+                "pending_requests": pending.get(t.id, 0),
+                "chat_unread": unread.get(t.id, 0),
+                "competition": card(comps[t.competition_id]),
             }
-            for t in rows
-        ]
-    }
+        )
+    return {"teams": out}
 
 
 @router.get("/r/{slug}")
