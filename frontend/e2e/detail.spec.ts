@@ -35,9 +35,15 @@ test("an open condition keeps the verdict at 'not enough information' with the p
   await apiLogin(page.request, "minhanh@example.com");
   const c = await api<CompetitionDetail>(request, "GET", `/api${startup}`);
   const endpoint = `/api/admin/competitions/${c.id}`;
+  // A real profile gap for the profile action: no study year (restored at the end).
+  const { study_year } = await api<{ study_year: number | null }>(page.request, "GET", "/api/me/profile");
+  expect(study_year).not.toBeNull();
+  await api(page.request, "PATCH", "/api/me/profile", { study_year: null });
   try {
     await api(request, "PATCH", endpoint, { eligibility_rules: [
       ...c.eligibility_rules,
+      { kind: "study_year_range", params: { min: 1, max: 4 } },
+      // The profile does not ask for a date of birth, so an age limit is the student's own check, never a profile gap.
       { kind: "age_range", params: { min: 18, max: 25 } },
       { kind: "other", params: { scope: "team" }, raw_text: "Đội phải có ít nhất hai thành viên." },
       { kind: "other", params: { exclusion: true }, raw_text: "Thành viên ban tổ chức không được dự thi." },
@@ -45,15 +51,18 @@ test("an open condition keeps the verdict at 'not enough information' with the p
     await page.goto(startup);
     const panel = page.getByRole("region", { name: "Điều kiện tham gia" });
     await expect(panel.getByText("Chưa đủ thông tin để kết luận", { exact: true })).toBeVisible();
-    await expect(panel.getByText(/^Hồ sơ chưa có ngày sinh\./)).toBeVisible();
+    await expect(panel.getByText(/^Hồ sơ chưa có năm học\./)).toBeVisible();
     await expect(panel.getByRole("link", { name: "Cập nhật hồ sơ" })).toHaveAttribute("href", "/settings");
     const team = panel.getByText("Đội phải có ít nhất hai thành viên.");
     await expect(team).toBeHidden();
     await panel.getByText("Xem chi tiết điều kiện").click();
-    await expect(panel.getByRole("link", { name: "Thêm ngày sinh vào hồ sơ" })).toHaveAttribute("href", "/settings");
+    await expect(panel.getByRole("link", { name: "Thêm năm học vào hồ sơ" })).toHaveAttribute("href", "/settings");
+    await expect(panel.getByRole("link", { name: /ngày sinh/ })).toHaveCount(0);
+    await expect(panel.getByText("Độ tuổi 18–25", { exact: false })).toBeVisible();
     await expect(team).toBeVisible();
     await expect(panel.getByText("Thành viên ban tổ chức không được dự thi.", { exact: false })).toBeVisible();
     await expect(panel.getByText("Cần tự xác nhận", { exact: true })).toBeVisible();
+    await api(page.request, "PATCH", "/api/me/profile", { study_year });
     await api(request, "PATCH", endpoint, { eligibility_rules: [
       { kind: "student_status", params: { levels: ["high_school"] }, raw_text: "Chỉ dành cho học sinh trung học." },
     ] });
@@ -62,6 +71,7 @@ test("an open condition keeps the verdict at 'not enough information' with the p
     await expect(panel.getByText("Yêu cầu: Học sinh trung học.", { exact: true })).toBeVisible();
   } finally {
     await api(request, "PATCH", endpoint, { eligibility_rules: c.eligibility_rules });
+    await api(page.request, "PATCH", "/api/me/profile", { study_year });
   }
 });
 

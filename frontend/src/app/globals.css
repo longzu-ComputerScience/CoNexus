@@ -191,7 +191,43 @@
   }
 }
 
+/*
+ * Motion tokens (see src/lib/motion.ts for the language). Feedback is near-instant, a reveal is short, a move that
+ * carries an object between places is the longest and still under 300 ms. One ease-out curve for things arriving
+ * or responding (fast start: the response is visible in the first frame); a symmetric one only for a move.
+ */
+:root {
+  --motion-press: 90ms;
+  --motion-reveal: 160ms;
+  --motion-move: 280ms;
+  --motion-ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --motion-ease-move: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Connection: the poster moves from the card to the page header. The rest of the page swaps at once: the content
+   never waits for an animation, so the default crossfade of the page is turned off. A view transition still costs
+   about two frames before the new page shows (32-50 ms measured, the same with the root left out of it). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-group(.poster-morph) {
+  animation-duration: var(--motion-move);
+  animation-timing-function: var(--motion-ease-move);
+}
+::view-transition-old(.poster-morph),
+::view-transition-new(.poster-morph) {
+  /* Both snapshots have the poster's own aspect ratio; fill the group instead of letterboxing a stretched copy. */
+  height: 100%;
+  animation-duration: var(--motion-move);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
   *,
   *::before,
   *::after {
@@ -271,4 +307,38 @@
   to {
     transform: translateX(300%);
   }
+}
+
+/* LoaderMark: nodes light up in turn along the outline of the network (top, left, lower left, bottom, right). */
+.logo-loader g:first-child {
+  opacity: 0.45;
+}
+.logo-loader circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: logo-node 1.25s ease-in-out infinite;
+}
+.logo-loader circle:nth-child(2) { animation-delay: 0.15s; }
+.logo-loader circle:nth-child(4) { animation-delay: 0.3s; }
+.logo-loader circle:nth-child(5) { animation-delay: 0.45s; }
+.logo-loader circle:nth-child(3) { animation-delay: 0.6s; }
+@keyframes logo-node {
+  0%, 55%, 100% {
+    opacity: 0.4;
+    transform: scale(0.75);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo-loader g:first-child { opacity: 1; }
+  .logo-loader circle { animation: none; }
+}
+
+/* A wait that outlasts this delay is shown; a faster one never flashes anything. The delay is not a minimum: the
+   element is removed the moment the wait ends. Reduced motion keeps the delay and drops the fade. */
+.wait-reveal {
+  animation: fade-in 160ms ease-out 450ms both;
 }

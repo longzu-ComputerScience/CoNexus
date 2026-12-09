@@ -39,3 +39,15 @@ export function Mark({ className, title = "CoNexus" }: { className?: string; tit
     </svg>
   );
 }
+
+/**
+ * The mark as a waiting indicator: the five nodes light up one after another around the network. Decorative only;
+ * the caller provides the status text. With reduced motion it is the plain mark (see .logo-loader in globals.css).
+ */
+export function LoaderMark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="30.60 9.45 140.30 140.30" className={`logo-loader ${className ?? ""}`} aria-hidden focusable="false">
+      {SYMBOL}
+    </svg>
+  );
+}

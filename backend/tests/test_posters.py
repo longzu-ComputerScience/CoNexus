@@ -23,7 +23,7 @@ def _png(w: int, h: int) -> bytes:
 def test_render_makes_small_webp_copies_and_refuses_what_is_not_a_raster_image():
     out = posters.render(_png(1200, 1800))
     thumb, tw, th = out["thumb"]
-    assert (tw, th) == (192, 288) and thumb[8:12] == b"WEBP"
+    assert (tw, th) == (320, 480) and thumb[8:12] == b"WEBP"
     assert out["large"][1:] == (1067, 1600)
     for bad in (b"<svg xmlns='http://www.w3.org/2000/svg'/>", b"not an image", b"\x89PNG\r\n\x1a\n" + b"0" * 50):
         with pytest.raises(posters.PosterError):
@@ -59,7 +59,28 @@ def test_cleared_image_is_rendered_once_served_small_and_dropped_when_removed(
     assert card["image"]["thumb_url"].startswith(f"/api/competitions/{competition}/poster/thumb?v=")
     r = anon.get(card["image"]["thumb_url"])
     assert r.status_code == 200 and r.headers["content-type"] == "image/webp"
-    assert "immutable" in r.headers["cache-control"]
+    # Each versioned URL has fixed bytes, kept by the browser only (no shared cache may outlive a revocation) and
+    # fresh for a day, after which the browser asks again: 304 while the poster is still shown.
+    assert r.headers["cache-control"] == "private, max-age=86400"
+    again = anon.get(card["image"]["thumb_url"], headers={"If-None-Match": r.headers["etag"]})
+    assert again.status_code == 304 and not again.content
+    for stale in (f"/api/competitions/{competition}/poster/thumb", card["image"]["thumb_url"] + "1"):
+        miss = anon.get(stale)
+        assert miss.status_code == 404 and miss.headers["cache-control"] == "no-store"
+
+    # A new rendering gets a new URL; the old one stops answering.
+    with session_factory()() as db:
+        comp = db.get(Competition, comp_id)
+        posters.store(db, comp, comp.image_url, posters.render(_png(600, 800)))
+        comp.image_cached_at = comp.image_cached_at.replace(year=comp.image_cached_at.year + 1)
+        db.commit()
+    fresh = next(
+        i
+        for i in anon.get("/api/competitions", params={"status": "all", "page_size": 50}).json()["items"]
+        if i["slug"] == competition
+    )["image"]["thumb_url"]
+    assert fresh != card["image"]["thumb_url"]
+    assert anon.get(fresh).status_code == 200 and anon.get(card["image"]["thumb_url"]).status_code == 404
 
     # Removing the image drops the copies at once; the endpoint has nothing to serve.
     assert mod.patch(f"/api/admin/competitions/{comp_id}", json={"image": None}).status_code == 200
@@ -68,7 +89,9 @@ def test_cleared_image_is_rendered_once_served_small_and_dropped_when_removed(
         assert db.scalar(select(PosterRendition).where(PosterRendition.competition_id == comp_id)) is None
 
 
-def test_unreviewed_candidates_are_never_fetched(competition, monkeypatch):  # noqa: F811
+def test_candidates_that_cannot_become_previews_are_never_fetched(competition, monkeypatch):  # noqa: F811
+    # Since source previews (test_source_previews.py) an unreviewed candidate may be fetched, but only one that
+    # passes the preview check; an address that does not look like the poster still waits for a moderator.
     def boom(url):
         raise AssertionError("must not fetch an image without a right to show it")
 
@@ -77,8 +100,11 @@ def test_unreviewed_candidates_are_never_fetched(competition, monkeypatch):  # n
         comp = db.scalar(select(Competition).where(Competition.slug == competition))
         comp.image_url, comp.image_rights, comp.image_origin = "https://x.example.org/a.png", "unreviewed", "source"
         db.commit()
+        assert posters.render_job(db, {"competition_id": str(comp.id)}) == {"skipped": "relevance unknown"}
+        comp.image_rights = "rejected"
+        db.commit()
         assert posters.render_job(db, {"competition_id": str(comp.id)}) == {"skipped": "no displayable image"}
-        assert posters.render_job(db, {"competition_id": str(uuid.uuid4())}) == {"skipped": "no displayable image"}
+        assert posters.render_job(db, {"competition_id": str(uuid.uuid4())}) == {"skipped": "no image"}
 
 
 # ------------------------------------------------------------------------------ relevance and source-level rights

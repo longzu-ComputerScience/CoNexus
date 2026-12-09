@@ -14,9 +14,13 @@ import { forwardRef } from "react";
 type Variant = "primary" | "secondary" | "ghost" | "danger" | "link";
 type Size = "sm" | "md" | "lg";
 
+// Response: a press shows in the first frame (a 1 px drop, compositor-only `translate`), colours follow within the
+// press token. Not on a disabled button, and not on text links.
 const base =
-  "inline-flex items-center justify-center gap-2 rounded-md font-medium whitespace-nowrap transition-colors " +
+  "inline-flex items-center justify-center gap-2 rounded-md font-medium whitespace-nowrap " +
+  "transition-[color,background-color,border-color,translate] duration-(--motion-press) ease-(--motion-ease-out) " +
   "disabled:opacity-50 disabled:cursor-not-allowed select-none";
+const press = "enabled:active:translate-y-px [a&]:active:translate-y-px";
 const variants: Record<Variant, string> = {
   primary: "bg-brand-strong text-white hover:bg-[var(--brand-strong-hover)]",
   secondary: "bg-surface text-ink border border-line-strong hover:bg-surface-2",
@@ -31,7 +35,7 @@ const sizes: Record<Size, string> = {
 };
 
 export function buttonClass(variant: Variant = "primary", size: Size = "md", className?: string) {
-  return clsx(base, variants[variant], variant !== "link" && sizes[size], className);
+  return clsx(base, variants[variant], variant !== "link" && [sizes[size], press], className);
 }
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size; loading?: boolean };

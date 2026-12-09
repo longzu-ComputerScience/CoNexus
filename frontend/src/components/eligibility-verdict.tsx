@@ -21,12 +21,11 @@ export const RULE_LABEL: Record<string, string> = {
 };
 
 const PROFILE_FIELD: Record<string, string> = {
-  student_status: "trường đang học",
+  student_status: "trường hoặc năm học",
   institution_in: "trường đang học",
   city_in: "nơi học tập",
   study_year_range: "năm học",
   discipline_in: "lĩnh vực học",
-  age_range: "ngày sinh",
 };
 
 export type EligibilityData = { status: EligibilityStatus; rules_stated?: boolean; basis?: "verified" | "declared" | null; rules: RuleResult[] };

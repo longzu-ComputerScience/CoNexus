@@ -112,3 +112,110 @@ def test_sparse_profiles_still_get_open_competitions_with_a_plain_note(make_user
         db.commit()
         rec = next(r for r in recommend_competitions(db, uid, limit=500) if r["competition"].id == cid)
         assert rec["reasons"][0].startswith("Phù hợp chuyên ngành")
+
+
+# --- Discover: suggestions shown above the list are left out of the list ---------------------------------------------
+
+
+def _all_pages(client, extra: str = "", page_size: int = 5) -> tuple[list[str], int, list]:
+    ids, page, total, pages = [], 1, None, []
+    while True:
+        r = client.get(f"/api/competitions?page_size={page_size}&page={page}{extra}").json()
+        total = r["total"] if total is None else total
+        assert r["total"] == total, "the total must not change from page to page"
+        pages.append(r)
+        ids += [c["id"] for c in r["items"]]
+        if page * page_size >= r["total"]:
+            return ids, total, pages
+        page += 1
+
+
+def _fake_recommender(monkeypatch, ids: list[str]):
+    """Stands in for the recommender so the test decides what is suggested (including a duplicate)."""
+    from conexus.api import competitions as api
+
+    def fake(db, user_id, *a, **k):
+        return [
+            {
+                "competition": db.get(Competition, uuid.UUID(i)),
+                "status": "open",
+                "reasons": ["Lý do"],
+                "cautions": [],
+                "eligibility": "eligible",
+                "best_role": None,
+            }
+            for i in ids
+        ]
+
+    monkeypatch.setattr(api, "recommend_competitions", fake)
+
+
+def test_discover_leaves_the_shown_suggestions_out_of_every_page(make_user, monkeypatch):
+    user = make_user("Khám phá")
+    with session_factory()() as db:
+        for i in range(12):
+            _comp(db, f"Cuộc thi khám phá {i}", [])
+        db.commit()
+    everything, total, _ = _all_pages(user)
+    assert len(everything) == len(set(everything)) == total >= 12
+    # Five candidates, one repeated: only the first three distinct ones are shown and left out.
+    candidates = [everything[3], everything[0], everything[3], everything[7], everything[9], everything[11]]
+    _fake_recommender(monkeypatch, candidates)
+    shown = [everything[3], everything[0], everything[7]]
+
+    listed, listed_total, pages = _all_pages(user, "&suggest=true")
+    assert [s["id"] for s in pages[0]["suggestions"]["items"]] == shown
+    assert all(p["suggestions"]["items"] == pages[0]["suggestions"]["items"] for p in pages)
+    assert len(listed) == len(set(listed)), "no competition twice across pages"
+    assert set(listed) == set(everything) - set(shown), "nothing outside the suggestions goes missing"
+    assert listed_total == total - 3 and everything[9] in listed and everything[11] in listed
+    assert all(len(p["items"]) == 5 for p in pages[:-1]), "pages stay full"
+    # The order of the rest is the list's own order.
+    assert listed == [i for i in everything if i not in shown]
+
+
+def test_discover_shows_everything_when_there_are_no_suggestions(make_user, anon, monkeypatch):
+    user = make_user("Không gợi ý")
+    everything, total, _ = _all_pages(user)
+
+    # Signed out: no suggestions, nothing excluded.
+    r = anon.get("/api/competitions?page_size=50&suggest=true").json()
+    assert r["suggestions"] is None and r["total"] == total
+
+    # Searching or filtering: the suggestions are not on the page, so nothing is excluded.
+    _fake_recommender(monkeypatch, everything[:3])
+    for extra in ("&q=cuộc thi", "&category=ai_data", "&status=all", "&free=true"):
+        r = user.get(f"/api/competitions?page_size=50&suggest=true{extra}").json()
+        assert r["suggestions"] is None
+
+    # The recommender fails: the catalogue is unaffected.
+    from conexus.api import competitions as api
+
+    def broken(*a, **k):
+        raise RuntimeError("recommender down")
+
+    monkeypatch.setattr(api, "recommend_competitions", broken)
+    r = user.get("/api/competitions?page_size=50&suggest=true").json()
+    assert r["suggestions"] is None and r["total"] == total
+
+    # No suggestions (personalisation off or nothing fits): an empty block, nothing excluded.
+    _fake_recommender(monkeypatch, [])
+    r = user.get("/api/competitions?page_size=50&suggest=true").json()
+    assert r["suggestions"] == {"items": []} and r["total"] == total
+
+
+def test_discover_suggestions_follow_the_real_recommender_and_the_profile(make_user):
+    user = make_user("Gợi ý thật")
+    uid = uuid.UUID(user.user["id"])
+    with session_factory()() as db:
+        db.get(Profile, uid).interest_categories = ["ai_data"]
+        _comp(db, "Cuộc thi AI cho gợi ý", [{"kind": "student_status", "params": {"levels": ["undergraduate"]}}])
+        db.commit()
+    r = user.get("/api/competitions?page_size=50&suggest=true").json()
+    shown = [s["id"] for s in r["suggestions"]["items"]]
+    assert 0 < len(shown) <= 3 and not set(shown) & {c["id"] for c in r["items"]}
+    assert all("reasons" in s and "cautions" in s for s in r["suggestions"]["items"])
+    # Turning personalisation off changes the set on the next request; nothing stays hidden.
+    assert user.patch("/api/me/profile", json={"personalization_enabled": False}).status_code == 200
+    after = user.get("/api/competitions?page_size=50&suggest=true").json()
+    assert after["suggestions"] == {"items": []} and after["total"] == r["total"] + len(shown)

@@ -19,7 +19,7 @@ from conexus.models import (
     SourceDocument,
     Team,
 )
-from conexus.models.competitions import DISPLAYABLE_IMAGE_RIGHTS
+from conexus.models.competitions import DISPLAYABLE_IMAGE_RIGHTS, PREVIEW_IMAGE_RIGHTS
 from conexus.skills.taxonomy import load_taxonomy
 
 KEY_FIELDS = [
@@ -78,21 +78,35 @@ def card(
     }
 
 
+def poster_version(c: Competition) -> int | None:
+    """Identifies the stored renditions: a new rendering gets a new value, so each versioned URL has fixed bytes."""
+    return int(c.image_cached_at.timestamp()) if c.image_cached_at else None
+
+
 def image_json(c: Competition) -> dict | None:
-    """The cover image, only when there is a recorded right to show it."""
+    """The cover image, only when there is a basis to show it. A source preview is shown only through our resized
+    copy, so it appears once the worker has made one; `rights` and `source_url` let the page credit it as a preview
+    from that page rather than as material the organiser gave us."""
     if not c.image_url or c.image_rights not in DISPLAYABLE_IMAGE_RIGHTS:
+        return None
+    v = poster_version(c)
+    if c.image_rights in PREVIEW_IMAGE_RIGHTS and v is None:
         return None
     out = {
         "url": c.image_url,
         "alt": c.image_alt or c.title,
         "origin": c.image_origin,
+        "rights": c.image_rights,
+        "source_url": c.image_source_url,
         "thumb_url": None,
         "full_url": None,
+        "thumb_size": None,
     }
-    if c.image_cached_at:  # resized copies stored by competitions/posters.py; the version busts browser caches
-        v = int(c.image_cached_at.timestamp())
+    if v is not None:  # resized copies stored by competitions/posters.py
         out["thumb_url"] = f"/api/competitions/{c.slug}/poster/thumb?v={v}"
         out["full_url"] = f"/api/competitions/{c.slug}/poster/large?v={v}"
+        if c.thumb_width and c.thumb_height:  # the poster's box before its bytes arrive (no layout shift)
+            out["thumb_size"] = [c.thumb_width, c.thumb_height]
     return out
 
 

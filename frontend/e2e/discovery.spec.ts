@@ -1,6 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
+import { login } from "./helpers";
+
 test("anonymous visitor searches competitions and inspects provenance", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Cuộc thi cho sinh viên" })).toBeVisible();
@@ -100,3 +102,93 @@ for (const path of ["/", "/login", "/register", "/about/data", "/about/privacy"]
     expect(serious.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
   });
 }
+
+test("suggestions are not repeated in the list below them, on any page", async ({ page }) => {
+  const hrefs = (scope: string) => page.locator(`${scope} article h3 a`).evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Gợi ý cho bạn" })).toHaveCount(0); // signed out
+  await login(page, "minhanh@example.com");
+  await page.goto("/");
+  const suggestions = page.locator('section[aria-labelledby="rec-title"]');
+  await expect(suggestions.getByRole("heading", { name: "Gợi ý cho bạn" })).toBeVisible();
+  const suggested = await hrefs('section[aria-labelledby="rec-title"]');
+  expect(suggested.length).toBeGreaterThan(0);
+  expect(suggested.length).toBeLessThanOrEqual(3);
+  const results = 'section[aria-labelledby="results-title"]';
+  await expect(page.locator(results).getByRole("heading", { name: /cuộc thi khác/ })).toBeVisible();
+  const listed = await hrefs(results);
+  expect(listed.filter((h) => suggested.includes(h))).toEqual([]);
+  if (await page.getByRole("link", { name: /Trang sau/ }).count()) {
+    await page.goto("/?page=2");
+    expect((await hrefs(results)).filter((h) => suggested.includes(h))).toEqual([]);
+  }
+  // With a filter the suggestions are not shown, so nothing is left out of the list.
+  await page.goto("/?status=all");
+  await expect(page.getByRole("heading", { name: "Gợi ý cho bạn" })).toHaveCount(0);
+});
+
+test("resting on a card prefetches that page, so the click needs no request; a quick click still works", async ({ page }) => {
+  await page.goto("/");
+  const links = page.locator('section[aria-labelledby="results-title"] article h3 a');
+  const facts = page.getByRole("complementary", { name: "Thông tin chính" });
+
+  // Pointer rests on the card: the whole page is fetched ahead, so it opens even with that page's requests blocked.
+  const first = links.nth(0);
+  const href = (await first.getAttribute("href"))!;
+  const prefetched = page.waitForResponse((r) => new URL(r.url()).pathname === decodeURI(href) && r.request().headers()["next-router-prefetch"] !== undefined);
+  await first.hover();
+  await prefetched;
+  await page.waitForLoadState("networkidle");
+  await page.route((url) => url.pathname === decodeURI(href), (route) => route.abort());
+  await first.click();
+  await expect(facts).toBeVisible();
+  await expect(page).toHaveURL(href);
+  await page.unrouteAll();
+
+  // A click with no rest before it (Playwright moves and presses at once) fetches on click and gives feedback.
+  await page.goto("/");
+  const second = links.nth(1);
+  const target = (await second.getAttribute("href"))!;
+  await second.click();
+  await expect(page).toHaveURL(target);
+  await expect(facts).toBeVisible();
+});
+
+test("a slow page shows a delayed status with the mark; a fast one never flashes it", async ({ page }) => {
+  // Records whether the delayed status was ever painted visibly.
+  await page.addInitScript(() => {
+    const w = window as unknown as { __shown: boolean };
+    w.__shown = false;
+    const check = () => {
+      const el = document.querySelector(".wait-reveal");
+      if (el && parseFloat(getComputedStyle(el).opacity) > 0.01) w.__shown = true;
+      requestAnimationFrame(check);
+    };
+    requestAnimationFrame(check);
+  });
+  await page.goto("/");
+  const links = page.locator('section[aria-labelledby="results-title"] article h3 a');
+  const wait = page.getByText("Đang mở cuộc thi…");
+  const facts = page.getByRole("complementary", { name: "Thông tin chính" });
+
+  // Fast server (local): the page arrives well inside the delay, and the status never shows.
+  await links.nth(3).click();
+  await expect(facts).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { __shown: boolean }).__shown)).toBe(false);
+  await page.goBack();
+  // Slow server: hold the page's request so the navigation stays pending.
+  const href = (await links.nth(2).getAttribute("href"))!;
+  let release!: () => void;
+  const held = new Promise<void>((r) => (release = r));
+  await page.route((url) => url.pathname === decodeURI(href), async (route) => {
+    await held;
+    await route.continue();
+  });
+  await links.nth(2).click();
+  await expect(page.locator("article [data-loading]")).toHaveCount(1); // immediate: the bar on the clicked card
+  await expect(page.getByRole("status").filter({ hasText: "Đang mở" })).toHaveCount(1);
+  await expect(wait).toBeVisible(); // after the reveal delay
+  release();
+  await expect(facts).toBeVisible();
+  await expect(wait).toHaveCount(0); // gone the moment the page is ready
+});

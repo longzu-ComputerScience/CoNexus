@@ -1,16 +1,18 @@
 from __future__ import annotations
 
+import logging
+from dataclasses import replace
 from datetime import date
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Header, Query, Response
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from conexus.api.deps import ROLE_RANK, current_user, optional_user, verified_user
-from conexus.competitions.views import card, counts, detail, provenance
+from conexus.competitions.views import card, counts, detail, poster_version, provenance
 from conexus.db import get_db
 from conexus.errors import AppError, not_found
 from conexus.ingestion import pipeline
@@ -51,9 +53,26 @@ def get_competition(db: Session, slug: str, viewer: User | None = None) -> Compe
     return c
 
 
+log = logging.getLogger(__name__)
+
+# How many suggestions Discover shows above the list; those competitions are left out of the list itself.
+DISCOVER_SUGGESTIONS = 3
+
+
+def _suggestion(r: dict) -> dict:
+    return {
+        **card(r["competition"], status=r["status"]),
+        "reasons": r["reasons"],
+        "cautions": r["cautions"],
+        "eligibility": r["eligibility"],
+        "best_role": r["best_role"],
+    }
+
+
 @router.get("/competitions")
 def list_competitions(
     db: Session = Depends(get_db),
+    viewer: User | None = Depends(optional_user),
     q: str | None = Query(default=None, max_length=200),
     category: list[str] = Query(default=[]),
     mode: list[str] = Query(default=[]),
@@ -67,7 +86,28 @@ def list_competitions(
     recruiting: bool = False,
     page: int = Query(default=1, ge=1, le=200),
     page_size: int = Query(default=20, ge=1, le=50),
+    suggest: bool = False,
 ):
+    """`suggest=true` (Discover): for a signed-in viewer browsing without a query or filter, the response also carries
+    the suggestions shown above the list, and the list leaves them out. If suggestions fail, the list is unchanged."""
+    browsing = not (q or "").strip() and not (
+        category or mode or city or discipline or deadline_before or team_size or cross_university or free or recruiting
+    )
+    suggestions: dict | None = None
+    exclude: set = set()
+    if suggest and viewer is not None and browsing and status == "active":
+        try:
+            shown: list[dict] = []
+            for r in recommend_competitions(db, viewer.id):
+                if len(shown) == DISCOVER_SUGGESTIONS:
+                    break
+                if all(r["competition"].id != x["competition"].id for x in shown):
+                    shown.append(r)
+            suggestions = {"items": [_suggestion(r) for r in shown]}
+            exclude = {r["competition"].id for r in shown}
+        except Exception:  # a recommender failure must not take the catalogue down with it
+            log.exception("discover suggestions failed")
+            db.rollback()
     f = Filters(
         categories=category,
         modes=mode,
@@ -80,7 +120,12 @@ def list_competitions(
         recruiting=recruiting,
         disciplines=discipline,
     )
-    hits, total, parsed = search(db, q, f, page=page, page_size=page_size)
+    hits, total, parsed = search(db, q, f, page=page, page_size=page_size, exclude=exclude)
+    # Nothing open matches: say whether closed or ended competitions do, so an empty page can tell "nothing like this
+    # is open now" from "nothing like this at all". Computed only for an empty search, so it costs nothing otherwise.
+    inactive_total = None
+    if total == 0 and not browsing and f.status == "active":
+        _, inactive_total, _ = search(db, q, replace(f, status="all"), page=1, page_size=1)
     teams, pool = counts(db, [h.competition.id for h in hits])
     return {
         "items": [
@@ -103,6 +148,10 @@ def list_competitions(
         # Counts per category under the other filters, so chips that lead nowhere can be hidden. Only for browsing:
         # with a free-text query the result set is ranked, and counts of the unranked set would not match it.
         "category_counts": None if (q or "").strip() else category_counts(db, f),
+        # null: not asked for, signed out, searching or filtering, or the recommender failed.
+        "suggestions": suggestions,
+        # Only when a search or filter over open competitions found none: how many match in any status.
+        "inactive_total": inactive_total,
     }
 
 
@@ -136,17 +185,40 @@ def get_detail(
 
 
 @router.get("/competitions/{slug}/poster/{size}")
-def poster(slug: str, size: Literal["thumb", "large"], db: Session = Depends(get_db)):
-    """A stored, resized copy of a displayable poster. Never fetches anything: not an image proxy."""
+def poster(
+    slug: str,
+    size: Literal["thumb", "large"],
+    v: int | None = None,
+    if_none_match: str | None = Header(default=None),
+    db: Session = Depends(get_db),
+):
+    """A stored, resized copy of a displayable poster. Never fetches anything: not an image proxy.
+
+    Only the current versioned URL (`?v=`, from image_json) answers, so the bytes behind a URL never change. The
+    cache is private (no shared cache may keep a copy we cannot purge) and fresh for a day, not a week and not
+    `immutable`: a browser that already holds a copy can show it without asking until it goes stale, so a day is the
+    bound on how long a withdrawn poster can linger on a device that kept an old page open. After that the browser
+    revalidates with the ETag and gets 304 if the poster is still shown, 404 if it was withdrawn. New pages stop
+    linking a withdrawn poster at once.
+    """
     c = get_competition(db, slug)
     r = db.get(PosterRendition, (c.id, size))
-    if r is None or c.image_rights not in DISPLAYABLE_IMAGE_RIGHTS or r.source_url != c.image_url:
+    if (
+        r is None
+        or c.image_rights not in DISPLAYABLE_IMAGE_RIGHTS
+        or r.source_url != c.image_url
+        or v is None
+        or v != poster_version(c)
+    ):
         raise not_found("Không có ảnh")
-    return Response(
-        content=r.data,
-        media_type=r.mime,
-        headers={"Cache-Control": "public, max-age=604800, immutable", "Content-Disposition": "inline"},
-    )
+    etag = f'"{size}-{v}"'
+    headers = {"Cache-Control": POSTER_CACHE, "ETag": etag}
+    if if_none_match and etag in (t.strip().removeprefix("W/") for t in if_none_match.split(",")):
+        return Response(status_code=304, headers=headers)
+    return Response(content=r.data, media_type=r.mime, headers={**headers, "Content-Disposition": "inline"})
+
+
+POSTER_CACHE = "private, max-age=86400"
 
 
 @router.get("/competitions/{slug}/provenance")
@@ -345,19 +417,7 @@ def my_interests(user: User = Depends(current_user), db: Session = Depends(get_d
 
 @router.get("/me/recommendations")
 def my_recommendations(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    recs = recommend_competitions(db, user.id)
-    return {
-        "items": [
-            {
-                **card(r["competition"], status=r["status"]),
-                "reasons": r["reasons"],
-                "cautions": r["cautions"],
-                "eligibility": r["eligibility"],
-                "best_role": r["best_role"],
-            }
-            for r in recs
-        ]
-    }
+    return {"items": [_suggestion(r) for r in recommend_competitions(db, user.id)]}
 
 
 @router.get("/competitions/{slug}/recommended-teams")

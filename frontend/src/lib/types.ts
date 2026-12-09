@@ -42,7 +42,17 @@ export type CompetitionCard = {
   teams_recruiting: number | null;
   pool_size: number | null;
   /** Only present when there is a recorded right to show it (organizer-provided or permission granted). */
-  image: { url: string; alt: string; origin: "organizer" | "moderator"; thumb_url?: string | null; full_url?: string | null } | null;
+  image: {
+    url: string;
+    alt: string;
+    origin: "organizer" | "moderator" | "source";
+    rights?: "organizer_provided" | "permission_granted" | "source_preview";
+    source_url?: string | null;
+    thumb_url?: string | null;
+    full_url?: string | null;
+    /** The small copy's pixel size, so the page can give the poster its box before it loads. */
+    thumb_size?: [number, number] | null;
+  } | null;
   matched_by?: string[];
   unconfirmed?: string[];
   reasons?: string[];

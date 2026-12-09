@@ -30,6 +30,8 @@ function basisLabel(b: string): string {
   if (b === "organizer") return "ban tổ chức tự cung cấp";
   if (b === "moderator") return "người kiểm duyệt ghi nhận quyền";
   if (b.startsWith("source_policy:")) return `quyền đã ghi nhận cho cả nguồn ${b.slice(14)}`;
+  if (b === "source_preview:auto") return "ảnh xem trước do chính trang nguồn công bố, qua kiểm tra tự động";
+  if (b === "source_preview:moderator") return "ảnh xem trước do chính trang nguồn công bố, người kiểm duyệt chấp nhận";
   return b;
 }
 
@@ -37,12 +39,16 @@ const RIGHTS_LABEL: Record<string, string> = {
   organizer_provided: "Ban tổ chức cung cấp",
   permission_granted: "Đã được phép sử dụng",
   unreviewed: "Chưa duyệt, chỉ người kiểm duyệt thấy",
+  source_preview: "Đang hiển thị như ảnh xem trước của trang nguồn (ghi nguồn; không phải giấy phép)",
+  rejected: "Đã bỏ; lần thu thập sau không đề xuất lại ảnh này",
 };
 
 /**
  * Cover image of a competition. A public URL is not a licence: a moderator publishes an image only with a basis on
  * record, and an organizer can only provide their own material. Images found on source pages arrive as unreviewed
- * candidates and are never shown publicly until approved here.
+ * candidates. The worker shows one by itself only as a credited source preview, when it passes the checks in backend
+ * competitions/posters.py; any other waits here, to be accepted (as the page's own preview, or with a permission on
+ * record) or removed. Removing a preview is remembered, so the next crawl does not bring it back.
  */
 export function ImagePanel({
   record,
@@ -58,9 +64,13 @@ export function ImagePanel({
   const toast = useToast();
   const [url, setUrl] = useState(record?.url ?? "");
   const [alt, setAlt] = useState(record?.alt ?? "");
-  const [rights, setRights] = useState(mode === "organizer" ? "organizer_provided" : "permission_granted");
-  const [busy, setBusy] = useState(false);
   const candidate = record?.rights === "unreviewed";
+  // The page's own preview image can be accepted as such (credited, never recorded as permission): the usual basis
+  // for a candidate, since a moderator rarely holds a permission. Only for that very image (the API checks too).
+  const previewable = mode === "moderator" && Boolean(record?.source_url) && (candidate || record?.rights === "source_preview");
+  const [rights, setRights] = useState(mode === "organizer" ? "organizer_provided" : previewable ? "source_preview" : "permission_granted");
+  const [busy, setBusy] = useState(false);
+  const preview = record?.rights === "source_preview";
 
   async function save(image: object | null, ok: string) {
     setBusy(true);
@@ -100,7 +110,7 @@ export function ImagePanel({
             {record.source_url && (
               <div className="min-w-0"><dt className="inline text-ink-3">Tìm thấy tại: </dt><dd className="inline break-all"><a className="link" href={record.source_url} target="_blank" rel="noopener noreferrer">{record.source_url}</a></dd></div>
             )}
-            {candidate && <dd className="text-accent">Kiểm tra ảnh đúng là poster của kỳ thi này (không phải logo, ảnh báo chí hay ảnh kỳ trước) và đã có cho phép trước khi duyệt.</dd>}
+            {candidate && <dd className="text-accent">Kiểm tra ảnh đúng là poster của kỳ thi này (không phải logo, ảnh báo chí hay ảnh kỳ trước). Chỉ chọn &quot;đã được cho phép&quot; khi có bằng chứng cho phép.</dd>}
           </dl>
         </div>
       )}
@@ -115,6 +125,9 @@ export function ImagePanel({
       {mode === "moderator" && (
         <Field label="Cơ sở sử dụng" htmlFor="img-rights">
           <Select id="img-rights" value={rights} onChange={(e) => setRights(e.target.value)}>
+            {previewable && (
+              <option value="source_preview" disabled={url.trim() !== record?.url}>Ảnh xem trước do chính trang nguồn công bố (ghi nguồn, không phải giấy phép)</option>
+            )}
             <option value="permission_granted">Đã được ban tổ chức / chủ sở hữu cho phép</option>
             <option value="organizer_provided">Ban tổ chức gửi trực tiếp cho CoNexus</option>
           </Select>
@@ -130,8 +143,8 @@ export function ImagePanel({
           {candidate && url.trim() === record?.url ? "Duyệt và hiển thị" : "Lưu ảnh bìa"}
         </Button>
         {record && (
-          <Button size="sm" variant="secondary" disabled={busy} onClick={() => save(null, candidate ? "Đã bỏ ảnh đề xuất." : "Đã gỡ ảnh bìa.")}>
-            {candidate ? "Bỏ ảnh đề xuất" : "Gỡ ảnh"}
+          <Button size="sm" variant="secondary" disabled={busy} onClick={() => save(null, candidate ? "Đã bỏ ảnh đề xuất." : preview ? "Đã gỡ ảnh xem trước; lần thu thập sau sẽ không đưa lại ảnh này." : "Đã gỡ ảnh bìa.")}>
+            {candidate ? "Bỏ ảnh đề xuất" : preview ? "Gỡ ảnh xem trước" : "Gỡ ảnh"}
           </Button>
         )}
       </div>

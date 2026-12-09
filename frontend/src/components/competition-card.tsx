@@ -5,7 +5,9 @@ import type { ReactNode } from "react";
 
 import { CATEGORY_LABEL, daysUntil, formatDate, formatVND, MODE_LABEL, relativeDeadline, STATUS_LABEL, teamSize, timeAgo, todayVN } from "@/lib/format";
 import type { CompetitionCard as Card, CompetitionStatus } from "@/lib/types";
-import { PosterThumb, PosterTint } from "./cover-image";
+import { posterMorphName } from "@/lib/motion";
+import { PosterBand } from "./cover-image";
+import { IntentLink } from "./intent-link";
 import { LinkPending } from "./link-pending";
 
 const STATUS_TONE: Record<CompetitionStatus, string> = {
@@ -69,30 +71,54 @@ function DeadlineTile({ c }: { c: Card }) {
   );
 }
 
-/** The line under the status. The tile already shows day and month, so while registration is live this line
- *  says what the tile cannot: the time of day and how long is left. The full date is always read out. */
+/** Day and month, plus the year when it is not this year. */
+function shortDate(iso: string): string {
+  const [y, m, d] = iso.slice(0, 10).split("-");
+  return `${d}/${m}${y !== todayVN().slice(0, 4) ? `/${y}` : ""}`;
+}
+
+/** When a past day was: how long ago within a year, the year beyond that. */
+function ago(iso: string, days: number): string {
+  if (days < 1) return "hôm nay";
+  if (days < 31) return `${days} ngày trước`;
+  if (days < 365) return `${Math.round(days / 30)} tháng trước`;
+  return `năm ${iso.slice(0, 4)}`;
+}
+
+/** The line under the status. The tile shows the deadline's day and month and the status label says where
+ *  registration stands, so the line says what neither can: while registration is live, the time of day and how long
+ *  is left; before it opens, when it opens; after it closes, how long ago, or when the event ended. The full deadline
+ *  is always read out (the tile is hidden from assistive technology). */
 function DeadlineLine({ c }: { c: Card }) {
   if (!c.deadline) {
-    return <>{c.status === "upcoming" && c.opens_on ? `Mở đăng ký ${formatDate(c.opens_on)}` : "Chưa rõ hạn đăng ký"}</>;
+    return <>{c.status === "upcoming" && c.opens_on ? `Mở đăng ký ${shortDate(c.opens_on)}` : "Chưa rõ hạn đăng ký"}</>;
   }
-  const live = c.status === "open" || c.status === "closing_soon";
-  const rel = live ? relativeDeadline(c.deadline) : null;
-  const full = `Hạn đăng ký ${c.deadline.time ? `${c.deadline.time} ` : ""}${formatDate(c.deadline.date)}`;
-  if (!rel) {
-    const opens = c.status === "upcoming" && c.opens_on ? ` · mở ${formatDate(c.opens_on)}` : "";
-    return <>{`Hạn ${c.deadline.time ? `${c.deadline.time} ` : ""}${formatDate(c.deadline.date)}${opens}`}</>;
+  const { date, time } = c.deadline;
+  const left = daysUntil(date);
+  const year = date.slice(0, 4) !== todayVN().slice(0, 4) ? `năm ${date.slice(0, 4)}` : null;
+  let parts: (string | null)[];
+  if (c.status === "open" || c.status === "closing_soon") {
+    parts = [time ? `Hạn ${time}` : null, relativeDeadline(c.deadline), year];
+  } else if (c.status === "upcoming") {
+    parts = c.opens_on ? [`Mở đăng ký ${shortDate(c.opens_on)}`] : [time ? `Hạn ${time}` : null, year];
+  } else if (c.status === "ended" && c.event_ends_on) {
+    parts = [`Kết thúc ${shortDate(c.event_ends_on)}`];
+  } else if (left < 0 && (c.status === "closed" || c.status === "ended")) {
+    parts = [`Đóng đăng ký ${ago(date, -left)}`];
+  } else {
+    parts = [];
   }
+  const visible = parts.filter(Boolean).join(" · ") || `Hạn ${shortDate(date)}`;
   return (
     <>
-      <span className="sr-only">{full}. </span>
-      <span aria-hidden>{c.deadline.time ? `Hạn ${c.deadline.time} · ` : ""}</span>
-      {rel}
-      {c.deadline.date.slice(0, 4) !== todayVN().slice(0, 4) && <span aria-hidden> · năm {c.deadline.date.slice(0, 4)}</span>}
+      <span className="sr-only">{`Hạn đăng ký ${time ? `${time} ` : ""}${formatDate(date)}. `}</span>
+      <span aria-hidden>{visible}</span>
     </>
   );
 }
 
-export function CompetitionCard({ c, priority, children }: { c: Card; priority?: boolean; children?: ReactNode }) {
+/** morph: this card's poster moves into the competition page's header on opening (unique names: one list per page). */
+export function CompetitionCard({ c, priority, morph, children }: { c: Card; priority?: boolean; morph?: boolean; children?: ReactNode }) {
   const size = teamSize(c.team_min, c.team_max);
   const prize = c.prize_total_vnd ? formatVND(c.prize_total_vnd) : null;
   const where = c.participation_mode === "unknown" ? c.venue_city : [MODE_LABEL[c.participation_mode], c.venue_city].filter(Boolean).join(" · ");
@@ -108,15 +134,13 @@ export function CompetitionCard({ c, priority, children }: { c: Card; priority?:
     <article
       className={clsx(
         "group relative flex h-full flex-col overflow-hidden rounded-lg border border-line bg-surface",
-        "transition-[border-color,box-shadow] duration-150 hover:border-line-strong hover:shadow-pop",
+        "transition-[border-color,box-shadow] duration-150 hover:border-line-strong hover:shadow-pop has-[[data-loading]]:border-brand",
         "has-[.card-link:focus-visible]:outline-2 has-[.card-link:focus-visible]:outline-offset-2 has-[.card-link:focus-visible]:outline-[var(--focus)]",
       )}
     >
-      {c.image && <PosterTint src={c.image.thumb_url ?? c.image.url} className="inset-x-0 top-0 h-36" />}
-      {c.image && <PosterThumb image={c.image} priority={priority} className="absolute right-4 top-4 h-24 w-[72px] shadow-sm" />}
+      {c.image && <PosterBand image={c.image} priority={priority} morph={morph ? posterMorphName(c.slug) : undefined} className="h-32 border-b border-line" />}
       <div className="relative flex flex-1 flex-col p-4">
-        {/* With a poster, the top block keeps clear of the 72x96 frame and is at least as tall as it. */}
-        <div className={clsx(c.image && "min-h-24 pr-[84px]")}>
+        <div>
         <div className="flex items-center gap-3">
           <DeadlineTile c={c} />
           <div className="min-w-0">
@@ -125,10 +149,10 @@ export function CompetitionCard({ c, priority, children }: { c: Card; priority?:
           </div>
         </div>
         <h3 className="mt-3 line-clamp-3 text-[16px] font-semibold leading-snug text-ink">
-          <Link href={href} className="card-link after:absolute after:inset-0 focus-visible:outline-none group-hover:underline decoration-1 underline-offset-4">
+          <IntentLink href={href} className="card-link after:absolute after:inset-0 focus-visible:outline-none group-hover:underline decoration-1 underline-offset-4">
             {c.title}
-            <LinkPending />
-          </Link>
+            <LinkPending wait="Đang mở cuộc thi…" />
+          </IntentLink>
         </h3>
         {!c.image && c.has_overview && c.summary && <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-ink-2">{c.summary}</p>}
         {c.organizer && <p className="mt-1 line-clamp-1 text-[13px] text-ink-2" title={c.organizer}>{c.organizer}</p>}

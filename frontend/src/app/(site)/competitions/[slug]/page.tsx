@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 
 import { StatusLabel } from "@/components/competition-card";
 import { PosterHeader } from "@/components/cover-image";
+import { posterMorphName } from "@/lib/motion";
 import { CompetitionActions } from "@/components/hub/actions";
 import { EligibilityPanel } from "@/components/hub/eligibility";
 import { KeyFacts } from "@/components/hub/facts";
@@ -94,7 +95,7 @@ export default async function CompetitionPage(props: PageProps<"/competitions/[s
       </nav>
 
       <header className="mt-4">
-        <PosterHeader image={c.image} actions={<CompetitionActions competition={c} forms={forms} />}>
+        <PosterHeader image={c.image} morph={posterMorphName(c.slug)} actions={<CompetitionActions competition={c} forms={forms} />}>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <StatusLabel status={c.status} />
             {rel && c.status !== "cancelled" && <span className="tabular text-[13px] text-ink-2">{rel}</span>}

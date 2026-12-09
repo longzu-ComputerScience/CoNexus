@@ -9,7 +9,8 @@ import useSWR from "swr";
 import { ApiError, apiSend, fetcher } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import type { CompetitionDetail } from "@/lib/types";
-import { Button, Note, Spinner } from "../ui";
+import { LoaderMark } from "../brand";
+import { Button, Note } from "../ui";
 import { type Block, Blocks } from "./blocks";
 
 type ChatResult = {
@@ -136,7 +137,10 @@ export function Assistant({ focusSlug, initialQuestion }: { focusSlug?: string; 
         )}
         {pending && (
           <li className="flex items-center gap-3">
-            <Spinner label="Đang tra cứu dữ liệu" />
+            {/* The long wait of the app (a model call): the mark's nodes, as for a slow page, not a generic spinner. */}
+            <span role="status" className="inline-flex items-center gap-2 text-sm text-ink-3">
+              <LoaderMark className="size-5" /> Đang tra cứu dữ liệu
+            </span>
             <Button variant="ghost" size="sm" onClick={() => abort.current?.abort()}>
               <Square className="size-3.5" aria-hidden /> Dừng
             </Button>

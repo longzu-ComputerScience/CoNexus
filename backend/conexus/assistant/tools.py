@@ -334,8 +334,7 @@ def _profile_gaps(ctx: Ctx, prof: Profile) -> list[dict]:
         gap("desired_roles", "Vai trò mong muốn", "Đội và công cụ ghép đội dựa vào vai trò để đề xuất bạn.")
     if not prof.availability:
         gap("availability", "Lịch rảnh trong tuần", "Giúp đánh giá độ trùng lịch khi ghép đội.")
-    if prof.date_of_birth is None:
-        gap("date_of_birth", "Ngày sinh (chỉ dùng để kiểm tra độ tuổi)", "Một số cuộc thi giới hạn độ tuổi.")
+    # No date of birth: the profile does not ask for it (see PROFILE_KINDS in matching/eligibility.py).
     skills = summarize(ctx.db, prof.user_id, include_hidden=False)
     if not skills:
         gap(

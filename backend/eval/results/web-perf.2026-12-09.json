@@ -1,0 +1,681 @@
+{
+ "note": "scripts/perf.mjs via npm run e2e -- --perf [--latency 400]; production build, isolated stack, Edge, medians of 10-20 runs on one machine. baseline = b758e9c; candidate = intent prefetch + delayed status (this change).",
+ "runs": {
+  "baseline_0ms": {
+   "measured_at": "2026-12-09T07:51:31.727Z",
+   "runs": 20,
+   "slugs": [
+    "sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-2026",
+    "cuoc-thi-anh-22nd-wildlife-2026",
+    "the-conqueror-2027",
+    "cuoc-thi-khoi-nghiep-nganh-tra-gentea-2026-vi-xanh-viet",
+    "cuoc-thi-sang-tac-video-clip-va-infographic-ve-phong-chong-tac-hai-thuoc-la-tren-tiktok-2026"
+   ],
+   "api_calls_per_render": {
+    "anonymous": [
+     "/api/competitions/cuoc-thi-anh-22nd-wildlife-2026"
+    ],
+    "signed_in": [
+     "/api/competitions/the-conqueror-2027"
+    ]
+   },
+   "api_detail": {
+    "anonymous": {
+     "latency_ms": {
+      "p50": 28.3,
+      "p95": 60.9,
+      "n": 20
+     },
+     "sql_statements": {
+      "p50": 10,
+      "p95": 10,
+      "n": 20
+     },
+     "payload_bytes": {
+      "p50": 39563,
+      "p95": 119036,
+      "n": 20
+     }
+    },
+    "signed_in": {
+     "latency_ms": {
+      "p50": 42.9,
+      "p95": 94.3,
+      "n": 20
+     },
+     "sql_statements": {
+      "p50": 15,
+      "p95": 15,
+      "n": 20
+     },
+     "payload_bytes": {
+      "p50": 39615,
+      "p95": 119088,
+      "n": 20
+     }
+    }
+   },
+   "ssr_detail": {
+    "anonymous": {
+     "ttfb_ms": {
+      "p50": 31.1,
+      "p95": 39,
+      "n": 20
+     },
+     "html_ms": {
+      "p50": 33.3,
+      "p95": 40.7,
+      "n": 20
+     },
+     "html_bytes": {
+      "p50": 69196,
+      "p95": 84132,
+      "n": 20
+     }
+    },
+    "signed_in": {
+     "ttfb_ms": {
+      "p50": 33.1,
+      "p95": 45.3,
+      "n": 20
+     },
+     "html_ms": {
+      "p50": 34.7,
+      "p95": 47.4,
+      "n": 20
+     },
+     "html_bytes": {
+      "p50": 69256,
+      "p95": 84192,
+      "n": 20
+     }
+    }
+   },
+   "browser_cold": {
+    "anonymous": {
+     "lcp_ms": {
+      "p50": 140,
+      "p95": 256,
+      "n": 10
+     },
+     "cls": {
+      "p50": 0,
+      "p95": 0
+     },
+     "nav_ttfb_ms": {
+      "p50": 45.3,
+      "p95": 100.5,
+      "n": 10
+     },
+     "js_bytes_compressed": {
+      "p50": 341271,
+      "p95": 345811,
+      "n": 10
+     }
+    },
+    "signed_in": {
+     "lcp_ms": {
+      "p50": 124,
+      "p95": 144,
+      "n": 10
+     },
+     "cls": {
+      "p50": 0,
+      "p95": 0
+     },
+     "nav_ttfb_ms": {
+      "p50": 41.6,
+      "p95": 49.5,
+      "n": 10
+     },
+     "js_bytes_compressed": {
+      "p50": 343668,
+      "p95": 343668,
+      "n": 10
+     }
+    }
+   },
+   "client_navigation": {
+    "api_calls_first_click": [
+     {
+      "path": "/api/competitions/sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-2026",
+      "completed_ms_after_click": 70
+     },
+     {
+      "path": "/api/competitions/sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-2026/teams",
+      "completed_ms_after_click": 106
+     }
+    ],
+    "to_feedback_ms": {
+     "p50": 37.6,
+     "p95": 56.5,
+     "n": 10
+    },
+    "to_content_ms": {
+     "p50": 124,
+     "p95": 166,
+     "n": 10
+    },
+    "tab_click_event_ms": {
+     "p50": 16,
+     "p95": 24,
+     "n": 10
+    }
+   },
+   "client_navigation_after_hover": {
+    "to_content_ms": {
+     "p50": 120.2,
+     "p95": 154.5,
+     "n": 10
+    }
+   }
+  },
+  "baseline_400ms": {
+   "measured_at": "2026-12-09T07:52:59.355Z",
+   "runs": 20,
+   "slugs": [
+    "sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-2026",
+    "cuoc-thi-anh-22nd-wildlife-2026",
+    "the-conqueror-2027",
+    "cuoc-thi-khoi-nghiep-nganh-tra-gentea-2026-vi-xanh-viet",
+    "cuoc-thi-sang-tac-video-clip-va-infographic-ve-phong-chong-tac-hai-thuoc-la-tren-tiktok-2026"
+   ],
+   "api_calls_per_render": {
+    "anonymous": [
+     "/api/competitions/cuoc-thi-anh-22nd-wildlife-2026"
+    ],
+    "signed_in": [
+     "/api/competitions/the-conqueror-2027"
+    ]
+   },
+   "api_detail": {
+    "anonymous": {
+     "latency_ms": {
+      "p50": 436.3,
+      "p95": 474.4,
+      "n": 20
+     },
+     "sql_statements": {
+      "p50": 10,
+      "p95": 10,
+      "n": 20
+     },
+     "payload_bytes": {
+      "p50": 39563,
+      "p95": 119036,
+      "n": 20
+     }
+    },
+    "signed_in": {
+     "latency_ms": {
+      "p50": 435.9,
+      "p95": 461.3,
+      "n": 20
+     },
+     "sql_statements": {
+      "p50": 15,
+      "p95": 15,
+      "n": 20
+     },
+     "payload_bytes": {
+      "p50": 39615,
+      "p95": 119088,
+      "n": 20
+     }
+    }
+   },
+   "ssr_detail": {
+    "anonymous": {
+     "ttfb_ms": {
+      "p50": 449.5,
+      "p95": 456.8,
+      "n": 20
+     },
+     "html_ms": {
+      "p50": 451.8,
+      "p95": 460.3,
+      "n": 20
+     },
+     "html_bytes": {
+      "p50": 69196,
+      "p95": 84132,
+      "n": 20
+     }
+    },
+    "signed_in": {
+     "ttfb_ms": {
+      "p50": 446.5,
+      "p95": 471.4,
+      "n": 20
+     },
+     "html_ms": {
+      "p50": 449,
+      "p95": 472.7,
+      "n": 20
+     },
+     "html_bytes": {
+      "p50": 69256,
+      "p95": 84192,
+      "n": 20
+     }
+    }
+   },
+   "browser_cold": {
+    "anonymous": {
+     "lcp_ms": {
+      "p50": 528,
+      "p95": 644,
+      "n": 10
+     },
+     "cls": {
+      "p50": 0,
+      "p95": 0
+     },
+     "nav_ttfb_ms": {
+      "p50": 452.3,
+      "p95": 464.9,
+      "n": 10
+     },
+     "js_bytes_compressed": {
+      "p50": 341271,
+      "p95": 345811,
+      "n": 10
+     }
+    },
+    "signed_in": {
+     "lcp_ms": {
+      "p50": 528,
+      "p95": 576,
+      "n": 10
+     },
+     "cls": {
+      "p50": 0,
+      "p95": 0
+     },
+     "nav_ttfb_ms": {
+      "p50": 462.8,
+      "p95": 471.8,
+      "n": 10
+     },
+     "js_bytes_compressed": {
+      "p50": 346407,
+      "p95": 346407,
+      "n": 10
+     }
+    }
+   },
+   "client_navigation": {
+    "api_calls_first_click": [
+     {
+      "path": "/api/competitions/sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-2026",
+      "completed_ms_after_click": 504
+     },
+     {
+      "path": "/api/competitions/sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-2026/teams",
+      "completed_ms_after_click": 955
+     }
+    ],
+    "to_feedback_ms": {
+     "p50": 42.8,
+     "p95": 82.4,
+     "n": 10
+    },
+    "to_content_ms": {
+     "p50": 874.7,
+     "p95": 918.4,
+     "n": 10
+    },
+    "tab_click_event_ms": {
+     "p50": 24,
+     "p95": 32,
+     "n": 10
+    }
+   },
+   "client_navigation_after_hover": {
+    "to_content_ms": {
+     "p50": 858.8,
+     "p95": 875.4,
+     "n": 10
+    }
+   }
+  },
+  "candidate_0ms": {
+   "measured_at": "2026-12-09T08:07:48.278Z",
+   "runs": 20,
+   "slugs": [
+    "sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-2026",
+    "cuoc-thi-anh-22nd-wildlife-2026",
+    "the-conqueror-2027",
+    "cuoc-thi-khoi-nghiep-nganh-tra-gentea-2026-vi-xanh-viet",
+    "cuoc-thi-sang-tac-video-clip-va-infographic-ve-phong-chong-tac-hai-thuoc-la-tren-tiktok-2026"
+   ],
+   "api_calls_per_render": {
+    "anonymous": [
+     "/api/competitions/cuoc-thi-anh-22nd-wildlife-2026"
+    ],
+    "signed_in": [
+     "/api/competitions/the-conqueror-2027"
+    ]
+   },
+   "api_detail": {
+    "anonymous": {
+     "latency_ms": {
+      "p50": 24.3,
+      "p95": 34.9,
+      "n": 20
+     },
+     "sql_statements": {
+      "p50": 10,
+      "p95": 10,
+      "n": 20
+     },
+     "payload_bytes": {
+      "p50": 39563,
+      "p95": 119036,
+      "n": 20
+     }
+    },
+    "signed_in": {
+     "latency_ms": {
+      "p50": 33.2,
+      "p95": 52.8,
+      "n": 20
+     },
+     "sql_statements": {
+      "p50": 15,
+      "p95": 15,
+      "n": 20
+     },
+     "payload_bytes": {
+      "p50": 39615,
+      "p95": 119088,
+      "n": 20
+     }
+    }
+   },
+   "ssr_detail": {
+    "anonymous": {
+     "ttfb_ms": {
+      "p50": 35.3,
+      "p95": 62.2,
+      "n": 20
+     },
+     "html_ms": {
+      "p50": 38.1,
+      "p95": 65.6,
+      "n": 20
+     },
+     "html_bytes": {
+      "p50": 69196,
+      "p95": 84132,
+      "n": 20
+     }
+    },
+    "signed_in": {
+     "ttfb_ms": {
+      "p50": 32,
+      "p95": 55.5,
+      "n": 20
+     },
+     "html_ms": {
+      "p50": 33.7,
+      "p95": 58.7,
+      "n": 20
+     },
+     "html_bytes": {
+      "p50": 69256,
+      "p95": 84192,
+      "n": 20
+     }
+    }
+   },
+   "browser_cold": {
+    "anonymous": {
+     "lcp_ms": {
+      "p50": 140,
+      "p95": 276,
+      "n": 10
+     },
+     "cls": {
+      "p50": 0,
+      "p95": 0
+     },
+     "nav_ttfb_ms": {
+      "p50": 52,
+      "p95": 80.6,
+      "n": 10
+     },
+     "js_bytes_compressed": {
+      "p50": 342408,
+      "p95": 346948,
+      "n": 10
+     }
+    },
+    "signed_in": {
+     "lcp_ms": {
+      "p50": 140,
+      "p95": 172,
+      "n": 10
+     },
+     "cls": {
+      "p50": 0,
+      "p95": 0
+     },
+     "nav_ttfb_ms": {
+      "p50": 52,
+      "p95": 69.4,
+      "n": 10
+     },
+     "js_bytes_compressed": {
+      "p50": 344805,
+      "p95": 344805,
+      "n": 10
+     }
+    }
+   },
+   "client_navigation": {
+    "api_calls_first_click": [
+     {
+      "path": "/api/competitions/sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-2026",
+      "completed_ms_after_click": 69
+     },
+     {
+      "path": "/api/competitions/sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-2026/teams",
+      "completed_ms_after_click": 111
+     }
+    ],
+    "to_feedback_ms": {
+     "p50": 52.8,
+     "p95": 62.9,
+     "n": 10
+    },
+    "to_content_ms": {
+     "p50": 125.1,
+     "p95": 170.3,
+     "n": 10
+    },
+    "tab_click_event_ms": {
+     "p50": 16,
+     "p95": 24,
+     "n": 10
+    }
+   },
+   "client_navigation_after_hover": {
+    "to_content_ms": {
+     "p50": 69.5,
+     "p95": 95.4,
+     "n": 10
+    }
+   }
+  },
+  "candidate_400ms": {
+   "measured_at": "2026-12-09T08:09:05.761Z",
+   "runs": 20,
+   "slugs": [
+    "sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-2026",
+    "cuoc-thi-anh-22nd-wildlife-2026",
+    "the-conqueror-2027",
+    "cuoc-thi-khoi-nghiep-nganh-tra-gentea-2026-vi-xanh-viet",
+    "cuoc-thi-sang-tac-video-clip-va-infographic-ve-phong-chong-tac-hai-thuoc-la-tren-tiktok-2026"
+   ],
+   "api_calls_per_render": {
+    "anonymous": [
+     "/api/competitions/cuoc-thi-anh-22nd-wildlife-2026"
+    ],
+    "signed_in": [
+     "/api/competitions/the-conqueror-2027"
+    ]
+   },
+   "api_detail": {
+    "anonymous": {
+     "latency_ms": {
+      "p50": 433.3,
+      "p95": 464.4,
+      "n": 20
+     },
+     "sql_statements": {
+      "p50": 10,
+      "p95": 10,
+      "n": 20
+     },
+     "payload_bytes": {
+      "p50": 39563,
+      "p95": 119036,
+      "n": 20
+     }
+    },
+    "signed_in": {
+     "latency_ms": {
+      "p50": 440,
+      "p95": 461.1,
+      "n": 20
+     },
+     "sql_statements": {
+      "p50": 15,
+      "p95": 15,
+      "n": 20
+     },
+     "payload_bytes": {
+      "p50": 39615,
+      "p95": 119088,
+      "n": 20
+     }
+    }
+   },
+   "ssr_detail": {
+    "anonymous": {
+     "ttfb_ms": {
+      "p50": 438.4,
+      "p95": 457.2,
+      "n": 20
+     },
+     "html_ms": {
+      "p50": 440.8,
+      "p95": 459.3,
+      "n": 20
+     },
+     "html_bytes": {
+      "p50": 69196,
+      "p95": 84130,
+      "n": 20
+     }
+    },
+    "signed_in": {
+     "ttfb_ms": {
+      "p50": 443.7,
+      "p95": 471.7,
+      "n": 20
+     },
+     "html_ms": {
+      "p50": 445.5,
+      "p95": 475,
+      "n": 20
+     },
+     "html_bytes": {
+      "p50": 69256,
+      "p95": 84190,
+      "n": 20
+     }
+    }
+   },
+   "browser_cold": {
+    "anonymous": {
+     "lcp_ms": {
+      "p50": 516,
+      "p95": 668,
+      "n": 10
+     },
+     "cls": {
+      "p50": 0,
+      "p95": 0
+     },
+     "nav_ttfb_ms": {
+      "p50": 442.1,
+      "p95": 469.5,
+      "n": 10
+     },
+     "js_bytes_compressed": {
+      "p50": 342408,
+      "p95": 346948,
+      "n": 10
+     }
+    },
+    "signed_in": {
+     "lcp_ms": {
+      "p50": 528,
+      "p95": 568,
+      "n": 10
+     },
+     "cls": {
+      "p50": 0,
+      "p95": 0
+     },
+     "nav_ttfb_ms": {
+      "p50": 461.4,
+      "p95": 479,
+      "n": 10
+     },
+     "js_bytes_compressed": {
+      "p50": 347544,
+      "p95": 347544,
+      "n": 10
+     }
+    }
+   },
+   "client_navigation": {
+    "api_calls_first_click": [
+     {
+      "path": "/api/competitions/sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-2026",
+      "completed_ms_after_click": 497
+     },
+     {
+      "path": "/api/competitions/sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-2026/teams",
+      "completed_ms_after_click": 955
+     }
+    ],
+    "to_feedback_ms": {
+     "p50": 39.4,
+     "p95": 60.9,
+     "n": 10
+    },
+    "to_content_ms": {
+     "p50": 865.6,
+     "p95": 891.1,
+     "n": 10
+    },
+    "tab_click_event_ms": {
+     "p50": 16,
+     "p95": 24,
+     "n": 10
+    }
+   },
+   "client_navigation_after_hover": {
+    "to_content_ms": {
+     "p50": 248.6,
+     "p95": 345.8,
+     "n": 10
+    }
+   }
+  }
+ }
+}

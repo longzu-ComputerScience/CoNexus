@@ -145,7 +145,14 @@ _NOT_A_POSTER = re.compile(
 )
 
 
+# A page that asks search engines not to show its images, or no image preview, has opted out of previews elsewhere.
+_NO_IMAGE_PREVIEW = re.compile(r"noimageindex|max-image-preview\s*:\s*none|(^|[\s,])none($|[\s,])", re.I)
+
+
 def _declared_image(tree, events: list[dict], base_url: str) -> str | None:
+    robots = " ".join(tree.xpath('//meta[@name="robots" or @name="googlebot"]/@content'))
+    if _NO_IMAGE_PREVIEW.search(robots):
+        return None
     candidates = [
         *tree.xpath('//meta[@property="og:image" or @property="og:image:secure_url"]/@content'),
         *tree.xpath('//meta[@name="twitter:image" or @name="twitter:image:src"]/@content'),

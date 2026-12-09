@@ -16,9 +16,10 @@ from sqlalchemy import (
     String,
     Text,
     Time,
+    select,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TSVECTOR
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
 
 from conexus.db import Base, choice, ts_created, ts_updated, uuid_pk
 
@@ -48,14 +49,21 @@ PUBLICATION_STATES = ("draft", "review", "published", "disputed", "archived")
 VERIFICATION_STATES = ("unverified", "source_verified", "organizer_verified")
 LIFECYCLE_FLAGS = ("none", "cancelled", "postponed")
 DATA_ORIGINS = ("ingested", "organizer", "community", "moderator")
-# A public URL is not a licence. An image is shown only with a recorded basis for reuse; images found on a source
-# page are kept as unreviewed candidates for a moderator.
+# A public URL is not a licence. Images found on a source page start as unreviewed candidates. Two different bases
+# let one be shown:
+# - organizer_provided / permission_granted: the organiser's own material, or reuse permission on record;
+# - source_preview: the image the competition's own page publishes for link previews (og:image, JSON-LD), shown the
+#   way a link preview is: our small resized copy only, credited to and linking back to that page, removable at
+#   once, and only when it passes the automatic checks in competitions/posters.py (or a moderator accepts it). It is
+#   never recorded as permission.
 IMAGE_ORIGINS = ("organizer", "moderator", "source")
-IMAGE_RIGHTS = ("organizer_provided", "permission_granted", "unreviewed", "rejected")
-DISPLAYABLE_IMAGE_RIGHTS = ("organizer_provided", "permission_granted")
-# Reuse permission recorded once for a whole source, by an admin, with the evidence in image_policy_note. It covers
-# only images served from that source's own domain, and only sources that are the organiser's own site.
-IMAGE_POLICIES = ("none", "reuse_granted")
+IMAGE_RIGHTS = ("organizer_provided", "permission_granted", "source_preview", "unreviewed", "rejected")
+DISPLAYABLE_IMAGE_RIGHTS = ("organizer_provided", "permission_granted", "source_preview")
+# Shown only through the stored, resized copy (never the original URL), and labelled as a preview from the source.
+PREVIEW_IMAGE_RIGHTS = ("source_preview",)
+# A whole source's policy, recorded by an admin: reuse permission with the evidence in image_policy_note (covers only
+# images served from that source's own domain, and only the organiser's own site), or no previews from it at all.
+IMAGE_POLICIES = ("none", "reuse_granted", "no_preview")
 
 
 class Organization(Base):
@@ -416,3 +424,19 @@ class PosterRendition(Base):
     data: Mapped[bytes] = mapped_column(LargeBinary)
     source_url: Mapped[str] = mapped_column(String(600))
     created_at: Mapped[datetime] = ts_created()
+
+
+# The small copy's pixel size, loaded with the competition (two indexed lookups), so a card can give the poster its
+# box before the bytes arrive: no layout shift as it loads, and the right shape for the move into the header.
+Competition.thumb_width = column_property(
+    select(PosterRendition.width)
+    .where(PosterRendition.competition_id == Competition.id, PosterRendition.size == "thumb")
+    .correlate_except(PosterRendition)
+    .scalar_subquery()
+)
+Competition.thumb_height = column_property(
+    select(PosterRendition.height)
+    .where(PosterRendition.competition_id == Competition.id, PosterRendition.size == "thumb")
+    .correlate_except(PosterRendition)
+    .scalar_subquery()
+)

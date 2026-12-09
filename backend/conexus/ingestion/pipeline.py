@@ -341,9 +341,12 @@ def ingest_parsed(
     if title_item.value != comp.title and title_item.value not in (comp.aliases or []):
         comp.aliases = [*(comp.aliases or []), title_item.value][:10]
     before = (comp.image_url, comp.image_rights)
+    if not parsed.image_url and comp.image_rights == "source_preview" and comp.image_source_url == doc.url:
+        # The page no longer publishes a preview image (removed, or it now opts out of image previews).
+        posters.withdraw_preview(db, comp, remember=False)
     note_image_candidate(comp, parsed.image_url, doc.url, reliability, source=source)
     if (comp.image_url, comp.image_rights) != before:
-        posters.schedule(db, comp)  # resized copies when the image became displayable; old copies dropped
+        posters.schedule(db, comp)  # copies, or the preview check, for the new image; old copies dropped
     earlier_rules = (previous_extraction or {}).get("eligibility", [])
     current_rules = [
         {"kind": r.kind, "params": r.params, "raw_text": r.raw_text, "origin": r.origin} for r in comp.eligibility_rules
@@ -435,9 +438,14 @@ def note_image_candidate(
     for reuse). An official page's image replaces an aggregator's; an approved image is never touched, and a
     declined one is only replaced by a different image. If an admin has recorded reuse permission for the whole
     source (see image_policy_granted), an image from that source's own site is approved on that basis."""
-    if not image_url or comp.image_rights not in (None, "unreviewed", "rejected"):
+    if not image_url or comp.image_rights not in (None, "unreviewed", "rejected", "source_preview"):
         return
-    if comp.image_rights == "unreviewed" and comp.image_url and reliability not in ("official", "semi_official"):
+    if (
+        comp.image_rights in ("unreviewed", "source_preview")
+        and comp.image_url
+        and reliability not in ("official", "semi_official")
+        and page_url != comp.image_source_url  # the same page changing its own image is followed
+    ):
         return
     if comp.image_url != image_url:
         comp.image_url, comp.image_source_url = image_url, page_url

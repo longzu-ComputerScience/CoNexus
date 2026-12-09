@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from conexus.competitions.service import build_summary, refresh_search
 from conexus.db import utcnow
+from conexus.errors import AppError
 from conexus.ingestion.reconcile import record_human_value
 from conexus.models import Competition, CompetitionRequirement, CompetitionRound, EligibilityRule
 from conexus.models.competitions import CATEGORIES, ELIGIBILITY_KINDS
@@ -83,11 +84,12 @@ class RequirementIn(BaseModel):
 
 
 class ImageIn(BaseModel):
-    """A cover image the editor has the right to show (their own poster, or reuse permission on record)."""
+    """A cover image the editor may show: their own poster, reuse permission on record, or (moderators only) the
+    candidate the source page publishes, accepted as a source preview (shown as our resized copy, credited)."""
 
     url: str = Field(max_length=600, pattern=r"^https://[^\s/@]+\.[^\s/@]+/\S+$")
     alt: str = Field(min_length=3, max_length=300)
-    rights: Literal["organizer_provided", "permission_granted"]
+    rights: Literal["organizer_provided", "permission_granted", "source_preview"]
     source_url: str | None = Field(default=None, max_length=1000, pattern=r"^https?://\S+$")
 
     @field_validator("url")
@@ -172,18 +174,28 @@ DATES = ("registration_opens_on", "event_starts_on", "event_ends_on")
 
 def set_image(comp: Competition, image: ImageIn | None, *, origin: str) -> None:
     """Set or clear the cover image. An organizer can only vouch for their own material."""
-    if image is None and comp.image_rights == "unreviewed":
-        # Declining a suggestion is remembered, so the next crawl of the same page does not suggest it again.
+    if image is None and comp.image_rights in ("unreviewed", "source_preview"):
+        # Declining a suggestion, or removing a source preview, is remembered, so the next crawl of the same page
+        # does not bring the same image back (posters.schedule drops its copies).
         comp.image_rights, comp.image_rights_basis = "rejected", None
     elif image is None:
         comp.image_url = comp.image_alt = comp.image_source_url = comp.image_origin = comp.image_rights = None
         comp.image_rights_basis = None
     else:
+        candidate_url, candidate_page = comp.image_url, comp.image_source_url if comp.image_origin == "source" else None
         comp.image_url, comp.image_alt, comp.image_source_url = image.url, image.alt.strip(), image.source_url
         comp.image_origin = "organizer" if origin == "organizer" else "moderator"
-        comp.image_rights = "organizer_provided" if origin == "organizer" else image.rights
-        displayable = comp.image_rights in ("organizer_provided", "permission_granted")
-        comp.image_rights_basis = ("organizer" if origin == "organizer" else "moderator") if displayable else None
+        if origin == "organizer":
+            comp.image_rights, comp.image_rights_basis = "organizer_provided", "organizer"
+        elif image.rights == "source_preview":
+            # Only the candidate this page itself published: a preview is credited to that page, so it cannot be
+            # an image from somewhere else.
+            if image.url != candidate_url or not candidate_page:
+                raise AppError(422, "not_the_source_image", "Ảnh xem trước phải là ảnh do trang nguồn công bố.")
+            comp.image_origin, comp.image_source_url = "source", candidate_page
+            comp.image_rights, comp.image_rights_basis = "source_preview", "source_preview:moderator"
+        else:
+            comp.image_rights, comp.image_rights_basis = image.rights, "moderator"
     comp.image_updated_at = utcnow()
 
 

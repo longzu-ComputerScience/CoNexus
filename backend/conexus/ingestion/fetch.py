@@ -123,8 +123,15 @@ def assert_public_url(url: str) -> None:
 class Fetcher:
     """One instance per worker process. Thread-safe per-host politeness and robots caching."""
 
-    def __init__(self, user_agent: str | None = None, timeout: float | None = None, max_bytes: int | None = None):
+    def __init__(
+        self,
+        user_agent: str | None = None,
+        timeout: float | None = None,
+        max_bytes: int | None = None,
+        content_types: tuple[str, ...] = ALLOWED_CONTENT_TYPES,
+    ):
         s = get_settings()
+        self.content_types = content_types
         self.user_agent = user_agent or s.crawler_user_agent
         self.timeout = timeout or s.crawler_timeout_s
         self.max_bytes = max_bytes or s.crawler_max_bytes
@@ -256,6 +263,6 @@ class Fetcher:
         if res.status >= 400:
             raise FetchError(f"HTTP {res.status}", permanent=True, status=res.status)
         base_type = res.content_type.split(";")[0].strip()
-        if base_type and base_type not in ALLOWED_CONTENT_TYPES:
+        if base_type and base_type not in self.content_types:
             raise FetchError(f"unsupported content type {base_type}", permanent=True)
         return res

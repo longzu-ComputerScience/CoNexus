@@ -307,22 +307,70 @@ address, phone and other personal data are never extracted. The CV is not stored
 
 ## Competition posters
 
-Cards and the competition header show a poster only with a recorded right to show it. Layout, chosen after
-comparing it with a 16:9 cover band in the browser on portrait, landscape, square, dark, light and busy test posters
-(`frontend/e2e/fixtures/posters`, synthetic): the whole poster in a small fixed frame (72x96 on cards, 93x124 in
-the header), never cropped, plus a faint blurred tint of it behind the top of the card or header. The cover band
-cropped portrait posters to the point of cutting their titles and made cards with a poster almost half as tall
-again as cards without, leaving rows unbalanced; the frame keeps card heights equal and text on a plain surface.
-A failed image leaves its frame empty (also when it fails before hydration), so nothing moves.
+Cards and the competition header show a poster only with a recorded right to show it. Cards, chosen after
+comparing them with a 16:9 cover band in the browser on portrait, landscape, square, dark, light and busy test
+posters (`frontend/e2e/fixtures/posters`, synthetic): the whole poster in a small fixed frame (72x96), never
+cropped, plus a faint blurred tint of it behind the top of the card. The cover band cropped portrait posters to the
+point of cutting their titles and made cards with a poster almost half as tall again as cards without, leaving rows
+unbalanced; the frame keeps card heights equal and text on a plain surface. A failed image leaves its frame empty
+(also when it fails before hydration), so nothing moves.
 
-The header opens the full poster below the title and actions with "Xem poster", and closes with "Thu gọn" or Esc;
-the panel is inert when closed and has no transition under reduced motion. A scroll- or pull-driven reveal was
-considered and not used: pulling at the top of a page is pull-to-refresh on phones, `overscroll-behavior` (which
-could disable it) is not Baseline, scroll-driven animations (`animation-timeline`) only became Baseline in October
-2026, and a gesture is not discoverable or keyboard-accessible; wheel or touch handlers would hijack scrolling.
+**With real posters (2026-12-09, revised).** Once source previews made real posters visible (below), 40 of the 42
+shown were landscape, most at 1.75:1 (the size listing sites publish for link previews); the portrait frame shrank
+them to a 72x41 sliver. Cards and the header now share one band (`PosterBand`): a fixed 128 px band (144 px in the
+header on wider screens) holding the whole poster, `object-contain`, never cropped, over a blurred wash of itself,
+with the card's text below it on the plain surface. What sank the earlier band was cropping (`object-cover`), which
+cut portrait titles; containing shows a portrait poster whole, narrower. The cost is the one measured before: a card
+with a poster is 128 px taller than one without; the grid stretches each row and the card's tags stay at its foot,
+so the difference shows as space in the shorter card, not as a ragged row. The band keeps its height if the image
+fails. The card copy went from 288 to 480 px (a 1.75:1 poster is about 224x128 CSS px in the band, 448x256 on a 2x
+screen): thumbs now average 19 KB, at most 38 KB.
 
-Declared images (og:image, JSON-LD) found while crawling are only candidates for a moderator (see "Cover images"
-above). Two URL patterns that are never a competition's own poster (a site-wide `thumbnail.png`, news-photo crops)
+**Header (2026-12-09).** On the competition page the poster is the header's background (`PosterHeader`): a 112 px
+band above the title shows it blurred, with the whole poster in a small frame and "Xem poster". Opening grows that
+band, above the title, until the whole poster shows at its own aspect ratio over its blurred copy (height from the
+small copy's aspect ratio, so the band does not change size when the large copy arrives; at most 68vh); "Thu gọn
+poster", the same button, or Esc shrinks it. Nothing opens below the header, and the large copy is requested only on
+opening. Text never sits on the image: below the band the poster is covered by the surface at 96 % opacity, which
+is what keeps every header text colour at WCAG AA over any poster. At 90 % the amber status text drops to
+about 4:1 over a black poster; `e2e/posters.spec.ts` checks every visible header text against the cover composited
+over a black and a white pixel, in light and dark. The button keeps focus in both states; under reduced motion the
+poster appears without its fade.
+
+A scroll- or pull-driven reveal was considered and not used: pulling at the top of a page is pull-to-refresh on
+phones, `overscroll-behavior` (which could disable it) is not Baseline, scroll-driven animations (`animation-timeline`)
+only became Baseline in October 2026, and a gesture is not discoverable or keyboard-accessible; wheel or touch
+handlers would hijack scrolling. Growing the band upward in the literal sense (keeping the title fixed on screen)
+happens on its own when the header is partly scrolled out (browser scroll anchoring); at the top of the page the
+title moves down by the band's growth.
+
+**Source previews (2026-12-09).** Until now every crawled image waited for a moderator, so none of the 58
+candidates was shown. A third basis now sits between "permission on record" and "not shown":
+`image_rights = source_preview`, the image a competition's own page publishes for link previews (og:image,
+twitter:image, JSON-LD). It is never recorded as permission and is credited as "Ảnh xem trước từ {site}", linking to
+the page. The worker accepts one on its own only when every check holds: the page did not opt out (`noimageindex`,
+`max-image-preview:none` or `none` in its robots meta; such a page declares no image at all), the source is not
+marked `image_policy = no_preview` by an admin, robots.txt allows the image, the address looks like this
+competition's poster (relevance `likely_poster` or `possible_poster`, not shared with other competitions, not dated
+before this edition: on the labelled set this kept 15 images, 13 of them posters), and the bytes decode to at least
+240 px on the short side and no more than 3.2:1. It is shown only as our resized copy (a preview without a copy is
+not shown, so the original is never hot-linked). Anything else, `unknown` addresses included, waits for a moderator,
+who can accept the page's own image as a preview (`source_preview:moderator`; any other address is refused) or
+remove it. A removal is remembered (`rejected`), so the next crawl does not bring it back; a page that stops
+publishing the image drops the candidate; `no_preview` on a source withdraws its previews at once and lifting it
+checks them again. Network errors and HTTP 429/5xx are retried by the queue with backoff, up to four attempts; a
+404, a refusal or an unreadable image is not.
+
+Run on the catalogue on 2026-12-09 (`python -m conexus.cli poster-previews`): 58 candidates; 28 passed the address
+checks, 27 made copies and 1 waited on a stuck job (all by the worker; the first attempt found the Fetcher refusing
+`image/jpeg`, fixed by giving the poster fetcher its own image-only allowlist). A look at all 27 found one wrong (a
+museum's logo for a poster triennial), removed. Of the 30 left to a moderator, 15 were accepted after looking at
+them (the competition's own poster or key visual, of the right edition), 10 removed (logos, a site default, stock
+and event photos) and 5 left (two file names marked as AI-generated, a page of rules, two addresses now 404). 31
+of the 47 live competitions show a poster (`poster-report`: preview_auto 22, preview_moderator 9).
+
+Declared images (og:image, JSON-LD) found while crawling were, before source previews, only candidates for a
+moderator (see "Cover images" above). Two URL patterns that are never a competition's own poster (a site-wide `thumbnail.png`, news-photo crops)
 are dropped at discovery; logos, event photos and previous editions still need a person to look
 (`eval/images.py`). Classifying candidates with a vision model was not built: it would send images with no right
 to use them yet to an outside provider, and no local OCR or vision model is installed.
@@ -346,10 +394,17 @@ declined / unavailable. No source has a recorded permission today, so no image i
 96 px frame. When an image becomes displayable, the worker fetches it once through the crawler's Fetcher (public
 addresses only, before and after connecting and on every redirect; robots.txt; 8 MB cap), checks it decodes as
 JPEG, PNG, WebP or GIF within 40 megapixels, and stores WebP copies (288 px and 1600 px on the longest side) in
-`poster_renditions`. Cards and the header then load `/api/competitions/{slug}/poster/{thumb|large}` (versioned
-URL, cached for a week) and fall back to the original until the copies exist. The endpoint serves only stored
-copies of displayable images; it never fetches, so it is not an image proxy. Changing or removing the image drops
-the copies.
+`poster_renditions`. Cards and the header then load `/api/competitions/{slug}/poster/{thumb|large}?v=…` and fall
+back to the original until the copies exist. The endpoint serves only stored copies of displayable images; it never
+fetches, so it is not an image proxy. Changing or removing the image, or revoking the right to show it, drops the
+copies. `v` identifies the stored rendering and only the current one answers (any other, or none, is a 404), so the
+bytes behind a URL never change. Cache (revised 2026-12-09): `private, max-age=86400` with an ETag, no longer
+`max-age=604800, immutable`. Private, so no shared cache or CDN (which nothing here can purge) keeps a copy. Removal
+takes effect at once on the server and in every page rendered afterwards, but not on every device: a browser that
+already holds a copy may show it from its cache, without asking, until it goes stale, so a day is the bound on how
+long a withdrawn poster can linger on a device that kept an old page or its cache (a week and `immutable` made that
+a week). After a day the browser revalidates: 304 if the poster is still shown, 404 if it was withdrawn. The large
+copy is never served bigger than the original (a heavily compressed JPEG re-encoded at full size could be).
 
 ## Admin portal
 
@@ -464,7 +519,9 @@ string). This could not be checked here without access to the Vercel and Supabas
 | Two thin provider adapters (Anthropic SDK, OpenAI-compatible HTTP) | LiteLLM | Covers Anthropic, OpenAI, Gemini and gateways with one small dependency already present; tool-call shapes and error kinds stay explicit and tested |
 | Chat by polling with a sequence cursor | WebSocket / SSE / Redis pub-sub | Works across API processes and restarts with no new service; enough for small team rooms. Revisit with usage data |
 | Assistant tools read-only, drafts saved by the person | Letting the model save or invite | Excessive agency: writes that touch other people need a human decision |
-| Poster in a fixed frame next to the title | 16:9 cover band; poster as card background behind text | Band crops portrait posters and unbalances the grid; text over a poster depends on the image for contrast |
+| Poster in a fixed frame next to the title (until 2026-12-09) | 16:9 cover band; poster as card background behind text | Band crops portrait posters and unbalances the grid; text over a poster depends on the image for contrast |
+| Contained poster band above the card's text (2026-12-09) | Portrait frame; cropped cover band | Real posters are 1.75:1 landscape: the frame shrank them to a sliver; containing never crops; text stays off the image |
+| Source previews, checked, credited, removable | Moderator review of every image; showing every declared image | Review left 0 of 58 shown; showing all would include logos, stock photos and old editions (10 of 35 on the labelled set) |
 | Explicit "Xem poster" control | Pull- or scroll-to-expand header | Conflicts with pull-to-refresh, not discoverable, not keyboard-accessible |
 | Weighted score kept, three measured additions | Learning-to-rank, embeddings | No interaction data to train on; additions each beat their ablation on the benchmark |
 | Hybrid lexical + trigram + dense with RRF | Dense-only semantic search | Dense alone scored nDCG@10 0.28 on the judged set; lexical carries Vietnamese queries |
@@ -534,6 +591,63 @@ Responses that arrive after a newer query are ignored. While results load the li
 without blocking input. Analytics records a search only when its results stay on screen for 1.5 s (whether it was empty and the category, never the text), so intermediate results while typing are not counted. Measured on the dev
 corpus: one request per typing run, 356–444 ms from the last key to results, search API p50 130 ms and p95 155 ms
 (n=42); query embedding takes about 5 ms, so no cache was added.
+
+## Discover, navigation and honest gaps (2026-12-09)
+
+**Suggestions are not repeated below.** For a signed-in student browsing Discover without a query or filter,
+`GET /api/competitions?suggest=true` returns up to three suggestions ("Gợi ý cho bạn") and the list in one response;
+the list leaves those competitions out in SQL, before counting and paging, so every page is full, the total ("N cuộc
+thi khác") describes what is shown and the category counts keep the whole scope. With a query or filter, signed out,
+personalisation off, or a recommender error, there are no suggestions and nothing is left out.
+
+**Opening a competition.** No loading boundary (it slowed cold loads and shifted layout, evaluation section 12). The
+card's link (`components/intent-link.tsx`) prefetches the whole page once the user shows intent: the pointer rests
+on it for 80 ms, it holds keyboard focus for as long, or a finger touches it; a pass over the grid prefetches
+nothing extra. The prefetch carries the viewer's own cookie, lives in this browser's router cache for at most five
+minutes and is dropped by `router.refresh()` (sign-in, sign-out, the page's own actions). On click the card shows a
+thin bar and a brand border at once; if the page is still pending after 0.45 s, "Đang mở cuộc thi…" appears under
+the header with the animated mark (`LoaderMark`: the five nodes light in turn; a still mark under reduced motion).
+It has no minimum duration and disappears the moment the page is ready, fails or another navigation replaces it.
+Measured in evaluation section 17.
+
+**Empty search.** When a search or filter over open competitions finds nothing, the API also says how many match in
+any status (`inactive_total`, computed only for an empty result), so the page can say "nothing like this is open
+now" and offer those, instead of implying nothing like it exists. A failed request is a separate error state.
+
+**Facts the profile does not hold.** The profile does not ask for a date of birth, so an age limit is the student's
+own check ("Cần tự đối chiếu"), never "complete your profile", and neither the assistant nor the profile gaps ask
+for one. A competition only for school pupils or postgraduates stays "Chưa đủ thông tin" for a declared student
+until the study year says which, instead of counting the student as eligible.
+
+**Card deadlines.** The tile shows the deadline's day and month and the status label where registration stands; the
+line under them says what neither can: the time and days left while open, the opening date before it opens, how
+long ago it closed (the year beyond a year), or when the event ended. The full deadline is read to screen readers.
+
+## Motion (2026-12-09)
+
+The logo is five nodes joined by lines; the motion says the same three things and nothing else (`src/lib/motion.ts`,
+tokens `--motion-*` in `globals.css`):
+
+- **Connection.** An object the person chose keeps its identity as it moves to where it leads: the poster on a
+  Discover card moves into the competition page's header (React `<ViewTransition>` with a shared name, the browser's
+  View Transitions API; no library). Only the poster moves; the default crossfade of the page is off, so content is
+  never held back for an animation. It plays only when the page renders in the same commit as the navigation
+  (prefetched on intent); otherwise nothing animates and nothing waits. Browser Back swaps at once (React commits a
+  popstate synchronously). 280 ms, a symmetric ease; none under reduced motion (checked in `e2e/posters.spec.ts`).
+  Its price is about two frames before the new page shows (32-50 ms measured, evaluation section 18); kept because
+  it is the one motion that tells the student "this is the competition you picked", and feedback is not delayed.
+- **Continuity.** What stays the same does not move or flash: the site header, the poster band's height in every
+  state, the result list while a search refines (earlier work).
+- **Response.** A press shows in the first frame: buttons drop 1 px (`translate`, compositor-only, 90 ms); a click
+  on a card shows its bar and border at once; watching a competition flips immediately and is undone with the error
+  if the server refuses (`e2e/motion.spec.ts`). A wait is shown only when it is long: the mark's nodes after 0.45 s,
+  never a minimum duration.
+
+Considered and not used: directional slides between pages (every navigation would move all content, adding motion
+and latency that carry no information here); a crossfade of the whole page (holds the new content at partial opacity
+for about 250 ms); Motion for React (a new dependency for what the platform and React now do); staggered list entrances
+(delay the content they decorate); a `loading.tsx` skeleton (measured slower earlier, evaluation section 12). The
+loader keeps its one form, the mark, for page waits; buttons that wait on the server show a spinner in place.
 
 ## Sign in with Google (2026-12-08)
 

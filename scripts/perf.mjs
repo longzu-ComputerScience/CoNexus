@@ -110,6 +110,40 @@ async function coldLoads(signedIn) {
 }
 out.browser_cold = { anonymous: await coldLoads(false), signed_in: await coldLoads(true) };
 
+// Discover, cold, anonymous, on a laptop and a phone viewport: vitals, image bytes and request counts (posters are
+// the images on this page; cards load the small copy only).
+async function discoverCold(viewport, dpr) {
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: dpr });
+  const lcp = [], cls = [], imgBytes = [], imgCount = [], requests = [], lcpIsImage = [];
+  for (let i = 0; i < Math.min(RUNS, 10); i++) {
+    const page = await ctx.newPage();
+    await page.addInitScript(() => {
+      window.__v = { lcp: 0, cls: 0, lcpEl: "" };
+      new PerformanceObserver((l) => { for (const e of l.getEntries()) { window.__v.lcp = e.startTime; window.__v.lcpEl = e.element?.tagName ?? ""; } }).observe({ type: "largest-contentful-paint", buffered: true });
+      new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__v.cls += e.value; }).observe({ type: "layout-shift", buffered: true });
+    });
+    await page.goto(`${WEB}/`, { waitUntil: "networkidle" });
+    await page.waitForTimeout(300);
+    const r = await page.evaluate(() => {
+      const res = performance.getEntriesByType("resource");
+      const imgs = res.filter((e) => e.initiatorType === "img");
+      return { ...window.__v, img: imgs.reduce((a, e) => a + (e.encodedBodySize || 0), 0), imgN: imgs.length, n: res.length + 1 };
+    });
+    lcp.push(r.lcp); cls.push(r.cls); imgBytes.push(r.img); imgCount.push(r.imgN); requests.push(r.n); lcpIsImage.push(r.lcpEl === "IMG" ? 1 : 0);
+    await page.close();
+  }
+  await ctx.close();
+  return {
+    lcp_ms: stat(lcp), cls: { p50: +q(cls, 50).toFixed(3), p95: +q(cls, 95).toFixed(3) },
+    image_bytes: stat(imgBytes), image_requests: stat(imgCount), requests: stat(requests),
+    lcp_element_is_image_share: +(lcpIsImage.reduce((a, b) => a + b, 0) / lcpIsImage.length).toFixed(2),
+  };
+}
+out.discover_cold = {
+  laptop: await discoverCold({ width: 1366, height: 860 }, 1),
+  phone: await discoverCold({ width: 390, height: 844 }, 3),
+};
+
 // Client navigation: click a card on the list; time to the first visible change (URL or loading state) and to the
 // detail heading. Then the largest event duration of a click on the page (an INP proxy).
 {
@@ -155,6 +189,27 @@ out.browser_cold = { anonymous: await coldLoads(false), signed_in: await coldLoa
   }
   await ctx.close();
   out.client_navigation = { api_calls_first_click: navCalls, to_feedback_ms: stat(feedback), to_content_ms: stat(heading), tab_click_event_ms: inp.length ? stat(inp) : null };
+}
+
+// The same click after the pointer has rested on the card for 300 ms, as it does before most real clicks (a
+// Playwright click alone moves and presses at once). Shows what work done on hover saves after the click.
+{
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 860 } });
+  const heading = [];
+  for (let i = 0; i < Math.min(RUNS, 10); i++) {
+    const page = await ctx.newPage();
+    await page.goto(`${WEB}/`, { waitUntil: "networkidle" });
+    const link = page.locator('a[href^="/competitions/"]').nth(i % 5);
+    await link.hover();
+    await page.waitForTimeout(300);
+    const t = await page.evaluate(() => performance.now());
+    await link.click();
+    await page.locator('[aria-label="Thông tin chính"]').waitFor();
+    heading.push((await page.evaluate(() => performance.now())) - t);
+    await page.close();
+  }
+  await ctx.close();
+  out.client_navigation_after_hover = { to_content_ms: stat(heading) };
 }
 await browser.close();
 
