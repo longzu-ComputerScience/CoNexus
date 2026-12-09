@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { CATEGORY_LABEL, daysUntil, formatDate, formatVND, MODE_LABEL, relativeDeadline, STATUS_LABEL, teamSize, timeAgo, todayVN } from "@/lib/format";
 import type { CompetitionCard as Card, CompetitionStatus } from "@/lib/types";
 import { PosterThumb, PosterTint } from "./cover-image";
+import { IntentLink } from "./intent-link";
 import { LinkPending } from "./link-pending";
 
 const STATUS_TONE: Record<CompetitionStatus, string> = {
@@ -108,7 +109,7 @@ export function CompetitionCard({ c, priority, children }: { c: Card; priority?:
     <article
       className={clsx(
         "group relative flex h-full flex-col overflow-hidden rounded-lg border border-line bg-surface",
-        "transition-[border-color,box-shadow] duration-150 hover:border-line-strong hover:shadow-pop",
+        "transition-[border-color,box-shadow] duration-150 hover:border-line-strong hover:shadow-pop has-[[data-loading]]:border-brand",
         "has-[.card-link:focus-visible]:outline-2 has-[.card-link:focus-visible]:outline-offset-2 has-[.card-link:focus-visible]:outline-[var(--focus)]",
       )}
     >
@@ -125,10 +126,10 @@ export function CompetitionCard({ c, priority, children }: { c: Card; priority?:
           </div>
         </div>
         <h3 className="mt-3 line-clamp-3 text-[16px] font-semibold leading-snug text-ink">
-          <Link href={href} className="card-link after:absolute after:inset-0 focus-visible:outline-none group-hover:underline decoration-1 underline-offset-4">
+          <IntentLink href={href} className="card-link after:absolute after:inset-0 focus-visible:outline-none group-hover:underline decoration-1 underline-offset-4">
             {c.title}
-            <LinkPending />
-          </Link>
+            <LinkPending wait="Đang mở cuộc thi…" />
+          </IntentLink>
         </h3>
         {!c.image && c.has_overview && c.summary && <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-ink-2">{c.summary}</p>}
         {c.organizer && <p className="mt-1 line-clamp-1 text-[13px] text-ink-2" title={c.organizer}>{c.organizer}</p>}

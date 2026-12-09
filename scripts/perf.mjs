@@ -156,6 +156,27 @@ out.browser_cold = { anonymous: await coldLoads(false), signed_in: await coldLoa
   await ctx.close();
   out.client_navigation = { api_calls_first_click: navCalls, to_feedback_ms: stat(feedback), to_content_ms: stat(heading), tab_click_event_ms: inp.length ? stat(inp) : null };
 }
+
+// The same click after the pointer has rested on the card for 300 ms, as it does before most real clicks (a
+// Playwright click alone moves and presses at once). Shows what work done on hover saves after the click.
+{
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 860 } });
+  const heading = [];
+  for (let i = 0; i < Math.min(RUNS, 10); i++) {
+    const page = await ctx.newPage();
+    await page.goto(`${WEB}/`, { waitUntil: "networkidle" });
+    const link = page.locator('a[href^="/competitions/"]').nth(i % 5);
+    await link.hover();
+    await page.waitForTimeout(300);
+    const t = await page.evaluate(() => performance.now());
+    await link.click();
+    await page.locator('[aria-label="Thông tin chính"]').waitFor();
+    heading.push((await page.evaluate(() => performance.now())) - t);
+    await page.close();
+  }
+  await ctx.close();
+  out.client_navigation_after_hover = { to_content_ms: stat(heading) };
+}
 await browser.close();
 
 console.log(JSON.stringify(out, null, 2));
