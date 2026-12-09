@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from dataclasses import replace
 from datetime import date
 from typing import Literal
 
@@ -120,6 +121,11 @@ def list_competitions(
         disciplines=discipline,
     )
     hits, total, parsed = search(db, q, f, page=page, page_size=page_size, exclude=exclude)
+    # Nothing open matches: say whether closed or ended competitions do, so an empty page can tell "nothing like this
+    # is open now" from "nothing like this at all". Computed only for an empty search, so it costs nothing otherwise.
+    inactive_total = None
+    if total == 0 and not browsing and f.status == "active":
+        _, inactive_total, _ = search(db, q, replace(f, status="all"), page=1, page_size=1)
     teams, pool = counts(db, [h.competition.id for h in hits])
     return {
         "items": [
@@ -144,6 +150,8 @@ def list_competitions(
         "category_counts": None if (q or "").strip() else category_counts(db, f),
         # null: not asked for, signed out, searching or filtering, or the recommender failed.
         "suggestions": suggestions,
+        # Only when a search or filter over open competitions found none: how many match in any status.
+        "inactive_total": inactive_total,
     }
 
 

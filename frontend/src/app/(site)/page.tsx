@@ -17,6 +17,8 @@ type ListResponse = {
   category_counts: Record<string, number> | null;
   /** Suggestions shown above the list (signed in, browsing); the list leaves them out. */
   suggestions: { items: Card[] } | null;
+  /** Only for an empty search over open competitions: how many match in any status. */
+  inactive_total?: number | null;
 };
 
 const KEYS = ["q", "category", "mode", "city", "status", "free", "recruiting", "team_size", "page"] as const;
@@ -48,6 +50,13 @@ export default async function DiscoveryPage(props: PageProps<"/">) {
   }
   const q = typeof sp.q === "string" ? sp.q : "";
   const suggested = data?.suggestions?.items ?? [];
+  const pastMatches = data?.inactive_total ?? 0;
+  const allStatuses = (() => {
+    const p = new URLSearchParams(query);
+    p.delete("page");
+    p.set("status", "all");
+    return p.toString();
+  })();
   const order = q ? "Phù hợp nhất trước" : sp.status && sp.status !== "active" ? "Hạn gần nhất trước" : "Còn hạn đăng ký, hạn gần nhất trước";
 
   return (
@@ -90,7 +99,21 @@ export default async function DiscoveryPage(props: PageProps<"/">) {
                 Máy chủ dữ liệu đang tạm thời không phản hồi. Vui lòng tải lại trang sau ít phút.
               </Note>
             )}
-            {data && data.items.length === 0 && (
+            {data && data.items.length === 0 && pastMatches > 0 && (
+              // Nothing open matches, but past competitions do: an honest "not now", not "nothing like this".
+              <EmptyState
+                title="Không có cuộc thi còn hạn đăng ký phù hợp"
+                action={
+                  <>
+                    <ButtonLink href={`/?${allStatuses}`} variant="secondary" size="sm">Xem {pastMatches} cuộc thi đã đóng đăng ký</ButtonLink>
+                    <ButtonLink href="/" variant="ghost" size="sm">Xóa tìm kiếm và bộ lọc</ButtonLink>
+                  </>
+                }
+              >
+                Có {pastMatches} cuộc thi đã đóng đăng ký hoặc đã kết thúc khớp với tìm kiếm này.
+              </EmptyState>
+            )}
+            {data && data.items.length === 0 && pastMatches === 0 && (
               <EmptyState
                 title={filtered ? "Không có cuộc thi phù hợp" : "Chưa có cuộc thi nào còn hạn đăng ký"}
                 action={

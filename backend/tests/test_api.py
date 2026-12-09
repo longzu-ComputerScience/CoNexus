@@ -452,3 +452,30 @@ def test_disputed_eligibility_never_refuses_a_member_on_the_disputed_rules(make_
     team_verdict = owner.get(f"/api/teams/{team}").json()["eligibility"]
     assert team_verdict["status"] == "unknown"
     assert "source_conflict" in [r["kind"] for r in team_verdict["rules"]]
+
+
+def test_an_empty_search_says_whether_past_competitions_match(anon, competition):
+    word = f"zq{uuid.uuid4().hex[:6]}"
+    with session_factory()() as db:
+        c = Competition(
+            slug=f"test-{uuid.uuid4().hex[:8]}",
+            title=f"Hackathon {word} đã kết thúc",
+            data_origin="moderator",
+            publication_state="published",
+            categories=["technology"],
+            registration_deadline_on=date.today() - timedelta(days=40),
+            event_ends_on=date.today() - timedelta(days=10),
+        )
+        db.add(c)
+        db.flush()
+        refresh_search(db, c, with_embedding=False)
+        db.commit()
+
+    empty = anon.get("/api/competitions", params={"q": word}).json()
+    assert (empty["total"], empty["inactive_total"]) == (0, 1)  # nothing open, but a past one matches
+    assert anon.get("/api/competitions", params={"q": word, "status": "all"}).json()["inactive_total"] is None
+    nothing = anon.get("/api/competitions", params={"q": f"zz{uuid.uuid4().hex[:8]}"}).json()
+    assert (nothing["total"], nothing["inactive_total"]) == (0, 0)  # nothing like it at all
+    found = anon.get("/api/competitions", params={"q": "Khởi nghiệp"}).json()
+    assert found["total"] >= 1 and found["inactive_total"] is None  # only computed for an empty result
+    assert anon.get("/api/competitions").json()["inactive_total"] is None  # browsing: the page offers status=all
