@@ -118,8 +118,9 @@ class SourcePatch(BaseModel):
         | None
     ) = None
     permission_note: str | None = Field(default=None, max_length=2000)
-    # Reuse permission for the images on the organiser's own site, with the evidence (who granted it, when, where).
-    image_policy: Literal["none", "reuse_granted"] | None = None
+    # Reuse permission for the images on the organiser's own site, with the evidence (who granted it, when, where),
+    # or no previews from this source at all (its terms forbid it, or the site asked).
+    image_policy: Literal["none", "reuse_granted", "no_preview"] | None = None
     image_policy_note: str | None = Field(default=None, max_length=2000)
 
 
@@ -131,6 +132,18 @@ def _apply_image_policy(db: Session, src: Source) -> int:
 
     basis = f"source_policy:{src.key}"
     changed = 0
+    if src.image_policy == "no_preview":
+        # Previews from this site stop at once; the images stay as candidates in case the policy changes.
+        for comp in db.scalars(select(Competition).where(Competition.image_rights == "source_preview")):
+            if posters.source_for(db, comp.image_source_url) is src:
+                comp.image_rights, comp.image_rights_basis = "unreviewed", None
+                posters.clear(db, comp)
+                changed += 1
+    elif src.image_policy == "none":
+        # Previews refused earlier may be checked again.
+        for comp in db.scalars(select(Competition).where(Competition.image_rights == "unreviewed")):
+            if posters.source_for(db, comp.image_source_url) is src:
+                posters.schedule(db, comp)
     if src.image_policy != "reuse_granted":
         for comp in db.scalars(select(Competition).where(Competition.image_rights_basis == basis)):
             comp.image_rights, comp.image_rights_basis = "unreviewed", None

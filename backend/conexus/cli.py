@@ -135,8 +135,10 @@ def cmd_repair_field_states(args) -> None:
 def poster_counts(db) -> dict:
     """Cover images of live competitions by status. Definitions (also in docs/evaluation.md):
     official = supplied by the organiser in CoNexus; approved = reuse permission recorded by a moderator;
-    auto_approved = covered by a source-level permission an admin recorded; pending = candidate found on a source
-    page, not shown; declined = candidate rejected by a moderator; unavailable = no candidate at all."""
+    auto_approved = covered by a source-level permission an admin recorded; preview = the source page's own preview
+    image, shown as our copy after the automatic check (preview_auto) or a moderator's (preview_moderator), with
+    preview_shown counting those whose copy exists; pending = candidate found on a source page, not shown; declined
+    = candidate rejected by a moderator; unavailable = no candidate at all."""
     from collections import Counter
 
     from conexus.competitions import image_relevance
@@ -154,6 +156,9 @@ def poster_counts(db) -> dict:
             status["official"] += 1
         elif c.image_rights == "permission_granted":
             status["auto_approved" if basis.startswith("source_policy:") else "approved"] += 1
+        elif c.image_rights == "source_preview":
+            status["preview_moderator" if basis.endswith(":moderator") else "preview_auto"] += 1
+            status["preview_shown"] += c.image_cached_at is not None
         elif c.image_rights == "rejected":
             status["declined"] += 1
         else:
@@ -164,6 +169,55 @@ def poster_counts(db) -> dict:
             )
             kinds[a.kind] += 1
     return {"live_competitions": len(comps), "status": dict(status), "pending_by_likely_kind": dict(kinds)}
+
+
+def cmd_poster_previews(args) -> None:
+    """Queue the source-preview check for every unreviewed candidate that passes it (the worker fetches, checks the
+    pixels and makes the copies). For candidates found before source previews existed; new ones are queued by
+    ingestion. A candidate already checked for its current address is skipped unless --again."""
+    import json
+    from collections import Counter
+
+    from conexus import jobs
+    from conexus.competitions import posters
+    from conexus.models import Job
+
+    with session_factory()() as db:
+        if args.rerender:
+            # After a change of rendition sizes: new copies (and new versioned URLs) for every image shown. The old
+            # copies stay in place until the new ones are stored, so nothing disappears meanwhile.
+            shown = db.scalars(select(Competition).where(Competition.image_cached_at.isnot(None))).all()
+            for c in shown:
+                jobs.enqueue(
+                    db,
+                    "posters.render",
+                    {"competition_id": str(c.id), "url": c.image_url},
+                    dedupe_key=f"poster:{c.id}",
+                )
+            if not args.dry_run:
+                db.commit()
+            print(f"re-render queued for {len(shown)} images")
+            return
+        tried = {
+            (j.payload or {}).get("competition_id"): (j.payload or {}).get("url")
+            for j in db.scalars(select(Job).where(Job.kind == "posters.render"))
+        }
+        why: Counter[str] = Counter()
+        for c in db.scalars(select(Competition).where(Competition.image_rights == "unreviewed")):
+            reason = posters.preview_check(db, c)
+            if reason is None and not args.again and tried.get(str(c.id)) == c.image_url:
+                reason = "already checked"
+            why[reason or "queued"] += 1
+            if reason is None and not args.dry_run:
+                jobs.enqueue(
+                    db,
+                    "posters.render",
+                    {"competition_id": str(c.id), "url": c.image_url},
+                    dedupe_key=f"poster:{c.id}",
+                )
+        if not args.dry_run:
+            db.commit()
+        print(json.dumps(dict(why.most_common()), indent=2, ensure_ascii=False))
 
 
 def cmd_poster_report(_args) -> None:
@@ -300,6 +354,11 @@ def main(argv: list[str] | None = None) -> None:
     rf.add_argument("--apply", action="store_true")
     rf.set_defaults(fn=cmd_repair_field_states)
     sub.add_parser("poster-report").set_defaults(fn=cmd_poster_report)
+    pp = sub.add_parser("poster-previews", help="queue the source-preview check for existing candidates")
+    pp.add_argument("--dry-run", action="store_true")
+    pp.add_argument("--again", action="store_true", help="also candidates already checked at their current address")
+    pp.add_argument("--rerender", action="store_true", help="new copies of every image shown (after a size change)")
+    pp.set_defaults(fn=cmd_poster_previews)
     ss = sub.add_parser("submit-seeds")
     ss.add_argument("--file")
     ss.set_defaults(fn=cmd_submit_seeds)

@@ -5,7 +5,7 @@ from dataclasses import replace
 from datetime import date
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Header, Query, Response
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
@@ -185,12 +185,21 @@ def get_detail(
 
 
 @router.get("/competitions/{slug}/poster/{size}")
-def poster(slug: str, size: Literal["thumb", "large"], v: int | None = None, db: Session = Depends(get_db)):
+def poster(
+    slug: str,
+    size: Literal["thumb", "large"],
+    v: int | None = None,
+    if_none_match: str | None = Header(default=None),
+    db: Session = Depends(get_db),
+):
     """A stored, resized copy of a displayable poster. Never fetches anything: not an image proxy.
 
-    Only the current versioned URL (`?v=`, from image_json) answers, so the bytes behind a URL never change and the
-    browser may keep them. The cache is private: when the right to show a poster is revoked the copies are deleted
-    and the page stops linking them, and no shared cache can go on serving them (a CDN cannot be purged from here).
+    Only the current versioned URL (`?v=`, from image_json) answers, so the bytes behind a URL never change. The
+    cache is private (no shared cache may keep a copy we cannot purge) and fresh for a day, not a week and not
+    `immutable`: a browser that already holds a copy can show it without asking until it goes stale, so a day is the
+    bound on how long a withdrawn poster can linger on a device that kept an old page open. After that the browser
+    revalidates with the ETag and gets 304 if the poster is still shown, 404 if it was withdrawn. New pages stop
+    linking a withdrawn poster at once.
     """
     c = get_competition(db, slug)
     r = db.get(PosterRendition, (c.id, size))
@@ -202,11 +211,14 @@ def poster(slug: str, size: Literal["thumb", "large"], v: int | None = None, db:
         or v != poster_version(c)
     ):
         raise not_found("Không có ảnh")
-    return Response(
-        content=r.data,
-        media_type=r.mime,
-        headers={"Cache-Control": "private, max-age=604800, immutable", "Content-Disposition": "inline"},
-    )
+    etag = f'"{size}-{v}"'
+    headers = {"Cache-Control": POSTER_CACHE, "ETag": etag}
+    if if_none_match and etag in (t.strip().removeprefix("W/") for t in if_none_match.split(",")):
+        return Response(status_code=304, headers=headers)
+    return Response(content=r.data, media_type=r.mime, headers={**headers, "Content-Disposition": "inline"})
+
+
+POSTER_CACHE = "private, max-age=86400"
 
 
 @router.get("/competitions/{slug}/provenance")

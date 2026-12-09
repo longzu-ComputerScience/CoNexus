@@ -337,6 +337,8 @@ def test_cover_image_is_shown_only_with_a_basis_for_reuse(make_user, anon, compe
         "url": ok["url"],
         "alt": "Poster cuộc thi",
         "origin": "moderator",
+        "rights": "permission_granted",  # so the page credits it as permission, not as a source preview
+        "source_url": None,
         "thumb_url": None,
         "full_url": None,
     }
