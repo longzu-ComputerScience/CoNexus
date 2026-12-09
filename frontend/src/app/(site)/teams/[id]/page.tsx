@@ -87,7 +87,8 @@ function TeamPage() {
         </div>
       </div>
 
-      <Tabs value={tab} onValueChange={setTab} items={tabs} className="mt-6">
+      {/* Manual activation: the chat polls and Team Composer computes, so arrow keys should not open them in passing. */}
+      <Tabs value={tab} onValueChange={setTab} items={tabs} activation="manual" className="mt-6">
         {is_member && (
           <TabPanel value="chat">
             <div className="max-w-3xl">
