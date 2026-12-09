@@ -11,7 +11,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from conexus.api.deps import ROLE_RANK, current_user, optional_user, verified_user
-from conexus.competitions.views import card, counts, detail, provenance
+from conexus.competitions.views import card, counts, detail, poster_version, provenance
 from conexus.db import get_db
 from conexus.errors import AppError, not_found
 from conexus.ingestion import pipeline
@@ -177,16 +177,27 @@ def get_detail(
 
 
 @router.get("/competitions/{slug}/poster/{size}")
-def poster(slug: str, size: Literal["thumb", "large"], db: Session = Depends(get_db)):
-    """A stored, resized copy of a displayable poster. Never fetches anything: not an image proxy."""
+def poster(slug: str, size: Literal["thumb", "large"], v: int | None = None, db: Session = Depends(get_db)):
+    """A stored, resized copy of a displayable poster. Never fetches anything: not an image proxy.
+
+    Only the current versioned URL (`?v=`, from image_json) answers, so the bytes behind a URL never change and the
+    browser may keep them. The cache is private: when the right to show a poster is revoked the copies are deleted
+    and the page stops linking them, and no shared cache can go on serving them (a CDN cannot be purged from here).
+    """
     c = get_competition(db, slug)
     r = db.get(PosterRendition, (c.id, size))
-    if r is None or c.image_rights not in DISPLAYABLE_IMAGE_RIGHTS or r.source_url != c.image_url:
+    if (
+        r is None
+        or c.image_rights not in DISPLAYABLE_IMAGE_RIGHTS
+        or r.source_url != c.image_url
+        or v is None
+        or v != poster_version(c)
+    ):
         raise not_found("Không có ảnh")
     return Response(
         content=r.data,
         media_type=r.mime,
-        headers={"Cache-Control": "public, max-age=604800, immutable", "Content-Disposition": "inline"},
+        headers={"Cache-Control": "private, max-age=604800, immutable", "Content-Disposition": "inline"},
     )
 
 

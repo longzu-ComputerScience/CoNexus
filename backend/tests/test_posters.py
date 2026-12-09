@@ -59,7 +59,25 @@ def test_cleared_image_is_rendered_once_served_small_and_dropped_when_removed(
     assert card["image"]["thumb_url"].startswith(f"/api/competitions/{competition}/poster/thumb?v=")
     r = anon.get(card["image"]["thumb_url"])
     assert r.status_code == 200 and r.headers["content-type"] == "image/webp"
-    assert "immutable" in r.headers["cache-control"]
+    # Each versioned URL has fixed bytes, kept by the browser only: no shared cache may outlive a revocation.
+    assert r.headers["cache-control"] == "private, max-age=604800, immutable"
+    for stale in (f"/api/competitions/{competition}/poster/thumb", card["image"]["thumb_url"] + "1"):
+        miss = anon.get(stale)
+        assert miss.status_code == 404 and miss.headers["cache-control"] == "no-store"
+
+    # A new rendering gets a new URL; the old one stops answering.
+    with session_factory()() as db:
+        comp = db.get(Competition, comp_id)
+        posters.store(db, comp, comp.image_url, posters.render(_png(600, 800)))
+        comp.image_cached_at = comp.image_cached_at.replace(year=comp.image_cached_at.year + 1)
+        db.commit()
+    fresh = next(
+        i
+        for i in anon.get("/api/competitions", params={"status": "all", "page_size": 50}).json()["items"]
+        if i["slug"] == competition
+    )["image"]["thumb_url"]
+    assert fresh != card["image"]["thumb_url"]
+    assert anon.get(fresh).status_code == 200 and anon.get(card["image"]["thumb_url"]).status_code == 404
 
     # Removing the image drops the copies at once; the endpoint has nothing to serve.
     assert mod.patch(f"/api/admin/competitions/{comp_id}", json={"image": None}).status_code == 200

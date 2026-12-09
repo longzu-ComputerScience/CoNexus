@@ -78,6 +78,11 @@ def card(
     }
 
 
+def poster_version(c: Competition) -> int | None:
+    """Identifies the stored renditions: a new rendering gets a new value, so each versioned URL has fixed bytes."""
+    return int(c.image_cached_at.timestamp()) if c.image_cached_at else None
+
+
 def image_json(c: Competition) -> dict | None:
     """The cover image, only when there is a recorded right to show it."""
     if not c.image_url or c.image_rights not in DISPLAYABLE_IMAGE_RIGHTS:
@@ -89,8 +94,7 @@ def image_json(c: Competition) -> dict | None:
         "thumb_url": None,
         "full_url": None,
     }
-    if c.image_cached_at:  # resized copies stored by competitions/posters.py; the version busts browser caches
-        v = int(c.image_cached_at.timestamp())
+    if (v := poster_version(c)) is not None:  # resized copies stored by competitions/posters.py
         out["thumb_url"] = f"/api/competitions/{c.slug}/poster/thumb?v={v}"
         out["full_url"] = f"/api/competitions/{c.slug}/poster/large?v={v}"
     return out

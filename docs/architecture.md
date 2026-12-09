@@ -346,10 +346,13 @@ declined / unavailable. No source has a recorded permission today, so no image i
 96 px frame. When an image becomes displayable, the worker fetches it once through the crawler's Fetcher (public
 addresses only, before and after connecting and on every redirect; robots.txt; 8 MB cap), checks it decodes as
 JPEG, PNG, WebP or GIF within 40 megapixels, and stores WebP copies (288 px and 1600 px on the longest side) in
-`poster_renditions`. Cards and the header then load `/api/competitions/{slug}/poster/{thumb|large}` (versioned
-URL, cached for a week) and fall back to the original until the copies exist. The endpoint serves only stored
-copies of displayable images; it never fetches, so it is not an image proxy. Changing or removing the image drops
-the copies.
+`poster_renditions`. Cards and the header then load `/api/competitions/{slug}/poster/{thumb|large}?v=…` and fall
+back to the original until the copies exist. The endpoint serves only stored copies of displayable images; it never
+fetches, so it is not an image proxy. Changing or removing the image, or revoking the right to show it, drops the
+copies. `v` identifies the stored rendering and only the current one answers (any other, or none, is a 404), so the
+bytes behind a URL never change: `private, max-age=604800, immutable`. Private because a revocation must take effect
+at once: once the copies are gone and pages stop linking them, no shared cache or CDN (which nothing here can purge)
+can keep handing them out.
 
 ## Admin portal
 
