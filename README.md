@@ -179,6 +179,11 @@ change notifications, GitHub analysis and poster copies need the worker. Options
 `--drain` runs the scheduler once, processes due jobs until the queue is empty or the time limit passes (the job in
 progress finishes), and exits. Keep the limit below the 15-minute stale-lock window.
 
+`.github/workflows/worker.yml` is that scheduled drain, hourly, off by default: it does nothing until the repository
+variable `CONEXUS_WORKER_SCHEDULE` is `on`, and then refuses to start without `CONEXUS_DATABASE_URL`,
+`CONEXUS_TOKEN_ENCRYPTION_KEY` and `CONEXUS_PUBLIC_WEB_URL` (the file lists the optional secrets). It has not been
+run against a production database.
+
 ## API
 
 OpenAPI is served at `http://localhost:8010/api/docs` (`/api/openapi.json`). The browser only talks to the web
