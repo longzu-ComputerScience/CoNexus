@@ -34,3 +34,38 @@ test("watching shows at once, and goes back with the error when the server refus
   await expect(page.getByRole("button", { name: /theo dõi/i })).toHaveAttribute("aria-pressed", "true");
   await api(page.request, "DELETE", "/api/competitions/startup-challenge-2027/watch");
 });
+
+test("Back to Discover keeps the filter, page and place, without asking the server again", async ({ page }) => {
+  await page.goto("/?status=all&page=2");
+  const cards = page.locator("article a.card-link");
+  await expect(cards.first()).toBeVisible();
+  await page.waitForFunction(() => Object.keys(document.querySelector("article a.card-link") ?? {}).some((k) => k.startsWith("__react")));
+  const target = cards.nth(7);
+  await target.scrollIntoViewIfNeeded();
+  await page.mouse.wheel(0, 120);
+  await page.waitForTimeout(200);
+  const before = { url: page.url(), y: await page.evaluate(() => scrollY) };
+  expect(before.y).toBeGreaterThan(300);
+  await page.evaluate(() => ((window as unknown as { __kept: boolean }).__kept = true));
+
+  const href = await target.getAttribute("href");
+  await target.hover();
+  await page.waitForTimeout(300);
+  await target.click();
+  await page.waitForURL(`**${href}`);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+
+  const asked: string[] = [];
+  page.on("request", (r) => {
+    const u = new URL(r.url());
+    if (u.pathname === "/" || u.pathname.startsWith("/api/competitions?")) asked.push(r.url());
+  });
+  await page.goBack();
+  await expect(cards.first()).toBeVisible();
+  await page.waitForTimeout(300);
+  expect(page.url()).toBe(before.url);
+  // Same document (no reload), same place, and the list came from the router's cache.
+  expect(await page.evaluate(() => (window as unknown as { __kept?: boolean }).__kept)).toBe(true);
+  expect(Math.abs((await page.evaluate(() => scrollY)) - before.y)).toBeLessThan(40);
+  expect(asked).toEqual([]);
+});
