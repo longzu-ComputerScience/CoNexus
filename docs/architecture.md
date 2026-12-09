@@ -634,6 +634,8 @@ tokens `--motion-*` in `globals.css`):
   never held back for an animation. It plays only when the page renders in the same commit as the navigation
   (prefetched on intent); otherwise nothing animates and nothing waits. Browser Back swaps at once (React commits a
   popstate synchronously). 280 ms, a symmetric ease; none under reduced motion (checked in `e2e/posters.spec.ts`).
+  Its price is about two frames before the new page shows (32-50 ms measured, evaluation section 18); kept because
+  it is the one motion that tells the student "this is the competition you picked", and feedback is not delayed.
 - **Continuity.** What stays the same does not move or flash: the site header, the poster band's height in every
   state, the result list while a search refines (earlier work).
 - **Response.** A press shows in the first frame: buttons drop 1 px (`translate`, compositor-only, 90 ms); a click

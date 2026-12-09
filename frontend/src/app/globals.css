@@ -204,8 +204,9 @@
   --motion-ease-move: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* Connection: the poster moves from the card to the page header (and back). The rest of the page swaps at once:
-   the content never waits for an animation, so the default crossfade of the page is turned off. */
+/* Connection: the poster moves from the card to the page header. The rest of the page swaps at once: the content
+   never waits for an animation, so the default crossfade of the page is turned off. A view transition still costs
+   about two frames before the new page shows (32-50 ms measured, the same with the root left out of it). */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;

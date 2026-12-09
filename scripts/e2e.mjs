@@ -6,6 +6,7 @@
 //   npm run e2e -- -- --grep chat      anything after a second "--" goes to Playwright
 //   npm run e2e -- --perf --out f.json  same stack, but run scripts/perf.mjs (page and API measurements) instead;
 //                                      --latency 400 adds 400 ms to every API request (a distant database)
+//                                      --no-posters hides source previews in the e2e copy (a before/after baseline)
 //
 // The database `conexus_e2e` is recreated on every run from the development database's competition corpus
 // (pg_dump on the same local server), with every account and every user-generated row removed, then seeded
@@ -38,6 +39,9 @@ const outIdx = ownArgs.indexOf("--out");
 const perfOut = outIdx === -1 ? null : path.resolve(ownArgs[outIdx + 1]);
 const latIdx = ownArgs.indexOf("--latency");
 const addedLatency = latIdx === -1 ? "" : ownArgs[latIdx + 1]; // ms added to every API request (perf mode only)
+// Perf only: hide source previews in the e2e copy, to measure the pages as they were before previews were shown
+// (same build, data and conditions). Never touches the development database.
+const noPosters = perf && ownArgs.includes("--no-posters");
 
 const say = (m) => console.log(`[e2e] ${m}`);
 function fail(m) {
@@ -98,6 +102,10 @@ const e2eEnv = {
 run(python[0], ["-m", "alembic", "upgrade", "head"], { cwd: backendDir, env: e2eEnv });
 run(python[0], ["-m", "conexus.cli", "seed"], { cwd: backendDir, env: e2eEnv });
 run(python[0], ["-m", "conexus.cli", "dev-fixtures"], { cwd: backendDir, env: e2eEnv });
+if (noPosters) {
+  psql(DB, "UPDATE competitions SET image_rights = 'unreviewed', image_rights_basis = NULL WHERE image_rights = 'source_preview'");
+  say("source previews hidden (--no-posters)");
+}
 say(`${psql(DB, "SELECT count(*) FROM competitions WHERE publication_state = 'published'").trim()} published competitions, ` +
   `${psql(DB, "SELECT count(*) FROM users").trim()} fixture accounts`);
 

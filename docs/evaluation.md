@@ -517,6 +517,46 @@ expected. Feedback stays within one frame of before (two baseline runs gave 38 a
 with the animated mark (`e2e/discovery.spec.ts` checks that it shows for a held request and is never painted on a
 local navigation). Lab numbers on one machine.
 
+## 18. Real posters, the poster band and motion (2026-12-09)
+
+**Activation on the catalogue** (counts, not a sample; details in architecture.md, "Source previews"). 58 image
+candidates, none shown before. The automatic check passed 28; the worker fetched and copied 27 (one waited on a job
+left locked by a restart and ran after the stale-lock sweep). A look at each of the 27 found one wrong (a museum's
+logo), removed. Of the 30 left to a person, 15 were accepted after looking at them, 10 removed, 5 left. Shown: 42
+competitions, 31 of the 47 live ones. The first worker run found that the crawler's content-type allowlist refused
+every `image/jpeg`, so no poster had ever been copied from a live server before; the tests had replaced the fetch.
+Storage: 42 thumbs (480 px) average 19 KB, at most 38 KB; 42 large copies median 54 KB; 3.6 MB in all. 40 of the 42
+are landscape (mean 1.87:1).
+
+**Pages, before and after.** Same production build and data; "before" hides the source previews in the isolated
+copy (`npm run e2e -- --perf --no-posters`), which is what students saw before. `scripts/perf.mjs` gained a Discover
+cold-load scenario (laptop 1366x860 at 1x, phone 390x844 at 3x). Medians of 10 runs (p95 in brackets). Results:
+`backend/eval/results/web-perf.2026-12-09-posters.json`.
+
+| | Discover LCP, laptop | Discover LCP, phone | Discover images | Detail LCP | CLS | Click → content | After a rest → content |
+|---|---|---|---|---|---|---|---|
+| Before | 136 (192) ms | 132 (148) ms | 0 | 108 (244) ms | 0 | 128 (153) ms | 66 ms |
+| After | 140 (208) ms | 132 (136) ms | 13 / 257 KB laptop, 2 / 47 KB phone | 116 (372) ms | 0 | 158 (277) ms | 86 ms |
+| Before, +400 ms | 568 (628) ms | 540 (572) ms | 0 | 528 (688) ms | 0 | 867 (904) ms | 257 ms |
+| After, +400 ms | 564 (984) ms | 552 (944) ms | same | 544 (980) ms | 0 | 870 (897) ms | 329 ms |
+
+- The poster is now the largest element on Discover and on a detail page with one, so LCP waits for a small image:
+  the medians move by 0-16 ms; the p95 grows when the API is slow (+400 ms also applies to the poster endpoint).
+- CLS was 0.007-0.015 on the first measurement with posters: an image without a known size grew from a point as it
+  loaded. The API now sends the thumb's size and the image gets its exact box first (container query units); CLS is
+  0 again. Cards load the 480 px copy only; the large copy is requested only when a poster is opened.
+- The poster move costs about two frames: from React starting the view transition to the new page in the DOM took
+  32-50 ms (12 runs, temporary instrumented spec; the same with the page root left out of the transition). That is
+  the rise in "after a rest → content". Click feedback is unaffected (it is painted before the navigation). The move
+  plays only when the page renders in one commit; there is no artificial delay or minimum duration.
+- JS: +1.0 KB compressed against section 17's build. Discover makes 13 more requests on a laptop (the posters).
+
+**Back to Discover** (`e2e/motion.spec.ts`): same document, scroll within 40 px of where it was, the filter and page
+kept, and no request for the list (served by the router cache). It needed no change.
+
+**Watching a competition** flips at once and is undone with the error when the server refuses (tested with a held,
+then failing, request).
+
 ## 11. Functional tests
 
 ### Competition Intelligence, 06/12/2026
