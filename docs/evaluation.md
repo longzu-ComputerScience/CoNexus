@@ -557,6 +557,47 @@ kept, and no request for the list (served by the router cache). It needed no cha
 **Watching a competition** flips at once and is undone with the error when the server refuses (tested with a held,
 then failing, request).
 
+## 19. Signed-in pages, reliability and the assistant panel (2026-12-10)
+
+`npm run e2e -- --perf`, production build, isolated stack, Edge, local. `scripts/perf.mjs` gained cold loads of
+signed-in pages: a new browser context per run (an empty cache, so script bytes are a first visit's), data ready =
+the last `/api/` response (posters excluded). "Before" is the `origin/main` build (3fa8d46) measured on the same
+corpus as the two "after" runs; the isolated database is rebuilt from the development corpus on every run, and the
+corpus had grown since an earlier baseline, which alone moved `/` by about 20 ms. Medians of 8 runs (p95 in
+brackets). Results: `backend/eval/results/web-perf.2026-12-10-maturity.json`. Localhost only: it says nothing
+about production latency.
+
+| Page | Data ready, before | after (two runs) | LCP, before | after | CLS | JS compressed | API requests |
+|---|---|---|---|---|---|---|---|
+| `/` | 329 (431) ms | 349 (459), 375 (445) ms | 268 ms | 272, 296 ms | 0 → 0 | 333 → 263 KB | 2 → 2 |
+| `/me/teams` | 180 (205) ms | 194 (215), 190 (216) ms | 200 ms | 220, 220 ms | 0 → 0.001 | 322 → 252 KB | 4 → 5 |
+| `/me/skills` | 233 (251) ms | 269 (275), 247 (302) ms | 192 ms | 280, 260 ms | 0.102 → 0 | 326 → 345 KB | 7 → 7 |
+| `/me/invitations` | 179 (187) ms | 184 (188), 181 (219) ms | 204 ms | 208, 208 ms | 0 → 0 | 322 → 252 KB | 4 → 4 |
+| `/assistant` | 180 (215) ms | 190 (203), 206 (270) ms | 96 ms | 84, 88 ms | 0.009 → 0.009 | 333 → 264 KB | 3 → 3 |
+
+- Scripts: Turbopack had put React Flow in a chunk with the React Compiler runtime, so every page downloaded the
+  graph library. It is now imported only by the graph canvas. Every page except the skill profile is about 70 KB
+  lighter, with the assistant launcher included (the panel loads on first use and is not in these numbers). The
+  skill profile is 20 KB heavier because its canvas now arrives as a separate chunk.
+- `/me/skills` no longer jumps (CLS 0.102 → 0): it draws once skills and suggestions have both arrived, with a
+  skeleton of the final size. The cost is a later largest paint (+70-90 ms), which was accepted over the shift.
+- `/me/teams` asks for one more thing (the person's interests, for "Đang tìm đội") in parallel, and draws teams and
+  applications together; about +10-20 ms.
+- `/` differs by +20-45 ms at the median with overlapping p95 across runs; not distinguishable from noise at 8 runs.
+- Long tasks over 50 ms: none on any of these pages, before or after. Click to feedback on a competition card:
+  54 → 38 ms; to content: 145 → 145 ms.
+- Signed-in API (20 warm calls each): the same SQL statement counts as before for all nine endpoints; medians within
+  ±3 ms. `GET /api/me/teams` now loads its overview in 8 statements whatever the number of teams (before: 5, 13 and
+  27 statements for 1, 5 and 12 teams with no applications; `tests/test_my_teams.py`).
+
+**Assistant with page context** (live, one question, Gemini, development stack): asked on Startup Challenge 2027
+"Mình có đủ điều kiện tham gia không?", it called the eligibility check for that competition and answered without
+asking which one; before the server read the descriptor, the same question got "bạn quan tâm cuộc thi nào?".
+Automated: the panel keeps the page scroll, takes focus and returns it to the launcher, sends only
+`{kind, slug}`, keeps the conversation across navigation and clears it on a change of account
+(`e2e/assistant.spec.ts`, `e2e/session.spec.ts`, `e2e/mobile.spec.ts`); the server ignores a competition that is
+not visible and a team the asker is not in, and rejects descriptors carrying text (`tests/test_assistant.py`).
+
 ## 11. Functional tests
 
 ### Competition Intelligence, 06/12/2026

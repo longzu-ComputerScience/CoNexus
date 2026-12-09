@@ -170,6 +170,22 @@ cannot evaluate). The verdict's `basis` is `verified` only when every met condit
 one declared fact makes it `declared`. How the verdict is shown is described in "Detail page, eligibility and
 search (2026-12-08)".
 
+## Client data and failure states
+
+- Reads go through SWR with one policy (`components/providers.tsx`): only transient failures (no connection, timeout
+  after 20 s, 408, 429, 5xx) are retried, at most three times with backoff; 401, 403, 404 and validation errors are
+  not. Writes are never retried automatically.
+- A failed read is shown as a failure, never as empty or as "please sign in": `LoadFailed` names the cause and offers
+  "Thử lại" only when retrying can help, and a sign-in link only on 401. A server that cannot say who you are (5xx on
+  `/api/auth/me`) is a connection problem, not a sign-out. Pages that need several reads draw once they all settle,
+  with a skeleton of the final size, and each section fails on its own.
+- When the signed-in account changes, every cached read except the session is dropped and fetched again, so nothing
+  of the previous account stays on screen (`SessionScope`); per-person browser state (dismissed profile hints, chat
+  drafts) is keyed by account.
+- Buttons that answer an invitation or decide a skill accept one press at a time.
+- `GET /api/me/teams` loads each team's role, open roles, pending requests and unread chat in a fixed number of
+  queries (8 statements for 1, 5 or 12 teams; `tests/test_my_teams.py`).
+
 ## Skill intelligence
 
 - **Taxonomy** (`skills/data/taxonomy.yaml`, versioned): 167 skills in an area → sub-area → tool hierarchy, with
@@ -252,8 +268,8 @@ posted as system messages. No end-to-end encryption is claimed.
 
 ## AI assistant
 
-`/assistant` (and "Hỏi trợ lý" on a competition page, which passes that competition as context) is one assistant
-over the existing engines, not a separate chatbot per screen. `assistant/service.py` runs a bounded tool-calling
+One assistant over the existing engines, not a separate chatbot per screen: a side panel opened from any page (a
+sheet on phones) and the full page `/assistant`, sharing one conversation. `assistant/service.py` runs a bounded tool-calling
 loop; `assistant/tools.py` exposes nine typed, read-only tools: `search_competitions`,
 `get_competition_details`, `check_eligibility`, `recommend_competitions`, `get_my_profile`,
 `suggest_profile_updates`, `find_teams`, `team_coverage`, `draft_recruitment`.
@@ -289,15 +305,26 @@ coverage, recruitment, profile, recommendation) and uses the page context: on a 
 does not ask for other competitions is about that one and is answered with its key facts. `eval/assistant.py`
 measures it on three request sets (development, held-out, fresh).
 
-**Context hand-off.** Other screens open the assistant with the context it needs instead of asking the person to
-retype it: `/assistant?c=<slug>` from a competition, `&q=` with a question from the profile and Team Composer pages;
-the question is asked once on arrival.
+**Page context.** A page declares what it is about with a typed descriptor, never page text:
+`{kind: "competition", slug}`, `{kind: "team", team_id}` or `{kind: "profile"}` (`PageContext` in
+`api/assistant.py`; the slug is pattern-checked and the id must be a UUID, so a descriptor cannot carry words into
+the prompt). The server resolves it before use and drops what the asker may not use: a competition only if it is
+published or disputed, a team only if the asker is an active member (then the team's competition becomes the
+focus, and "this team" means their team), the profile only when signed in. Only these checked values reach the
+system prompt. The panel shows "Đang hỏi về …" and marks a question asked about a different page.
+
+**Conversation lifecycle** (`components/assistant/session.tsx`). Kept in memory, not in browser storage: it
+survives moving between pages, not a reload. A change of account (sign-out, another sign-in) clears it, and an
+answer that arrives after a reset or for a previous account is dropped (a generation counter). The panel scrolls
+its own list, so an answer never moves the page under it. The launcher is the logo's mark; the panel code (and the
+answer renderers) loads on first hover, focus or click of it. Links still open the full page with context:
+`/assistant?c=<slug>`, with `&q=` asked once on arrival.
 
 **Profile completion** ("Hoàn thiện hồ sơ" on "Hồ sơ năng lực", `GET /api/me/profile/suggestions`,
 `skills/profile_suggest.py`) proposes values from what the person already gave: study fields from the major they
 typed ("fact") and desired roles whose key skills their projects or GitHub show, or that a project names
 ("inferred", needs confirmation), each with its evidence. Goals, availability and interests are only listed as
-missing, never inferred. Applying is an ordinary profile update; dismissing is remembered in the browser.
+missing, never inferred. Applying is an ordinary profile update; dismissing is remembered in the browser, per account.
 
 **Profile autofill from a CV** reuses the CV upload on "Hồ sơ năng lực". Besides skill evidence, the same text
 yields profile field suggestions (`skills/cv_fields.py`): institution, major, study year and study disciplines,
