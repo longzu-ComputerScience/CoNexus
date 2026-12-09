@@ -550,6 +550,37 @@ without blocking input. Analytics records a search only when its results stay on
 corpus: one request per typing run, 356–444 ms from the last key to results, search API p50 130 ms and p95 155 ms
 (n=42); query embedding takes about 5 ms, so no cache was added.
 
+## Discover, navigation and honest gaps (2026-12-09)
+
+**Suggestions are not repeated below.** For a signed-in student browsing Discover without a query or filter,
+`GET /api/competitions?suggest=true` returns up to three suggestions ("Gợi ý cho bạn") and the list in one response;
+the list leaves those competitions out in SQL, before counting and paging, so every page is full, the total ("N cuộc
+thi khác") describes what is shown and the category counts keep the whole scope. With a query or filter, signed out,
+personalisation off, or a recommender error, there are no suggestions and nothing is left out.
+
+**Opening a competition.** No loading boundary (it slowed cold loads and shifted layout, evaluation section 12). The
+card's link (`components/intent-link.tsx`) prefetches the whole page once the user shows intent: the pointer rests
+on it for 80 ms, it holds keyboard focus for as long, or a finger touches it; a pass over the grid prefetches
+nothing extra. The prefetch carries the viewer's own cookie, lives in this browser's router cache for at most five
+minutes and is dropped by `router.refresh()` (sign-in, sign-out, the page's own actions). On click the card shows a
+thin bar and a brand border at once; if the page is still pending after 0.45 s, "Đang mở cuộc thi…" appears under
+the header with the animated mark (`LoaderMark`: the five nodes light in turn; a still mark under reduced motion).
+It has no minimum duration and disappears the moment the page is ready, fails or another navigation replaces it.
+Measured in evaluation section 17.
+
+**Empty search.** When a search or filter over open competitions finds nothing, the API also says how many match in
+any status (`inactive_total`, computed only for an empty result), so the page can say "nothing like this is open
+now" and offer those, instead of implying nothing like it exists. A failed request is a separate error state.
+
+**Facts the profile does not hold.** The profile does not ask for a date of birth, so an age limit is the student's
+own check ("Cần tự đối chiếu"), never "complete your profile", and neither the assistant nor the profile gaps ask
+for one. A competition only for school pupils or postgraduates stays "Chưa đủ thông tin" for a declared student
+until the study year says which, instead of counting the student as eligible.
+
+**Card deadlines.** The tile shows the deadline's day and month and the status label where registration stands; the
+line under them says what neither can: the time and days left while open, the opening date before it opens, how
+long ago it closed (the year beyond a year), or when the event ended. The full deadline is read to screen readers.
+
 ## Sign in with Google (2026-12-08)
 
 Optional, enabled when the API has `CONEXUS_GOOGLE_OAUTH_CLIENT_ID` and `CONEXUS_GOOGLE_OAUTH_CLIENT_SECRET`
