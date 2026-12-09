@@ -1,6 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
+import { login } from "./helpers";
+
 test("anonymous visitor searches competitions and inspects provenance", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Cuộc thi cho sinh viên" })).toBeVisible();
@@ -100,3 +102,27 @@ for (const path of ["/", "/login", "/register", "/about/data", "/about/privacy"]
     expect(serious.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
   });
 }
+
+test("suggestions are not repeated in the list below them, on any page", async ({ page }) => {
+  const hrefs = (scope: string) => page.locator(`${scope} article h3 a`).evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Gợi ý cho bạn" })).toHaveCount(0); // signed out
+  await login(page, "minhanh@example.com");
+  await page.goto("/");
+  const suggestions = page.locator('section[aria-labelledby="rec-title"]');
+  await expect(suggestions.getByRole("heading", { name: "Gợi ý cho bạn" })).toBeVisible();
+  const suggested = await hrefs('section[aria-labelledby="rec-title"]');
+  expect(suggested.length).toBeGreaterThan(0);
+  expect(suggested.length).toBeLessThanOrEqual(3);
+  const results = 'section[aria-labelledby="results-title"]';
+  await expect(page.locator(results).getByRole("heading", { name: /cuộc thi khác/ })).toBeVisible();
+  const listed = await hrefs(results);
+  expect(listed.filter((h) => suggested.includes(h))).toEqual([]);
+  if (await page.getByRole("link", { name: /Trang sau/ }).count()) {
+    await page.goto("/?page=2");
+    expect((await hrefs(results)).filter((h) => suggested.includes(h))).toEqual([]);
+  }
+  // With a filter the suggestions are not shown, so nothing is left out of the list.
+  await page.goto("/?status=all");
+  await expect(page.getByRole("heading", { name: "Gợi ý cho bạn" })).toHaveCount(0);
+});

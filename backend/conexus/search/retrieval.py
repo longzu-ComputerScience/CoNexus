@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import math
 import uuid
+from collections.abc import Collection
 from dataclasses import dataclass, field, replace
 from datetime import date
 
@@ -166,11 +167,16 @@ def search(
     page_size: int = 20,
     method: str = "hybrid",
     today: date | None = None,
+    exclude: Collection[uuid.UUID] = (),
 ) -> tuple[list[Hit], int, ParsedQuery]:
+    """`exclude`: competitions already shown elsewhere on the page (Discover's suggestions). They are removed before
+    counting and paging, so pages stay full and the total describes the list that is shown."""
     today = today or local_now().date()
     parsed = parse_query(q or "", institutions_for_parsing(db))
     f = _merge(parsed, filters or Filters())
     conds, st = _where(db, f, today)
+    if exclude:
+        conds.append(Competition.id.not_in(list(exclude)))
     if not parsed.terms and not parsed.categories:
         order = case({k: literal(v) for k, v in STATUS_ORDER.items()}, value=st, else_=literal(9))
         stmt = (

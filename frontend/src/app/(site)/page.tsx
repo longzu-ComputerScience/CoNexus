@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Suspense } from "react";
 
 import { CompetitionCard } from "@/components/competition-card";
 import { DiscoveryControls, DiscoveryProvider, Pagination, ResultsRegion } from "@/components/discovery-controls";
@@ -16,6 +15,8 @@ type ListResponse = {
   page_size: number;
   understood: { key: string; label: string; soft?: boolean }[];
   category_counts: Record<string, number> | null;
+  /** Suggestions shown above the list (signed in, browsing); the list leaves them out. */
+  suggestions: { items: Card[] } | null;
 };
 
 const KEYS = ["q", "category", "mode", "city", "status", "free", "recruiting", "team_size", "page"] as const;
@@ -34,15 +35,19 @@ function toQuery(sp: Record<string, string | string[] | undefined>): string {
 export default async function DiscoveryPage(props: PageProps<"/">) {
   const sp = await props.searchParams;
   const query = toQuery(sp);
+  const filtered = query.replace(/(^|&)page=\d+/, "") !== "";
   let data: ListResponse | null = null;
   let failed = false;
   try {
-    data = await serverGet<ListResponse>(`/api/competitions?page_size=${PAGE_SIZE}${query ? `&${query}` : ""}`);
+    // One request: the suggestions and the list are decided together, so the list can leave the suggestions out.
+    data = await serverGet<ListResponse>(
+      `/api/competitions?page_size=${PAGE_SIZE}${filtered ? "" : "&suggest=true"}${query ? `&${query}` : ""}`,
+    );
   } catch {
     failed = true;
   }
   const q = typeof sp.q === "string" ? sp.q : "";
-  const filtered = query.replace(/(^|&)page=\d+/, "") !== "";
+  const suggested = data?.suggestions?.items ?? [];
   const order = q ? "Phù hợp nhất trước" : sp.status && sp.status !== "active" ? "Hạn gần nhất trước" : "Còn hạn đăng ký, hạn gần nhất trước";
 
   return (
@@ -55,13 +60,9 @@ export default async function DiscoveryPage(props: PageProps<"/">) {
           initialQuery={q}
           understood={data?.understood ?? []}
           categoryCounts={data?.category_counts ?? null}
-          total={data?.total ?? null}
+          total={data ? data.total + suggested.length : null}
         />
-        {!filtered && (
-          <Suspense fallback={null}>
-            <Recommendations />
-          </Suspense>
-        )}
+        {data?.suggestions && <Recommendations items={suggested} />}
         {data && filtered && (
           <TrackSearch
             signature={query.replace(/(^|&)page=\d+/, "")}
@@ -73,7 +74,13 @@ export default async function DiscoveryPage(props: PageProps<"/">) {
         <section aria-labelledby="results-title" className="mt-7">
           <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <h2 id="results-title" className="text-[15px] font-semibold text-ink">
-              {data ? <span className="tabular">{data.total} cuộc thi{filtered ? " phù hợp" : ""}</span> : "Kết quả"}
+              {data ? (
+                <span className="tabular">
+                  {data.total} cuộc thi{filtered ? " phù hợp" : suggested.length > 0 ? " khác" : ""}
+                </span>
+              ) : (
+                "Kết quả"
+              )}
             </h2>
             {data && data.total > 0 && <span className="text-[13px] text-ink-3">{order}</span>}
           </div>

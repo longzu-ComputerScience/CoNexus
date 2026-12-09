@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from datetime import date
 from typing import Literal
 
@@ -51,9 +52,26 @@ def get_competition(db: Session, slug: str, viewer: User | None = None) -> Compe
     return c
 
 
+log = logging.getLogger(__name__)
+
+# How many suggestions Discover shows above the list; those competitions are left out of the list itself.
+DISCOVER_SUGGESTIONS = 3
+
+
+def _suggestion(r: dict) -> dict:
+    return {
+        **card(r["competition"], status=r["status"]),
+        "reasons": r["reasons"],
+        "cautions": r["cautions"],
+        "eligibility": r["eligibility"],
+        "best_role": r["best_role"],
+    }
+
+
 @router.get("/competitions")
 def list_competitions(
     db: Session = Depends(get_db),
+    viewer: User | None = Depends(optional_user),
     q: str | None = Query(default=None, max_length=200),
     category: list[str] = Query(default=[]),
     mode: list[str] = Query(default=[]),
@@ -67,7 +85,28 @@ def list_competitions(
     recruiting: bool = False,
     page: int = Query(default=1, ge=1, le=200),
     page_size: int = Query(default=20, ge=1, le=50),
+    suggest: bool = False,
 ):
+    """`suggest=true` (Discover): for a signed-in viewer browsing without a query or filter, the response also carries
+    the suggestions shown above the list, and the list leaves them out. If suggestions fail, the list is unchanged."""
+    browsing = not (q or "").strip() and not (
+        category or mode or city or discipline or deadline_before or team_size or cross_university or free or recruiting
+    )
+    suggestions: dict | None = None
+    exclude: set = set()
+    if suggest and viewer is not None and browsing and status == "active":
+        try:
+            shown: list[dict] = []
+            for r in recommend_competitions(db, viewer.id):
+                if len(shown) == DISCOVER_SUGGESTIONS:
+                    break
+                if all(r["competition"].id != x["competition"].id for x in shown):
+                    shown.append(r)
+            suggestions = {"items": [_suggestion(r) for r in shown]}
+            exclude = {r["competition"].id for r in shown}
+        except Exception:  # a recommender failure must not take the catalogue down with it
+            log.exception("discover suggestions failed")
+            db.rollback()
     f = Filters(
         categories=category,
         modes=mode,
@@ -80,7 +119,7 @@ def list_competitions(
         recruiting=recruiting,
         disciplines=discipline,
     )
-    hits, total, parsed = search(db, q, f, page=page, page_size=page_size)
+    hits, total, parsed = search(db, q, f, page=page, page_size=page_size, exclude=exclude)
     teams, pool = counts(db, [h.competition.id for h in hits])
     return {
         "items": [
@@ -103,6 +142,8 @@ def list_competitions(
         # Counts per category under the other filters, so chips that lead nowhere can be hidden. Only for browsing:
         # with a free-text query the result set is ranked, and counts of the unranked set would not match it.
         "category_counts": None if (q or "").strip() else category_counts(db, f),
+        # null: not asked for, signed out, searching or filtering, or the recommender failed.
+        "suggestions": suggestions,
     }
 
 
@@ -345,19 +386,7 @@ def my_interests(user: User = Depends(current_user), db: Session = Depends(get_d
 
 @router.get("/me/recommendations")
 def my_recommendations(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    recs = recommend_competitions(db, user.id)
-    return {
-        "items": [
-            {
-                **card(r["competition"], status=r["status"]),
-                "reasons": r["reasons"],
-                "cautions": r["cautions"],
-                "eligibility": r["eligibility"],
-                "best_role": r["best_role"],
-            }
-            for r in recs
-        ]
-    }
+    return {"items": [_suggestion(r) for r in recommend_competitions(db, user.id)]}
 
 
 @router.get("/competitions/{slug}/recommended-teams")
