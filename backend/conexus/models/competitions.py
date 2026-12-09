@@ -16,9 +16,10 @@ from sqlalchemy import (
     String,
     Text,
     Time,
+    select,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TSVECTOR
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
 
 from conexus.db import Base, choice, ts_created, ts_updated, uuid_pk
 
@@ -423,3 +424,19 @@ class PosterRendition(Base):
     data: Mapped[bytes] = mapped_column(LargeBinary)
     source_url: Mapped[str] = mapped_column(String(600))
     created_at: Mapped[datetime] = ts_created()
+
+
+# The small copy's pixel size, loaded with the competition (two indexed lookups), so a card can give the poster its
+# box before the bytes arrive: no layout shift as it loads, and the right shape for the move into the header.
+Competition.thumb_width = column_property(
+    select(PosterRendition.width)
+    .where(PosterRendition.competition_id == Competition.id, PosterRendition.size == "thumb")
+    .correlate_except(PosterRendition)
+    .scalar_subquery()
+)
+Competition.thumb_height = column_property(
+    select(PosterRendition.height)
+    .where(PosterRendition.competition_id == Competition.id, PosterRendition.size == "thumb")
+    .correlate_except(PosterRendition)
+    .scalar_subquery()
+)

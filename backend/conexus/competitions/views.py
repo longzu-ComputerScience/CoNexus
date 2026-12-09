@@ -100,10 +100,13 @@ def image_json(c: Competition) -> dict | None:
         "source_url": c.image_source_url,
         "thumb_url": None,
         "full_url": None,
+        "thumb_size": None,
     }
     if v is not None:  # resized copies stored by competitions/posters.py
         out["thumb_url"] = f"/api/competitions/{c.slug}/poster/thumb?v={v}"
         out["full_url"] = f"/api/competitions/{c.slug}/poster/large?v={v}"
+        if c.thumb_width and c.thumb_height:  # the poster's box before its bytes arrive (no layout shift)
+            out["thumb_size"] = [c.thumb_width, c.thumb_height]
     return out
 
 

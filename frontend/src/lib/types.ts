@@ -50,6 +50,8 @@ export type CompetitionCard = {
     source_url?: string | null;
     thumb_url?: string | null;
     full_url?: string | null;
+    /** The small copy's pixel size, so the page can give the poster its box before it loads. */
+    thumb_size?: [number, number] | null;
   } | null;
   matched_by?: string[];
   unconfirmed?: string[];

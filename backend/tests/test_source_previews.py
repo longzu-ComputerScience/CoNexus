@@ -67,6 +67,8 @@ def test_a_poster_like_candidate_becomes_a_credited_preview(db, monkeypatch):
     shown = image_json(comp)
     assert shown["rights"] == "source_preview" and shown["source_url"] == "https://news.example.vn/cuoc-thi"
     assert shown["thumb_url"].startswith(f"/api/competitions/{comp.slug}/poster/thumb?v=")
+    db.expire(comp)  # the copy's size is loaded with the competition
+    assert image_json(comp)["thumb_size"] == [360, 480]  # 900x1200 at 480 px on the long side
 
 
 @pytest.mark.parametrize(

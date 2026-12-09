@@ -1,7 +1,7 @@
 "use client";
 
 import clsx from "clsx";
-import { type ReactNode, type Ref, useEffect, useImperativeHandle, useRef, useState, ViewTransition } from "react";
+import { type CSSProperties, type ReactNode, type Ref, useEffect, useImperativeHandle, useRef, useState, ViewTransition } from "react";
 
 /*
  * Posters are shown only with a basis to show them: organizer-provided, permission on record, or a source preview
@@ -26,15 +26,31 @@ type Img = {
   source_url?: string | null;
   thumb_url?: string | null;
   full_url?: string | null;
+  thumb_size?: [number, number] | null;
 };
 
-function Raw({ src, alt, priority, className, onError, ref: outer }: {
+/**
+ * The small copy's exact box inside a band, before its bytes arrive: as wide as the band allows at the poster's own
+ * ratio (container query units of the band, which is a size container). Without it an image grows from 0x0 as it
+ * loads, which counts as a layout shift (measured: CLS 0.007-0.015 on Discover). Unknown size: fit by max sizes.
+ */
+function fitted(image: Img): { style?: CSSProperties; className: string; width?: number; height?: number } {
+  const size = image.thumb_url ? image.thumb_size : null;
+  if (!size) return { className: "max-h-full max-w-full" };
+  const [w, h] = size;
+  return { style: { aspectRatio: `${w} / ${h}`, width: `min(100cqw, calc(100cqh * ${(w / h).toFixed(4)}))` }, className: "h-auto", width: w, height: h };
+}
+
+function Raw({ src, alt, priority, className, onError, ref: outer, style, width, height }: {
   src: string;
   alt: string;
   priority?: boolean;
   className?: string;
   onError?: () => void;
   ref?: Ref<HTMLImageElement>;
+  style?: CSSProperties;
+  width?: number;
+  height?: number;
 }) {
   // A server-rendered image can fail before React attaches onError; check once on mount.
   const ref = useRef<HTMLImageElement>(null);
@@ -50,6 +66,9 @@ function Raw({ src, alt, priority, className, onError, ref: outer }: {
       ref={ref}
       src={src}
       alt={alt}
+      width={width}
+      height={height}
+      style={style}
       loading={priority ? "eager" : "lazy"}
       fetchPriority={priority ? "high" : "auto"}
       decoding="async"
@@ -126,14 +145,15 @@ export function PosterBand({ image, alt, priority, className, morph }: {
 }) {
   const [failed, setFailed] = useState(false);
   const src = image.thumb_url ?? image.url;
+  const fit = fitted(image);
   return (
     <div className={clsx("relative overflow-hidden bg-surface-2", className)}>
       {!failed && (
         <>
           <PosterTint src={src} full className="inset-0" />
-          <div className="relative flex size-full items-center justify-center px-4 py-3">
+          <div className="relative flex size-full items-center justify-center px-4 py-3 [container-type:size]">
             <Shared name={morph}>
-              <Raw src={src} alt={alt ?? image.alt} priority={priority} onError={() => setFailed(true)} className="max-h-full max-w-full rounded-sm object-contain shadow-md" />
+              <Raw src={src} alt={alt ?? image.alt} priority={priority} onError={() => setFailed(true)} {...fit} className={clsx(fit.className, "rounded-sm object-contain shadow-md")} />
             </Shared>
           </div>
         </>
@@ -202,6 +222,7 @@ export function PosterHeader({ image, children, actions, morph }: { image: Img |
     setOpen(!open);
   }
   const thumb = image.thumb_url ?? image.url;
+  const fit = fitted(image);
 
   return (
     <div
@@ -226,9 +247,9 @@ export function PosterHeader({ image, children, actions, morph }: { image: Img |
       >
         {!open && (
           // The whole poster, left of the control (which keeps the right edge), as large as the band allows.
-          <div aria-hidden onClick={flip} className="absolute inset-y-0 left-0 right-28 flex cursor-zoom-in items-center px-4 py-3 sm:right-36">
+          <div aria-hidden onClick={flip} className="absolute inset-y-0 left-0 right-28 flex cursor-zoom-in items-center px-4 py-3 [container-type:size] sm:right-36">
             <Shared name={morph}>
-              <Raw ref={small} src={thumb} alt="" priority className="max-h-full max-w-full rounded-md object-contain shadow-md" />
+              <Raw ref={small} src={thumb} alt="" priority {...fit} className={clsx(fit.className, "rounded-md object-contain shadow-md")} />
             </Shared>
           </div>
         )}

@@ -341,6 +341,7 @@ def test_cover_image_is_shown_only_with_a_basis_for_reuse(make_user, anon, compe
         "source_url": None,
         "thumb_url": None,
         "full_url": None,
+        "thumb_size": None,  # known once the worker has made the copies
     }
     listed = anon.get("/api/competitions?status=all&page_size=50").json()["items"]
     assert next(i for i in listed if i["slug"] == competition)["image"]["url"] == ok["url"]
