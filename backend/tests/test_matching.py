@@ -258,7 +258,8 @@ def test_rule_results_say_what_is_required_and_why_unknown():
     assert res.status == "ineligible"
     assert by_kind["study_year_range"].requirement == "Sinh viên năm 1–2"
     assert by_kind["other"].gap == "organizer" and by_kind["other"].requirement == "Có thư giới thiệu của khoa"
-    assert by_kind["age_range"].gap == "profile" and by_kind["age_range"].requirement == "Độ tuổi 18–23"
+    # The profile does not ask for a date of birth, so an age limit is the student's own check, not a profile gap.
+    assert by_kind["age_range"].gap == "organizer" and by_kind["age_range"].requirement == "Độ tuổi 18–23"
     assert check_person([], facts()).rules[0].gap == "source"
 
 
@@ -334,3 +335,12 @@ def test_disputed_sources_are_stated_once_on_the_team_verdict():
     # Team rules that do not come from the disputed fields still apply.
     too_big = check_team(rules, [facts()] * 4, team_min=1, team_max=3, cross_university="allowed", disputed=True)
     assert too_big.status == "ineligible"
+
+
+def test_a_missing_study_year_never_makes_a_student_eligible_for_a_school_only_competition():
+    school_only = [{"kind": "student_status", "params": {"levels": ["high_school"]}}]
+    assert check_person(school_only, facts(study_year=3)).status == "ineligible"
+    open_ = check_person(school_only, facts(study_year=None))
+    assert open_.status == "unknown" and open_.rules[0].gap == "profile"
+    # A competition that does include undergraduates does not need the study year for this rule.
+    assert check_person([STUDENT], facts(study_year=None)).status == "eligible"

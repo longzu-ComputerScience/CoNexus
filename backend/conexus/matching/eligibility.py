@@ -60,6 +60,10 @@ TEAM_LEVEL_KINDS = frozenset({"team_size", "cross_university"})
 KNOWN_KINDS = frozenset(
     {"student_status", "institution_in", "city_in", "study_year_range", "discipline_in", "age_range"}
 )
+# Kinds a student can settle by completing the profile. Age is checked when a date of birth is known, but the profile
+# does not ask for one (it is personal data CoNexus does not need to collect), so an open age rule is the student's own
+# check, never a "complete your profile" prompt.
+PROFILE_KINDS = KNOWN_KINDS - {"age_range"}
 DISCIPLINE_VI = {
     "technology": "Công nghệ",
     "ai_data": "AI và dữ liệu",
@@ -236,8 +240,15 @@ def check_person(
                 out.append(RuleResult(kind, "met", "Bạn tự khai báo đang là sinh viên.", "declared", raw))
             else:
                 out.append(RuleResult(kind, "unknown", "Chưa có thông tin trường đang theo học.", None, raw))
-            if "undergraduate" not in levels and p.study_year and p.study_year <= 6:
-                out[-1] = RuleResult(kind, "not_met", "Cuộc thi không dành cho sinh viên đại học.", None, raw)
+            if "undergraduate" not in levels and out[-1].status == "met":
+                # Only for school pupils or postgraduates: a declared student is not "met" until the study year says
+                # which; a missing fact keeps the verdict open, it never makes the person eligible.
+                if p.study_year and p.study_year <= 6:
+                    out[-1] = RuleResult(kind, "not_met", "Cuộc thi không dành cho sinh viên đại học.", None, raw)
+                elif p.study_year is None:
+                    out[-1] = RuleResult(
+                        kind, "unknown", "Chưa khai báo năm học để biết bạn thuộc đối tượng nào.", None, raw
+                    )
         elif kind == "institution_in":
             allowed = [fold(x) for x in params.get("institutions", [])]
             if not p.institution_name:
@@ -317,7 +328,7 @@ def check_person(
         res.group = None if res.exclusion else params.get("group")
         res.group_label = None if res.exclusion else params.get("group_label")
         if res.status == "unknown":
-            res.gap = "profile" if r["kind"] in KNOWN_KINDS else "organizer"
+            res.gap = "profile" if r["kind"] in PROFILE_KINDS else "organizer"
     status, shown = _with_groups(out)
     if disputed and status != "unknown":
         return EligibilityResult("unknown", [source_conflict(), *shown])

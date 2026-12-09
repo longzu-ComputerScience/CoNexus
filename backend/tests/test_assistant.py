@@ -353,3 +353,16 @@ def test_provider_needs_both_a_key_and_an_explicit_model():
     # An operator-set compatible endpoint must be https.
     insecure = Settings(llm_provider="openai_compatible", llm_model="m", llm_api_key="k", llm_base_url="http://x")
     assert prov.build(insecure, "primary") is None
+
+
+def test_profile_suggestions_ask_only_for_what_the_profile_can_hold(make_user):
+    from conexus.assistant.tools import Ctx, NoArgs, suggest_profile_updates
+    from conexus.models import User
+
+    api = make_user("Hồ sơ trống")
+    with session_factory()() as db:
+        user = db.get(User, uuid.UUID(api.user["id"]))
+        fields = {g["field"] for g in suggest_profile_updates(Ctx(db, user), NoArgs()).data["missing"]}
+    assert {"institution", "study_year", "disciplines"} <= fields
+    # There is no date-of-birth field to fill in, and CoNexus does not need one: age limits are the student's check.
+    assert "date_of_birth" not in fields
