@@ -130,22 +130,45 @@ def oauth_start(request: Request, user: User = Depends(current_user)):
 
 @router.get("/github/oauth/callback")
 def oauth_callback(
-    code: str, state: str, request: Request, user: User = Depends(current_user), db: Session = Depends(get_db)
+    request: Request,
+    code: str | None = None,
+    state: str | None = None,
+    error: str | None = None,
+    user: User = Depends(current_user),
+    db: Session = Depends(get_db),
 ):
-    """No scopes are requested: the token can only read public data and proves account ownership."""
+    """No scopes are requested: the token can only read public data and proves account ownership.
+
+    This is a browser navigation, so every outcome returns to the profile page with a result the page explains
+    (`?github=connected|denied|invalid_state|failed|taken`) instead of a JSON error."""
     s = get_settings()
-    if not s.github_oauth_client_id or request.cookies.get("conexus_gh_state") != state:
-        raise AppError(400, "invalid_state", "Phiên kết nối GitHub không hợp lệ.")
-    r = httpx.post(
-        "https://github.com/login/oauth/access_token",
-        headers={"Accept": "application/json"},
-        data={"client_id": s.github_oauth_client_id, "client_secret": s.github_oauth_client_secret, "code": code},
-        timeout=15,
-    )
-    token = r.json().get("access_token") if r.status_code == 200 else None
-    if not token:
-        raise AppError(400, "oauth_failed", "GitHub không xác nhận được phiên đăng nhập.")
-    me = httpx.get("https://api.github.com/user", headers={"Authorization": f"Bearer {token}"}, timeout=15).json()
+
+    def back(result: str) -> RedirectResponse:
+        resp = RedirectResponse(f"{s.public_web_url}/me/skills?github={result}", status_code=303)
+        resp.delete_cookie("conexus_gh_state")
+        return resp
+
+    expected = request.cookies.get("conexus_gh_state")
+    if not s.github_oauth_client_id or not state or not expected or not secrets.compare_digest(expected, state):
+        return back("invalid_state")
+    if error or not code:  # e.g. error=access_denied when the person cancels on GitHub
+        return back("denied")
+    try:
+        r = httpx.post(
+            "https://github.com/login/oauth/access_token",
+            headers={"Accept": "application/json"},
+            data={"client_id": s.github_oauth_client_id, "client_secret": s.github_oauth_client_secret, "code": code},
+            timeout=15,
+        )
+        token = r.json().get("access_token") if r.status_code == 200 else None
+        if not token:
+            return back("failed")
+        me_resp = httpx.get("https://api.github.com/user", headers={"Authorization": f"Bearer {token}"}, timeout=15)
+        me = me_resp.json() if me_resp.status_code == 200 else {}
+    except (httpx.HTTPError, ValueError):
+        return back("failed")
+    if "id" not in me or "login" not in me:
+        return back("failed")
     acc = _account(db, user)
     other = db.scalar(
         select(ConnectedAccount).where(
@@ -155,16 +178,14 @@ def oauth_callback(
         )
     )
     if other:
-        raise conflict("github_taken", "Tài khoản GitHub này đã được kết nối với người dùng khác.")
+        return back("taken")
     if acc is None:
         acc = ConnectedAccount(user_id=user.id, provider="github", external_id=str(me["id"]), login=me["login"])
         db.add(acc)
     acc.verified_at, acc.verification_method, acc.verification_code = utcnow(), "oauth", None
     acc.access_token_encrypted, acc.scopes = encrypt_secret(token), []
     db.commit()
-    resp = RedirectResponse(f"{s.public_web_url}/me/skills?github=connected")
-    resp.delete_cookie("conexus_gh_state")
-    return resp
+    return back("connected")
 
 
 @router.post("/me/github/sync")

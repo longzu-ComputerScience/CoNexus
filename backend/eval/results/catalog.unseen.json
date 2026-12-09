@@ -1,0 +1,219 @@
+{
+  "cases": [
+    {
+      "key": "ussh-startup",
+      "url": "https://hcmussh.edu.vn/bai-viet/thong-bao-phat-dong-cuoc-thi-nguoi-nhan-van-khoi-nghiep-lan-thu-iii-nam-2026-45701",
+      "state": "resolved",
+      "classification": "competition",
+      "http": 200,
+      "job": "succeeded",
+      "attempts": 1,
+      "error": null,
+      "seconds": 6.504,
+      "slug": "cuoc-thi-nguoi-nhan-van-khoi-nghiep-2026",
+      "publication": "review",
+      "checks": {
+        "overview": {
+          "verdict": "match",
+          "observed": "Trường Đại học Khoa học Xã hội và Nhân văn, Đại học Quốc gia Thành phố Hồ Chí Minh tổ chức cuộc thi “Người Nhân văn Khởi nghiệp” lần thứ III năm 2026 nhằm tìm kiếm ý tưởng khởi nghiệp dành cho sinh viên."
+        },
+        "target_participants": {
+          "verdict": "match",
+          "observed": "- Đối với hình thức cá nhân: sinh viên Trường ĐH KHXH&NV, ĐHQG-HCM; - Đối với hình thức nhóm: sinh viên các trường đại học, học viện, cao đẳng trên toàn quốc (tối đa 05 thành viên, không bắt buộc cùng trường, trong đó, ít nhất 50% thành viên của mỗi nhóm phải là sinh viên Trường ĐH KHXH&NV, ĐHQG-HCM)."
+        },
+        "rounds": {
+          "verdict": "match",
+          "observed": [
+            {
+              "mode": "unknown",
+              "name": "Vòng hồ sơ",
+              "ends_on": "2026-10-31",
+              "evidence": "+ Vòng hồ sơ: từ ngày 01 đến ngày 31 tháng 10 năm 2026 (nhận đăng ký ý tưởng khởi nghiệp);",
+              "starts_on": "2026-10-31",
+              "instructions": null
+            },
+            {
+              "mode": "unknown",
+              "name": "Vòng bán kết",
+              "ends_on": "2026-11-15",
+              "evidence": "+ Vòng bán kết: các ngày 05, 06 tháng 12 năm 2026 (từ ngày 01 đến ngày 15 tháng 11, Ban Giám khảo dự kiến chấm hồ sơ và chọn 10 dự án/bảng để dự thi vòng Bán kết)",
+              "starts_on": "2026-11-15",
+              "instructions": "từ ngày 01 đến ngày 15 tháng 11, Ban Giám khảo dự kiến chấm hồ sơ và chọn 10 dự án/bảng để dự thi vòng Bán kết"
+            },
+            {
+              "mode": "unknown",
+              "name": "Vòng chung kết",
+              "ends_on": "2026-12-19",
+              "evidence": "+ Vòng chung kết: ngày 19 tháng 12 năm 2026.",
+              "starts_on": "2026-12-19",
+              "instructions": null
+            }
+          ]
+        },
+        "registration_deadline": {
+          "verdict": "missing",
+          "observed": null
+        },
+        "deliverables": {
+          "verdict": "missing",
+          "observed": null
+        }
+      },
+      "assistant": {
+        "verdict": "unavailable",
+        "answer": null
+      }
+    },
+    {
+      "key": "world-press-photo",
+      "url": "https://www.worldpressphoto.org/media-center/media-release/2026/date-advisory-2027-contest-entries-open",
+      "state": "needs_review",
+      "classification": "unknown",
+      "http": 200,
+      "job": "succeeded",
+      "attempts": 1,
+      "error": null,
+      "seconds": 11.552,
+      "slug": null,
+      "publication": null,
+      "checks": {
+        "overview": {
+          "verdict": "missing",
+          "observed": null
+        },
+        "target_participants": {
+          "verdict": "missing",
+          "observed": null
+        },
+        "registration_opens_on": {
+          "verdict": "missing",
+          "observed": null
+        },
+        "registration_deadline": {
+          "verdict": "missing",
+          "observed": null
+        },
+        "prize_text": {
+          "verdict": "missing",
+          "observed": null
+        },
+        "judging_criteria": {
+          "verdict": "absent_as_expected",
+          "observed": null
+        }
+      },
+      "assistant": {
+        "verdict": "unavailable",
+        "answer": null
+      }
+    },
+    {
+      "key": "sony-youth",
+      "url": "https://www.worldphoto.org/sony-world-photography-awards/youth",
+      "state": "resolved",
+      "classification": "competition",
+      "http": 200,
+      "job": "succeeded",
+      "attempts": 1,
+      "error": null,
+      "seconds": 6.727,
+      "slug": "youth-competition-2027",
+      "publication": "published",
+      "checks": {
+        "target_participants": {
+          "verdict": "review",
+          "observed": "criteria - Deadline for entries is 5 January 2027 at 16:00 (GMT) PRIZES | | Overall winner | Shortlist - up to 9 | |---|---|---| | Receive Sony Digital Imaging equipment | x | | | Flights and accommodation to the awards ceremony in London | x | | | Certificate ** | x | | | Trophy | x | | | Global press exposure | x | x | | Copy of the book | x | | | Inclusion in book | x | | | Inclusion in exhibition* | x | | | Promoted on our website | x | x | | Promoted to our online community | x | x | *Pleas"
+        },
+        "registration_deadline": {
+          "verdict": "review",
+          "observed": {
+            "date": "2027-01-05",
+            "time": "16:00:00"
+          }
+        },
+        "award_tiers": {
+          "verdict": "missing",
+          "observed": []
+        },
+        "deliverables": {
+          "verdict": "missing",
+          "observed": null
+        },
+        "rounds": {
+          "verdict": "missing",
+          "observed": []
+        }
+      },
+      "assistant": {
+        "verdict": "missing",
+        "answer": ""
+      }
+    },
+    {
+      "key": "hackster-junkdrawer",
+      "url": "https://www.hackster.io/contests/junkdrawer26",
+      "state": "failed",
+      "classification": "unknown",
+      "http": 403,
+      "job": "failed",
+      "attempts": 1,
+      "error": "HTTP 403",
+      "seconds": 5.201,
+      "slug": null,
+      "publication": null,
+      "checks": {},
+      "assistant": null
+    },
+    {
+      "key": "hackclub-explorables",
+      "url": "https://explorables.hackclub.com/",
+      "state": "needs_review",
+      "classification": "competition",
+      "http": 200,
+      "job": "succeeded",
+      "attempts": 1,
+      "error": null,
+      "seconds": 7.304,
+      "slug": null,
+      "publication": null,
+      "checks": {
+        "overview": {
+          "verdict": "missing",
+          "observed": null
+        },
+        "target_participants": {
+          "verdict": "missing",
+          "observed": null
+        },
+        "registration_deadline": {
+          "verdict": "absent_as_expected",
+          "observed": null
+        },
+        "registration_url": {
+          "verdict": "absent_as_expected",
+          "observed": null
+        },
+        "deliverables": {
+          "verdict": "missing",
+          "observed": null
+        },
+        "prize_text": {
+          "verdict": "missing",
+          "observed": null
+        }
+      },
+      "assistant": {
+        "verdict": "unavailable",
+        "answer": null
+      }
+    }
+  ],
+  "field_checks": {
+    "match": 3,
+    "missing": 14,
+    "absent_as_expected": 3,
+    "review": 2
+  },
+  "records_created": 2,
+  "assistant_calls_to_provider": 0
+}

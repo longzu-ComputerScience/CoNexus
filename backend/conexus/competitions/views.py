@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload, load_only
 
+from conexus.competitions.awards import award_tiers
 from conexus.competitions.service import CATEGORY_LABELS_VI
 from conexus.competitions.status import status_of
+from conexus.ingestion.extract import ACTUAL_FINAL_METHOD
 from conexus.models import (
     Competition,
     CompetitionChange,
@@ -52,6 +54,7 @@ def card(
         "title": c.title,
         "organizer": c.organizer_name,
         "summary": c.summary,
+        "has_overview": bool(c.overview),
         "categories": c.categories or [],
         "category_labels": [CATEGORY_LABELS_VI.get(x, x) for x in c.categories or []],
         "participation_mode": c.participation_mode,
@@ -117,17 +120,39 @@ def counts(db: Session, ids: list) -> tuple[dict, dict]:
     return teams, pool
 
 
-def provenance(db: Session, c: Competition, *, include_candidates: bool) -> dict:
-    rows = db.execute(
+def provenance(db: Session, c: Competition, *, include_candidates: bool, conflicts_only: bool = False) -> dict:
+    query = (
         select(FieldValue, SourceDocument)
+        .options(load_only(SourceDocument.id, SourceDocument.url, SourceDocument.final_url, SourceDocument.title))
         .outerjoin(SourceDocument, SourceDocument.id == FieldValue.source_document_id)
         .where(FieldValue.competition_id == c.id)
         .order_by(FieldValue.field_name, FieldValue.retrieved_at.desc())
-    ).all()
+    )
+    if not include_candidates:
+        query = query.where(FieldValue.state.in_(("accepted", "conflict")))
+    if conflicts_only:
+        disputed_fields = (
+            select(FieldValue.field_name)
+            .where(FieldValue.competition_id == c.id, FieldValue.state == "conflict")
+            .correlate(None)
+        )
+        query = query.where(
+            FieldValue.field_name.in_(disputed_fields)
+            | (
+                (FieldValue.field_name == "event_ends_on")
+                & (FieldValue.state == "accepted")
+                & (FieldValue.extraction_method == ACTUAL_FINAL_METHOD)
+            )
+        )
     out: dict[str, list] = {}
-    for fv, doc in rows:
-        if not include_candidates and fv.state not in ("accepted", "conflict"):
-            continue
+    seen = set()
+    for fv, doc in db.execute(query):
+        if conflicts_only:
+            # Multiple crawls can corroborate the exact same claim from the same document.
+            key = (fv.field_name, fv.source_document_id, fv.origin, fv.state, repr(fv.value), fv.evidence_text)
+            if key in seen:
+                continue
+            seen.add(key)
         out.setdefault(fv.field_name, []).append(
             {
                 "id": str(fv.id),
@@ -149,7 +174,7 @@ def provenance(db: Session, c: Competition, *, include_candidates: bool) -> dict
     return out
 
 
-def detail(db: Session, c: Competition) -> dict:
+def detail(db: Session, c: Competition, *, compact: bool = False) -> dict:
     tax = load_taxonomy()
     reqs = db.scalars(select(CompetitionRequirement).where(CompetitionRequirement.competition_id == c.id)).all()
     skill_ids = {r.skill_id for r in reqs if r.skill_id}
@@ -184,6 +209,16 @@ def detail(db: Session, c: Competition) -> dict:
     ]
     docs = db.scalars(
         select(SourceDocument)
+        .options(
+            load_only(
+                SourceDocument.url,
+                SourceDocument.final_url,
+                SourceDocument.title,
+                SourceDocument.published_at,
+                SourceDocument.fetched_at,
+            ),
+            joinedload(SourceDocument.source),
+        )
         .where(SourceDocument.competition_id == c.id)
         .order_by(SourceDocument.published_at.desc().nulls_last())
     ).all()
@@ -199,38 +234,62 @@ def detail(db: Session, c: Competition) -> dict:
         for d in docs
         if not d.url.startswith("submission:")
     ]
-    changes = db.scalars(
-        select(CompetitionChange)
-        .where(CompetitionChange.competition_id == c.id, CompetitionChange.is_significant.is_(True))
-        .order_by(CompetitionChange.detected_at.desc())
-        .limit(10)
-    ).all()
+    changes = (
+        []
+        if compact
+        else db.scalars(
+            select(CompetitionChange)
+            .where(CompetitionChange.competition_id == c.id, CompetitionChange.is_significant.is_(True))
+            .order_by(CompetitionChange.detected_at.desc())
+            .limit(10)
+        ).all()
+    )
     teams, pool = counts(db, [c.id])
-    prov = provenance(db, c, include_candidates=False)
+    prov = provenance(db, c, include_candidates=False, conflicts_only=compact)
+    final_report = next(
+        (
+            p["source"]
+            for p in prov.get("event_ends_on", [])
+            if p["state"] == "accepted" and p["method"] == ACTUAL_FINAL_METHOD
+        ),
+        None,
+    )
     conflicts = sorted(k for k, v in prov.items() if any(x["state"] == "conflict" for x in v))
     unknown = [k for k in KEY_FIELDS if _is_unknown(c, k)]
     return {
         **card(c, teams_recruiting=teams.get(c.id, 0), pool_size=pool.get(c.id, 0)),
         "aliases": c.aliases,
+        "overview": c.overview,
+        "entry_forms": c.entry_forms or [],
         "target_participants": c.target_participants,
         "venue_detail": c.venue_detail,
         "cross_university": c.cross_university,
         "fee_text": c.fee_text,
         "prize_text": c.prize_text,
+        "award_tiers": award_tiers(c.prize_text),
+        "prize_breakdown": c.prize_breakdown,
         "deliverables": c.deliverables,
         "judging_criteria": c.judging_criteria,
         "official_url": c.official_url,
         "registration_url": c.registration_url,
         "rules_url": c.rules_url,
         "event_starts_on": c.event_starts_on.isoformat() if c.event_starts_on else None,
+        "actual_final_source": final_report,
         "rounds": [
             {
+                "kind": r.kind,
+                "resource_url": r.resource_url,
+                "instructions": r.instructions,
                 "name": r.name,
                 "starts_on": r.starts_on.isoformat() if r.starts_on else None,
                 "ends_on": r.ends_on.isoformat() if r.ends_on else None,
                 "mode": r.mode,
                 "location": r.location,
                 "mandatory_attendance": r.mandatory_attendance,
+                "deliverables": r.deliverables,
+                "resources": r.resources or [],
+                "schedule_status": r.schedule_status,
+                "time": r.time_text,
             }
             for r in c.rounds
         ],
@@ -269,6 +328,6 @@ def _is_unknown(c: Competition, key: str) -> bool:
         "cross_university": c.cross_university == "unknown",
         "fee_vnd": c.fee_vnd is None,
         "prize_text": not c.prize_text,
-        "registration_url": not c.registration_url,
+        "registration_url": not (c.registration_url or c.entry_forms),
         "organizer_name": not c.organizer_name,
     }[key]

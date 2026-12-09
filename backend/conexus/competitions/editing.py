@@ -6,7 +6,7 @@ import uuid
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import AliasChoices, BaseModel, Field, field_validator
 from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
@@ -27,13 +27,39 @@ class TeamSizeIn(BaseModel):
     max: int | None = Field(default=None, ge=1, le=20)
 
 
+class ResourceIn(BaseModel):
+    label: str = Field(default="", max_length=200)
+    url: str = Field(max_length=600, pattern=r"^https?://[^\s/@]+(?:/[^\s]*)?$")
+
+
+class PrizeTierIn(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    count: int | None = Field(default=None, ge=1, le=1000)
+    value: str | None = Field(default=None, max_length=200)
+    benefits: str | None = Field(default=None, max_length=600)
+    track: str | None = Field(default=None, max_length=120)
+
+
+class PrizeBreakdownIn(BaseModel):
+    total: str | None = Field(default=None, max_length=120)
+    tiers: list[PrizeTierIn] = Field(default_factory=list, max_length=20)
+
+
 class RoundIn(BaseModel):
+    kind: Literal["round", "submission", "results", "evaluation", "event", "training"] = "round"
+    resource_url: str | None = Field(default=None, max_length=600, pattern=r"^https?://[^\s/@]+(?:/[^\s]*)?$")
     name: str = Field(min_length=1, max_length=200)
     starts_on: date | None = None
     ends_on: date | None = None
     mode: Literal["online", "offline", "hybrid", "unknown"] = "unknown"
     location: str | None = Field(default=None, max_length=300)
+    instructions: str | None = Field(default=None, max_length=500)
     mandatory_attendance: bool | None = None
+    deliverables: str | None = Field(default=None, max_length=600)
+    resources: list[ResourceIn] | None = Field(default=None, max_length=6)
+    schedule_status: Literal["planned", "tentative", "rescheduled", "actual"] | None = None
+    # The detail view calls it "time"; the editor sends rounds back in that shape.
+    time_text: str | None = Field(default=None, max_length=40, validation_alias=AliasChoices("time_text", "time"))
 
 
 class RuleIn(BaseModel):
@@ -73,7 +99,14 @@ class ImageIn(BaseModel):
         return v
 
 
+class EntryFormIn(BaseModel):
+    label: str = Field(min_length=2, max_length=280)
+    url: str = Field(max_length=600, pattern=r"^https?://[^\s/@]+(?:/[^\s]*)?$")
+
+
 class CompetitionEdit(BaseModel):
+    entry_forms: list[EntryFormIn] | None = Field(default=None, max_length=8)
+    overview: str | None = Field(default=None, max_length=1200)
     image: ImageIn | None = None
     title: str | None = Field(default=None, min_length=4, max_length=300)
     organizer_name: str | None = Field(default=None, max_length=300)
@@ -92,6 +125,7 @@ class CompetitionEdit(BaseModel):
     fee_vnd: int | None = Field(default=None, ge=0)
     fee_text: str | None = Field(default=None, max_length=300)
     prize_text: str | None = Field(default=None, max_length=2000)
+    prize_breakdown: PrizeBreakdownIn | None = None
     prize_total_vnd: int | None = Field(default=None, ge=0)
     registration_url: str | None = Field(default=None, max_length=600, pattern=r"^https?://")
     rules_url: str | None = Field(default=None, max_length=600, pattern=r"^https?://")
@@ -111,6 +145,9 @@ class CompetitionEdit(BaseModel):
 
 
 SCALARS = (
+    "entry_forms",
+    "prize_breakdown",
+    "overview",
     "title",
     "organizer_name",
     "categories",
@@ -137,13 +174,16 @@ def set_image(comp: Competition, image: ImageIn | None, *, origin: str) -> None:
     """Set or clear the cover image. An organizer can only vouch for their own material."""
     if image is None and comp.image_rights == "unreviewed":
         # Declining a suggestion is remembered, so the next crawl of the same page does not suggest it again.
-        comp.image_rights = "rejected"
+        comp.image_rights, comp.image_rights_basis = "rejected", None
     elif image is None:
         comp.image_url = comp.image_alt = comp.image_source_url = comp.image_origin = comp.image_rights = None
+        comp.image_rights_basis = None
     else:
         comp.image_url, comp.image_alt, comp.image_source_url = image.url, image.alt.strip(), image.source_url
         comp.image_origin = "organizer" if origin == "organizer" else "moderator"
         comp.image_rights = "organizer_provided" if origin == "organizer" else image.rights
+        displayable = comp.image_rights in ("organizer_provided", "permission_granted")
+        comp.image_rights_basis = ("organizer" if origin == "organizer" else "moderator") if displayable else None
     comp.image_updated_at = utcnow()
 
 
@@ -171,11 +211,13 @@ def apply_edit(db: Session, comp: Competition, body: CompetitionEdit, *, origin:
 
         posters.schedule(db, comp)  # resized copies for a displayable image; old copies dropped either way
     if body.rounds is not None:
+        comp.rounds_edited = True
         comp.rounds.clear()
         db.flush()
         for i, r in enumerate(body.rounds):
             comp.rounds.append(CompetitionRound(position=i, **r.model_dump()))
     if body.eligibility_rules is not None:
+        comp.eligibility_edited = True
         db.execute(delete(EligibilityRule).where(EligibilityRule.competition_id == comp.id))
         for r in body.eligibility_rules:
             db.add(

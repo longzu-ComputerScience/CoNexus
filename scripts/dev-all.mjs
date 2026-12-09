@@ -161,7 +161,7 @@ const pyEnv = { PYTHONUTF8: "1", PYTHONIOENCODING: "utf-8", PYTHONUNBUFFERED: "1
 if (services.includes("api")) {
   const reload = flag("reload") ? ["--reload"] : [];
   start("api", python[0], [...python.slice(1), "-m", "uvicorn", "conexus.main:app", "--host", "127.0.0.1",
-    "--port", API_PORT, ...reload], { cwd: backendDir, env: pyEnv });
+    "--port", API_PORT, "--no-proxy-headers", ...reload], { cwd: backendDir, env: pyEnv });
 }
 if (services.includes("worker")) {
   start("worker", python[0], [...python.slice(1), "-m", "conexus.worker"], { cwd: backendDir, env: pyEnv });

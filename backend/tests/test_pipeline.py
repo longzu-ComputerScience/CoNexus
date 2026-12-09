@@ -10,7 +10,8 @@ from sqlalchemy import select
 from conexus.db import session_factory
 from conexus.ingestion.fetch import BlockedByPolicy, assert_public_url
 from conexus.ingestion.parse import parse_plain_text
-from conexus.ingestion.pipeline import ingest_parsed
+from conexus.ingestion.pipeline import ingest_catalog_evidence, ingest_parsed
+from conexus.ingestion.reconcile import record_human_value
 from conexus.models import Competition, CompetitionChange, FieldValue, ReviewItem, Source, SourceDocument, Watch
 from conexus.skills.github import RepoFacts, derive_evidence, imports_in, parse_manifest
 
@@ -72,6 +73,45 @@ def test_community_submission_waits_for_review():
     with session_factory()() as db:
         _, out = ingest(db, announcement(f"Cộng đồng {uuid.uuid4().hex[:5]}", D), None)
         assert out["publication"] == "review"
+
+
+@pytest.mark.parametrize("human_override", [False, True])
+def test_catalog_recap_reconciles_only_the_confirmed_final(human_override):
+    from conexus.ingestion.extract import Extraction
+    from conexus.ingestion.reconcile import reconcile
+
+    identity = "Thử thách phát triển 2025"
+    body = "Sáng ngày 13/9/2025, trường tổ chức vòng Chung kết cuộc thi."
+    with session_factory()() as db:
+        publisher = source(db, "official")
+        slug = f"verified-final-{uuid.uuid4().hex[:8]}"
+        comp = Competition(slug=slug, title=identity, registration_deadline_on=date(2025, 6, 14))
+        db.add(comp)
+        db.flush()
+        scope = {
+            "slug": slug,
+            "source": publisher.key,
+            "identity": identity,
+            "kind": "final_report",
+            "fields": ["event_ends_on"],
+        }
+        rules = SourceDocument(url=f"{publisher.homepage}rules", source_id=publisher.id, competition_id=comp.id)
+        report = SourceDocument(url=f"{publisher.homepage}report", source_id=publisher.id)
+        db.add_all([rules, report])
+        db.flush()
+        plan = Extraction()
+        plan.set("event_ends_on", "2025-07-05", "Chung kết dự kiến 05/07/2025", 0.9)
+        reconcile(db, comp, rules, plan, reliability="official", is_update_doc=False)
+        if human_override:
+            record_human_value(db, comp, "event_ends_on", "2025-08-20", origin="moderator", user_id=None)
+        wrong = ingest_catalog_evidence(db, report, parse_plain_text(body, report.url, "Thử thách khác 2024"), scope)
+        assert wrong["state"] == "needs_review" and report.competition_id is None
+        out = ingest_catalog_evidence(db, report, parse_plain_text(body, report.url, identity), scope)
+        assert out["state"] == "resolved" and report.competition_id == comp.id
+        assert comp.event_ends_on == (date(2025, 8, 20) if human_override else date(2025, 9, 13))
+        assert comp.registration_deadline_on == date(2025, 6, 14)
+        assert db.scalar(select(FieldValue).where(FieldValue.source_document_id == rules.id)).state == "superseded"
+        db.rollback()
 
 
 def test_same_competition_from_two_sources_merges_and_conflict_is_reviewed():
@@ -214,6 +254,9 @@ def test_github_evidence_strength_rules():
     assert strengths[("pytorch", "github_manifest")] == "demonstrated"  # sole author + tests + CI
     assert ("docker", "github_config") in strengths and ("ci-cd", "github_config") in strengths
     assert attribution["commit_share"] == 1.0
+    assert strengths[("fastapi", "github_manifest")] == "present_in_project"
+    _, missing = derive_evidence(facts(contributors=[]), "me")
+    assert missing["commit_share"] is None
     # Minor contributor: technologies are only "present in project".
     items, _ = derive_evidence(
         facts(contributors=[{"login": "me", "contributions": 1}, {"login": "x", "contributions": 99}]), "me"
@@ -315,6 +358,29 @@ def test_value_no_longer_stated_by_its_only_source_returns_to_unknown():
         assert [(c.new_value, c.is_significant) for c in changes] == [(None, False)]
 
 
+def test_replaced_value_leaves_no_stale_accepted_rows():
+    # Each re-read of a page records another row for the same claim; when the page changes, all of them are replaced.
+    name = f"Thử thách đổi hình thức {uuid.uuid4().hex[:8]}"
+    with session_factory()() as db:
+        doc, out = ingest(db, announcement(name, D, "Hình thức thi: trực tuyến."), source(db, "official"))
+        comp = db.get(Competition, uuid.UUID(out["competition_id"]))
+        ingest_parsed(db, doc, parse_plain_text(announcement(name, D, "Hình thức thi: trực tuyến."), doc.url))
+        ingest_parsed(db, doc, parse_plain_text(announcement(name, D, "Hình thức thi: trực tiếp."), doc.url))
+        db.commit()
+        db.refresh(comp)
+        rows = db.scalars(
+            select(FieldValue).where(
+                FieldValue.competition_id == comp.id, FieldValue.field_name == "participation_mode"
+            )
+        ).all()
+        assert comp.participation_mode == "offline"
+        assert sorted((r.value, r.state) for r in rows) == [
+            ("offline", "accepted"),
+            ("online", "superseded"),
+            ("online", "superseded"),
+        ]
+
+
 def test_site_default_images_and_news_photo_crops_are_not_poster_candidates():
     from conexus.ingestion.parse import _NOT_A_POSTER
 
@@ -324,3 +390,45 @@ def test_site_default_images_and_news_photo_crops_are_not_poster_candidates():
     )
     assert not _NOT_A_POSTER.search("/2026/11/0/1795928719153-geoid-discovery-science-contest-poster.jpg")
     assert not _NOT_A_POSTER.search("/youth-media/post-thumbnails/5c642ec2da294d21b6e7d09a1d9e3531.jpg")
+
+
+def test_publication_risks_and_policy_modes(monkeypatch):
+    from datetime import timedelta
+
+    from conexus.competitions.status import local_now
+    from conexus.config import get_settings
+    from conexus.ingestion.pipeline import decide_publication, publication_risks
+    from conexus.models import Competition
+
+    today = local_now().date()
+
+    def comp(**kw):
+        base = dict(
+            slug="x",
+            title="Cuộc thi",
+            data_origin="ingested",
+            publication_state="draft",
+            lifecycle_flag="none",
+            registration_deadline_on=today + timedelta(days=20),
+            official_url="https://uni.edu.vn/cuoc-thi",
+            registration_url="https://forms.gle/abc",
+        )
+        return Competition(**{**base, **kw})
+
+    assert publication_risks(comp()) == []
+    assert "old_edition" in publication_risks(comp(edition_year=today.year - 5))
+    assert "unusual_registration_link" in publication_risks(comp(registration_url="https://bit.ly/x"))
+    assert "unusual_registration_link" in publication_risks(comp(registration_url="http://uni.edu.vn/dk"))
+    assert "aggregator_only" in publication_risks(comp(official_url=None))
+
+    settings = get_settings()
+    for policy, expected in (("baseline", "published"), ("shadow", "published"), ("risk_hold", "review")):
+        monkeypatch.setattr(settings, "publication_policy", policy)
+        c = comp(edition_year=today.year - 5)
+        decide_publication(c, "official", 8.0, [])
+        assert c.publication_state == expected, policy
+    # Low risks never hold.
+    monkeypatch.setattr(settings, "publication_policy", "risk_hold")
+    c = comp(official_url=None)
+    decide_publication(c, "aggregator", 8.0, [])
+    assert c.publication_state == "published"

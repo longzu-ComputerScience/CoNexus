@@ -7,8 +7,13 @@ import type { CompetitionDetail } from "@/lib/types";
 import { ChipGroup } from "./profile-fields";
 import { Button, Field, Input, Select, Textarea } from "./ui";
 
+type Round = CompetitionDetail["rounds"][number];
 type Form = {
-  title: string; organizer_name: string; categories: string[]; target_participants: string; participation_mode: string;
+  rounds: Round[];
+  entry_forms: CompetitionDetail["entry_forms"];
+  deliverables: string;
+  judging_criteria: string;
+  overview: string; title: string; organizer_name: string; categories: string[]; target_participants: string; participation_mode: string;
   venue_city: string; venue_detail: string; team_min: string; team_max: string; deadline_date: string; deadline_time: string;
   registration_opens_on: string; event_ends_on: string; cross_university: string; fee_vnd: string; prize_text: string;
   prize_total_vnd: string; registration_url: string; rules_url: string; official_url: string;
@@ -16,7 +21,9 @@ type Form = {
 
 function initial(c?: Partial<CompetitionDetail>): Form {
   return {
-    title: c?.title ?? "", organizer_name: c?.organizer ?? "", categories: c?.categories ?? [], target_participants: c?.target_participants ?? "",
+    rounds: c?.rounds ?? [], entry_forms: c?.entry_forms ?? [],
+    deliverables: c?.deliverables ?? "", judging_criteria: c?.judging_criteria ?? "",
+    overview: c?.overview ?? "", title: c?.title ?? "", organizer_name: c?.organizer ?? "", categories: c?.categories ?? [], target_participants: c?.target_participants ?? "",
     participation_mode: c?.participation_mode ?? "unknown", venue_city: c?.venue_city ?? "", venue_detail: c?.venue_detail ?? "",
     team_min: c?.team_min?.toString() ?? "", team_max: c?.team_max?.toString() ?? "", deadline_date: c?.deadline?.date ?? "",
     deadline_time: c?.deadline?.time ?? "", registration_opens_on: c?.opens_on ?? "", event_ends_on: c?.event_ends_on ?? "",
@@ -31,7 +38,7 @@ function diff(form: Form, base: Form): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   const s = (v: string) => (v.trim() === "" ? null : v.trim());
   const n = (v: string) => (v.trim() === "" ? null : Number(v));
-  const simple: (keyof Form)[] = ["title", "organizer_name", "target_participants", "participation_mode", "venue_city", "venue_detail",
+  const simple: (keyof Form)[] = ["deliverables", "judging_criteria", "overview", "title", "organizer_name", "target_participants", "participation_mode", "venue_city", "venue_detail",
     "cross_university", "prize_text", "registration_url", "rules_url", "official_url"];
   for (const k of simple) if (form[k] !== base[k]) out[k] = s(form[k] as string);
   if (form.categories.join() !== base.categories.join()) out.categories = form.categories;
@@ -42,6 +49,8 @@ function diff(form: Form, base: Form): Record<string, unknown> {
     out.registration_deadline = form.deadline_date ? { date: form.deadline_date, time: form.deadline_time || null } : null;
   if (form.registration_opens_on !== base.registration_opens_on) out.registration_opens_on = form.registration_opens_on || null;
   if (form.event_ends_on !== base.event_ends_on) out.event_ends_on = form.event_ends_on || null;
+  if (JSON.stringify(form.rounds) !== JSON.stringify(base.rounds)) out.rounds = form.rounds;
+  if (JSON.stringify(form.entry_forms) !== JSON.stringify(base.entry_forms)) out.entry_forms = form.entry_forms;
   return out;
 }
 
@@ -55,6 +64,8 @@ export function CompetitionEditor({ competition, onSubmit, submitLabel = "Lưu t
   const [form, setForm] = useState(base);
   const [busy, setBusy] = useState(false);
   const set = (p: Partial<Form>) => setForm((f) => ({ ...f, ...p }));
+  const updateRound = (index: number, change: Partial<Round>) =>
+    set({ rounds: form.rounds.map((round, i) => i === index ? { ...round, ...change } : round) });
   const patch = diff(form, requireTitle ? initial() : base);
   return (
     <form
@@ -72,6 +83,7 @@ export function CompetitionEditor({ competition, onSubmit, submitLabel = "Lưu t
       <Field label="Tên cuộc thi" htmlFor="ce-title"><Input id="ce-title" required={requireTitle} minLength={4} maxLength={300} value={form.title} onChange={(e) => set({ title: e.target.value })} /></Field>
       <Field label="Đơn vị tổ chức" htmlFor="ce-org"><Input id="ce-org" maxLength={300} value={form.organizer_name} onChange={(e) => set({ organizer_name: e.target.value })} /></Field>
       <ChipGroup label="Lĩnh vực" max={3} options={Object.entries(CATEGORY_LABEL).map(([value, label]) => ({ value, label }))} value={form.categories} onChange={(v) => set({ categories: v })} />
+      <Field label="Tổng quan" htmlFor="ce-overview"><Textarea id="ce-overview" rows={3} maxLength={1200} value={form.overview} onChange={(e) => set({ overview: e.target.value })} /></Field>
       <Field label="Đối tượng tham gia" htmlFor="ce-target"><Textarea id="ce-target" rows={2} maxLength={2000} value={form.target_participants} onChange={(e) => set({ target_participants: e.target.value })} /></Field>
       <div className="grid gap-4 sm:grid-cols-3">
         <Field label="Hạn đăng ký" htmlFor="ce-dl"><Input id="ce-dl" type="date" value={form.deadline_date} onChange={(e) => set({ deadline_date: e.target.value })} /></Field>
@@ -107,6 +119,39 @@ export function CompetitionEditor({ competition, onSubmit, submitLabel = "Lưu t
         <Field label="Link thể lệ" htmlFor="ce-rules"><Input id="ce-rules" type="url" value={form.rules_url} onChange={(e) => set({ rules_url: e.target.value })} /></Field>
         <Field label="Trang chính thức" htmlFor="ce-off"><Input id="ce-off" type="url" value={form.official_url} onChange={(e) => set({ official_url: e.target.value })} /></Field>
       </div>
+      <Field label="Bài dự thi cần nộp" htmlFor="ce-deliverables"><Textarea id="ce-deliverables" maxLength={3000} value={form.deliverables} onChange={(e) => set({ deliverables: e.target.value })} /></Field>
+      <Field label="Tiêu chí chấm" htmlFor="ce-criteria"><Textarea id="ce-criteria" maxLength={3000} value={form.judging_criteria} onChange={(e) => set({ judging_criteria: e.target.value })} /></Field>
+      <details className="space-y-3 border-t border-line pt-3">
+        <summary className="cursor-pointer font-medium">Mốc thời gian ({form.rounds.length})</summary>
+        {form.rounds.map((r, i) => <fieldset key={i} className="grid gap-2 border-b border-line py-3 sm:grid-cols-2">
+          <legend className="text-sm font-medium">{r.name || "Mốc mới"}</legend>
+          <label>Loại mốc<Select value={r.kind} onChange={(e) => updateRound(i, { kind: e.target.value as Round["kind"] })}>
+            <option value="round">Vòng thi</option><option value="submission">Hạn nộp</option><option value="results">Công bố kết quả</option>
+          </Select></label>
+          <label>Tên mốc<Input required maxLength={200} value={r.name} onChange={(e) => updateRound(i, { name: e.target.value })} /></label>
+          <label>Từ ngày<Input type="date" value={r.starts_on ?? ""} onChange={(e) => updateRound(i, { starts_on: e.target.value || null })} /></label>
+          <label>Đến ngày<Input type="date" min={r.starts_on ?? undefined} value={r.ends_on ?? ""} onChange={(e) => updateRound(i, { ends_on: e.target.value || null })} /></label>
+          <label>Hướng dẫn<Textarea maxLength={500} value={r.instructions ?? ""} onChange={(e) => updateRound(i, { instructions: e.target.value || null })} /></label>
+          <label>Link tài liệu<Input type="url" maxLength={600} value={r.resource_url ?? ""} onChange={(e) => updateRound(i, { resource_url: e.target.value || null })} /></label>
+          <label>Cần nộp ở mốc này<Textarea maxLength={600} value={r.deliverables ?? ""} onChange={(e) => updateRound(i, { deliverables: e.target.value || null })} /></label>
+          <label>Tình trạng lịch<Select value={r.schedule_status ?? "planned"} onChange={(e) => updateRound(i, { schedule_status: e.target.value as Round["schedule_status"] })}>
+            <option value="planned">Theo kế hoạch</option><option value="tentative">Dự kiến</option><option value="rescheduled">Đã dời lịch</option><option value="actual">Đã diễn ra</option>
+          </Select></label>
+          <button type="button" className="link w-fit text-sm" onClick={() => set({ rounds: form.rounds.filter((_, n) => n !== i) })}>Bỏ mốc</button>
+        </fieldset>)}
+        {form.rounds.length < 10 && <button type="button" className="link text-sm" onClick={() => set({ rounds: [...form.rounds, {
+          name: "", kind: "round", starts_on: null, ends_on: null, mode: "unknown", location: null, instructions: null, resource_url: null, mandatory_attendance: null,
+        }] })}>Thêm mốc thời gian</button>}
+      </details>
+      <details className="space-y-3 border-t border-line pt-3">
+        <summary className="cursor-pointer font-medium">Biểu mẫu theo đối tượng ({form.entry_forms.length})</summary>
+        {form.entry_forms.map((item, i) => <fieldset key={i} className="grid gap-2 sm:grid-cols-2">
+          <label>Đối tượng<Input required minLength={2} maxLength={280} value={item.label} onChange={(e) => set({ entry_forms: form.entry_forms.map((x, j) => j === i ? { ...x, label: e.target.value } : x) })} /></label>
+          <label>Đường dẫn<Input required type="url" maxLength={600} value={item.url} onChange={(e) => set({ entry_forms: form.entry_forms.map((x, j) => j === i ? { ...x, url: e.target.value } : x) })} /></label>
+          <button type="button" className="link w-fit text-sm" onClick={() => set({ entry_forms: form.entry_forms.filter((_, j) => j !== i) })}>Bỏ biểu mẫu</button>
+        </fieldset>)}
+        {form.entry_forms.length < 8 && <button type="button" className="link text-sm" onClick={() => set({ entry_forms: [...form.entry_forms, { label: "", url: "" }] })}>Thêm biểu mẫu</button>}
+      </details>
       <div className="flex items-center justify-end gap-3">
         <span className="text-[13px] text-ink-3">{Object.keys(patch).length ? `${Object.keys(patch).length} trường thay đổi` : "Chưa có thay đổi"}</span>
         <Button type="submit" loading={busy} disabled={!Object.keys(patch).length}>{submitLabel}</Button>

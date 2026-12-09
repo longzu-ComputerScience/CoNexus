@@ -1,0 +1,201 @@
+{
+  "scope": "On active or upcoming visible records. A successful GET is not an application submission.",
+  "count": 17,
+  "links": [
+    {
+      "url": "https://concursofioextremadura.es/en/rules/",
+      "refs": [
+        {
+          "slug": "cuoc-thi-anh-22nd-wildlife-2026",
+          "label": "registration"
+        }
+      ],
+      "http": 403,
+      "result": "inaccessible",
+      "detail": "HTTP 403"
+    },
+    {
+      "url": "https://docs.google.com/forms/d/e/1FAIpQLSe6oVuIgqkbIm0EFEizPJUApDWRLvhQHzH2RGVSLkrnXpEmTQ/viewform",
+      "refs": [
+        {
+          "slug": "sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-2026",
+          "label": "registration"
+        }
+      ],
+      "http": 200,
+      "result": "reachable"
+    },
+    {
+      "url": "https://docs.google.com/forms/d/e/1FAIpQLSeCL5bPEkUMZLPnAU9aYSxjZKRYEIxOJtaxWxCQ_TdrYKShXw/viewform",
+      "refs": [
+        {
+          "slug": "co-hoi-nhan-2-000-000-vnd-tai-cuoc-thi-viet-doc-mot-cuon-sach-hay-hieu-mot-net-van-hoa-do-2026",
+          "label": "registration"
+        }
+      ],
+      "http": 401,
+      "result": "inaccessible",
+      "detail": "HTTP 401"
+    },
+    {
+      "url": "https://forms.gle/F2iw1SkU2YUcm21x6",
+      "refs": [
+        {
+          "slug": "startup-challenge-2027",
+          "label": "applicant_form"
+        }
+      ],
+      "http": 401,
+      "result": "inaccessible",
+      "detail": "HTTP 401"
+    },
+    {
+      "url": "https://forms.gle/rm9BRW4ipkAxws9c6",
+      "refs": [
+        {
+          "slug": "startup-challenge-2027",
+          "label": "applicant_form"
+        }
+      ],
+      "http": 401,
+      "result": "inaccessible",
+      "detail": "HTTP 401"
+    },
+    {
+      "url": "https://hoatdong.hoisinhvien.com.vn/olympicenglish",
+      "refs": [
+        {
+          "slug": "co-hoi-nhan-giay-chung-nhan-va-tham-gia-thi-toeic-quoc-te-tai-hoi-thi-olympic-tieng-anh-ho-2026",
+          "label": "official"
+        }
+      ],
+      "http": 200,
+      "result": "reachable"
+    },
+    {
+      "url": "https://hoatdong.hoisinhvien.com.vn/olympicenglish/dang-ky",
+      "refs": [
+        {
+          "slug": "co-hoi-nhan-giay-chung-nhan-va-tham-gia-thi-toeic-quoc-te-tai-hoi-thi-olympic-tieng-anh-ho-2026",
+          "label": "registration"
+        }
+      ],
+      "http": 200,
+      "result": "reachable"
+    },
+    {
+      "url": "https://hoatdong.hoisinhvien.com.vn/olympicenglish/the-le",
+      "refs": [
+        {
+          "slug": "co-hoi-nhan-giay-chung-nhan-va-tham-gia-thi-toeic-quoc-te-tai-hoi-thi-olympic-tieng-anh-ho-2026",
+          "label": "rules"
+        }
+      ],
+      "http": 200,
+      "result": "reachable"
+    },
+    {
+      "url": "https://i4w.it/en/contacts/",
+      "refs": [
+        {
+          "slug": "ideas4wood-2026-2027-design-contest",
+          "label": "official"
+        }
+      ],
+      "http": 200,
+      "result": "reachable"
+    },
+    {
+      "url": "https://i4w.it/en/sign-up/",
+      "refs": [
+        {
+          "slug": "ideas4wood-2026-2027-design-contest",
+          "label": "registration"
+        }
+      ],
+      "http": 200,
+      "result": "reachable"
+    },
+    {
+      "url": "https://medibang.com/contest/huion2026/",
+      "refs": [
+        {
+          "slug": "cuoc-thi-minh-hoa-huion-illustration-2026",
+          "label": "registration"
+        }
+      ],
+      "http": 202,
+      "result": "no_readable_body"
+    },
+    {
+      "url": "https://newmediawritingprize.co.uk/enter-competition/",
+      "refs": [
+        {
+          "slug": "cuoc-thi-new-media-writing-2027",
+          "label": "registration"
+        }
+      ],
+      "http": 200,
+      "result": "reachable"
+    },
+    {
+      "url": "https://newmediawritingprize.co.uk/faqs/",
+      "refs": [
+        {
+          "slug": "cuoc-thi-new-media-writing-2027",
+          "label": "official"
+        }
+      ],
+      "http": 200,
+      "result": "reachable"
+    },
+    {
+      "url": "https://phodar.net/",
+      "refs": [
+        {
+          "slug": "14th-phodar-biennial-series-awards-traces-remain-2026",
+          "label": "registration"
+        }
+      ],
+      "http": 200,
+      "result": "reachable"
+    },
+    {
+      "url": "https://phodar.net/en/regulations",
+      "refs": [
+        {
+          "slug": "14th-phodar-biennial-series-awards-traces-remain-2026",
+          "label": "official"
+        }
+      ],
+      "http": 200,
+      "result": "reachable"
+    },
+    {
+      "url": "https://tad-toyama.jp/en/ipt",
+      "refs": [
+        {
+          "slug": "cuoc-thi-the-15th-international-poster-triennial-in-toyama-2027",
+          "label": "official"
+        }
+      ],
+      "http": 200,
+      "result": "reachable"
+    },
+    {
+      "url": "https://tad-toyama.jp/en/wp-content/uploads/2026/10/IPT2027_entrie_eng.pdf",
+      "refs": [
+        {
+          "slug": "cuoc-thi-the-15th-international-poster-triennial-in-toyama-2027",
+          "label": "rules"
+        },
+        {
+          "slug": "cuoc-thi-the-15th-international-poster-triennial-in-toyama-2027",
+          "label": "registration"
+        }
+      ],
+      "http": 200,
+      "result": "reachable"
+    }
+  ]
+}

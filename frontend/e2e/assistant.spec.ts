@@ -27,5 +27,8 @@ test("from a competition page the assistant checks the signed-in student's eligi
   await page.getByRole("button", { name: "Mình có đủ điều kiện tham gia không?" }).click();
   const verdict = page.locator(".assistant-turn").first();
   await expect(verdict.getByText(/Điều kiện tham gia ·/)).toBeVisible();
-  await expect(verdict.getByText(/Bạn đáp ứng|Cần kiểm tra thêm|Bạn chưa đáp ứng/)).toBeVisible();
+  // The page admits two alternative groups (alumni of the organising university, or students of any university or
+  // college); the fixture student meets the second, and the answer names the group it was decided on.
+  await expect(verdict.getByText("Bạn đủ điều kiện tham gia", { exact: true })).toBeVisible();
+  await expect(verdict.getByText(/^Nhóm sinh viên/)).toBeVisible();
 });

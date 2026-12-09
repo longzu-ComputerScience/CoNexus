@@ -66,7 +66,9 @@ class Provider(Protocol):
     model: str
 
     def start(self, history: list[dict]) -> list: ...
-    def call(self, system: str, messages: list, tools: list[ToolSpec], max_tokens: int) -> Turn: ...
+    def call(
+        self, system: str, messages: list, tools: list[ToolSpec], max_tokens: int, *, schema: dict | None = None
+    ) -> Turn: ...
     def add_results(self, messages: list, turn: Turn, results: list[tuple[str, str, bool]]) -> None: ...
 
 
@@ -90,8 +92,14 @@ class AnthropicProvider:
     def start(self, history: list[dict]) -> list:
         return [{"role": m["role"], "content": m["content"]} for m in history]
 
-    def call(self, system: str, messages: list, tools: list[ToolSpec], max_tokens: int) -> Turn:
+    def call(
+        self, system: str, messages: list, tools: list[ToolSpec], max_tokens: int, *, schema: dict | None = None
+    ) -> Turn:
         import anthropic
+
+        if schema is not None:
+            system += "\n\nAnswer with one JSON object matching this JSON Schema, and nothing else:\n"
+            system += json.dumps(schema)
 
         client = self._get()
         params: dict = {
@@ -165,8 +173,13 @@ class OpenAIChatProvider:
     def start(self, history: list[dict]) -> list:
         return [{"role": m["role"], "content": m["content"]} for m in history]
 
-    def call(self, system: str, messages: list, tools: list[ToolSpec], max_tokens: int) -> Turn:
+    def call(
+        self, system: str, messages: list, tools: list[ToolSpec], max_tokens: int, *, schema: dict | None = None
+    ) -> Turn:
         body: dict = {"model": self.model, "messages": [{"role": "system", "content": system}, *messages]}
+        if schema is not None:
+            # Structured output: the reply is JSON valid against the schema (shape only; meaning is checked later).
+            body["response_format"] = {"type": "json_schema", "json_schema": {"name": "answer", "schema": schema}}
         if tools:
             body["tools"] = [
                 {

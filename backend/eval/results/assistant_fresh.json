@@ -6,12 +6,13 @@
       "tasks": 15,
       "tool_selection_accuracy": 0.867,
       "grounded_share": 1.0,
+      "answered_by_model": 0,
       "tool_errors": 2,
       "latency_ms": {
         "n": 15,
-        "p50_ms": 34.8,
-        "p95_ms": 530.5,
-        "mean_ms": 135.0
+        "p50_ms": 53.9,
+        "p95_ms": 994.0,
+        "mean_ms": 243.4
       },
       "tokens": null,
       "misses": [
@@ -33,8 +34,23 @@
       ]
     },
     {
-      "path": "llm",
-      "not_run": "no provider configured on this machine"
+      "path": "llm:gemini:gemini-3.5-flash-lite",
+      "tasks": 15,
+      "tool_selection_accuracy": 1.0,
+      "grounded_share": 1.0,
+      "answered_by_model": 14,
+      "tool_errors": 1,
+      "latency_ms": {
+        "n": 15,
+        "p50_ms": 11811.6,
+        "p95_ms": 21052.5,
+        "mean_ms": 12933.2
+      },
+      "tokens": {
+        "input": 45586,
+        "output": 2177
+      },
+      "misses": []
     }
   ]
 }

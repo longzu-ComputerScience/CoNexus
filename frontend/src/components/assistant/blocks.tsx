@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { CompetitionCard } from "@/components/competition-card";
-import { type EligibilityData, EligibilityVerdict } from "@/components/eligibility-verdict";
+import { type EligibilityData, EligibilityVerdict, VERDICT } from "@/components/eligibility-verdict";
 import { useToast } from "@/components/toast";
 import { Button, ButtonLink, KeyValue, Textarea } from "@/components/ui";
 import { ApiError, apiSend } from "@/lib/api";
@@ -103,8 +103,9 @@ function BlockView({ b, answer }: { b: Block; answer: string | null }) {
 function MatchNotes({ c }: { c: CompItem }) {
   const notes: { text: string; tone: string }[] = [];
   for (const r of c.reasons ?? []) notes.push({ text: r, tone: "text-ink-2" });
-  if (c.eligibility === "eligible") notes.push({ text: "Đáp ứng các điều kiện đã nêu", tone: "text-good" });
-  else if (c.eligibility === "unknown") notes.push({ text: c.eligibility_note ?? "Cần kiểm tra điều kiện", tone: "text-accent" });
+  if (c.eligibility === "eligible") notes.push({ text: VERDICT.eligible.short, tone: "text-good" });
+  else if (c.eligibility === "unknown")
+    notes.push({ text: c.eligibility_note ? `${VERDICT.unknown.short}: ${c.eligibility_note.charAt(0).toLowerCase()}${c.eligibility_note.slice(1)}` : VERDICT.unknown.short, tone: "text-accent" });
   for (const r of (c.cautions ?? []).filter((x) => x !== c.eligibility_note)) notes.push({ text: r, tone: "text-accent" });
   if (notes.length === 0) return null;
   return (
@@ -198,7 +199,7 @@ function RecruitmentDraft({ b, answer }: { b: Extract<Block, { type: "recruitmen
 }
 
 function FactsView({ b }: { b: Extract<Block, { type: "competition_facts" }> }) {
-  const unknown = "Nguồn chưa nêu";
+  const unknown = "Chưa công bố";
   const rows: [string, string | null][] = [
     ["Hạn đăng ký", b.deadline ? formatDate(b.deadline) : null],
     ["Hình thức", [b.mode !== "unknown" && MODE_LABEL[b.mode], b.city].filter(Boolean).join(" · ") || null],

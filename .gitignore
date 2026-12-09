@@ -27,3 +27,6 @@ Thumbs.db
 
 # docs
 docs/
+
+# Local visual QA captures (frontend/scripts/visual-capture.mjs)
+.visual-qa/

@@ -128,7 +128,18 @@ def answer(ctx: Ctx, history: list[dict]) -> dict:
         except prov.ProviderError as exc:
             log.warning("assistant provider %s failed: %s", p.name, exc.kind)
             attempts.append({"provider": p.name, "reason": exc.kind})
-    out = direct(ctx, history[-1]["content"])
+    question = history[-1]["content"]
+    # A short follow-up may omit the subject. Resolve only explicit public competition links from user turns.
+    previous = next((m["content"] for m in reversed(history[:-1]) if m["role"] == "user"), "")
+    if (
+        not ctx.focus_slug
+        and not _competition_links(question)
+        and _has("cuoc thi nay|con giai thuong|con han dang ky", fold(question))
+    ):
+        earlier = _competition_links(previous)
+        if len(earlier) == 1:
+            ctx = Ctx(ctx.db, ctx.user, earlier[0])
+    out = direct(ctx, question)
     out["fallback"] = {"reason": attempts[-1]["reason"] if attempts else "not_configured", "attempts": attempts}
     out["latency_ms"] = int((time.monotonic() - started) * 1000)
     return out
@@ -144,6 +155,12 @@ _MY_TEAM = "(doi|nhom)( cua)? (minh|toi|em|chung minh|chung toi)"
 _SEARCH_CUE = "tim|kiem|cuoc thi (nao|khac)|co cuoc thi|nhung cuoc thi"
 _QUESTION = "khi nao|bao gio|bao nhieu|o dau|the nao|la gi|hay|gi|khong|chua|co phai"  # not "ai": also means AI
 _THIS = "cuoc thi nay|nay"
+_ROUND_CUES = (
+    "so khao|so loai|so tuyen|preliminary",
+    "ban ket|semi[- ]?final",
+    "chung ket|(?<!semi[- ])final",
+    "tap huan|training",
+)
 
 
 def _has(words: str, f: str) -> bool:
@@ -174,6 +191,16 @@ def route(text: str, focus_slug: str | None) -> tuple[str, dict]:
     eligibility = _has("dieu kien|du dieu kien|duoc tham gia|tham gia duoc|co duoc thi|thi duoc", f)
     if focus and eligibility and _has(_SELF, f):
         return "check_eligibility", focus
+    if (
+        focus
+        and _has(
+            "nop ho so|ho so du thi|giai thuong|giai nhat|co cau giai|bieu mau|"
+            "nop bai|nop proposal|ban ket|so khao|so loai|so tuyen|chung ket|tap huan|tieu chi cham",
+            f,
+        )
+        and not _has(_SEARCH_CUE, f)
+    ):
+        return "get_competition_details", focus
     if _has("ho so|profile", f):
         return "suggest_profile_updates", {}
     if not topical and _has("goi y|de xuat|nen thi|hop voi (minh|toi|ky nang|ho so)", f):
@@ -185,7 +212,26 @@ def route(text: str, focus_slug: str | None) -> tuple[str, dict]:
     return "search_competitions", {"query": text[:200]}
 
 
-def _direct_text(name: str, res: ToolResult) -> str:
+def _round_answer(rounds: list[dict], question: str) -> str | None:
+    # Prefer an exact label, then a single stage alias shared by the question and the published timeline.
+    matched = [r for r in rounds if _has(re.escape(fold(r["name"]).removeprefix("vong ")), question)]
+    cues = [cue for cue in _ROUND_CUES if _has(cue, question)]
+    if not matched and len(cues) == 1:
+        matched = [r for r in rounds if _has(cues[0], fold(r["name"]))]
+    if len(cues) > 1 or len(matched) > 1:
+        return "Bạn muốn hỏi mốc nào? Hãy cho mình biết tên vòng hoặc nhánh thi."
+    if not matched:
+        return "Nguồn hiện có chưa nêu mốc riêng cho vòng bạn hỏi." if cues else None
+    milestone = matched[0]
+    if _has("khi nao|ngay nao|bao gio|lich|thoi gian|han nop", question):
+        days = " – ".join(dict.fromkeys(x for x in (milestone.get("starts_on"), milestone.get("ends_on")) if x))
+        return f"{milestone['name']}: {days}" if days else "Nguồn chưa nêu ngày của vòng này."
+    if _has("bieu mau|link|duong dan|mau nop", question):
+        return milestone.get("resource_url") or "Nguồn hiện có chưa nêu biểu mẫu riêng cho vòng này."
+    return milestone.get("instructions") or "Nguồn hiện có chưa nêu hướng dẫn riêng cho vòng này."
+
+
+def _direct_text(name: str, res: ToolResult, question: str = "") -> str:
     d = res.data
     if name == "search_competitions":
         n = len(d["results"])
@@ -193,6 +239,32 @@ def _direct_text(name: str, res: ToolResult) -> str:
     if name == "recommend_competitions":
         n = len(d["results"])
         return f"{n} cuộc thi hợp với hồ sơ của bạn, nhóm đủ điều kiện đứng trước." if n else "Chưa có gợi ý phù hợp."
+    if name == "get_competition_details":
+        f = fold(question)
+        if _has("giai thuong|giai nhat|co cau giai", f):
+            return d.get("prizes") or (
+                f"Tổng giải thưởng: {d['prize_total_vnd']:,} đồng."
+                if d.get("prize_total_vnd")
+                else "Nguồn hiện có chưa nêu cơ cấu giải."
+            )
+        if _has("tieu chi|cham diem", f):
+            return d.get("judging_criteria") or "Nguồn hiện có chưa nêu tiêu chí chấm."
+        if d.get("actual_final") and _has("chung ket|final", f) and _has("khi nao|ngay nao|bao gio|lich|thoi gian", f):
+            final = d["actual_final"]
+            source = (final.get("source") or {}).get("url")
+            return f"Chung kết đã diễn ra ngày {final['date']}." + (f" {source}" if source else "")
+        round_answer = _round_answer(d.get("rounds", []), f)
+        if round_answer is not None:
+            return round_answer
+        if _has("dang ky|bieu mau", f) and not _has("han|khi nao|bao gio", f):
+            forms = d.get("entry_forms") or []
+            return (
+                "\n".join(f"{x['label']}: {x['url']}" for x in forms)
+                or d.get("registration_url")
+                or "Chưa tìm thấy biểu mẫu đăng ký trong nguồn."
+            )
+        if _has("nop ho so|ho so du thi|nop bai|nop proposal", f):
+            return d.get("deliverables") or "Nguồn hiện có chưa nêu thành phần bài dự thi."
     if name in ("check_eligibility", "get_competition_details"):
         return ""  # the verdict block says it; repeating it above the block adds nothing
     if name == "suggest_profile_updates":
@@ -208,8 +280,25 @@ def _direct_text(name: str, res: ToolResult) -> str:
     return ""
 
 
+def _competition_links(text: str) -> list[str]:
+    return list(dict.fromkeys(re.findall(r"/competitions/([a-z0-9]+(?:-[a-z0-9]+)*)(?=[/?#\s.,)!?]|$)", text)))
+
+
 def direct(ctx: Ctx, text: str) -> dict:
-    name, args = route(text, ctx.focus_slug)
+    slugs = _competition_links(text)
+    if len(slugs) == 2 and _has("so sanh|compare", fold(text)):
+        results = [run_tool(ctx, "get_competition_details", {"slug": slug}) for slug in slugs]
+        return {
+            "answer": " ".join(err for _, err in results if err),
+            "blocks": [res.block for res, err in results if not err and res and res.block],
+            "tools": [{"name": "get_competition_details", "ok": err is None} for _, err in results],
+            "mode": "direct",
+            "provider": None,
+            "model": None,
+            "usage": None,
+        }
+    focus = slugs[0] if len(slugs) == 1 else ctx.focus_slug
+    name, args = route(text, focus)
     res, err = run_tool(ctx, name, args)
     used = [{"name": name, "ok": err is None}]
     if err and name != "search_competitions":
@@ -218,7 +307,7 @@ def direct(ctx: Ctx, text: str) -> dict:
         used.append({"name": "search_competitions", "ok": err2 is None})
         name = "search_competitions"
     blocks = [res.block] if res and res.block else []
-    answer_text = (err + " " if err else "") + (_direct_text(name, res) if res else "")
+    answer_text = (err + " " if err else "") + (_direct_text(name, res, text) if res else "")
     return {
         "answer": answer_text.strip(),
         "blocks": blocks,

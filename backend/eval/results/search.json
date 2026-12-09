@@ -3,79 +3,79 @@
   "methods": {
     "lexical": {
       "recall@5": 0.734,
-      "recall@10": 0.78,
-      "mrr": 0.903,
-      "ndcg@10": 0.807,
+      "recall@10": 0.773,
+      "mrr": 0.887,
+      "ndcg@10": 0.801,
       "no_answer_returned_any": 0.4,
-      "no_answer_results": 5.8,
-      "p50_ms": 9.9,
-      "p95_ms": 19.6,
-      "mean_ms": 11.1
+      "no_answer_results": 6.2,
+      "p50_ms": 7.4,
+      "p95_ms": 17.2,
+      "mean_ms": 8.8
     },
     "trigram": {
-      "recall@5": 0.635,
+      "recall@5": 0.656,
       "recall@10": 0.706,
-      "mrr": 0.909,
-      "ndcg@10": 0.781,
+      "mrr": 0.891,
+      "ndcg@10": 0.771,
       "no_answer_returned_any": 0.8,
       "no_answer_results": 1.0,
-      "p50_ms": 7.3,
-      "p95_ms": 19.2,
-      "mean_ms": 9.4
+      "p50_ms": 6.1,
+      "p95_ms": 9.0,
+      "mean_ms": 6.3
     },
     "dense": {
-      "recall@5": 0.251,
-      "recall@10": 0.251,
-      "mrr": 0.387,
-      "ndcg@10": 0.275,
+      "recall@5": 0.282,
+      "recall@10": 0.282,
+      "mrr": 0.452,
+      "ndcg@10": 0.322,
       "no_answer_returned_any": 0.4,
       "no_answer_results": 1.8,
-      "p50_ms": 14.3,
-      "p95_ms": 21.0,
-      "mean_ms": 15.1
+      "p50_ms": 12.7,
+      "p95_ms": 20.1,
+      "mean_ms": 13.1
     },
     "hybrid_nodense": {
-      "recall@5": 0.731,
+      "recall@5": 0.747,
       "recall@10": 0.78,
       "mrr": 0.935,
       "ndcg@10": 0.826,
       "no_answer_returned_any": 0.4,
-      "no_answer_results": 5.8,
+      "no_answer_results": 6.2,
       "p50_ms": 10.9,
-      "p95_ms": 22.7,
-      "mean_ms": 12.7
+      "p95_ms": 21.2,
+      "mean_ms": 12.4
     },
     "hybrid": {
-      "recall@5": 0.747,
+      "recall@5": 0.77,
       "recall@10": 0.802,
       "mrr": 0.968,
-      "ndcg@10": 0.842,
+      "ndcg@10": 0.848,
       "no_answer_returned_any": 0.4,
-      "no_answer_results": 6.2,
-      "p50_ms": 21.7,
-      "p95_ms": 43.8,
-      "mean_ms": 25.8
+      "no_answer_results": 6.6,
+      "p50_ms": 19.6,
+      "p95_ms": 40.0,
+      "mean_ms": 23.1
     }
   },
   "per_type": {
     "lexical": {
       "vi": {
         "recall@5": 0.784,
-        "recall@10": 0.847,
-        "mrr": 0.969,
-        "ndcg@10": 0.87
+        "recall@10": 0.834,
+        "mrr": 0.938,
+        "ndcg@10": 0.854
       },
       "vi_no_diacritics": {
         "recall@5": 0.825,
         "recall@10": 0.875,
         "mrr": 0.875,
-        "ndcg@10": 0.876
+        "ndcg@10": 0.872
       },
       "en": {
         "recall@5": 0.583,
         "recall@10": 0.608,
         "mrr": 0.812,
-        "ndcg@10": 0.668
+        "ndcg@10": 0.68
       },
       "constraint": {
         "recall@5": 0.625,
@@ -92,22 +92,22 @@
     },
     "trigram": {
       "vi": {
-        "recall@5": 0.653,
+        "recall@5": 0.674,
         "recall@10": 0.757,
-        "mrr": 0.948,
-        "ndcg@10": 0.82
+        "mrr": 0.913,
+        "ndcg@10": 0.799
       },
       "vi_no_diacritics": {
-        "recall@5": 0.642,
+        "recall@5": 0.725,
         "recall@10": 0.775,
         "mrr": 1.0,
-        "ndcg@10": 0.865
+        "ndcg@10": 0.863
       },
       "en": {
         "recall@5": 0.583,
         "recall@10": 0.583,
         "mrr": 0.875,
-        "ndcg@10": 0.704
+        "ndcg@10": 0.708
       },
       "constraint": {
         "recall@5": 0.5,
@@ -124,10 +124,10 @@
     },
     "dense": {
       "vi": {
-        "recall@5": 0.246,
-        "recall@10": 0.246,
-        "mrr": 0.344,
-        "ndcg@10": 0.249
+        "recall@5": 0.285,
+        "recall@10": 0.285,
+        "mrr": 0.406,
+        "ndcg@10": 0.305
       },
       "vi_no_diacritics": {
         "recall@5": 0.0,
@@ -148,24 +148,24 @@
         "ndcg@10": 0.485
       },
       "abbreviation": {
-        "recall@5": 0.0,
-        "recall@10": 0.0,
-        "mrr": 0.0,
-        "ndcg@10": 0.0
+        "recall@5": 0.333,
+        "recall@10": 0.333,
+        "mrr": 1.0,
+        "ndcg@10": 0.556
       }
     },
     "hybrid_nodense": {
       "vi": {
-        "recall@5": 0.778,
+        "recall@5": 0.809,
         "recall@10": 0.847,
         "mrr": 0.969,
-        "ndcg@10": 0.873
+        "ndcg@10": 0.874
       },
       "vi_no_diacritics": {
         "recall@5": 0.825,
         "recall@10": 0.875,
         "mrr": 1.0,
-        "ndcg@10": 0.928
+        "ndcg@10": 0.924
       },
       "en": {
         "recall@5": 0.583,
@@ -188,16 +188,16 @@
     },
     "hybrid": {
       "vi": {
-        "recall@5": 0.778,
+        "recall@5": 0.822,
         "recall@10": 0.859,
         "mrr": 0.969,
-        "ndcg@10": 0.867
+        "ndcg@10": 0.878
       },
       "vi_no_diacritics": {
         "recall@5": 0.825,
         "recall@10": 0.875,
         "mrr": 1.0,
-        "ndcg@10": 0.928
+        "ndcg@10": 0.924
       },
       "en": {
         "recall@5": 0.646,
@@ -225,13 +225,13 @@
       "recall@5": 0.8,
       "recall@10": 1.0,
       "mrr": 1.0,
-      "ndcg@10": 0.958,
+      "ndcg@10": 0.99,
       "top5": [
-        "cuoc-thi-khoi-nghiep-sinh-vien-van-hien-nam-2026-vhe-startup-challenge",
         "cuoc-thi-du-an-khoi-nghiep-tiem-nang-dai-hoc-can-tho-nam-2026-ctu-startup-2026",
-        "chinh-thuc-mo-don-dang-ky-tham-gia-chung-ket-mien-bac-vsic-2026",
+        "cuoc-thi-khoi-nghiep-sinh-vien-van-hien-nam-2026-vhe-startup-challenge",
+        "startup-challenge-2027",
         "asia-pacific-youth-aigc-creative-innovation-competition-2026",
-        "startup-challenge-2027"
+        "chinh-thuc-mo-don-dang-ky-tham-gia-chung-ket-mien-bac-vsic-2026"
       ]
     },
     {
@@ -241,8 +241,8 @@
       "mrr": 1.0,
       "ndcg@10": 0.949,
       "top5": [
-        "cuoc-thi-khoi-nghiep-sinh-vien-van-hien-nam-2026-vhe-startup-challenge",
         "cuoc-thi-du-an-khoi-nghiep-tiem-nang-dai-hoc-can-tho-nam-2026-ctu-startup-2026",
+        "cuoc-thi-khoi-nghiep-sinh-vien-van-hien-nam-2026-vhe-startup-challenge",
         "asia-pacific-youth-aigc-creative-innovation-competition-2026",
         "chinh-thuc-mo-don-dang-ky-tham-gia-chung-ket-mien-bac-vsic-2026",
         "startup-challenge-2027"
@@ -256,8 +256,8 @@
       "ndcg@10": 0.99,
       "top5": [
         "startup-challenge-2027",
-        "cuoc-thi-khoi-nghiep-sinh-vien-van-hien-nam-2026-vhe-startup-challenge",
         "cuoc-thi-du-an-khoi-nghiep-tiem-nang-dai-hoc-can-tho-nam-2026-ctu-startup-2026",
+        "cuoc-thi-khoi-nghiep-sinh-vien-van-hien-nam-2026-vhe-startup-challenge",
         "asia-pacific-youth-aigc-creative-innovation-competition-2026",
         "chinh-thuc-mo-don-dang-ky-tham-gia-chung-ket-mien-bac-vsic-2026"
       ]
@@ -302,11 +302,11 @@
       "recall@5": 1.0,
       "recall@10": 1.0,
       "mrr": 1.0,
-      "ndcg@10": 0.815,
+      "ndcg@10": 0.951,
       "top5": [
+        "cuoc-thi-ai-agents-in-action-2027",
         "cuoc-thi-doi-moi-sang-tao-cong-nghe-cap-thanh-pho-innox-vuot-gioi-han-cham-tuong-lai-2026",
         "asia-pacific-youth-aigc-creative-innovation-competition-2026",
-        "cuoc-thi-ai-agents-in-action-2027",
         "sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-2026"
       ]
     },
@@ -325,16 +325,16 @@
     },
     {
       "q": "cuộc thi ảnh",
-      "recall@5": 0.5,
+      "recall@5": 1.0,
       "recall@10": 1.0,
       "mrr": 1.0,
-      "ndcg@10": 0.832,
+      "ndcg@10": 0.85,
       "top5": [
         "cuoc-thi-anh-22nd-wildlife-2026",
         "co-hoi-nhan-giay-chung-nhan-va-tham-gia-thi-toeic-quoc-te-tai-hoi-thi-olympic-tieng-anh-ho-2026",
+        "vietnam-track-cuoc-thi-chia-se-anh-dip-tet-2018",
         "cuoc-thi-viet-nhung-dau-chan-xanh-2017",
-        "cuoc-thi-thiet-ke-tranh-co-dong-tuyen-truyen-phong-chong-ma-tuy-2026",
-        "sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-2026"
+        "14th-phodar-biennial-series-awards-traces-remain-2026"
       ]
     },
     {
@@ -352,13 +352,13 @@
       "recall@5": 1.0,
       "recall@10": 1.0,
       "mrr": 1.0,
-      "ndcg@10": 0.936,
+      "ndcg@10": 0.921,
       "top5": [
         "cuoc-thi-thiet-ke-tranh-co-dong-tuyen-truyen-phong-chong-ma-tuy-2026",
         "cuoc-thi-minh-hoa-huion-illustration-2026",
+        "ideas4wood-2026-2027-design-contest",
         "cuoc-thi-sang-tao-nghe-thuat-2027",
-        "cuoc-thi-the-15th-international-poster-triennial-in-toyama-2027",
-        "ideas4wood-2026-2027-design-contest"
+        "cuoc-thi-the-15th-international-poster-triennial-in-toyama-2027"
       ]
     },
     {
@@ -366,13 +366,13 @@
       "recall@5": 1.0,
       "recall@10": 1.0,
       "mrr": 1.0,
-      "ndcg@10": 0.936,
+      "ndcg@10": 0.921,
       "top5": [
         "cuoc-thi-thiet-ke-tranh-co-dong-tuyen-truyen-phong-chong-ma-tuy-2026",
         "cuoc-thi-minh-hoa-huion-illustration-2026",
+        "ideas4wood-2026-2027-design-contest",
         "cuoc-thi-sang-tao-nghe-thuat-2027",
-        "cuoc-thi-the-15th-international-poster-triennial-in-toyama-2027",
-        "ideas4wood-2026-2027-design-contest"
+        "cuoc-thi-the-15th-international-poster-triennial-in-toyama-2027"
       ]
     },
     {
@@ -415,16 +415,16 @@
     },
     {
       "q": "cuộc thi viết",
-      "recall@5": 0.6,
+      "recall@5": 0.8,
       "recall@10": 1.0,
       "mrr": 1.0,
-      "ndcg@10": 0.96,
+      "ndcg@10": 0.964,
       "top5": [
         "cuoc-thi-viet-nhung-dau-chan-xanh-2017",
         "co-hoi-nhan-2-000-000-vnd-tai-cuoc-thi-viet-doc-mot-cuon-sach-hay-hieu-mot-net-van-hoa-do-2026",
         "cuoc-thi-viet-truyen-dai-ky-dong-van-2027",
         "cuoc-thi-nang-cao-nhan-thuc-ve-giai-phap-do-thi-xanh-tai-viet-nam-competition-raising-awar-2017",
-        "co-hoi-nhan-giay-chung-nhan-va-tham-gia-thi-toeic-quoc-te-tai-hoi-thi-olympic-tieng-anh-ho-2026"
+        "cuoc-thi-new-media-writing-2027"
       ]
     },
     {
@@ -444,9 +444,9 @@
       "mrr": 1.0,
       "ndcg@10": 0.832,
       "top5": [
-        "cuoc-thi-sang-tac-video-clip-va-infographic-ve-phong-chong-tac-hai-thuoc-la-tren-tiktok-2026",
         "sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-2026",
         "cuoc-thi-video-chon-nghe-chon-tuong-lai-2026",
+        "cuoc-thi-sang-tac-video-clip-va-infographic-ve-phong-chong-tac-hai-thuoc-la-tren-tiktok-2026",
         "registration-for-the-asian-hackathon-for-green-future-2026"
       ]
     },
@@ -468,8 +468,9 @@
       "ndcg@10": 0.613,
       "top5": [
         "co-hoi-nhan-giay-chung-nhan-va-tham-gia-thi-toeic-quoc-te-tai-hoi-thi-olympic-tieng-anh-ho-2026",
+        "cuoc-thi-new-media-writing-2027",
         "co-hoi-nhan-2-000-000-vnd-tai-cuoc-thi-viet-doc-mot-cuon-sach-hay-hieu-mot-net-van-hoa-do-2026",
-        "cuoc-thi-new-media-writing-2027"
+        "cuoc-thi-vi-sao-toi-hoc-tieng-trung-2026"
       ]
     },
     {
@@ -489,8 +490,8 @@
       "mrr": 1.0,
       "ndcg@10": 1.0,
       "top5": [
-        "doc-sach-det-uoc-mo-mua-11-2026",
-        "co-hoi-nhan-2-000-000-vnd-tai-cuoc-thi-viet-doc-mot-cuon-sach-hay-hieu-mot-net-van-hoa-do-2026"
+        "co-hoi-nhan-2-000-000-vnd-tai-cuoc-thi-viet-doc-mot-cuon-sach-hay-hieu-mot-net-van-hoa-do-2026",
+        "doc-sach-det-uoc-mo-mua-11-2026"
       ]
     },
     {
@@ -524,7 +525,7 @@
         "cuoc-thi-nang-cao-nhan-thuc-ve-giai-phap-do-thi-xanh-tai-viet-nam-competition-raising-awar-2017",
         "dau-truong-esports-lien-minh-huyen-thoai-2026",
         "cuoc-thi-viet-nhung-dau-chan-xanh-2017",
-        "cuoc-thi-khoi-nghiep-sinh-vien-van-hien-nam-2026-vhe-startup-challenge"
+        "cuoc-thi-du-an-khoi-nghiep-tiem-nang-dai-hoc-can-tho-nam-2026-ctu-startup-2026"
       ]
     },
     {
@@ -546,9 +547,9 @@
       "top5": [
         "cuoc-thi-am-thuc-nau-ngon-chuan-chef-cung-ichiban-2026",
         "co-hoi-nhan-2-000-000-vnd-tai-cuoc-thi-viet-doc-mot-cuon-sach-hay-hieu-mot-net-van-hoa-do-2026",
-        "cuoc-thi-nang-cao-nhan-thuc-ve-giai-phap-do-thi-xanh-tai-viet-nam-competition-raising-awar-2017",
+        "cuoc-thi-du-an-khoi-nghiep-tiem-nang-dai-hoc-can-tho-nam-2026-ctu-startup-2026",
         "cuoc-thi-khoi-nghiep-sinh-vien-van-hien-nam-2026-vhe-startup-challenge",
-        "cuoc-thi-du-an-khoi-nghiep-tiem-nang-dai-hoc-can-tho-nam-2026-ctu-startup-2026"
+        "cuoc-thi-nang-cao-nhan-thuc-ve-giai-phap-do-thi-xanh-tai-viet-nam-competition-raising-awar-2017"
       ]
     },
     {
@@ -601,6 +602,6 @@
       ]
     }
   ],
-  "corpus_size": 31,
+  "corpus_size": 36,
   "missing_from_corpus": []
 }

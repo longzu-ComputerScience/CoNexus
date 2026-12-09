@@ -11,6 +11,7 @@
     "dev:api": "node scripts/dev-all.mjs --only=api",
     "dev:worker": "node scripts/dev-all.mjs --only=worker",
     "dev:web": "node scripts/dev-all.mjs --only=web",
-    "dev:db": "docker compose up -d db"
+    "dev:db": "docker compose up -d db",
+    "e2e": "node scripts/e2e.mjs"
   }
 }

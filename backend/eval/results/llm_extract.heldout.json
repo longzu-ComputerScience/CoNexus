@@ -1,0 +1,321 @@
+{
+  "gold": "documents_heldout.yaml",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "documents_scored": 9,
+  "fields_per_document": 6,
+  "methods": {
+    "rules": {
+      "correct": 21,
+      "correct_null": 26,
+      "missed": 4,
+      "invented": 2,
+      "wrong": 1,
+      "precision": 0.875,
+      "recall": 0.808,
+      "errors_wrong_or_invented": 3,
+      "per_field": {
+        "deadline": {
+          "correct": 6,
+          "correct_null": 1,
+          "missed": 1,
+          "invented": 1
+        },
+        "deadline_time": {
+          "correct": 2,
+          "correct_null": 7
+        },
+        "team_min": {
+          "correct": 3,
+          "missed": 1,
+          "correct_null": 5
+        },
+        "team_max": {
+          "correct": 4,
+          "correct_null": 5
+        },
+        "mode": {
+          "correct": 3,
+          "wrong": 1,
+          "missed": 2,
+          "correct_null": 2,
+          "invented": 1
+        },
+        "fee": {
+          "correct": 3,
+          "correct_null": 6
+        }
+      }
+    },
+    "llm": {
+      "correct": 18,
+      "correct_null": 27,
+      "invented": 1,
+      "missed": 8,
+      "precision": 0.947,
+      "recall": 0.692,
+      "errors_wrong_or_invented": 1,
+      "per_field": {
+        "deadline": {
+          "correct": 7,
+          "correct_null": 1,
+          "invented": 1
+        },
+        "deadline_time": {
+          "correct": 1,
+          "correct_null": 7,
+          "missed": 1
+        },
+        "team_min": {
+          "correct": 3,
+          "correct_null": 5,
+          "missed": 1
+        },
+        "team_max": {
+          "correct": 2,
+          "correct_null": 5,
+          "missed": 2
+        },
+        "mode": {
+          "correct": 2,
+          "missed": 4,
+          "correct_null": 3
+        },
+        "fee": {
+          "correct": 3,
+          "correct_null": 6
+        }
+      }
+    },
+    "hybrid": {
+      "correct": 23,
+      "correct_null": 26,
+      "invented": 2,
+      "wrong": 1,
+      "missed": 2,
+      "precision": 0.885,
+      "recall": 0.885,
+      "errors_wrong_or_invented": 3,
+      "per_field": {
+        "deadline": {
+          "correct": 7,
+          "correct_null": 1,
+          "invented": 1
+        },
+        "deadline_time": {
+          "correct": 2,
+          "correct_null": 7
+        },
+        "team_min": {
+          "correct": 4,
+          "correct_null": 5
+        },
+        "team_max": {
+          "correct": 4,
+          "correct_null": 5
+        },
+        "mode": {
+          "correct": 3,
+          "wrong": 1,
+          "missed": 2,
+          "correct_null": 2,
+          "invented": 1
+        },
+        "fee": {
+          "correct": 3,
+          "correct_null": 6
+        }
+      }
+    }
+  },
+  "llm_evidence_checks": {
+    "verified": 19,
+    "quote_not_in_page": 1
+  },
+  "rules_vs_llm_disagreements": 0,
+  "usage": {
+    "input_tokens": 12425,
+    "output_tokens": 1219,
+    "latency_ms_p50": 1574,
+    "latency_ms_max": 2398
+  },
+  "errors": [
+    {
+      "url": "https://ybox.vn/cuoc-thi/toan-quoc-cuoc-thi-anh-chuyen-di-vien-khi-nghe-thuat-cham-den-trai-tim-5aea4dd9d665344aec3c90fd",
+      "error": "llm: unavailable"
+    },
+    {
+      "url": "https://ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-1000-tu-cuoc-thi-new-media-writing-do-new-media-writing-prize-cic-to-chuc-2027-mien-phi-tham-du-6b0af62b332e566d7ebc0056",
+      "error": "llm: unavailable"
+    }
+  ],
+  "mistakes": [
+    [
+      "rules",
+      "thanhnien.vn/phat-dong-cuoc-thi-sang-tao-video-va-po",
+      "team_min",
+      "1",
+      null,
+      "missed"
+    ],
+    [
+      "rules",
+      "lsvn.vn/phat-dong-cuoc-thi-asian-hackathon-for-green",
+      "deadline",
+      "2026-05-17",
+      null,
+      "missed"
+    ],
+    [
+      "llm",
+      "lsvn.vn/phat-dong-cuoc-thi-asian-hackathon-for-green",
+      "team_max",
+      "4",
+      null,
+      "missed"
+    ],
+    [
+      "rules",
+      "lsvn.vn/phat-dong-cuoc-thi-asian-hackathon-for-green",
+      "mode",
+      "hybrid",
+      "online",
+      "wrong"
+    ],
+    [
+      "llm",
+      "lsvn.vn/phat-dong-cuoc-thi-asian-hackathon-for-green",
+      "mode",
+      "hybrid",
+      null,
+      "missed"
+    ],
+    [
+      "hybrid",
+      "lsvn.vn/phat-dong-cuoc-thi-asian-hackathon-for-green",
+      "mode",
+      "hybrid",
+      "online",
+      "wrong"
+    ],
+    [
+      "rules",
+      "ybox.vn/cuoc-thi/8-tuan-kham-pha-dai-hoc-southampton",
+      "deadline",
+      null,
+      "2017-09-30",
+      "invented"
+    ],
+    [
+      "llm",
+      "ybox.vn/cuoc-thi/8-tuan-kham-pha-dai-hoc-southampton",
+      "deadline",
+      null,
+      "2017-09-30",
+      "invented"
+    ],
+    [
+      "hybrid",
+      "ybox.vn/cuoc-thi/8-tuan-kham-pha-dai-hoc-southampton",
+      "deadline",
+      null,
+      "2017-09-30",
+      "invented"
+    ],
+    [
+      "rules",
+      "ybox.vn/cuoc-thi/8-tuan-kham-pha-dai-hoc-southampton",
+      "mode",
+      "online",
+      null,
+      "missed"
+    ],
+    [
+      "llm",
+      "ybox.vn/cuoc-thi/8-tuan-kham-pha-dai-hoc-southampton",
+      "mode",
+      "online",
+      null,
+      "missed"
+    ],
+    [
+      "hybrid",
+      "ybox.vn/cuoc-thi/8-tuan-kham-pha-dai-hoc-southampton",
+      "mode",
+      "online",
+      null,
+      "missed"
+    ],
+    [
+      "rules",
+      "ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-eur2000-tu-cuo",
+      "mode",
+      null,
+      "online",
+      "invented"
+    ],
+    [
+      "hybrid",
+      "ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-eur2000-tu-cuo",
+      "mode",
+      null,
+      "online",
+      "invented"
+    ],
+    [
+      "rules",
+      "ybox.vn/cuoc-thi/hn-co-hoi-nhan-8000000-vnd-tai-cuoc",
+      "mode",
+      "offline",
+      null,
+      "missed"
+    ],
+    [
+      "llm",
+      "ybox.vn/cuoc-thi/hn-co-hoi-nhan-8000000-vnd-tai-cuoc",
+      "mode",
+      "offline",
+      null,
+      "missed"
+    ],
+    [
+      "hybrid",
+      "ybox.vn/cuoc-thi/hn-co-hoi-nhan-8000000-vnd-tai-cuoc",
+      "mode",
+      "offline",
+      null,
+      "missed"
+    ],
+    [
+      "llm",
+      "qlkh.vhu.edu.vn/Resources/Docs/SubDomain/qlkh/VHE_Th",
+      "deadline_time",
+      "23:59",
+      null,
+      "missed"
+    ],
+    [
+      "llm",
+      "qlkh.vhu.edu.vn/Resources/Docs/SubDomain/qlkh/VHE_Th",
+      "team_min",
+      "1",
+      null,
+      "missed"
+    ],
+    [
+      "llm",
+      "qlkh.vhu.edu.vn/Resources/Docs/SubDomain/qlkh/VHE_Th",
+      "team_max",
+      "5",
+      null,
+      "missed"
+    ],
+    [
+      "llm",
+      "qlkh.vhu.edu.vn/Resources/Docs/SubDomain/qlkh/VHE_Th",
+      "mode",
+      "hybrid",
+      null,
+      "missed"
+    ]
+  ]
+}

@@ -26,6 +26,8 @@ CRITICAL_FIELDS = {
 }
 
 SCALAR_COLUMNS = {
+    "overview": "overview",
+    "entry_forms": "entry_forms",
     "title": "title",
     "organizer_name": "organizer_name",
     "target_participants": "target_participants",
@@ -38,6 +40,7 @@ SCALAR_COLUMNS = {
     "fee_text": "fee_text",
     "prize_total_vnd": "prize_total_vnd",
     "prize_text": "prize_text",
+    "prize_breakdown": "prize_breakdown",
     "registration_url": "registration_url",
     "rules_url": "rules_url",
     "categories": "categories",
@@ -116,6 +119,8 @@ MODE_VI = {"online": "trực tuyến", "offline": "trực tiếp", "hybrid": "k�
 
 def build_summary(c: Competition) -> str:
     """A short summary written from structured fields only, so it can never state something not extracted."""
+    if c.overview:
+        return c.overview
     parts = []
     kind = ", ".join(CATEGORY_LABELS_VI.get(x, x) for x in (c.categories or [])[:2])
     head = f"Cuộc thi {kind}" if kind else "Cuộc thi"

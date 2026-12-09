@@ -1,0 +1,960 @@
+{
+ "description": "Frozen document benchmark for the semantic competition reading (eval/semantic_dossier.py). Labels were written from the page text before the candidate method was run on the validation split; held-out pages were labelled before their first run. Input bytes are the local fetch cache; their SHA-256 is recorded on the first run and checked afterwards. Page text is not stored in the repository.",
+ "personas": {
+  "ug3_hcm": {
+   "description": "Full-time 3rd-year undergraduate, Vietnamese, Trường Đại học Khoa học Tự nhiên (ĐHQG-HCM), TP.HCM, age 21, technology",
+   "institution": "Trường Đại học Khoa học Tự nhiên - ĐHQG TP.HCM",
+   "city": "TP.HCM",
+   "study_year": 3,
+   "age": 21,
+   "disciplines": [
+    "technology"
+   ]
+  },
+  "ug1_hn": {
+   "description": "Full-time 1st-year undergraduate, Vietnamese, Đại học Bách khoa Hà Nội, Hà Nội, age 18, business",
+   "institution": "Đại học Bách khoa Hà Nội",
+   "city": "Hà Nội",
+   "study_year": 1,
+   "age": 18,
+   "disciplines": [
+    "business"
+   ]
+  },
+  "tdtu2": {
+   "description": "Full-time 2nd-year undergraduate, Vietnamese, Trường Đại học Tôn Đức Thắng, TP.HCM, age 20, business",
+   "institution": "Trường Đại học Tôn Đức Thắng",
+   "city": "TP.HCM",
+   "study_year": 2,
+   "age": 20,
+   "disciplines": [
+    "business"
+   ]
+  }
+ },
+ "label_notes": "overview_points: each inner list is one idea a good overview conveys; it counts as covered when any of its folded keywords appears in the folded overview. personas: the verdict a careful reader of the page would reach for that person (a list means either is acceptable). milestones: the dates the page states for key steps (deadline = last day to register or submit; opens = first day). prize_tiers: number of named prize levels. registration: substrings of the registration links. null = not labelled.",
+ "documents": [
+  {
+   "key": "startup-challenge-2027",
+   "split": "dev",
+   "url": "https://ybox.vn/cuoc-thi/toan-quoc-cuoc-thi-startup-challenge-do-khoa-quan-tri-kinh-doanh-truong-dai-hoc-ton-duc-thang-cung-cac-don-vi-khac-dong-to-chuc-2027-mien-phi-tham-du-6b057e9cc8bb2c0dfe56b780",
+   "reference": "2026-11-02",
+   "overview_points": [
+    [
+     "khoi nghiep",
+     "startup"
+    ],
+    [
+     "quan tri kinh doanh",
+     "ton duc thang"
+    ],
+    [
+     "sdg",
+     "phat trien ben vung"
+    ],
+    [
+     "kinh te xanh",
+     "tuan hoan",
+     "logistics",
+     "giao duc",
+     "thuong mai dien tu",
+     "doanh nghiep xa hoi"
+    ],
+    [
+     "co van",
+     "mentor"
+    ]
+   ],
+   "personas": {
+    "ug3_hcm": "eligible",
+    "ug1_hn": "eligible",
+    "tdtu2": "eligible"
+   },
+   "alternatives": true,
+   "deadline": "2027-02-28",
+   "opens": "2026-11-17",
+   "rounds": [],
+   "registration": [
+    "rm9BRW4ipkAxws9c6",
+    "F2iw1SkU2YUcm21x6"
+   ],
+   "prize_tiers": 0,
+   "deliverables": false,
+   "judging": false
+  },
+  {
+   "key": "asian-hackathon-2026",
+   "split": "dev",
+   "url": "https://foundationforgreenfuture.com/wp-content/uploads/2026/04/17.04-ASIAN-HACKATHON-FOR-GREEN-FUTURE-2026_RULES-AND-REGULATIONS_Final.pdf",
+   "reference": "2026-04-17",
+   "overview_points": [
+    [
+     "moi truong",
+     "ben vung",
+     "green",
+     "xanh"
+    ],
+    [
+     "vingroup",
+     "vinuniversity",
+     "for green future",
+     "vintechtalent"
+    ],
+    [
+     "nang luong tai tao",
+     "chat luong khong khi",
+     "tai nguyen nuoc",
+     "khi hau"
+    ],
+    [
+     "24 gio",
+     "24-hour",
+     "hackathon"
+    ]
+   ],
+   "personas": {
+    "ug3_hcm": "eligible",
+    "ug1_hn": "eligible",
+    "tdtu2": "eligible"
+   },
+   "alternatives": false,
+   "deadline": "2026-05-17",
+   "opens": "2026-04-06",
+   "rounds": [
+    "2026-06-01",
+    "2026-06-28",
+    "2026-07-05"
+   ],
+   "registration": [
+    "o3L5BVLExUYKQtGJA"
+   ],
+   "prize_tiers": 4,
+   "deliverables": true,
+   "judging": true
+  },
+  {
+   "key": "ctu-startup-2026",
+   "split": "dev",
+   "url": "https://crd.ctu.edu.vn/images/upload/thongbao/2026/The_le_CTU_Startup_2026signedsignedsignedsigned.pdf",
+   "reference": "2026-03-09",
+   "overview_points": [
+    [
+     "khoi nghiep"
+    ],
+    [
+     "dai hoc can tho",
+     "dhct",
+     "ctu"
+    ],
+    [
+     "co van",
+     "uom tao",
+     "nha dau tu"
+    ],
+    [
+     "nang luong tai tao",
+     "nong nghiep",
+     "chat thai",
+     "xanh",
+     "ben vung"
+    ]
+   ],
+   "personas": {
+    "ug3_hcm": "ineligible",
+    "ug1_hn": "ineligible",
+    "tdtu2": "ineligible"
+   },
+   "alternatives": true,
+   "deadline": "2026-05-29",
+   "opens": "2026-03-23",
+   "rounds": [
+    "2026-06-08",
+    "2026-06-22",
+    "2026-06-29",
+    "2026-07-05"
+   ],
+   "registration": [],
+   "prize_tiers": 4,
+   "deliverables": true,
+   "judging": null
+  },
+  {
+   "key": "tdtu-innostartup-2026",
+   "split": "dev",
+   "url": "https://cecs.tdtu.edu.vn/node/2900",
+   "reference": "2026-10-12",
+   "overview_points": [
+    [
+     "khoi nghiep"
+    ],
+    [
+     "ton duc thang",
+     "tdtu"
+    ],
+    [
+     "ai",
+     "chuyen doi so",
+     "nong nghiep",
+     "y te",
+     "moi truong"
+    ],
+    [
+     "bo giao duc",
+     "hoc sinh sinh vien voi y tuong khoi nghiep"
+    ]
+   ],
+   "personas": {
+    "ug3_hcm": "eligible",
+    "ug1_hn": [
+     "ineligible",
+     "unknown"
+    ],
+    "tdtu2": "eligible"
+   },
+   "alternatives": false,
+   "deadline": "2026-11-19",
+   "opens": "2026-10-12",
+   "rounds": [
+    "2026-12-10",
+    "2026-12-25",
+    "2027-01-07"
+   ],
+   "registration": [
+    "1OWamwCCj_cnKrRrJdk-tLSFCo-9RQcnme4H6bzEfWts"
+   ],
+   "prize_tiers": 4,
+   "deliverables": null,
+   "judging": null
+  },
+  {
+   "key": "olympic-english-2026",
+   "split": "dev",
+   "url": "https://hoatdong.hoisinhvien.com.vn/olympicenglish",
+   "reference": "2026-11-23",
+   "overview_points": [
+    [
+     "tieng anh"
+    ],
+    [
+     "toeic"
+    ],
+    [
+     "hoi sinh vien",
+     "doan"
+    ],
+    [
+     "giay chung nhan",
+     "sinh vien 5 tot"
+    ]
+   ],
+   "personas": {
+    "ug3_hcm": "eligible",
+    "ug1_hn": "eligible",
+    "tdtu2": "eligible"
+   },
+   "alternatives": false,
+   "deadline": "2027-02-28",
+   "opens": "2026-11-23",
+   "rounds": [],
+   "registration": [],
+   "prize_tiers": null,
+   "deliverables": null,
+   "judging": null
+  },
+  {
+   "key": "apac-aigc-2026",
+   "split": "validation",
+   "url": "https://ybox.vn/cuoc-thi/chau-a-thai-binh-duong-cuoc-thi-asia-pacific-youth-aigc-creative-innovation-do-apyda-to-chuc-2026-mien-phi-tham-du-6b09b22722ab6d6d96b41058",
+   "reference": "2026-05-12",
+   "overview_points": [
+    [
+     "aigc",
+     "tri tue nhan tao tao sinh",
+     "ai tao sinh"
+    ],
+    [
+     "apyda",
+     "hiep hoi phat trien thanh nien"
+    ],
+    [
+     "van hoa"
+    ],
+    [
+     "cong nghiep"
+    ],
+    [
+     "cong dong",
+     "doi song"
+    ]
+   ],
+   "personas": {
+    "ug3_hcm": "eligible",
+    "ug1_hn": "eligible",
+    "tdtu2": "eligible"
+   },
+   "alternatives": false,
+   "deadline": "2026-12-05",
+   "opens": "2026-09-17",
+   "rounds": [],
+   "registration": [],
+   "prize_tiers": 5,
+   "deliverables": true,
+   "judging": false
+  },
+  {
+   "key": "ai-agents-in-action-2027",
+   "split": "validation",
+   "url": "https://ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-100000-hkd-khoang-328000000-vnd-tai-cuoc-thi-ai-agents-in-action-do-vien-han-lam-khoa-hoc-trung-quoc-phoi-hop-cung-cac-don-vi-to-chuc-2026-mien-phi-tham-du-6b06c51c7c77e361a3ca1710",
+   "reference": "2026-11-25",
+   "overview_points": [
+    [
+     "ai agent",
+     "tac nhan ai"
+    ],
+    [
+     "vien han lam khoa hoc trung quoc"
+    ],
+    [
+     "y te",
+     "tai chinh",
+     "giao duc"
+    ],
+    [
+     "open track",
+     "bang thi mo"
+    ]
+   ],
+   "personas": {
+    "ug3_hcm": "eligible",
+    "ug1_hn": "eligible",
+    "tdtu2": "eligible"
+   },
+   "alternatives": true,
+   "deadline": "2027-01-03",
+   "opens": null,
+   "rounds": [],
+   "registration": [],
+   "prize_tiers": null,
+   "deliverables": true,
+   "judging": false
+  },
+  {
+   "key": "fio-wildlife-2027",
+   "split": "validation",
+   "url": "https://ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-eur2000-tai-cuoc-thi-anh-22nd-wildlife-do-extremadura-birdwatching-fair-fio-to-chuc-2027-mien-phi-tham-du-6af3f157fe036a463cabc97c",
+   "reference": "2026-11-12",
+   "overview_points": [
+    [
+     "chim",
+     "bird"
+    ],
+    [
+     "fio",
+     "extremadura"
+    ],
+    [
+     "tay ban nha",
+     "spain"
+    ],
+    [
+     "anh",
+     "nhiep anh",
+     "photo"
+    ]
+   ],
+   "personas": {
+    "ug3_hcm": "eligible",
+    "ug1_hn": "eligible",
+    "tdtu2": "eligible"
+   },
+   "alternatives": false,
+   "deadline": "2026-12-11",
+   "opens": "2026-10-29",
+   "rounds": [
+    "2027-02-28"
+   ],
+   "registration": [
+    "concursofioextremadura.es"
+   ],
+   "prize_tiers": 4,
+   "deliverables": true,
+   "judging": false
+  },
+  {
+   "key": "vhe-startup-2026",
+   "split": "validation",
+   "url": "https://vhu.edu.vn/Resources/Docs/SubDomain/HomePage/2026/THANG%205/VHU_TT%20HTDN%20_%20the%20le%20cuoc%20thi%20khoi%20nghiep%20danh%20cho%20SV%20VHE%20myH26%202605%20(1).pdf",
+   "reference": "2026-05-25",
+   "overview_points": [
+    [
+     "khoi nghiep"
+    ],
+    [
+     "van hien"
+    ],
+    [
+     "doanh nghiep",
+     "mentor",
+     "nha dau tu",
+     "uom tao"
+    ],
+    [
+     "cong nghe giao duc",
+     "chuyen doi so",
+     "y te",
+     "nong nghiep",
+     "du lich"
+    ]
+   ],
+   "personas": {
+    "ug3_hcm": "ineligible",
+    "ug1_hn": "ineligible",
+    "tdtu2": "ineligible"
+   },
+   "alternatives": false,
+   "deadline": "2026-06-07",
+   "opens": null,
+   "rounds": [
+    "2026-06-10",
+    "2026-06-25",
+    "2026-07-04"
+   ],
+   "registration": [],
+   "prize_tiers": 4,
+   "deliverables": true,
+   "judging": true
+  },
+  {
+   "key": "new-media-writing-2027",
+   "split": "validation",
+   "url": "https://newmediawritingprize.co.uk/faqs/",
+   "reference": "2026-10-09",
+   "overview_points": [
+    [
+     "ke chuyen",
+     "storytelling",
+     "cau chuyen"
+    ],
+    [
+     "tuong tac",
+     "interactiv"
+    ],
+    [
+     "so",
+     "digital",
+     "new media",
+     "truyen thong moi"
+    ]
+   ],
+   "personas": {
+    "ug3_hcm": "eligible",
+    "ug1_hn": "eligible",
+    "tdtu2": "eligible"
+   },
+   "alternatives": false,
+   "deadline": "2027-02-01",
+   "opens": null,
+   "rounds": [],
+   "registration": [],
+   "prize_tiers": 4,
+   "deliverables": true,
+   "judging": true
+  },
+  {
+   "key": "thap-truc-trai-art-2027",
+   "split": "validation",
+   "url": "https://ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-giay-chung-nhan-tai-cuoc-thi-sang-tao-nghe-thuat-do-thap-truc-trai-phoi-hop-cung-bao-tang-my-thuat-nhan-dan-to-chuc-2026-mien-phi-tham-du-6b006150f1c5e248d9ca6a5c",
+   "reference": "2026-11-05",
+   "overview_points": [
+    [
+     "thap truc trai"
+    ],
+    [
+     "400 nam",
+     "bon tram nam"
+    ],
+    [
+     "giay tien",
+     "van hoa truyen thong",
+     "trung hoa"
+    ],
+    [
+     "hoi hoa",
+     "thu phap",
+     "ky thuat so"
+    ]
+   ],
+   "personas": {
+    "ug3_hcm": "eligible",
+    "ug1_hn": "eligible",
+    "tdtu2": "eligible"
+   },
+   "alternatives": false,
+   "deadline": "2027-04-30",
+   "opens": null,
+   "rounds": [],
+   "registration": [
+    "1U6qDf0JE-r1c6charBa6HaCejDmMFSb6"
+   ],
+   "prize_tiers": null,
+   "deliverables": true,
+   "judging": null
+  },
+  {
+   "key": "anti-drug-poster-2026",
+   "split": "validation",
+   "url": "https://ybox.vn/cuoc-thi/hcm-co-hoi-nhan-10000000-vnd-tu-cuoc-thi-thiet-ke-tranh-co-dong-tuyen-truyen-phong-chong-ma-tuy-do-nha-van-hoa-thanh-nien-tphcm-to-chuc-2026-mien-phi-tham-du-6afa5a7f5f38d66752f2d432",
+   "reference": "2026-11-01",
+   "overview_points": [
+    [
+     "ma tuy"
+    ],
+    [
+     "song chat khong can chat"
+    ],
+    [
+     "nha van hoa thanh nien"
+    ],
+    [
+     "tranh co dong",
+     "thiet ke tranh"
+    ]
+   ],
+   "personas": {
+    "ug3_hcm": "eligible",
+    "ug1_hn": "eligible",
+    "tdtu2": "eligible"
+   },
+   "alternatives": false,
+   "deadline": "2026-11-30",
+   "opens": "2026-11-15",
+   "rounds": [
+    "2026-12-10",
+    "2026-12-19"
+   ],
+   "registration": [],
+   "prize_tiers": 5,
+   "deliverables": true,
+   "judging": false
+  },
+  {
+   "key": "chon-nghe-video-2026",
+   "split": "validation",
+   "url": "https://ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-30000000-vnd-gcn-tai-cuoc-thi-video-chon-nghe-chon-tuong-lai-do-bao-giao-duc-va-thoi-dai-phoi-hop-cung-cac-don-vi-to-chuc-2026-mien-phi-tham-du-6af5d0492115fd71ecadfb74",
+   "reference": "2026-11-14",
+   "overview_points": [
+    [
+     "giao duc nghe nghiep",
+     "nghe nghiep"
+    ],
+    [
+     "video"
+    ],
+    [
+     "giao duc va thoi dai"
+    ],
+    [
+     "cong nghe so",
+     "xanh",
+     "dich vu"
+    ]
+   ],
+   "personas": {
+    "ug3_hcm": [
+     "unknown",
+     "eligible"
+    ],
+    "ug1_hn": [
+     "unknown",
+     "eligible"
+    ],
+    "tdtu2": [
+     "unknown",
+     "eligible"
+    ]
+   },
+   "alternatives": false,
+   "deadline": "2026-11-30",
+   "opens": null,
+   "rounds": [],
+   "registration": [],
+   "prize_tiers": 4,
+   "deliverables": true,
+   "judging": null
+  },
+  {
+   "key": "dong-van-serial-2027",
+   "split": "validation",
+   "url": "https://ybox.vn/cuoc-thi/toan-quoc-co-hoi-xuat-ban-sach-giay-doc-quyen-gcn-tai-cuoc-thi-viet-truyen-dai-ky-dong-van-do-dong-van-to-chuc-2026-mien-phi-tham-du-6b030b4857a16548b988f3bb",
+   "reference": "2026-12-01",
+   "overview_points": [
+    [
+     "dong van"
+    ],
+    [
+     "truyen dai ky"
+    ],
+    [
+     "xuat ban"
+    ],
+    [
+     "trinh tham",
+     "linh di",
+     "lich su",
+     "tinh cam"
+    ]
+   ],
+   "personas": {
+    "ug3_hcm": [
+     "eligible",
+     "unknown"
+    ],
+    "ug1_hn": [
+     "eligible",
+     "unknown"
+    ],
+    "tdtu2": [
+     "eligible",
+     "unknown"
+    ]
+   },
+   "alternatives": false,
+   "deadline": "2027-12-20",
+   "opens": "2026-12-20",
+   "rounds": [],
+   "registration": [],
+   "prize_tiers": null,
+   "deliverables": true,
+   "judging": null
+  },
+  {
+   "key": "doc-sach-det-uoc-mo-11",
+   "split": "validation",
+   "url": "https://ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-3000000-vnd-gcn-tai-cuoc-thi-doc-sach-det-uoc-mo-mua-11-do-bna-viet-nam-to-chuc-2026-mien-phi-tham-du-6b0845abe2ddea6d9d73d31f",
+   "reference": "2026-12-04",
+   "overview_points": [
+    [
+     "doc sach",
+     "van hoa doc"
+    ],
+    [
+     "bna"
+    ],
+    [
+     "echoes across time"
+    ],
+    [
+     "review sach",
+     "video",
+     "du an"
+    ]
+   ],
+   "personas": {
+    "ug3_hcm": "eligible",
+    "ug1_hn": "eligible",
+    "tdtu2": "eligible"
+   },
+   "alternatives": true,
+   "deadline": "2026-12-05",
+   "opens": "2026-11-24",
+   "rounds": [
+    "2026-12-18",
+    "2026-12-30",
+    "2027-01-10"
+   ],
+   "registration": [
+    "docsachdetuocmo11.sachvahanhdong.vn"
+   ],
+   "prize_tiers": null,
+   "deliverables": true,
+   "judging": null
+  },
+  {
+   "key": "tam-nhin-thuong-hieu-2026",
+   "split": "validation",
+   "url": "https://youth.com.vn/posts/tam-nhin-thuong-hieu-2026-canh-cong-cua-mua-thi-thu-nam-chinh-thuc-mo-ra",
+   "reference": "2026-10-11",
+   "overview_points": [
+    [
+     "marketing",
+     "truyen thong thuong hieu"
+    ],
+    [
+     "kinh te quoc dan",
+     "hoi sinh vien"
+    ],
+    [
+     "round to unbound"
+    ],
+    [
+     "2022",
+     "mua thi thu nam"
+    ]
+   ],
+   "personas": {
+    "ug3_hcm": "eligible",
+    "ug1_hn": "eligible",
+    "tdtu2": "eligible"
+   },
+   "alternatives": true,
+   "deadline": "2026-10-25",
+   "opens": "2026-10-11",
+   "rounds": [],
+   "registration": [],
+   "prize_tiers": null,
+   "deliverables": false,
+   "judging": null
+  },
+  {
+   "key": "innox-2026",
+   "split": "validation",
+   "url": "https://qlkh.vhu.edu.vn/Resources/Docs/SubDomain/qlkh/VHE_Thong%20bao%20dieu%20chinh%20va%20thay%20doi%20thoi%20gian%20cuoc%20thi%20doi%20moi%20sang%20tao%20cong%20nghe%20-%2016.4.2026.pdf",
+   "reference": "2026-04-16",
+   "overview_points": [
+    [
+     "doi moi sang tao cong nghe"
+    ],
+    [
+     "van hien"
+    ],
+    [
+     "innox"
+    ],
+    [
+     "tri tue nhan tao",
+     "sinh hoc",
+     "giao duc",
+     "khoi nghiep",
+     "vi mach"
+    ]
+   ],
+   "personas": {
+    "ug3_hcm": "eligible",
+    "ug1_hn": "ineligible",
+    "tdtu2": "eligible"
+   },
+   "alternatives": false,
+   "deadline": "2026-05-04",
+   "opens": "2026-03-09",
+   "rounds": [
+    "2026-05-08",
+    "2026-05-11",
+    "2026-05-15",
+    "2026-05-28"
+   ],
+   "registration": [
+    "E1Vegu74Nj"
+   ],
+   "prize_tiers": null,
+   "deliverables": true,
+   "judging": null
+  },
+  {
+   "key": "fpt-chinese-speaking-2027",
+   "split": "heldout",
+   "url": "https://ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-15000000-vnd-hoc-bong-100-cup-chuyen-hoc-tap-trai-nghiem-quoc-te-tai-cuoc-thi-hung-bien-tieng-trung-do-truong-dai-hoc-fpt-phoi-hop-cung-cac-don-vi-to-chuc-2026-mien-phi-tham-du-6b12e08bea607c31f3241f95",
+   "reference": "2026-12-01",
+   "overview_points": [
+    [
+     "tieng trung"
+    ],
+    [
+     "hung bien",
+     "thuyet trinh"
+    ],
+    [
+     "fpt",
+     "jinan",
+     "asia university"
+    ],
+    [
+     "van hoa trung hoa",
+     "hoi nhap"
+    ]
+   ],
+   "personas": {
+    "ug3_hcm": "ineligible",
+    "ug1_hn": "ineligible",
+    "tdtu2": "ineligible"
+   },
+   "alternatives": false,
+   "deadline": null,
+   "opens": null,
+   "rounds": [],
+   "registration": [
+    "dang-ky-cuoc-thi-c-speak-jinan"
+   ],
+   "prize_tiers": null,
+   "deliverables": true,
+   "judging": null,
+   "label_note": "The page gives 01/12/2026-25/12/2026 as 'Thời gian' without saying it is the registration period; deadline left unlabelled."
+  },
+  {
+   "key": "neu-conqueror-2027",
+   "split": "heldout",
+   "url": "https://ybox.vn/cuoc-thi/hn-cuoc-thi-the-conqueror-neu-english-olympiad-do-doan-thanh-nien-dai-hoc-kinh-te-quoc-dan-va-clb-cong-dong-tieng-anh-neco-dong-to-chuc-2026-mien-phi-tham-du-6b12cc02d0993531fac12de9",
+   "reference": "2026-12-01",
+   "overview_points": [
+    [
+     "tieng anh"
+    ],
+    [
+     "kinh te",
+     "business case"
+    ],
+    [
+     "kinh te quoc dan",
+     "neu"
+    ],
+    [
+     "neco"
+    ]
+   ],
+   "personas": {
+    "ug3_hcm": "ineligible",
+    "ug1_hn": "eligible",
+    "tdtu2": "ineligible"
+   },
+   "alternatives": false,
+   "deadline": "2026-12-12",
+   "opens": "2026-12-03",
+   "rounds": [
+    "2026-12-14",
+    "2026-12-21",
+    "2026-12-26"
+   ],
+   "registration": [
+    "1FAIpQLSfeUfcQop00E"
+   ],
+   "prize_tiers": null,
+   "deliverables": null,
+   "judging": null
+  },
+  {
+   "key": "gentea-2026",
+   "split": "heldout",
+   "url": "https://ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-30000000-vnd-tai-cuoc-thi-khoi-nghiep-nganh-tra-gentea-vi-xanh-viet-do-tap-chi-doanh-nghiep-va-thuong-hieu-nong-thon-to-chuc-2026-mien-phi-tham-du-6b0e5da29b925a6d80e4248e",
+   "reference": "2026-12-01",
+   "overview_points": [
+    [
+     "tra"
+    ],
+    [
+     "khoi nghiep"
+    ],
+    [
+     "world t e a fest",
+     "le hoi tra"
+    ],
+    [
+     "tap chi doanh nghiep va thuong hieu nong thon",
+     "tap chi dau tu"
+    ]
+   ],
+   "personas": {
+    "ug3_hcm": "eligible",
+    "ug1_hn": "eligible",
+    "tdtu2": "eligible"
+   },
+   "alternatives": false,
+   "deadline": "2026-12-15",
+   "opens": "2026-10-05",
+   "rounds": [],
+   "registration": [
+    "1FAIpQLSeXB2QL4Xrp0RP4bfgJP7oZZtq1nQMIy1ilxR55zJBi7Mh72g"
+   ],
+   "prize_tiers": null,
+   "deliverables": true,
+   "judging": null
+  },
+  {
+   "key": "hub-reading-ambassador-2026",
+   "split": "heldout",
+   "url": "https://library.hub.edu.vn/Resources/Docs/SubDomain/HomePage/2026/TTTV_THE LE CUOC THI DSVHD CAP TRUONG NAM 2026.pdf",
+   "reference": "2026-06-22",
+   "overview_points": [
+    [
+     "van hoa doc"
+    ],
+    [
+     "ngan hang",
+     "hub"
+    ],
+    [
+     "tri tue nhan tao",
+     "ky nguyen so",
+     "cong nghe so"
+    ],
+    [
+     "thu vien"
+    ]
+   ],
+   "personas": {
+    "ug3_hcm": "ineligible",
+    "ug1_hn": "ineligible",
+    "tdtu2": "ineligible"
+   },
+   "alternatives": false,
+   "deadline": "2026-07-15",
+   "opens": null,
+   "rounds": [
+    "2026-07-20"
+   ],
+   "registration": [],
+   "prize_tiers": null,
+   "deliverables": true,
+   "judging": true
+  },
+  {
+   "key": "sv-startup-vii-2024",
+   "split": "heldout",
+   "url": "https://dhktyduocdn.edu.vn/Filesup/2_%20The%20le%20Cuoc%20thi.pdf",
+   "reference": "2024-12-01",
+   "overview_points": [
+    [
+     "khoi nghiep"
+    ],
+    [
+     "bo giao duc"
+    ],
+    [
+     "cong nghiep",
+     "nong lam",
+     "giao duc",
+     "tai chinh",
+     "tac dong xa hoi"
+    ],
+    [
+     "uom tao",
+     "doanh nghiep khoi nghiep"
+    ]
+   ],
+   "personas": {
+    "ug3_hcm": "eligible",
+    "ug1_hn": "eligible",
+    "tdtu2": "eligible"
+   },
+   "alternatives": true,
+   "deadline": "2025-01-05",
+   "opens": null,
+   "rounds": [
+    "2025-01-20",
+    "2025-03-15",
+    "2025-03-31"
+   ],
+   "registration": [],
+   "prize_tiers": null,
+   "deliverables": true,
+   "judging": true
+  }
+ ],
+ "access_failures": [
+  {
+   "key": "hcmut-chinh-luan-2026",
+   "split": "heldout",
+   "url": "https://fme.hcmut.edu.vn/wp-content/uploads/2026/04/2026.04.17_105_TB-DHBK_TB-Phat-dong-trien-khai-cuoc-thi-chinh-luan-bao-ve-nen-tang-tu-tuong-cua-Dang-lan-Sau-nam-2026.signed.pdf",
+   "error": "DNS resolution failed (2026-12-07)",
+   "note": "Selected for the held-out set; not labelled because the page could not be read."
+  }
+ ]
+}

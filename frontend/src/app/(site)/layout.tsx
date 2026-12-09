@@ -1,0 +1,22 @@
+import Link from "next/link";
+
+import { Header } from "@/components/header";
+
+export default function SiteLayout({ children }: LayoutProps<"/">) {
+  return (
+    <>
+      <Header />
+      <main id="main" className="flex-1">
+        {children}
+      </main>
+      <footer className="border-t border-line">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-6 text-[13px] text-ink-3 sm:px-6">
+          <span>© {new Date().getFullYear()} CoNexus</span>
+          <Link href="/about/data" className="hover:text-ink">Nguồn dữ liệu</Link>
+          <Link href="/about/privacy" className="hover:text-ink">Quyền riêng tư</Link>
+          <Link href="/submit" className="hover:text-ink">Gửi thông tin cuộc thi</Link>
+        </div>
+      </footer>
+    </>
+  );
+}

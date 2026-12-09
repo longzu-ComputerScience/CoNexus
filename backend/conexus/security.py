@@ -48,7 +48,10 @@ def hash_password(password: str) -> str:
     return _ph.hash(password)
 
 
-def verify_password(stored: str, password: str) -> bool:
+def verify_password(stored: str | None, password: str) -> bool:
+    """False for an account without a password (created through a sign-in provider)."""
+    if stored is None:
+        return False
     try:
         return _ph.verify(stored, password)
     except (VerifyMismatchError, VerificationError, InvalidHashError):

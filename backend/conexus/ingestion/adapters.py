@@ -41,6 +41,7 @@ def _rss(fetcher: Fetcher, source: Source) -> list[Entry]:
 
 def _html_list(fetcher: Fetcher, source: Source) -> list[Entry]:
     pattern = re.compile(source.config["link_pattern"])
+    title_pattern = re.compile(source.config["title_pattern"], re.I) if "title_pattern" in source.config else None
     out, seen = [], set()
     for list_url in source.config["list_urls"]:
         res = fetcher.get(list_url, delay=source.crawl_delay_s)
@@ -49,8 +50,10 @@ def _html_list(fetcher: Fetcher, source: Source) -> list[Entry]:
             url = normalize_url(urljoin(res.final_url, a.get("href")))
             if not pattern.search(url) or url in seen:
                 continue
-            seen.add(url)
             title = nfc(squash_ws(a.text_content() or "")) or None
+            if title_pattern and not title_pattern.search(title or ""):
+                continue
+            seen.add(url)
             out.append(Entry(url, title if title and len(title) > 8 else None, None))
     return out[: source.config.get("max_entries", 60)]
 

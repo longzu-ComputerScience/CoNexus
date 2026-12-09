@@ -13,7 +13,25 @@ export type ImageRecord = {
   source_url?: string | null;
   origin: string | null;
   rights?: string | null;
+  rights_basis?: string | null;
+  assessment?: { kind: string; reasons: string[] } | null;
 };
+
+const KIND_LABEL: Record<string, string> = {
+  likely_poster: "Nhiều khả năng là poster",
+  possible_poster: "Có thể là poster",
+  event_photo: "Có vẻ là ảnh chụp sự kiện",
+  ai_generated: "Ảnh tạo bằng AI",
+  site_default: "Ảnh chung của website",
+  unknown: "Chưa đủ tín hiệu",
+};
+
+function basisLabel(b: string): string {
+  if (b === "organizer") return "ban tổ chức tự cung cấp";
+  if (b === "moderator") return "người kiểm duyệt ghi nhận quyền";
+  if (b.startsWith("source_policy:")) return `quyền đã ghi nhận cho cả nguồn ${b.slice(14)}`;
+  return b;
+}
 
 const RIGHTS_LABEL: Record<string, string> = {
   organizer_provided: "Ban tổ chức cung cấp",
@@ -75,6 +93,10 @@ export function ImagePanel({
           </div>
           <dl className="space-y-1 text-[13px]">
             {record.rights && <div><dt className="inline text-ink-3">Trạng thái: </dt><dd className="inline">{RIGHTS_LABEL[record.rights] ?? record.rights}</dd></div>}
+            {record.rights_basis && <div><dt className="inline text-ink-3">Cơ sở: </dt><dd className="inline">{basisLabel(record.rights_basis)}</dd></div>}
+            {candidate && record.assessment && (
+              <div><dt className="inline text-ink-3">Đánh giá từ địa chỉ ảnh: </dt><dd className="inline">{KIND_LABEL[record.assessment.kind] ?? record.assessment.kind}{record.assessment.reasons.length > 0 && <span className="text-ink-3"> ({record.assessment.reasons.join("; ")})</span>}</dd></div>
+            )}
             {record.source_url && (
               <div className="min-w-0"><dt className="inline text-ink-3">Tìm thấy tại: </dt><dd className="inline break-all"><a className="link" href={record.source_url} target="_blank" rel="noopener noreferrer">{record.source_url}</a></dd></div>
             )}

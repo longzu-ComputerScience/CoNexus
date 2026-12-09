@@ -54,9 +54,14 @@ test("a cleared poster shows whole on the card and opens from the header; broken
     await set("portrait-dark.svg");
     await p.goto(`/?q=${encodeURIComponent(target!.slug.split("-").slice(0, 3).join(" "))}&status=all`);
     const card = p.locator("article", { has: p.locator(`a[href="/competitions/${target!.slug}"]`) });
+    await card.scrollIntoViewIfNeeded();
+    await expect(card.getByRole("img", { name: "Ảnh thử nghiệm" })).toBeVisible();
     const before = (await card.boundingBox())?.height;
     await set("missing.svg");
+    const failedImage = p.waitForResponse((r) => r.url() === HOST + "missing.svg" && r.status() === 404);
     await p.reload();
+    await card.scrollIntoViewIfNeeded();
+    await failedImage;
     await expect(card.getByRole("img", { name: "Ảnh thử nghiệm" })).toHaveCount(0);
     const after = (await card.boundingBox())?.height;
     if (before && after) expect(Math.abs(after - before)).toBeLessThanOrEqual(1);

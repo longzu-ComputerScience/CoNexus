@@ -12,11 +12,26 @@ from sqlalchemy import text
 import conexus.ingestion.pipeline  # noqa: F401  (job handlers used by enqueue-only endpoints)
 import conexus.tasks  # noqa: F401
 from conexus import errors
-from conexus.api import admin, assistant, auth, competitions, github, me, organizer, reference, social, teams
+from conexus.api import admin, assistant, auth, competitions, github, insights, me, organizer, reference, social, teams
 from conexus.config import get_settings
 from conexus.db import get_engine
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+
+
+class RedactOAuthCallbacks(logging.Filter):
+    """Access logs show OAuth callbacks without their query string, which carries the authorization code."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        if isinstance(args, tuple) and len(args) >= 3 and isinstance(args[2], str):
+            path, _, query = args[2].partition("?")
+            if query and path.endswith("/callback"):
+                record.args = (*args[:2], f"{path}?[redacted]", *args[3:])
+        return True
+
+
+logging.getLogger("uvicorn.access").addFilter(RedactOAuthCallbacks())
 
 app = FastAPI(
     title="CoNexus API",
@@ -62,8 +77,16 @@ def _origin(url: str) -> str:
     return f"{p.scheme}://{p.netloc}".lower()
 
 
-for module in (auth, me, reference, competitions, teams, social, github, organizer, admin, assistant):
+for module in (auth, me, reference, competitions, teams, social, github, organizer, admin, insights, assistant):
     app.include_router(module.router)
+app.include_router(insights.public)
+
+if get_settings().server_timing:
+    if get_settings().env == "production":
+        raise RuntimeError("CONEXUS_SERVER_TIMING must not be enabled in production")
+    from conexus import perf
+
+    perf.install(app)
 
 
 @app.get("/healthz", include_in_schema=False)

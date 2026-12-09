@@ -29,3 +29,53 @@ export async function activeCompetitionWithPool(request: APIRequestContext): Pro
   expect(withPool, "dev fixtures must be loaded (python -m conexus.cli dev-fixtures)").toBeTruthy();
   return withPool!.slug;
 }
+
+type MyTeams = { teams: { id: string; competition: { slug: string } }[] };
+
+/**
+ * A team owned by the signed-in fixture account, created for one test on an open competition it has no team in,
+ * with the given roles (skills looked up by name). Tests own their teams, so they never depend on demo data or
+ * on each other. Pair with `disbandTeam`.
+ */
+export async function createTeam(
+  request: APIRequestContext,
+  name: string,
+  roles: { title: string; skill: string; importance?: "critical" | "important" | "nice" }[],
+  /** Accounts that will join: the competition must not rule them out (e.g. a city-only competition). */
+  joiners: APIRequestContext[] = [],
+): Promise<{ id: string; slug: string }> {
+  const mine = await api<MyTeams>(request, "GET", "/api/me/teams");
+  const taken = new Set(mine.teams.map((t) => t.competition.slug));
+  const list = await api<{ items: { slug: string }[] }>(request, "GET", "/api/competitions?page_size=50");
+  let slug: string | undefined;
+  for (const s of list.items.map((c) => c.slug).filter((x) => !taken.has(x))) {
+    const verdicts = await Promise.all(
+      joiners.map((j) => api<{ status: string }>(j, "GET", `/api/competitions/${s}/eligibility`).then((e) => e.status)),
+    );
+    if (!verdicts.includes("ineligible")) {
+      slug = s;
+      break;
+    }
+  }
+  expect(slug, "an open competition without a team of this account, open to the joiners").toBeTruthy();
+  const team = await api<{ id: string }>(request, "POST", "/api/teams", {
+    competition_slug: slug, name, max_members: 4, use_suggested_roles: false,
+  });
+  const resolved = [];
+  for (const r of roles) {
+    const found = await api<{ items: { id: number }[] }>(request, "GET", `/api/skills?q=${encodeURIComponent(r.skill)}`);
+    resolved.push({ title: r.title, slots: 1, skills: [{ skill_id: found.items[0].id, importance: r.importance ?? "critical" }] });
+  }
+  await api(request, "PUT", `/api/teams/${team.id}/roles`, { roles: resolved });
+  return { id: team.id, slug: slug! };
+}
+
+/** Disband a team created by `createTeam` (the owner leaving an otherwise empty team disbands it). */
+export async function disbandTeam(request: APIRequestContext, teamId: string) {
+  const detail = await api<{ members: { user_id: string; is_owner?: boolean; role?: string }[] }>(request, "GET", `/api/teams/${teamId}`);
+  const me = await api<{ user: { id: string } }>(request, "GET", "/api/auth/me");
+  for (const m of detail.members.filter((x) => x.user_id !== me.user.id)) {
+    await api(request, "POST", `/api/teams/${teamId}/remove-member`, { user_id: m.user_id });
+  }
+  await api(request, "POST", `/api/teams/${teamId}/leave`);
+}

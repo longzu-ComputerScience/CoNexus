@@ -1,103 +1,63 @@
-"use client";
-
-import * as Popover from "@radix-ui/react-popover";
-import { AlertTriangle, ArrowUpRight, FileSearch } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 
 import { SectionTitle } from "@/components/ui";
-import { FIELD_LABEL, formatDateTime, formatDeadline, formatFieldValue, formatVND, MODE_LABEL, teamSize } from "@/lib/format";
-import type { CompetitionDetail, ProvenanceEntry } from "@/lib/types";
+import { formatDeadline, formatVND, MODE_LABEL, teamSize } from "@/lib/format";
+import type { CompetitionDetail } from "@/lib/types";
 
-const METHOD_LABEL: Record<string, string> = {
-  "rules-v1": "Trích xuất tự động theo quy tắc",
-  jsonld: "Dữ liệu có cấu trúc trên trang nguồn",
-  manual: "Nhập bởi người quản lý",
-};
-const ORIGIN_LABEL: Record<string, string> = {
-  extracted: "Tự động", organizer: "Ban tổ chức", moderator: "Người kiểm duyệt", community: "Cộng đồng",
-};
-
-function Provenance({ field, entries }: { field: string; entries: ProvenanceEntry[] }) {
-  const conflict = entries.some((e) => e.state === "conflict");
-  return (
-    <Popover.Root>
-      <Popover.Trigger
-        className={`ml-1.5 inline-flex shrink-0 items-center rounded p-0.5 align-middle ${conflict ? "text-accent" : "text-ink-3 hover:text-ink"}`}
-        aria-label={`Nguồn của trường ${FIELD_LABEL[field] ?? field}${conflict ? " (có mâu thuẫn)" : ""}`}
-      >
-        {conflict ? <AlertTriangle className="size-3.5" /> : <FileSearch className="size-3.5" />}
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Content side="left" align="start" sideOffset={8} collisionPadding={16} className="z-50 w-[min(22rem,calc(100vw-32px))] rounded-md border border-line bg-surface p-3 text-[13px] shadow-pop animate-in">
-          <p className="font-medium text-ink">{FIELD_LABEL[field] ?? field}</p>
-          {conflict && <p className="mt-1 text-accent">Các nguồn đang đưa ra giá trị khác nhau.</p>}
-          <ul className="mt-2 space-y-3">
-            {entries.map((e) => (
-              <li key={e.id} className="border-t border-line pt-2 first:border-0 first:pt-0">
-                <p className="font-medium text-ink">
-                  {formatFieldValue(field, e.value)}
-                  {e.state === "conflict" && <span className="ml-1.5 font-normal text-accent">· mâu thuẫn</span>}
-                </p>
-                {e.evidence && <blockquote className="mt-1 border-l-2 border-line-strong pl-2 text-ink-2">“{e.evidence}”</blockquote>}
-                <p className="mt-1 text-ink-3">
-                  {ORIGIN_LABEL[e.origin] ?? e.origin} · {METHOD_LABEL[e.method] ?? e.method} · {formatDateTime(e.retrieved_at)}
-                </p>
-                {e.source?.url && (
-                  <a href={e.source.url} target="_blank" rel="noopener noreferrer" className="mt-0.5 inline-flex items-center gap-1 text-brand-ink hover:underline">
-                    <span className="line-clamp-1">{e.source.title ?? e.source.url}</span> <ArrowUpRight className="size-3 shrink-0" />
-                  </a>
-                )}
-              </li>
-            ))}
-          </ul>
-        </Popover.Content>
-      </Popover.Portal>
-    </Popover.Root>
-  );
+/** First prize line of a free-text prize description, short enough for a fact row. */
+export function prizeHeadline(text: string | null): string | null {
+  if (!text) return null;
+  const first = text.split(/\n|(?:^|\s)-\s/).map((s) => s.trim()).find(Boolean) ?? "";
+  return first.length > 70 ? `${first.slice(0, 68).trimEnd()}…` : first || null;
 }
 
-export function FactList({ competition: c }: { competition: CompetitionDetail }) {
-  const p = c.provenance;
-  const rows: { field: string; label: string; value: string | null }[] = [
-    { field: "registration_deadline", label: "Hạn đăng ký", value: c.deadline ? formatDeadline(c.deadline) : null },
-    { field: "team_size", label: "Quy mô đội", value: teamSize(c.team_min, c.team_max) },
-    { field: "participation_mode", label: "Hình thức", value: c.participation_mode !== "unknown" ? MODE_LABEL[c.participation_mode] : null },
-    { field: "venue_city", label: "Địa điểm", value: [c.venue_detail, c.venue_city].filter(Boolean).join(", ") || null },
-    { field: "cross_university", label: "Đội liên trường", value: c.cross_university === "unknown" ? null : formatFieldValue("cross_university", c.cross_university) },
-    { field: "fee_vnd", label: "Lệ phí", value: c.fee_vnd !== null ? formatVND(c.fee_vnd) : c.fee_text },
-    { field: "prize_total_vnd", label: "Tổng giải thưởng", value: formatVND(c.prize_total_vnd) },
-    { field: "organizer_name", label: "Tổ chức bởi", value: c.organizer },
+/** The prize in a few words: the total when stated, else the top prize's value from the breakdown, else the text. */
+function prizeFact(c: CompetitionDetail): string | null {
+  if (c.prize_total_vnd) return `Tổng ${formatVND(c.prize_total_vnd)}`;
+  if (c.prize_breakdown?.total) return `Tổng ${c.prize_breakdown.total}`;
+  const top = c.prize_breakdown?.tiers.find((t) => t.value);
+  if (top) return `${top.name}: ${top.value}`;
+  return prizeHeadline(c.prize_text);
+}
+
+type Row ={ field: string; label: string; value: string | null; required?: boolean };
+
+/**
+ * The facts a student decides on, in that order. Fields everyone asks about (deadline, format, team size, fee) say
+ * "Chưa công bố" when the sources do not state them; the others are left out. Evidence and disagreements between
+ * sources live in one place, "Nguồn và thể lệ"; a disputed field here only links there.
+ */
+export function KeyFacts({ competition: c }: { competition: CompetitionDetail }) {
+  const venue = [c.venue_detail, c.venue_city].filter(Boolean).join(", ") || null;
+  const rows: Row[] = [
+    { field: "registration_deadline", label: "Hạn đăng ký", value: c.deadline ? formatDeadline(c.deadline) : null, required: true },
+    { field: "participation_mode", label: "Hình thức", value: c.participation_mode !== "unknown" ? MODE_LABEL[c.participation_mode] : null, required: true },
+    { field: "venue_city", label: "Địa điểm", value: c.participation_mode === "online" ? null : venue },
+    { field: "team_size", label: "Quy mô đội", value: teamSize(c.team_min, c.team_max), required: true },
+    { field: "cross_university", label: "Đội liên trường", value: c.cross_university === "allowed" ? "Được phép" : c.cross_university === "same_institution_only" ? "Chỉ cùng trường" : null },
+    { field: "fee_vnd", label: "Lệ phí", value: c.fee_vnd !== null ? formatVND(c.fee_vnd) : c.fee_text, required: true },
+    { field: "prize_total_vnd", label: "Giải thưởng", value: prizeFact(c) },
   ];
-  const entriesOf = (field: string) => p[field] ?? (field === "venue_city" ? p.venue_detail : undefined) ?? [];
-  // A field the sources do not state gets no row of its own (a column of "unknown" buries what is known), unless
-  // there is something to inspect: a conflict or a candidate value.
-  const shown = rows.filter((r) => r.value || entriesOf(r.field).length > 0);
-  const missing = rows.filter((r) => !shown.includes(r));
+  const disputed = new Map(c.conflicts.map((f) => [f === "venue_detail" ? "venue_city" : f === "fee_text" ? "fee_vnd" : f === "prize_text" ? "prize_total_vnd" : f, f]));
+  const shown = rows.filter((r) => r.value || r.required || disputed.has(r.field));
   return (
     <section aria-labelledby="facts">
       <SectionTitle id="facts">Thông tin chính</SectionTitle>
       <dl className="divide-y divide-line rounded-lg border border-line bg-surface px-3.5">
-        {shown.map((r) => {
-          const entries = entriesOf(r.field);
-          return (
-            <div key={r.field} className="grid grid-cols-[7.5rem_1fr] gap-3 py-2.5 text-[14px]">
-              <dt className="text-ink-3">{r.label}</dt>
-              <dd className="min-w-0">
-                {r.value ? <span className="text-ink">{r.value}</span> : <span className="text-ink-3">Chưa xác định</span>}
-                {entries.length > 0 && <Provenance field={r.field} entries={entries} />}
-              </dd>
-            </div>
-          );
-        })}
-        {missing.length > 0 && (
-          <div className="grid grid-cols-[7.5rem_1fr] gap-3 py-2.5 text-[14px]">
-            <dt className="text-ink-3">Nguồn chưa nêu</dt>
-            <dd className="text-ink-2">{missing.map((r) => r.label.toLowerCase()).join(", ")}</dd>
+        {shown.map((r) => (
+          <div key={r.field} className="grid grid-cols-[minmax(0,6.5rem)_minmax(0,1fr)] gap-3 py-2.5 text-[14px]">
+            <dt className="text-ink-3">{r.label}</dt>
+            <dd className="wrap-anywhere">
+              {r.value ? <span className="text-ink">{r.value}</span> : <span className="text-ink-3">Chưa rõ</span>}
+              {disputed.has(r.field) && (
+                <a href={`#field-${disputed.get(r.field)}`} className="mt-0.5 flex items-center gap-1 text-[13px] text-accent hover:underline">
+                  <AlertTriangle className="size-3.5 shrink-0" aria-hidden /> Các nguồn ghi khác nhau
+                </a>
+              )}
+            </dd>
           </div>
-        )}
+        ))}
       </dl>
-      <p className="mt-2 text-[12px] leading-relaxed text-ink-3">
-        Bấm <FileSearch className="inline size-3" aria-label="biểu tượng nguồn" /> để xem nguồn và câu trích dẫn. Điều nguồn chưa nêu được để trống, không suy đoán.
-      </p>
     </section>
   );
 }

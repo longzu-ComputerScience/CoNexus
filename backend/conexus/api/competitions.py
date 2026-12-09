@@ -14,7 +14,7 @@ from conexus.competitions.views import card, counts, detail, provenance
 from conexus.db import get_db
 from conexus.errors import AppError, not_found
 from conexus.ingestion import pipeline
-from conexus.matching.build import competition_rules, person_facts
+from conexus.matching.build import competition_rules, disputed_competitions, person_facts
 from conexus.matching.eligibility import check_person
 from conexus.matching.recommend import recommend_competitions, recommend_teams
 from conexus.models import (
@@ -107,9 +107,11 @@ def list_competitions(
 
 
 @router.get("/competitions/{slug}")
-def get_detail(slug: str, db: Session = Depends(get_db), viewer: User | None = Depends(optional_user)):
+def get_detail(
+    slug: str, compact: bool = False, db: Session = Depends(get_db), viewer: User | None = Depends(optional_user)
+):
     c = get_competition(db, slug, viewer)
-    out = detail(db, c)
+    out = detail(db, c, compact=compact)
     if viewer:
         interest = db.get(CompetitionInterest, (viewer.id, c.id))
         watch = db.get(Watch, (viewer.id, c.id))
@@ -157,7 +159,11 @@ def get_provenance(slug: str, db: Session = Depends(get_db), viewer: User | None
 @router.get("/competitions/{slug}/eligibility")
 def my_eligibility(slug: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
     c = get_competition(db, slug, user)
-    res = check_person(competition_rules(db, c.id), person_facts(db, db.get(Profile, user.id)))
+    res = check_person(
+        competition_rules(db, c.id),
+        person_facts(db, db.get(Profile, user.id)),
+        disputed=c.id in disputed_competitions(db, [c.id]),
+    )
     return res.as_json()
 
 

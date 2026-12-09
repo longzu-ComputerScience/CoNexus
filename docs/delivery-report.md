@@ -3,6 +3,61 @@
 Ngày 30/11/2026. Báo cáo cho chủ dự án. Mọi con số đều có lệnh tái lập trong `docs/evaluation.md`. Phần nào chưa
 kiểm chứng được ghi rõ ở mục Giới hạn.
 
+## Cập nhật ngày 06/12/2026 · Chi tiết cuộc thi và kiểm chứng dữ liệu
+
+### Nghiệm thu catalog từ `37d4924`
+
+Audit cùng 37 hồ sơ công khai, với 52 hồ sơ trong database. Registry tăng từ 22 lên 28 nguồn. Các cột đếm trường đã có giá trị và không thay thế việc kiểm tra độ chính xác. [Ma trận đầu](../backend/eval/results/catalog.before.json) · [Ma trận cuối](../backend/eval/results/catalog.after.json) · [Nhận xét và nguyên nhân theo từng hồ sơ](../backend/eval/results/catalog.assessment.json)
+
+| Trường | Trước | Sau |
+|---|---:|---:|
+| Nguồn chính thức | 5 | 10 |
+| Thể lệ | 5 | 6 |
+| Tổng quan có nguồn | 8 | 8 |
+| Đối tượng / điều kiện | 30 | 30 |
+| Hồ sơ có timeline riêng | 7 | 8 |
+| Hướng dẫn theo vòng | 2 | 2 |
+| Đường đăng ký chung hoặc theo nhóm | 19 | 19 |
+| Giải theo hạng | 15 | 15 |
+| Yêu cầu bài dự thi | 2 | 4 |
+| Tiêu chí chấm | 0 | 1 |
+
+| Hồ sơ | Dữ kiện được thêm hoặc hiệu chỉnh | Nguồn |
+|---|---|---|
+| CTU Startup | Chung kết thực tế 13/09/2026. Lịch dự kiến 05/07 giữ dưới dạng claim đã thay thế. | [Bài tổng kết](https://www.ctu.edu.vn/webctu_test/tin-tuc-su-kien/ctu-startup-2026-tu-y-tuong-tiem-nang-den-hanh-trinh-khoi-nghiep-trong-sinh-vien.html) |
+| PHODAR | Hạn 01/01/2027. Bộ ảnh dự thi gồm 8–20 ảnh. | [Thể lệ](https://phodar.net/en/regulations) |
+| Olympic tiếng Anh | Đối tượng, trang ban tổ chức, form và thể lệ theo đúng ấn bản VIII. | [Trang cuộc thi](https://hoatdong.hoisinhvien.com.vn/olympicenglish) |
+| Toyama | Mở 14/01/2027, hạn nộp trực tuyến 12/03 lúc 16h Việt Nam. Giao diện dẫn tới thể lệ qua liên kết tài liệu. | [Trang bảo tàng](https://tad-toyama.jp/en/ipt) |
+| Ideas4Wood | Có trang chính thức, cổng đăng ký và yêu cầu ZIP cho từng dự án. | [Hướng dẫn của TABU](https://i4w.it/en/contacts/) |
+| New Media Writing Prize | Có tiêu chí chấm và trang nộp tác phẩm đúng ấn bản. Hạn hiển thị 06:59 ngày 02/02/2027 theo giờ Việt Nam. | [FAQ](https://newmediawritingprize.co.uk/faqs/) · [Biểu mẫu](https://newmediawritingprize.co.uk/enter-competition/) |
+| Asian Hackathon | Thay trang HaUI trong trường trang chính thức bằng bài phát động. Xung đột giữa hai địa chỉ đăng ký được đưa vào hàng đợi. | [Bài phát động](https://foundationforgreenfuture.com/en/launch-of-the-asian-hackathon-for-green-future-2026/) |
+
+Luồng `enrich-catalog` nhận bảng ghép URL và ấn bản đã đối chiếu. Worker tải mới, kiểm tra tên hoặc dấu hiệu nhận dạng ấn bản, xác minh tên miền nguồn và chỉ reconcile các trường chỉ định. Bản tóm tắt CTU là đầu vào người duyệt xác minh từ bài công khai sau khi crawler nhận 403. Các lần đưa lại cùng đoạn CTU giữ nguyên kết quả và job ghi `unchanged`. Lần đọc lại PHODAR ghi 0 thay đổi. Kiểm tra TDTU CECS trả một tài liệu đã biết. 27 bản ghi đủ điều kiện cho replay cache và không có thay đổi chờ áp dụng. [Job và provenance](../backend/eval/results/catalog.jobs.json)
+
+Trong 17 URL trên các hồ sơ mở hoặc sắp mở, 12 trả nội dung, bốn không đọc được do HTTP 401/403, một trả 202 thiếu nội dung. Chưa xác nhận được biểu mẫu Google yêu cầu đăng nhập có nhận bài. Sáu hồ sơ lịch sử hoặc thiếu ngày cần quyết định kiểm duyệt trước khi thay đổi cách hiển thị. [Kết quả kiểm tra URL](../backend/eval/results/catalog.links.json)
+
+Thử nghiệm trên năm nguồn mới cho thấy chưa đạt nghiệm thu tổng thể. Hai hồ sơ được tạo trong database đánh giá riêng, một công khai, một chờ review. Hai nguồn khác chưa đủ điều kiện tạo hồ sơ, một trả 403. Số câu hỏi ở chế độ trợ lý trực tiếp có thể chạy là 1/4 và câu đó chưa cho câu trả lời đạt. [Phương pháp và hạn chế](evaluation.md#kiểm-chứng-độc-lập-trên-catalog-mới)
+
+### Các lần bàn giao trước đến `37d4924`
+
+**Bổ sung hồ sơ dự thi.** Sau `425f2b0`, worker đọc lại hai PDF đã lưu và giữ nguyên hai hồ sơ hiện có. CTU Startup 2026 bổ sung bản đăng ký, bản thuyết minh và video tối đa 3 phút. CoNexus hiển thị bốn hạng giải theo thể lệ công bố, gồm 1 giải Nhất, 1 giải Nhì, 2 giải Ba, 6 giải Khuyến khích. Tại `37d4924` ngày kết thúc hiển thị vẫn là 05/07 theo lịch trong PDF. [Hồ sơ local](http://localhost:3010/competitions/cuoc-thi-du-an-khoi-nghiep-tiem-nang-dai-hoc-can-tho-nam-2026-ctu-startup-2026) · [Thể lệ](https://crd.ctu.edu.vn/images/upload/thongbao/2026/The_le_CTU_Startup_2026signedsignedsignedsigned.pdf)
+
+**Asian Hackathon.** Vòng sơ khảo hiển thị hai yêu cầu bắt buộc, gồm đề xuất và video giới thiệu khoảng 3 phút. Trợ lý có thể trả đúng biểu mẫu của vòng, nêu rõ khi nguồn thiếu vòng được hỏi và giữ nhãn dự kiến khi trả ngày chung kết. Trên cả hai trang, các dòng yêu cầu được hiển thị riêng ở chiều rộng 390 px. [Hồ sơ local](http://localhost:3010/competitions/registration-for-the-asian-hackathon-for-green-future-2026)
+
+Trên nhánh local `upgrade/2026-12`, từ HEAD `ef7c579`. Stack phát triển chạy bằng `npm run dev:all` từ thư mục gốc. Mở [Khám phá](http://localhost:3010/) hoặc một trong ba hồ sơ bên dưới. PostgreSQL local dùng cổng 5433, FastAPI dùng 8010. Worker chạy riêng, ghi heartbeat vào PostgreSQL. Alembic local đã lên `a8357c18e421`.
+
+| Hồ sơ | Trước và sau khi đối chiếu nguồn | Có thể kiểm tra |
+|---|---|---|
+| Startup Challenge 2027, Khoa Quản trị kinh doanh | Đối tượng từng lẫn ngày đăng ký và bị rút thành điều kiện bắt buộc đang là sinh viên. Nay có hai nhánh dành cho sinh viên toàn quốc và cựu sinh viên Tôn Đức Thắng, mỗi nhánh có mẫu riêng. Khoảng đăng ký 17/11/2026–28/02/2027. Bộ đánh giá cá nhân trả về chưa xác định khi thiếu căn cứ. Chưa tìm thấy văn bản trực tiếp của đơn vị tổ chức cho đúng ấn bản này. | [Trang local](http://localhost:3010/competitions/startup-challenge-2027) · [Bài đăng nguồn](https://ybox.vn/cuoc-thi/toan-quoc-cuoc-thi-startup-challenge-do-khoa-quan-tri-kinh-doanh-truong-dai-hoc-ton-duc-thang-cung-cac-don-vi-khac-dong-to-chuc-2027-mien-phi-tham-du-6b057e9cc8bb2c0dfe56b780) |
+| TDTU’s InnoStartup 2026–2027 | Hồ sơ mới từ CECS, là cuộc thi riêng. Đã đóng đăng ký lúc 17h ngày 19/11. Có ba vòng, bốn hạng giải và tài liệu của trường. Bán kết từ 22–25/12 có hướng dẫn trưng bày poster ở khu vực hội trường 10F và chọn Top 10. Dòng hai giải khuyến khích giữ nguyên cách nguồn ghi 3 triệu đồng. Quyền lợi nhà tài trợ có điều kiện. | [Trang local](http://localhost:3010/competitions/cuoc-thi-tim-kiem-y-tuong-khoi-nghiep-sinh-vien-mo-rong-tdtu-nam-hoc-2026-2027-tdtu-s-inno) · [Thông báo CECS](https://cecs.tdtu.edu.vn/node/2900) |
+| Asian Hackathon for Green Future 2026 | Hồ sơ cũ ghi đơn vị đăng lại HaUI là ban tổ chức. Worker ghép PDF thể lệ vào đúng hồ sơ, đưa số tài liệu từ ba lên bốn. Nay ghi đúng ba đơn vị tổ chức, tổng giải 24.000 USD, bốn hạng giải và đề xuất ý tưởng bắt buộc tối đa 3 trang A4, khoảng 1.500 từ. Lịch chung kết giữ nhãn dự kiến. Trường trang chính thức cũ còn trỏ tới HaUI. Liên kết thể lệ chính dẫn đến PDF của ban tổ chức. Hai khác biệt về phân loại được chuyển cho kiểm duyệt. | [Trang local](http://localhost:3010/competitions/registration-for-the-asian-hackathon-for-green-future-2026) · [Thể lệ của ban tổ chức](https://foundationforgreenfuture.com/wp-content/uploads/2026/04/17.04-ASIAN-HACKATHON-FOR-GREEN-FUTURE-2026_RULES-AND-REGULATIONS_Final.pdf) |
+
+**Thay đổi người dùng thấy được.** Trang chi tiết hiển thị tổng quan, điều kiện, phần thưởng và hướng dẫn theo vòng khi có bằng chứng. Các tài liệu gốc có thể mở riêng, phản ánh mâu thuẫn được giữ cùng chức năng báo sai. Nhật ký thay đổi dành cho kiểm tra và thông báo tiếp tục dùng lịch sử trong backend. Thẻ khám phá ưu tiên nội dung chữ khi chưa có poster đủ quyền. Trợ lý đọc cùng dữ liệu đã được chấp nhận. Gợi ý vai trò trên hồ sơ dùng bằng chứng đóng góp cá nhân. Thư viện chỉ xuất hiện trong manifest được gắn mức hiện diện trong dự án. Lần đồng bộ kho được người dùng cho phép tiếp theo sẽ chạy lại bộ phân tích phiên bản 2.
+
+**Vận hành và độ phủ.** Registry tăng từ 20 lên 22 nguồn, gồm trang CECS và bộ thể lệ của For Green Future Foundation. Database có 52 cuộc thi, 37 đang hiển thị. Replay có kiểm tra hash tài liệu, xem trước rồi áp dụng, tránh ghi đè chỉnh sửa của con người. Lần xem trước cuối có 33/37 hồ sơ đủ điều kiện và 0 thay đổi. Đã chạy lại lập chỉ mục cho 16 hồ sơ cũ. Sau lần khởi động lại stack cuối, job `competition.reindex` trên hồ sơ Asian Hackathon thành công ngay lần đầu, worker có heartbeat mới lúc 18:23 giờ Việt Nam và scheduler bật. Cả health, readiness và trang chi tiết local đều phản hồi. [Kết quả và giới hạn từng phép đo](evaluation.md#competition-intelligence-06122026)
+
+**Phạm vi triển khai.** Đã kiểm thử local đường đi qua Next.js và cách FastAPI xác định địa chỉ ở biên proxy. Mặc định chỉ tin địa chỉ kết nối trực tiếp. Các khách ẩn danh đi qua cùng rewrite có thể dùng chung hạn mức. Chỉ cấu hình dải proxy tin cậy sau khi kiểm tra gateway thực sự ghi đè header và backend được cách ly trên deployment đích. Chưa xác minh điều đó trên Vercel. Chưa có căn cứ bật OCR poster tiếng Việt, chính sách tự giữ bài hoặc tự nhận dữ kiện từ LLM. Chất lượng đóng góp GitHub ở mức cá nhân mới được kiểm qua fixtures, chưa có bộ nhãn theo tác giả. Chưa đo công sức kiểm duyệt hay thử nghiệm sử dụng độc lập với sinh viên. [Kiến trúc và hướng dẫn ingress](architecture.md#competition-detail-and-ingress-identity-2026-12-06)
+
 ## 1. Sản phẩm
 
 **Phạm vi đã hoàn thành.** CoNexus là nền tảng web tiếng Việt cho sinh viên TP.HCM, gồm:
@@ -311,3 +366,36 @@ Kiến trúc, luồng dữ liệu và thuật toán: `docs/architecture.md`. Tó
   do thêm các khối tương tác; vẫn trong ngưỡng "good" nhưng là chi phí thật.
 - **Chưa làm:** nhận diện poster bằng mô hình thị giác (sẽ gửi ảnh chưa có quyền sử dụng ra ngoài; máy không có
   OCR cục bộ), đo trợ lý và soạn tin tuyển với nhà cung cấp LLM thật (chưa có key), kiểm thử với người dùng thật.
+
+## 10. Cập nhật 2026-12-05: đồng bộ repo, CI, worker, email, triển khai
+
+- **Repo:** `main` local được fast-forward lên `origin/main` (`c3c0e84`, thêm `vercel.json`). Thay đổi chưa commit ở
+  bộ đánh giá trợ lý (trường `mode`, `answered_by_model`, kết quả chạy Gemini thật) được giữ nguyên và commit. Mọi
+  thay đổi mới nằm trên nhánh `upgrade/2026-12`, chưa push, chưa triển khai.
+- **CI frontend:** typecheck lỗi `PageProps`/`LayoutProps` vì bản checkout sạch chưa có kiểu route do Next.js sinh.
+  `npm run typecheck` nay chạy `next typegen` trước `tsc`. Đã kiểm trên bản checkout sạch (`npm ci`): lint,
+  typecheck, build đều qua. CI trên GitHub chưa chạy lại vì chưa push.
+- **Worker (đã chạy và kiểm chứng trên máy):**
+  - Lỗi: nhắc hạn và dọn dẹp chạy lại mỗi phút thay vì mỗi giờ (DB local ghi nhận khoảng 2.100 lần mỗi loại trong 4
+    ngày). Nay mỗi giờ một lần, đã quan sát qua nhiều nhịp scheduler trên worker thật.
+  - Lỗi: `enqueue` luôn báo "đã xếp hàng" kể cả khi bị chống trùng; `claim` có thể đọc giá trị cũ của job; job làm
+    sập worker có thể bị xếp lại mãi. Đã sửa, có test.
+  - Mới: dọn job cũ, chế độ `--drain` cho máy chủ không có worker chạy liên tục.
+  - Kiểm chứng trên stack local: 75 job thật (đồng bộ 8 nguồn, xử lý 65 tài liệu); 4 job tài liệu từng "chết" vì
+    URL quá dài nay chạy lại thành công; `/healthz`, `/readyz` đạt.
+- **Email:** thư xác minh, đặt lại mật khẩu, xác minh sinh viên được gửi ngay sau khi trả phản hồi (không phụ thuộc
+  worker, nên chạy được trên Vercel); job trong hàng đợi chỉ để thử lại khi lỗi; không gửi trùng; bản lưu không
+  còn link dùng được. Gửi thật qua SMTP **chưa kiểm chứng** (chưa có thông tin SMTP).
+- **GitHub OAuth:** hủy đăng nhập, phiên hết hạn hay GitHub lỗi trước đây hiện trang JSON thô; nay quay về trang
+  hồ sơ với thông báo dễ hiểu. Đăng nhập GitHub thật **chưa kiểm chứng** (chưa có client id/secret).
+- **Cơ sở dữ liệu cho serverless:** thêm cấu hình kích thước pool và tắt prepared statements cho transaction pooler
+  của Supabase (có test kiểm trên `pg_prepared_statements`). Hướng dẫn kết nối và các phương án worker production
+  (chi phí, giới hạn) ở README, mục "Deployment".
+- **An toàn khi kiểm thử:** test bỏ qua `backend/.env` của máy dev và từ chối chạy với DB không phải localhost.
+- **Đánh giá tái lập (2026-12-05, không ghi đè kết quả cũ):** trích kỹ năng held-out và khử trùng lặp cho kết quả
+  giống hệt; tìm kiếm hybrid nDCG@10 0,848 (cũ 0,842; corpus nay 34 cuộc thi thay vì 31); gợi ý cá nhân hóa trên
+  tập test 0,915 (giống hệt).
+- **Dữ liệu local hiện tại:** 49 cuộc thi (33 đã công bố, 15 chờ kiểm duyệt, 1 tranh chấp); 16 đã công bố còn hạn
+  đăng ký; 27 mục kiểm duyệt đang mở. Bản production (`conexus-pro.vercel.app`) đang trả dữ liệu, 18 cuộc thi.
+- **Chưa làm trong đợt này (lý do):** trích xuất bằng LLM, OCR poster, mở rộng benchmark trợ lý cần gọi nhà cung
+  cấp trả phí hoặc tải mô hình lớn: chưa có phê duyệt chi phí. Mở rộng nguồn dữ liệu: chưa thực hiện.

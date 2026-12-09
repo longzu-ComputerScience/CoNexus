@@ -15,6 +15,7 @@ from conexus.errors import AppError, not_found
 from conexus.matching import coverage, engine
 from conexus.matching.build import (
     competition_rules,
+    is_disputed,
     person_facts,
     roles_for_competition,
     skill_names,
@@ -113,7 +114,12 @@ def team_payload(db: Session, team: Team, viewer: User | None) -> dict:
         rules = competition_rules(db, comp.id)
         facts = [person_facts(db, db.get(Profile, uuid.UUID(m["user_id"]))) for m in members]
         out["eligibility"] = check_team(
-            rules, facts, team_min=comp.team_min, team_max=comp.team_max, cross_university=comp.cross_university
+            rules,
+            facts,
+            team_min=comp.team_min,
+            team_max=comp.team_max,
+            cross_university=comp.cross_university,
+            disputed=is_disputed(db, comp.id),
         ).as_json()
         m = svc.membership(db, team.id, viewer.id)
         out["viewer"]["chat_unread"] = chat.unread_count(db, team.id, viewer.id, m) if m else 0
@@ -681,6 +687,7 @@ def composer_evaluate(
         team_min=comp.team_min,
         team_max=comp.team_max,
         cross_university=comp.cross_university,
+        disputed=is_disputed(db, comp.id),
     )
     return {
         "configuration": engine.explain(prob, sol, names),

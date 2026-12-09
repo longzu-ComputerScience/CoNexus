@@ -46,11 +46,13 @@ What CoNexus does differently, and none of the products studied do:
 | **brandsvietnam.com community** | `manual_only` | robots.txt allows topics, but pages answer 403 to automated clients |
 | **thitruongtaichinhtiente.vn** | `manual_only` | Same: 403 for automated clients |
 
-## Source registry (20 sources)
+## Source registry (22 sources)
 
 | Type | Sources | Access |
 |---|---|---|
 | Aggregators | Ybox — Cuộc thi, Youth+ — Cuộc thi sinh viên | HTML listing, 6 s delay |
+| TDTU CECS | University entrepreneurship centre | Daily, capped public homepage listing filtered by title and same-host announcement path. [InnoStartup announcement](https://cecs.tdtu.edu.vn/node/2900) |
+| For Green Future Foundation | Organizing foundation | Curated public rulebook, matched to the existing 2026 edition. [Competition announcement](https://foundationforgreenfuture.com/en/launch-of-the-asian-hackathon-for-green-future-2026/) |
 | News (education sections) | Thanh Niên, VnExpress | RSS |
 | Universities / hubs (RSS) | UIT CTSV (crawl-delay 10), UEH Institute of Innovation, USciHub, FPT University | RSS |
 | Universities (manual official domains) | VHU, HCMUTE, HCMUT, HCMUS, RMIT Vietnam, HaUI, CTU | Per-URL fetch of announced pages and PDFs (official tier) |
@@ -78,3 +80,9 @@ This is **below the 50–100 active competitions the brief aimed for**, for thre
 The scheduler keeps re-syncing sources, so coverage grows over time. The largest improvements would come from
 organiser accounts (the claim flow exists), user submissions, and written permission from Devpost or Ybox, which
 the owner would need to request.
+
+## Reviewed official sources for existing editions
+
+`backend/conexus/data/catalog_sources.json` pairs individually reviewed URLs with existing edition slugs. From `backend`, run `python -m conexus.cli enrich-catalog conexus/data/catalog_sources.json` on the local database. The worker checks the publisher, identity cue and redirect destination. Fetches bypass cached bytes. The selected scope stays on the document for subsequent processing. Cases that cannot be matched go to review. Source scans and the catalog audit record HTTP or robots restrictions.
+
+The CTU final report uses a short reviewed excerpt because the university site returned 403 to the crawler. The worker records the article URL and labels the input as a reviewed excerpt. Image permissions and text retention follow the source policy.

@@ -24,9 +24,10 @@ from sqlalchemy.orm import Session
 
 from conexus.assistant.providers import ToolSpec
 from conexus.competitions.service import CATEGORY_LABELS_VI
-from conexus.competitions.views import card, counts
+from conexus.competitions.views import card, counts, provenance
+from conexus.ingestion.extract import ACTUAL_FINAL_METHOD
 from conexus.matching import coverage
-from conexus.matching.build import person_facts
+from conexus.matching.build import disputed_competitions, person_facts
 from conexus.matching.eligibility import check_person, requirement
 from conexus.matching.recommend import recommend_competitions, recommend_teams, unknown_reason
 from conexus.models import Competition, CompetitionRequirement, EligibilityRule, Profile, Team, TeamMember, User
@@ -118,7 +119,8 @@ def search_competitions(ctx: Ctx, a: SearchArgs) -> ToolResult:
         ):
             rules[r.competition_id].append({"kind": r.kind, "params": r.params, "raw_text": r.raw_text})
         facts = person_facts(ctx.db, prof)
-        elig = {c.id: check_person(rules[c.id], facts) for c in comps}
+        disputed = disputed_competitions(ctx.db, [c.id for c in comps])
+        elig = {c.id: check_person(rules[c.id], facts, disputed=c.id in disputed) for c in comps}
     teams, pool = counts(ctx.db, [c.id for c in comps])
     items = []
     for h in hits:
@@ -156,9 +158,37 @@ def search_competitions(ctx: Ctx, a: SearchArgs) -> ToolResult:
     return ToolResult(data, {"type": "competitions", "items": items} if items else None)
 
 
+def _eligibility_groups(c) -> dict:
+    groups: dict[str, dict] = {}
+    common, team, exclusions = [], [], []
+    for r in c.eligibility_rules:
+        p = r.params or {}
+        text = r.raw_text or r.kind
+        if p.get("scope") == "team":
+            team.append(text)
+        elif p.get("exclusion"):
+            exclusions.append(text)
+        elif p.get("group"):
+            group = groups.setdefault(p["group"], {"audience": p.get("group_label"), "conditions": []})
+            group["conditions"].append(text)
+        else:
+            common.append(text)
+    return {
+        "all_entrants": common,
+        "one_of_groups": list(groups.values()),
+        "team_rules": team,
+        "exclusions": exclusions,
+    }
+
+
 def get_competition_details(ctx: Ctx, a: SlugArgs) -> ToolResult:
     c = _competition(ctx, a.slug)
     tax = load_taxonomy()
+    facts = provenance(ctx.db, c, include_candidates=False, conflicts_only=True)
+    actual_final = next(
+        (p for p in facts.get("event_ends_on", []) if p["state"] == "accepted" and p["method"] == ACTUAL_FINAL_METHOD),
+        None,
+    )
     data = {
         "slug": c.slug,
         "title": c.title,
@@ -173,19 +203,38 @@ def get_competition_details(ctx: Ctx, a: SlugArgs) -> ToolResult:
         "team_size": {"min": c.team_min, "max": c.team_max},
         "cross_university": c.cross_university,
         "fee": c.fee_text or c.fee_vnd,
-        "prizes": c.prize_text or c.prize_total_vnd,
+        "overview": c.overview,
+        "entry_forms": c.entry_forms or [],
+        "prizes": c.prize_text,
+        "prize_total_vnd": c.prize_total_vnd,
+        # Tiers whose amounts were checked against the official wording; null when not read.
+        "prize_breakdown": c.prize_breakdown,
+        "rules_url": c.rules_url,
+        "judging_criteria": c.judging_criteria,
         "target_participants": c.target_participants,
         "deliverables": c.deliverables,
+        "actual_final": {"date": actual_final["value"], "source": actual_final["source"]} if actual_final else None,
         "rounds": [
             {
+                "kind": r.kind,
+                "resource_url": r.resource_url,
+                "instructions": r.instructions,
                 "name": r.name,
+                "ends_on": r.ends_on and r.ends_on.isoformat(),
+                "location": r.location,
                 "starts_on": r.starts_on and r.starts_on.isoformat(),
                 "mode": r.mode,
                 "mandatory_attendance": r.mandatory_attendance,
+                "deliverables": r.deliverables,
+                "resources": r.resources or [],
+                "schedule_status": r.schedule_status,
+                "time": r.time_text,
             }
             for r in c.rounds
         ],
         "eligibility_rules_quoted": [r.raw_text or r.kind for r in c.eligibility_rules],
+        # Alternative audiences: a person needs to meet one whole group. Team rules and exclusions are separate.
+        "eligibility_groups": _eligibility_groups(c),
         "suggested_roles": [
             tax.roles[k].name_vi
             for k in ctx.db.scalars(
@@ -194,7 +243,7 @@ def get_competition_details(ctx: Ctx, a: SlugArgs) -> ToolResult:
             if k and k in tax.roles
         ],
         "official_url": c.official_url,
-        "registration_url": c.registration_url,
+        "registration_url": c.registration_url if c.registration_url != c.rules_url else None,
         "verification": c.verification,
         "last_checked_at": c.last_checked_at.isoformat() if c.last_checked_at else None,
         "note": "Trường null nghĩa là nguồn chưa nêu; không được suy đoán giá trị.",
@@ -226,7 +275,7 @@ def check_eligibility(ctx: Ctx, a: SlugArgs) -> ToolResult:
         {"kind": r.kind, "params": r.params, "raw_text": r.raw_text}
         for r in ctx.db.scalars(select(EligibilityRule).where(EligibilityRule.competition_id == c.id))
     ]
-    res = check_person(rules, person_facts(ctx.db, prof))
+    res = check_person(rules, person_facts(ctx.db, prof), disputed=c.id in disputed_competitions(ctx.db, [c.id]))
     view = _eligibility_view(res)
     view["student_status_verified"] = prof.student_verified_at is not None
     block = {"type": "eligibility", "slug": c.slug, "title": c.title, **res.as_json()}

@@ -36,7 +36,7 @@ from conexus.skills.taxonomy import Taxonomy, load_taxonomy
 log = logging.getLogger(__name__)
 API = "https://api.github.com"
 RAW = "https://raw.githubusercontent.com"
-METHOD = "github-static-v1"
+METHOD = "github-static-v2"
 
 IGNORED_DIRS = (
     "node_modules/",
@@ -452,23 +452,21 @@ def derive_evidence(facts: RepoFacts, user_login: str, tax: Taxonomy | None = No
     mine = next(
         (c["contributions"] for c in facts.contributors if (c.get("login") or "").lower() == user_login.lower()), 0
     )
-    share = (mine / total) if total else (1.0 if facts.owner_login.lower() == user_login.lower() else 0.0)
+    share = (mine / total) if total else 0.0
     has_tests = any(
         re.search(r"(^|/)(tests?|__tests__|spec)/|(_test|\.test|\.spec)\.\w+$|test_\w+\.py$", p) for p in facts.files
     )
     has_ci = any(p.startswith(".github/workflows/") or p == ".gitlab-ci.yml" for p in facts.files)
     authored = share >= 0.2 and mine > 0
-    if facts.is_fork and mine == 0:
-        authored = False
     level = "present_in_project"
     if authored:
         level = "used_by_user"
-        if share >= 0.5 and (has_tests or has_ci) and not facts.is_template:
+        if share >= 0.5 and (has_tests or has_ci) and not facts.is_template and not facts.is_fork:
             level = "demonstrated"
     attribution = {
         "your_commits": mine,
         "total_commits": total,
-        "commit_share": round(share, 2),
+        "commit_share": round(share, 2) if total else None,
         "contributors": len(facts.contributors),
         "is_fork": facts.is_fork,
         "is_template": facts.is_template,
@@ -485,6 +483,12 @@ def derive_evidence(facts: RepoFacts, user_login: str, tax: Taxonomy | None = No
 
     if facts.is_fork and mine == 0:
         return [], {**attribution, "skipped": "fork without your commits"}
+    imported_skills = {
+        slug
+        for path, imports in facts.code_imports.items()
+        for name in imports
+        for slug in tax.package_index.get(("pypi" if path.endswith((".py", ".ipynb")) else "npm", name), [])
+    }
     for path, deps in facts.manifests.items():
         eco = _ecosystem_of(path)
         for dep in sorted(deps):
@@ -495,7 +499,7 @@ def derive_evidence(facts: RepoFacts, user_login: str, tax: Taxonomy | None = No
                     f"repo:{facts.full_name}:{path}",
                     {"package": dep, "file": path},
                     f"{path}: {dep}",
-                    level,
+                    level if slug in imported_skills else "present_in_project",
                 )
     for path, imps in facts.code_imports.items():
         eco = "pypi" if path.endswith((".py", ".ipynb")) else "npm"
@@ -574,6 +578,7 @@ def store_evidence(db: Session, user_id: uuid.UUID, repo: GithubRepo, items: lis
                 index_elements=["user_id", "skill_id", "source_type", "locator"],
                 set_={
                     "strength": it.strength,
+                    "extraction_method": METHOD,
                     "detail": it.detail,
                     "excerpt": it.excerpt,
                     "project_id": project.id,
@@ -605,7 +610,8 @@ def analyze_repo_job(db: Session, payload: dict) -> dict:
     repo.analysis_status = "running"
     db.commit()
     try:
-        facts = collect_repo_facts(repo.full_name, known_sha=None if payload.get("force") else repo.analyzed_sha)
+        up_to_date = (repo.analysis_summary or {}).get("method") == METHOD and not payload.get("force")
+        facts = collect_repo_facts(repo.full_name, known_sha=repo.analyzed_sha if up_to_date else None)
     except jobs.PermanentError as exc:
         repo.analysis_status, repo.analysis_error = "failed", str(exc)
         db.commit()
@@ -623,6 +629,7 @@ def analyze_repo_job(db: Session, payload: dict) -> dict:
     repo.analyzed_sha, repo.analyzed_at = facts.sha, datetime.now(UTC)
     repo.analysis_status, repo.analysis_error = "done", None
     repo.analysis_summary = {
+        "method": METHOD,
         "languages": facts.languages,
         "manifests": sorted(facts.manifests),
         "files_scanned": len(facts.code_imports),

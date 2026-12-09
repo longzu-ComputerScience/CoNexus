@@ -1,7 +1,7 @@
 "use client";
 
-import { Copy, GitFork, RefreshCw } from "lucide-react";
-import { useState } from "react";
+import { Copy, GitFork, RefreshCw, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import useSWR from "swr";
 
 import { useToast } from "@/components/toast";
@@ -12,9 +12,51 @@ import { timeAgo } from "@/lib/format";
 type Status = { connected: boolean; login?: string; verified?: boolean; verification_code?: string | null; oauth_available: boolean; last_synced_at?: string | null };
 type Repo = { id: string; full_name: string; description: string | null; url: string; is_fork: boolean; is_archived: boolean; is_template: boolean; selected: boolean; analysis_status: string; analysis_error: string | null; analyzed_at: string | null; summary: { evidence_items?: number; attribution?: { commit_share?: number }; manifests?: string[] } };
 
+// Result of the GitHub sign-in round trip (the API redirects back with ?github=<result>).
+const OAUTH_RESULT: Record<string, { tone: "good" | "warn" | "bad"; text: string }> = {
+  connected: { tone: "good", text: "Đã kết nối và xác minh tài khoản GitHub. Bấm “Tải danh sách repo” để chọn repository." },
+  denied: { tone: "warn", text: "Bạn đã hủy đăng nhập GitHub. Chưa có gì thay đổi." },
+  invalid_state: { tone: "bad", text: "Phiên đăng nhập GitHub đã hết hạn hoặc không hợp lệ. Hãy thử lại." },
+  failed: { tone: "bad", text: "GitHub không xác nhận được phiên đăng nhập. Hãy thử lại sau ít phút." },
+  taken: { tone: "bad", text: "Tài khoản GitHub này đã được kết nối với một người dùng CoNexus khác." },
+};
+
+function useOAuthResult() {
+  // The panel only renders after its data loads on the client, so reading the URL here cannot cause a mismatch.
+  const [result, setResult] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    const value = new URL(window.location.href).searchParams.get("github");
+    return value && value in OAUTH_RESULT ? value : null;
+  });
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("github")) return;
+    url.searchParams.delete("github");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  }, []);
+  return [result, () => setResult(null)] as const;
+}
+
 export function GitHubPanel({ onChanged }: { onChanged: () => void }) {
   const toast = useToast();
+  const [oauth, dismissOAuth] = useOAuthResult();
   const { data: st, mutate } = useSWR<Status>("/api/me/github");
+  // The panel sits low on the page; bring the outcome of the GitHub round trip into view once it renders.
+  const noticeRef = useRef<HTMLDivElement>(null);
+  const hasNotice = Boolean(oauth && st);
+  useEffect(() => {
+    if (hasNotice) noticeRef.current?.scrollIntoView({ block: "center" });
+  }, [hasNotice]);
+  const notice = oauth && (
+    <div ref={noticeRef}>
+      <Note
+        tone={OAUTH_RESULT[oauth].tone}
+        action={<Button size="sm" variant="ghost" onClick={dismissOAuth} aria-label="Đóng thông báo"><X className="size-4" /></Button>}
+      >
+        {OAUTH_RESULT[oauth].text}
+      </Note>
+    </div>
+  );
   const { data: repos, mutate: reloadRepos } = useSWR<{ repos: Repo[] }>(st?.verified ? "/api/me/github/repos" : null, {
     refreshInterval: (d) => (d?.repos.some((r) => r.analysis_status === "queued" || r.analysis_status === "running") ? 3000 : 0),
   });
@@ -37,6 +79,7 @@ export function GitHubPanel({ onChanged }: { onChanged: () => void }) {
   if (!st.connected) {
     return (
       <div className="space-y-3">
+        {notice}
         <p className="text-sm text-ink-2">
           Không bắt buộc. CoNexus chỉ đọc repository công khai bạn chọn, phân tích tĩnh (thư viện, cấu hình, câu lệnh import, tỷ lệ commit của bạn),
           không chạy mã, không đọc file bí mật và không gửi mã nguồn cho bên thứ ba.
@@ -55,6 +98,7 @@ export function GitHubPanel({ onChanged }: { onChanged: () => void }) {
   if (!st.verified) {
     return (
       <div className="space-y-3">
+        {notice}
         <Note tone="unknown" title={`Xác minh bạn sở hữu tài khoản ${st.login}`}>
           Thêm mã dưới đây vào phần <strong>Bio</strong> trong hồ sơ GitHub (Settings → Public profile), lưu lại rồi bấm “Kiểm tra”.
           Sau khi xác minh, bạn có thể xóa mã khỏi Bio.
@@ -72,6 +116,7 @@ export function GitHubPanel({ onChanged }: { onChanged: () => void }) {
   }
   return (
     <div className="space-y-3">
+      {notice}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm">
           Đã kết nối <a className="link" href={`https://github.com/${st.login}`} target="_blank" rel="noopener noreferrer">{st.login}</a>

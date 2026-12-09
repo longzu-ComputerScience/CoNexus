@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { CATEGORY_LABEL, daysUntil, formatDate, formatVND, MODE_LABEL, relativeDeadline, STATUS_LABEL, teamSize, timeAgo, todayVN } from "@/lib/format";
 import type { CompetitionCard as Card, CompetitionStatus } from "@/lib/types";
 import { PosterThumb, PosterTint } from "./cover-image";
+import { LinkPending } from "./link-pending";
 
 const STATUS_TONE: Record<CompetitionStatus, string> = {
   open: "text-good",
@@ -72,7 +73,7 @@ function DeadlineTile({ c }: { c: Card }) {
  *  says what the tile cannot: the time of day and how long is left. The full date is always read out. */
 function DeadlineLine({ c }: { c: Card }) {
   if (!c.deadline) {
-    return <>{c.status === "upcoming" && c.opens_on ? `Mở đăng ký ${formatDate(c.opens_on)}` : "Nguồn chưa nêu hạn đăng ký"}</>;
+    return <>{c.status === "upcoming" && c.opens_on ? `Mở đăng ký ${formatDate(c.opens_on)}` : "Chưa rõ hạn đăng ký"}</>;
   }
   const live = c.status === "open" || c.status === "closing_soon";
   const rel = live ? relativeDeadline(c.deadline) : null;
@@ -126,8 +127,10 @@ export function CompetitionCard({ c, priority, children }: { c: Card; priority?:
         <h3 className="mt-3 line-clamp-3 text-[16px] font-semibold leading-snug text-ink">
           <Link href={href} className="card-link after:absolute after:inset-0 focus-visible:outline-none group-hover:underline decoration-1 underline-offset-4">
             {c.title}
+            <LinkPending />
           </Link>
         </h3>
+        {!c.image && c.has_overview && c.summary && <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-ink-2">{c.summary}</p>}
         {c.organizer && <p className="mt-1 line-clamp-1 text-[13px] text-ink-2" title={c.organizer}>{c.organizer}</p>}
         </div>
         {(where || size || prize || c.fee_vnd === 0) && (
@@ -155,7 +158,7 @@ export function CompetitionCard({ c, priority, children }: { c: Card; priority?:
               {[teams > 0 && `${teams} đội đang tuyển`, pool > 0 && `${pool} người tìm đội`].filter(Boolean).join(" · ")}
             </Link>
           )}
-          {unconfirmed.length > 0 && <span className="text-accent">Nguồn chưa nêu {unconfirmed.join(", ")}</span>}
+          {unconfirmed.length > 0 && <span className="text-ink-3">Chưa công bố {unconfirmed.join(", ")}</span>}
           {(verified || stale) && (
             <span className="ml-auto inline-flex items-center gap-1 text-ink-3">
               {verified && <><BadgeCheck className="size-3.5 text-brand" aria-hidden />Ban tổ chức xác nhận</>}

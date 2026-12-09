@@ -14,6 +14,7 @@ from sqlalchemy import select
 import conexus.ingestion.pipeline  # noqa: F401
 import conexus.tasks  # noqa: F401
 from conexus import jobs
+from conexus.config import get_settings
 from conexus.db import session_factory
 from conexus.models import Competition, Source
 from conexus.seed import seed_all
@@ -105,6 +106,73 @@ def cmd_reprocess(args) -> None:
         print(f"queued {n} documents")
 
 
+def cmd_repair_field_states(args) -> None:
+    """Report, and with --apply fix, accepted field values that no longer match the competition's current value
+    (older re-reads of a page that were not superseded when the value changed). Values themselves are untouched."""
+    from collections import Counter
+
+    from conexus.ingestion.reconcile import stale_accepted
+
+    with session_factory()() as db:
+        per_field: Counter[str] = Counter()
+        comps = 0
+        for comp in db.scalars(select(Competition)):
+            rows = stale_accepted(db, comp)
+            if rows:
+                comps += 1
+            for fv in rows:
+                per_field[fv.field_name] += 1
+                if args.apply:
+                    fv.state = "superseded"
+        print(f"{sum(per_field.values())} stale accepted rows in {comps} competitions: {dict(per_field)}")
+        if args.apply:
+            db.commit()
+            print("marked superseded")
+        else:
+            print("dry run; pass --apply to fix")
+
+
+def poster_counts(db) -> dict:
+    """Cover images of live competitions by status. Definitions (also in docs/evaluation.md):
+    official = supplied by the organiser in CoNexus; approved = reuse permission recorded by a moderator;
+    auto_approved = covered by a source-level permission an admin recorded; pending = candidate found on a source
+    page, not shown; declined = candidate rejected by a moderator; unavailable = no candidate at all."""
+    from collections import Counter
+
+    from conexus.competitions import image_relevance
+
+    live = select(Competition).where(Competition.publication_state.in_(("published", "disputed")))
+    comps = db.scalars(live).all()
+    shared = Counter(c.image_url for c in comps if c.image_url)
+    status: Counter[str] = Counter()
+    kinds: Counter[str] = Counter()
+    for c in comps:
+        basis = c.image_rights_basis or ""
+        if not c.image_url:
+            status["unavailable"] += 1
+        elif c.image_rights == "organizer_provided":
+            status["official"] += 1
+        elif c.image_rights == "permission_granted":
+            status["auto_approved" if basis.startswith("source_policy:") else "approved"] += 1
+        elif c.image_rights == "rejected":
+            status["declined"] += 1
+        else:
+            status["pending"] += 1
+        if c.image_url and c.image_rights == "unreviewed":
+            a = image_relevance.assess(
+                c.image_url, title=c.title, edition_year=c.edition_year, shared_by=shared[c.image_url]
+            )
+            kinds[a.kind] += 1
+    return {"live_competitions": len(comps), "status": dict(status), "pending_by_likely_kind": dict(kinds)}
+
+
+def cmd_poster_report(_args) -> None:
+    import json
+
+    with session_factory()() as db:
+        print(json.dumps(poster_counts(db), indent=2, ensure_ascii=False))
+
+
 def cmd_submit_seeds(args) -> None:
     """Submit the curated seed URLs (or a given file) through the normal submission pipeline."""
     from pathlib import Path
@@ -118,6 +186,81 @@ def cmd_submit_seeds(args) -> None:
             submit_url(db, url, None)
         db.commit()
     print(f"submitted {len(urls)} urls")
+
+
+def cmd_enrich_catalog(args) -> None:
+    """Queue a bounded batch of reviewed official documents against known local editions."""
+    from pathlib import Path
+    from urllib.parse import urlsplit
+
+    from sqlalchemy.engine import make_url
+
+    from conexus.competitions.service import FIELD_NAMES
+    from conexus.ingestion.fetch import normalize_url
+    from conexus.ingestion.pipeline import source_for_url
+    from conexus.models import SourceDocument
+
+    db_url = make_url(get_settings().database_url)
+    if db_url.host not in ("localhost", "127.0.0.1", "::1") or db_url.database != "conexus":
+        raise SystemExit("catalog enrichment requires the local conexus database")
+    entries = json.loads(Path(args.file).read_text(encoding="utf-8"))
+    if not isinstance(entries, list) or not 1 <= len(entries) <= 24:
+        raise SystemExit("provide 1–24 reviewed documents per batch")
+    with session_factory()() as db:
+        queued = 0
+        seen = set()
+        for entry in entries:
+            url = normalize_url(entry["url"])
+            if urlsplit(url).scheme != "https" or url in seen:
+                raise SystemExit("each reviewed source needs a unique HTTPS URL")
+            seen.add(url)
+            source = source_for_url(db, url)
+            match = {k: entry[k] for k in ("slug", "source", "identity", "fields")}
+            match.update(kind=entry.get("kind", "notice"), milestones=bool(entry.get("milestones")))
+            if "verified_excerpt" in entry:
+                match.update(verified_excerpt=entry["verified_excerpt"], verified_title=entry["verified_title"])
+            if (
+                not source
+                or source.key != match["source"]
+                or source.reliability != "official"
+                or source.permission in ("prohibited", "manual_only")
+                or not set(match["fields"]) <= FIELD_NAMES - {"title", "categories", "disciplines"}
+                or not match["fields"]
+                or len(match["identity"]) < 8
+                or match["kind"] not in ("notice", "final_report")
+            ):
+                raise SystemExit(f"unverified source or scope for {match['slug']}")
+            competition = db.scalar(select(Competition).where(Competition.slug == match["slug"]))
+            if competition is None:
+                raise SystemExit(f"unknown local edition {match['slug']}")
+            doc = db.scalar(select(SourceDocument).where(SourceDocument.url == url))
+            if doc is None:
+                doc = SourceDocument(url=url, source_id=source.id)
+                db.add(doc)
+                db.flush()
+            if doc.source_id != source.id or doc.competition_id not in (None, competition.id):
+                raise SystemExit("existing document has a different source or competition")
+            queued += jobs.enqueue(
+                db,
+                "document.process",
+                {"document_id": str(doc.id), "catalog_match": match, "reprocess": args.reprocess},
+                dedupe_key=f"doc:{doc.id}",
+                priority=20,
+            )
+        db.commit()
+    print(f"queued {queued}/{len(entries)} reviewed documents")
+
+
+def cmd_catalog_gaps(args) -> None:
+    """Queue one catalog.enrich run now (the scheduler runs it daily when semantic reading is on); the worker does
+    the work and stores the plan on the job. --dry-run plans without queueing any document."""
+    import time
+
+    payload = {"limit": args.limit, "dry_run": args.dry_run}
+    with session_factory()() as db:
+        ok = jobs.enqueue(db, "catalog.enrich", payload, dedupe_key=f"catalog.enrich:manual:{int(time.time())}")
+        db.commit()
+    print("queued catalog.enrich" if ok else "a catalog.enrich run is already queued")
 
 
 def cmd_dev_fixtures(_args) -> None:
@@ -153,9 +296,21 @@ def main(argv: list[str] | None = None) -> None:
     rp = sub.add_parser("reprocess")
     rp.add_argument("--reset", action="store_true")
     rp.set_defaults(fn=cmd_reprocess)
+    rf = sub.add_parser("repair-field-states")
+    rf.add_argument("--apply", action="store_true")
+    rf.set_defaults(fn=cmd_repair_field_states)
+    sub.add_parser("poster-report").set_defaults(fn=cmd_poster_report)
     ss = sub.add_parser("submit-seeds")
     ss.add_argument("--file")
     ss.set_defaults(fn=cmd_submit_seeds)
+    ec = sub.add_parser("enrich-catalog")
+    ec.add_argument("file")
+    ec.add_argument("--reprocess", action="store_true", help="re-extract even if the fetched bytes are unchanged")
+    ec.set_defaults(fn=cmd_enrich_catalog)
+    cg = sub.add_parser("catalog-gaps", help="queue a bounded catalog enrichment run on the worker")
+    cg.add_argument("--limit", type=int, default=10)
+    cg.add_argument("--dry-run", action="store_true")
+    cg.set_defaults(fn=cmd_catalog_gaps)
     sub.add_parser("dev-fixtures").set_defaults(fn=cmd_dev_fixtures)
     a = sub.add_parser("create-admin")
     a.add_argument("--email", required=True)

@@ -259,3 +259,16 @@
   --xy-controls-button-border-color: var(--line);
   --xy-attribution-background-color: transparent;
 }
+
+/* LinkPending: an indeterminate bar. With reduced motion it stays still, which still shows the click registered. */
+.link-pending-bar {
+  animation: link-pending 0.9s ease-in-out infinite;
+}
+@keyframes link-pending {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}

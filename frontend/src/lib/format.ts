@@ -148,6 +148,7 @@ export const FIELD_LABEL: Record<string, string> = {
   registration_opens_on: "Mở đăng ký", event_starts_on: "Bắt đầu", event_ends_on: "Kết thúc",
   team_size: "Quy mô đội", participation_mode: "Hình thức", venue_city: "Địa điểm", venue_detail: "Địa điểm cụ thể",
   target_participants: "Đối tượng", cross_university: "Đội liên trường", fee_vnd: "Lệ phí", fee_text: "Lệ phí",
+  entry_forms: "Biểu mẫu theo đối tượng", overview: "Tổng quan", deliverables: "Bài dự thi", judging_criteria: "Tiêu chí chấm",
   prize_text: "Giải thưởng", prize_total_vnd: "Tổng giải thưởng", registration_url: "Link đăng ký",
   rules_url: "Thể lệ", categories: "Lĩnh vực", disciplines: "Chuyên ngành", geographic_scope: "Phạm vi",
   official_url: "Trang chính thức",
@@ -169,6 +170,7 @@ export function formatFieldValue(field: string, v: unknown): string {
   if (field === "cross_university" && typeof v === "string")
     return v === "allowed" ? "Cho phép" : v === "same_institution_only" ? "Cùng một trường" : "Chưa rõ";
   if (field === "categories" && Array.isArray(v)) return v.map((x) => CATEGORY_LABEL[x] ?? x).join(", ");
+  if (field === "entry_forms" && Array.isArray(v)) return v.map((f) => f.label).join(" · ");
   if (Array.isArray(v)) return v.join(", ");
   return String(v);
 }

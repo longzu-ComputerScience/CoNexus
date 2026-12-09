@@ -1,0 +1,503 @@
+{
+  "worker": {
+    "pid": 31412,
+    "last_seen_vietnam": "2026-12-06 19:46:07.034442",
+    "jobs_succeeded": 1,
+    "jobs_failed": 0
+  },
+  "scheduler": true,
+  "alembic": "a8357c18e421",
+  "jobs": [
+    {
+      "id": "18f6194f-a764-42fa-8ce1-449eef59314e",
+      "kind": "document.process",
+      "status": "succeeded",
+      "attempts": 1,
+      "source": "ctu-news",
+      "slug": "cuoc-thi-du-an-khoi-nghiep-tiem-nang-dai-hoc-can-tho-nam-2026-ctu-startup-2026",
+      "seconds": 0.052,
+      "result": {
+        "input": "reviewed_excerpt",
+        "state": "resolved",
+        "unchanged": true
+      },
+      "finished_at": "2026-12-06 19:44:46.350381"
+    },
+    {
+      "id": "fd6fde52-0ce9-42ac-92f1-a8b7f4994e6e",
+      "kind": "document.process",
+      "status": "succeeded",
+      "attempts": 1,
+      "source": "nmwp",
+      "slug": "cuoc-thi-new-media-writing-2027",
+      "seconds": 11.421,
+      "result": {
+        "state": "resolved",
+        "changes": [
+          "field_updated"
+        ],
+        "accepted": [
+          "registration_url"
+        ],
+        "decision": "existing",
+        "conflicts": [],
+        "publication": "published",
+        "competition_id": "6ff64148-8422-4439-b3ca-8680e335ef63"
+      },
+      "finished_at": "2026-12-06 19:43:16.233433"
+    },
+    {
+      "id": "51e417f7-6596-4294-83bc-8dc9fd67e700",
+      "kind": "document.process",
+      "status": "succeeded",
+      "attempts": 1,
+      "source": "toyama-museum",
+      "slug": "cuoc-thi-the-15th-international-poster-triennial-in-toyama-2027",
+      "seconds": 12.985,
+      "result": {
+        "state": "resolved",
+        "changes": [
+          "deadline_moved_earlier"
+        ],
+        "accepted": [
+          "registration_opens_on",
+          "registration_deadline"
+        ],
+        "decision": "existing",
+        "conflicts": [],
+        "publication": "published",
+        "competition_id": "092b992a-4df4-4785-a248-c5840a94e358"
+      },
+      "finished_at": "2026-12-06 19:37:51.417313"
+    },
+    {
+      "id": "e9346857-e20a-4a2a-a56b-2c95d1242860",
+      "kind": "document.process",
+      "status": "succeeded",
+      "attempts": 1,
+      "source": "phodar",
+      "slug": "14th-phodar-biennial-series-awards-traces-remain-2026",
+      "seconds": 17.125,
+      "result": {
+        "state": "resolved",
+        "changes": [],
+        "accepted": [],
+        "decision": "existing",
+        "conflicts": [],
+        "publication": "published",
+        "competition_id": "39f2fced-1469-4afe-b0b7-37945e03a7a3"
+      },
+      "finished_at": "2026-12-06 19:37:38.386888"
+    },
+    {
+      "id": "056a9ff1-919d-44d7-ae74-fd7e873b6588",
+      "kind": "document.process",
+      "status": "succeeded",
+      "attempts": 1,
+      "source": "ctu-news",
+      "slug": "cuoc-thi-du-an-khoi-nghiep-tiem-nang-dai-hoc-can-tho-nam-2026-ctu-startup-2026",
+      "seconds": 0.018,
+      "result": {
+        "input": "reviewed_excerpt",
+        "state": "resolved",
+        "unchanged": true
+      },
+      "finished_at": "2026-12-06 19:37:21.250322"
+    },
+    {
+      "id": "188f0960-67b9-4246-831b-4da986def539",
+      "kind": "document.process",
+      "status": "succeeded",
+      "attempts": 1,
+      "source": "phodar",
+      "slug": "14th-phodar-biennial-series-awards-traces-remain-2026",
+      "seconds": 16.654,
+      "result": {
+        "state": "resolved",
+        "changes": [
+          "deadline_extended"
+        ],
+        "accepted": [
+          "registration_deadline"
+        ],
+        "decision": "existing",
+        "conflicts": [],
+        "publication": "published",
+        "competition_id": "39f2fced-1469-4afe-b0b7-37945e03a7a3"
+      },
+      "finished_at": "2026-12-06 19:34:00.622040"
+    },
+    {
+      "id": "ccbfcf2b-cb4b-49e3-a342-fa711442d5b3",
+      "kind": "source.sync",
+      "status": "succeeded",
+      "attempts": 1,
+      "source": null,
+      "slug": null,
+      "seconds": 0.123,
+      "result": {
+        "new": 0,
+        "queued": 0,
+        "entries": 1,
+        "prefiltered": 0
+      },
+      "finished_at": "2026-12-06 19:33:22.355784"
+    },
+    {
+      "id": "592a7167-2fa4-4079-bc04-0a2c83ca71d2",
+      "kind": "document.process",
+      "status": "succeeded",
+      "attempts": 1,
+      "source": "green-future-foundation",
+      "slug": "registration-for-the-asian-hackathon-for-green-future-2026",
+      "seconds": 5.947,
+      "result": {
+        "state": "resolved",
+        "changes": [
+          "field_updated"
+        ],
+        "accepted": [
+          "official_url"
+        ],
+        "decision": "existing",
+        "conflicts": [
+          "registration_url"
+        ],
+        "publication": "published",
+        "competition_id": "d9fb19f0-7d43-43f3-9c1c-fbc79cef1a26"
+      },
+      "finished_at": "2026-12-06 19:33:22.113709"
+    },
+    {
+      "id": "283a3469-02ca-49ee-acfd-0540f6b71e0f",
+      "kind": "document.process",
+      "status": "succeeded",
+      "attempts": 1,
+      "source": "nmwp",
+      "slug": "cuoc-thi-new-media-writing-2027",
+      "seconds": 5.927,
+      "result": {
+        "state": "resolved",
+        "changes": [],
+        "accepted": [
+          "judging_criteria",
+          "official_url"
+        ],
+        "decision": "existing",
+        "conflicts": [],
+        "publication": "published",
+        "competition_id": "6ff64148-8422-4439-b3ca-8680e335ef63"
+      },
+      "finished_at": "2026-12-06 19:33:16.134838"
+    },
+    {
+      "id": "313f5073-5148-4bbc-bf7b-278ef75f05d0",
+      "kind": "document.process",
+      "status": "succeeded",
+      "attempts": 1,
+      "source": "ideas4wood",
+      "slug": "ideas4wood-2026-2027-design-contest",
+      "seconds": 5.08,
+      "result": {
+        "state": "resolved",
+        "changes": [],
+        "accepted": [],
+        "decision": "existing",
+        "conflicts": [],
+        "publication": "published",
+        "competition_id": "4919ac15-4495-4bad-81f0-901ce109e8a9"
+      },
+      "finished_at": "2026-12-06 19:33:10.174014"
+    },
+    {
+      "id": "7ffe17e4-c441-409a-91ff-84abff122e1f",
+      "kind": "document.process",
+      "status": "succeeded",
+      "attempts": 1,
+      "source": "ideas4wood",
+      "slug": "ideas4wood-2026-2027-design-contest",
+      "seconds": 6.007,
+      "result": {
+        "state": "resolved",
+        "changes": [
+          "field_updated"
+        ],
+        "accepted": [
+          "deliverables",
+          "registration_url",
+          "official_url"
+        ],
+        "decision": "existing",
+        "conflicts": [],
+        "publication": "published",
+        "competition_id": "4919ac15-4495-4bad-81f0-901ce109e8a9"
+      },
+      "finished_at": "2026-12-06 19:33:05.062269"
+    },
+    {
+      "id": "fda27797-0970-4753-96b9-0efd44f348d5",
+      "kind": "document.process",
+      "status": "succeeded",
+      "attempts": 1,
+      "source": "toyama-museum",
+      "slug": "cuoc-thi-the-15th-international-poster-triennial-in-toyama-2027",
+      "seconds": 5.898,
+      "result": {
+        "state": "resolved",
+        "changes": [],
+        "accepted": [
+          "official_url"
+        ],
+        "decision": "existing",
+        "conflicts": [],
+        "publication": "published",
+        "competition_id": "092b992a-4df4-4785-a248-c5840a94e358"
+      },
+      "finished_at": "2026-12-06 19:32:59.029029"
+    },
+    {
+      "id": "289f3f54-9f02-44f1-abde-f48e39c3d39c",
+      "kind": "document.process",
+      "status": "succeeded",
+      "attempts": 1,
+      "source": "vn-student-union",
+      "slug": "co-hoi-nhan-giay-chung-nhan-va-tham-gia-thi-toeic-quoc-te-tai-hoi-thi-olympic-tieng-anh-ho-2026",
+      "seconds": 5.734,
+      "result": {
+        "state": "resolved",
+        "changes": [
+          "field_updated",
+          "field_updated"
+        ],
+        "accepted": [
+          "target_participants",
+          "registration_url",
+          "rules_url",
+          "official_url"
+        ],
+        "decision": "existing",
+        "conflicts": [],
+        "publication": "published",
+        "competition_id": "6f91dc06-02c4-41fb-9979-0f129b6e0e78"
+      },
+      "finished_at": "2026-12-06 19:32:53.051995"
+    },
+    {
+      "id": "c69a38af-e51b-4632-a37d-11868c45575c",
+      "kind": "document.process",
+      "status": "succeeded",
+      "attempts": 1,
+      "source": "phodar",
+      "slug": "14th-phodar-biennial-series-awards-traces-remain-2026",
+      "seconds": 11.601,
+      "result": {
+        "state": "resolved",
+        "changes": [
+          "deadline_moved_earlier"
+        ],
+        "accepted": [
+          "deliverables",
+          "registration_deadline",
+          "official_url"
+        ],
+        "decision": "existing",
+        "conflicts": [],
+        "publication": "published",
+        "competition_id": "39f2fced-1469-4afe-b0b7-37945e03a7a3"
+      },
+      "finished_at": "2026-12-06 19:32:47.268636"
+    },
+    {
+      "id": "d25a4ba7-03a5-44d0-8481-1e6eb18b3020",
+      "kind": "document.process",
+      "status": "succeeded",
+      "attempts": 1,
+      "source": "ctu-news",
+      "slug": "cuoc-thi-du-an-khoi-nghiep-tiem-nang-dai-hoc-can-tho-nam-2026-ctu-startup-2026",
+      "seconds": 7.652,
+      "result": {
+        "input": "reviewed_excerpt",
+        "state": "resolved",
+        "changes": [
+          "field_updated"
+        ],
+        "accepted": [
+          "event_ends_on"
+        ],
+        "decision": "existing",
+        "conflicts": [],
+        "publication": "published",
+        "competition_id": "ca0bc26f-1ddf-4272-8385-c585511c07c8"
+      },
+      "finished_at": "2026-12-06 19:32:35.590400"
+    },
+    {
+      "id": "96d01de8-030a-45fe-bda6-69f64b5103cd",
+      "kind": "source.sync",
+      "status": "succeeded",
+      "attempts": 1,
+      "source": null,
+      "slug": null,
+      "seconds": 0.026,
+      "result": {
+        "new": 0,
+        "queued": 0,
+        "entries": 1,
+        "prefiltered": 0
+      },
+      "finished_at": "2026-12-06 17:58:49.710727"
+    }
+  ],
+  "claims": [
+    {
+      "slug": "cuoc-thi-du-an-khoi-nghiep-tiem-nang-dai-hoc-can-tho-nam-2026-ctu-startup-2026",
+      "field": "event_ends_on",
+      "value": "2026-09-13",
+      "state": "accepted",
+      "method": "official-final-actual-v1",
+      "url": "https://www.ctu.edu.vn/webctu_test/tin-tuc-su-kien/ctu-startup-2026-tu-y-tuong-tiem-nang-den-hanh-trinh-khoi-nghiep-trong-sinh-vien.html"
+    },
+    {
+      "slug": "cuoc-thi-du-an-khoi-nghiep-tiem-nang-dai-hoc-can-tho-nam-2026-ctu-startup-2026",
+      "field": "event_ends_on",
+      "value": "2026-07-05",
+      "state": "superseded",
+      "method": "rules-v1",
+      "url": "https://crd.ctu.edu.vn/images/upload/thongbao/2026/The_le_CTU_Startup_2026signedsignedsignedsigned.pdf"
+    },
+    {
+      "slug": "cuoc-thi-du-an-khoi-nghiep-tiem-nang-dai-hoc-can-tho-nam-2026-ctu-startup-2026",
+      "field": "event_ends_on",
+      "value": "2026-07-05",
+      "state": "superseded",
+      "method": "rules-v1",
+      "url": "https://crd.ctu.edu.vn/images/upload/thongbao/2026/The_le_CTU_Startup_2026signedsignedsignedsigned.pdf"
+    },
+    {
+      "slug": "cuoc-thi-du-an-khoi-nghiep-tiem-nang-dai-hoc-can-tho-nam-2026-ctu-startup-2026",
+      "field": "event_ends_on",
+      "value": "2026-07-05",
+      "state": "superseded",
+      "method": "rules-v1",
+      "url": "https://crd.ctu.edu.vn/images/upload/thongbao/2026/The_le_CTU_Startup_2026signedsignedsignedsigned.pdf"
+    },
+    {
+      "slug": "cuoc-thi-du-an-khoi-nghiep-tiem-nang-dai-hoc-can-tho-nam-2026-ctu-startup-2026",
+      "field": "event_ends_on",
+      "value": "2026-07-05",
+      "state": "superseded",
+      "method": "rules-v1",
+      "url": "https://crd.ctu.edu.vn/images/upload/thongbao/2026/The_le_CTU_Startup_2026signedsignedsignedsigned.pdf"
+    },
+    {
+      "slug": "14th-phodar-biennial-series-awards-traces-remain-2026",
+      "field": "registration_deadline",
+      "value": {
+        "date": "2027-01-01",
+        "time": null
+      },
+      "state": "accepted",
+      "method": "rules-v1",
+      "url": "https://phodar.net/en/regulations"
+    },
+    {
+      "slug": "14th-phodar-biennial-series-awards-traces-remain-2026",
+      "field": "registration_deadline",
+      "value": {
+        "date": "2027-01-01",
+        "time": null
+      },
+      "state": "accepted",
+      "method": "rules-v1",
+      "url": "https://phodar.net/en/regulations"
+    },
+    {
+      "slug": "14th-phodar-biennial-series-awards-traces-remain-2026",
+      "field": "registration_deadline",
+      "value": {
+        "date": "1999-01-20",
+        "time": null
+      },
+      "state": "superseded",
+      "method": "rules-v1",
+      "url": "https://phodar.net/en/regulations"
+    },
+    {
+      "slug": "14th-phodar-biennial-series-awards-traces-remain-2026",
+      "field": "registration_deadline",
+      "value": {
+        "date": "2026-12-31",
+        "time": null
+      },
+      "state": "superseded",
+      "method": "rules-v1",
+      "url": "https://ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-eur2000-tu-cuoc-thi-nhiep-anh-14th-phodar-biennial-series-awards-traces-remain-do-phodar-foundation-to-chuc-2027-mien-phi-tham-du-6ae60e3f6a5bf451a018b3f1"
+    },
+    {
+      "slug": "14th-phodar-biennial-series-awards-traces-remain-2026",
+      "field": "registration_deadline",
+      "value": {
+        "date": "2026-12-31",
+        "time": null
+      },
+      "state": "superseded",
+      "method": "rules-v1",
+      "url": "https://ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-eur2000-tu-cuoc-thi-nhiep-anh-14th-phodar-biennial-series-awards-traces-remain-do-phodar-foundation-to-chuc-2027-mien-phi-tham-du-6ae60e3f6a5bf451a018b3f1"
+    },
+    {
+      "slug": "14th-phodar-biennial-series-awards-traces-remain-2026",
+      "field": "registration_deadline",
+      "value": {
+        "date": "2026-12-31",
+        "time": null
+      },
+      "state": "superseded",
+      "method": "rules-v1",
+      "url": "https://ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-eur2000-tu-cuoc-thi-nhiep-anh-14th-phodar-biennial-series-awards-traces-remain-do-phodar-foundation-to-chuc-2027-mien-phi-tham-du-6ae60e3f6a5bf451a018b3f1"
+    },
+    {
+      "slug": "cuoc-thi-the-15th-international-poster-triennial-in-toyama-2027",
+      "field": "registration_deadline",
+      "value": {
+        "date": "2027-03-12",
+        "time": "16:00:00"
+      },
+      "state": "accepted",
+      "method": "rules-v1",
+      "url": "https://tad-toyama.jp/en/ipt"
+    },
+    {
+      "slug": "cuoc-thi-the-15th-international-poster-triennial-in-toyama-2027",
+      "field": "registration_deadline",
+      "value": {
+        "date": "2027-03-20",
+        "time": null
+      },
+      "state": "superseded",
+      "method": "rules-v1",
+      "url": "https://ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-1000000-tai-cuoc-thi-the-15th-international-poster-triennial-in-toyama-do-toyama-prefectural-museum-of-art-and-design-to-chuc-2027-mien-phi-tham-du-6aebeec1dc89a3793f091acc"
+    },
+    {
+      "slug": "cuoc-thi-the-15th-international-poster-triennial-in-toyama-2027",
+      "field": "registration_deadline",
+      "value": {
+        "date": "2027-03-20",
+        "time": null
+      },
+      "state": "superseded",
+      "method": "rules-v1",
+      "url": "https://ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-1000000-tai-cuoc-thi-the-15th-international-poster-triennial-in-toyama-do-toyama-prefectural-museum-of-art-and-design-to-chuc-2027-mien-phi-tham-du-6aebeec1dc89a3793f091acc"
+    },
+    {
+      "slug": "cuoc-thi-the-15th-international-poster-triennial-in-toyama-2027",
+      "field": "registration_deadline",
+      "value": {
+        "date": "2027-03-20",
+        "time": null
+      },
+      "state": "superseded",
+      "method": "rules-v1",
+      "url": "https://ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-1000000-tai-cuoc-thi-the-15th-international-poster-triennial-in-toyama-do-toyama-prefectural-museum-of-art-and-design-to-chuc-2027-mien-phi-tham-du-6aebeec1dc89a3793f091acc"
+    }
+  ]
+}

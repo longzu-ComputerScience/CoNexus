@@ -1,0 +1,3819 @@
+{
+  "split": "dev",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "prompt_version": "semantic-v2",
+  "policy": {
+    "overview": "replace",
+    "eligibility": "replace",
+    "dates": "fill",
+    "rounds": "replace",
+    "registration": "replace",
+    "prizes": "replace",
+    "deliverables": "replace",
+    "judging_criteria": "replace"
+  },
+  "summary": {
+    "rules": {
+      "documents": 5,
+      "overview_present": 3,
+      "overview_coverage_mean": 0.27,
+      "overview_with_problems": 1,
+      "overview_publishable": 2,
+      "eligibility": {
+        "unknown_self_check": 8,
+        "unknown_source": 3,
+        "correct": 4
+      },
+      "deadline": {
+        "correct": 4,
+        "missed": 1
+      },
+      "opens": {
+        "correct": 4,
+        "missed": 1
+      },
+      "prize_tiers": {
+        "correct": 4
+      },
+      "round_recall_mean": 0.556,
+      "round_dates_unlabelled": 4,
+      "registration_recall_mean": 1.0,
+      "deliverables": {
+        "tn": 1,
+        "tp": 2
+      },
+      "judging": {
+        "tn": 1,
+        "fn": 1
+      }
+    },
+    "lead_overview": {
+      "documents": 5,
+      "overview_present": 4,
+      "overview_coverage_mean": 0.48,
+      "overview_with_problems": 1,
+      "overview_publishable": 3,
+      "eligibility": {
+        "unknown_self_check": 8,
+        "unknown_source": 3,
+        "correct": 4
+      },
+      "deadline": {
+        "correct": 4,
+        "missed": 1
+      },
+      "opens": {
+        "correct": 4,
+        "missed": 1
+      },
+      "prize_tiers": {
+        "correct": 4
+      },
+      "round_recall_mean": 0.556,
+      "round_dates_unlabelled": 4,
+      "registration_recall_mean": 1.0,
+      "deliverables": {
+        "tn": 1,
+        "tp": 2
+      },
+      "judging": {
+        "tn": 1,
+        "fn": 1
+      }
+    },
+    "semantic": {
+      "documents": 5,
+      "overview_present": 5,
+      "overview_coverage_mean": 0.95,
+      "overview_with_problems": 0,
+      "overview_publishable": 5,
+      "eligibility": {
+        "correct": 4,
+        "unknown_self_check": 11
+      },
+      "deadline": {
+        "correct": 3,
+        "missed": 2
+      },
+      "opens": {
+        "correct": 3,
+        "missed": 2
+      },
+      "prize_tiers": {
+        "correct": 4
+      },
+      "round_recall_mean": 1.0,
+      "round_dates_unlabelled": 8,
+      "registration_recall_mean": 1.0,
+      "deliverables": {
+        "tn": 1,
+        "tp": 2
+      },
+      "judging": {
+        "tn": 1,
+        "fn": 1
+      }
+    },
+    "hybrid": {
+      "documents": 5,
+      "overview_present": 5,
+      "overview_coverage_mean": 0.95,
+      "overview_with_problems": 0,
+      "overview_publishable": 5,
+      "eligibility": {
+        "correct": 4,
+        "unknown_self_check": 11
+      },
+      "deadline": {
+        "correct": 4,
+        "missed": 1
+      },
+      "opens": {
+        "correct": 4,
+        "missed": 1
+      },
+      "prize_tiers": {
+        "correct": 4
+      },
+      "round_recall_mean": 1.0,
+      "round_dates_unlabelled": 8,
+      "registration_recall_mean": 1.0,
+      "deliverables": {
+        "tn": 1,
+        "tp": 2
+      },
+      "judging": {
+        "tn": 1,
+        "fn": 1
+      }
+    }
+  },
+  "usage": {
+    "calls": 5,
+    "input_tokens": 15928,
+    "output_tokens": 13059,
+    "ms_max": 10094,
+    "ms_mean": 6182
+  },
+  "errors": [],
+  "transient_retries": [],
+  "rows": [
+    {
+      "key": "startup-challenge-2027",
+      "sha256": "e8e3b407ff45077c1f21fb74240d45c4bb8bedef14c8a75b7e6ecb51687fc86a",
+      "scores": {
+        "rules": {
+          "overview_present": true,
+          "overview_coverage": 0.6,
+          "overview_problems": [],
+          "overview_len": 152,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            },
+            "ug1_hn": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            },
+            "tdtu2": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            }
+          },
+          "deadline": "correct",
+          "opens": "correct",
+          "round_recall": null,
+          "round_dates_unlabelled": [],
+          "registration_recall": 1.0,
+          "prize_tiers": "correct",
+          "deliverables": "tn",
+          "judging": "tn"
+        },
+        "lead_overview": {
+          "overview_present": true,
+          "overview_coverage": 0.4,
+          "overview_problems": [
+            "repeats_other_sections"
+          ],
+          "overview_len": 157,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            },
+            "ug1_hn": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            },
+            "tdtu2": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            }
+          },
+          "deadline": "correct",
+          "opens": "correct",
+          "round_recall": null,
+          "round_dates_unlabelled": [],
+          "registration_recall": 1.0,
+          "prize_tiers": "correct",
+          "deliverables": "tn",
+          "judging": "tn"
+        },
+        "semantic": {
+          "overview_present": true,
+          "overview_coverage": 1.0,
+          "overview_problems": [],
+          "overview_len": 527,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "eligible",
+              "outcome": "correct"
+            },
+            "ug1_hn": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "eligible",
+              "outcome": "correct"
+            },
+            "tdtu2": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "eligible",
+              "outcome": "correct"
+            }
+          },
+          "deadline": "correct",
+          "opens": "correct",
+          "round_recall": null,
+          "round_dates_unlabelled": [],
+          "registration_recall": 1.0,
+          "prize_tiers": "correct",
+          "deliverables": "tn",
+          "judging": "tn"
+        },
+        "hybrid": {
+          "overview_present": true,
+          "overview_coverage": 1.0,
+          "overview_problems": [],
+          "overview_len": 527,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "eligible",
+              "outcome": "correct"
+            },
+            "ug1_hn": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "eligible",
+              "outcome": "correct"
+            },
+            "tdtu2": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "eligible",
+              "outcome": "correct"
+            }
+          },
+          "deadline": "correct",
+          "opens": "correct",
+          "round_recall": null,
+          "round_dates_unlabelled": [],
+          "registration_recall": 1.0,
+          "prize_tiers": "correct",
+          "deliverables": "tn",
+          "judging": "tn"
+        }
+      },
+      "views": {
+        "rules": {
+          "overview": "Startup Challenge 2027 là cuộc thi khởi nghiệp do Khoa Quản trị kinh doanh – Trường Đại học Tôn Đức Thắng cùng CLB BAC HRM và CLB FBA Mentoring tổ chức.",
+          "eligibility": [
+            {
+              "kind": "other",
+              "params": {},
+              "raw_text": "Sinh viên toàn quốc và cựu sinh viên Tôn Đức Thắng",
+              "origin": "official"
+            }
+          ],
+          "deadline": "2027-02-28",
+          "opens": "2026-11-17",
+          "round_dates": [],
+          "rounds": [],
+          "links": [
+            "https://forms.gle/rm9BRW4ipkAxws9c6",
+            "https://forms.gle/F2iw1SkU2YUcm21x6"
+          ],
+          "prize_tiers": 0,
+          "deliverables": false,
+          "judging": false
+        },
+        "semantic": {
+          "overview": "Startup Challenge 2027 là cuộc thi khởi nghiệp do Khoa Quản trị kinh doanh thuộc Trường Đại học Tôn Đức Thắng phối hợp cùng CLB BAC HRM và CLB FBA Mentoring tổ chức. Sự kiện tập trung vào năm lĩnh vực trọng tâm là kinh tế xanh, giáo dục và nguồn nhân lực, logistics xanh, thương mại điện tử bền vững, cùng doanh nghiệp xã hội gắn liền với các Mục tiêu Phát triển Bền vững của Liên Hợp Quốc. Chương trình được thiết kế nhằm tìm kiếm và hỗ trợ các dự án khởi nghiệp khả thi từ học viên, cựu sinh viên và sinh viên trên toàn quốc.",
+          "eligibility": [
+            {
+              "kind": "other",
+              "params": {
+                "group": "g1",
+                "group_label": "Cựu học viên, cựu sinh viên Trường Đại học Tôn Đức Thắng",
+                "relation": "alumni",
+                "institutions": [
+                  "Trường Đại học Tôn Đức Thắng"
+                ]
+              },
+              "raw_text": "Cựu học viên, cựu sinh viên Trường Đại học Tôn Đức Thắng",
+              "origin": "official"
+            },
+            {
+              "kind": "student_status",
+              "params": {
+                "group": "g2",
+                "group_label": "Sinh viên Trường Đại học Tôn Đức Thắng và sinh viên các trường Cao đẳng/Đại học trên toàn quốc",
+                "levels": [
+                  "undergraduate"
+                ]
+              },
+              "raw_text": "Sinh viên Trường Đại học Tôn Đức Thắng và sinh viên các trường Cao đẳng/Đại học trên toàn quốc",
+              "origin": "official"
+            }
+          ],
+          "deadline": "2027-02-28",
+          "opens": "2026-11-17",
+          "round_dates": [],
+          "rounds": [],
+          "links": [
+            "https://forms.gle/rm9BRW4ipkAxws9c6",
+            "https://forms.gle/F2iw1SkU2YUcm21x6"
+          ],
+          "prize_tiers": 0,
+          "deliverables": false,
+          "judging": false
+        },
+        "hybrid": {
+          "overview": "Startup Challenge 2027 là cuộc thi khởi nghiệp do Khoa Quản trị kinh doanh thuộc Trường Đại học Tôn Đức Thắng phối hợp cùng CLB BAC HRM và CLB FBA Mentoring tổ chức. Sự kiện tập trung vào năm lĩnh vực trọng tâm là kinh tế xanh, giáo dục và nguồn nhân lực, logistics xanh, thương mại điện tử bền vững, cùng doanh nghiệp xã hội gắn liền với các Mục tiêu Phát triển Bền vững của Liên Hợp Quốc. Chương trình được thiết kế nhằm tìm kiếm và hỗ trợ các dự án khởi nghiệp khả thi từ học viên, cựu sinh viên và sinh viên trên toàn quốc.",
+          "eligibility": [
+            {
+              "kind": "other",
+              "params": {
+                "group": "g1",
+                "group_label": "Cựu học viên, cựu sinh viên Trường Đại học Tôn Đức Thắng",
+                "relation": "alumni",
+                "institutions": [
+                  "Trường Đại học Tôn Đức Thắng"
+                ]
+              },
+              "raw_text": "Cựu học viên, cựu sinh viên Trường Đại học Tôn Đức Thắng",
+              "origin": "official"
+            },
+            {
+              "kind": "student_status",
+              "params": {
+                "group": "g2",
+                "group_label": "Sinh viên Trường Đại học Tôn Đức Thắng và sinh viên các trường Cao đẳng/Đại học trên toàn quốc",
+                "levels": [
+                  "undergraduate"
+                ]
+              },
+              "raw_text": "Sinh viên Trường Đại học Tôn Đức Thắng và sinh viên các trường Cao đẳng/Đại học trên toàn quốc",
+              "origin": "official"
+            }
+          ],
+          "deadline": "2027-02-28",
+          "opens": "2026-11-17",
+          "round_dates": [],
+          "rounds": [],
+          "links": [
+            "https://forms.gle/rm9BRW4ipkAxws9c6",
+            "https://forms.gle/F2iw1SkU2YUcm21x6"
+          ],
+          "prize_tiers": 0,
+          "deliverables": false,
+          "judging": false
+        }
+      },
+      "semantic": {
+        "overview": "Startup Challenge 2027 là cuộc thi khởi nghiệp do Khoa Quản trị kinh doanh thuộc Trường Đại học Tôn Đức Thắng phối hợp cùng CLB BAC HRM và CLB FBA Mentoring tổ chức. Sự kiện tập trung vào năm lĩnh vực trọng tâm là kinh tế xanh, giáo dục và nguồn nhân lực, logistics xanh, thương mại điện tử bền vững, cùng doanh nghiệp xã hội gắn liền với các Mục tiêu Phát triển Bền vững của Liên Hợp Quốc. Chương trình được thiết kế nhằm tìm kiếm và hỗ trợ các dự án khởi nghiệp khả thi từ học viên, cựu sinh viên và sinh viên trên toàn quốc.",
+        "overview_points": [
+          {
+            "point": "Đơn vị tổ chức gồm Khoa Quản trị kinh doanh – Trường Đại học Tôn Đức Thắng cùng CLB BAC HRM và CLB FBA Mentoring.",
+            "quote": "Startup Challenge 2027 là cuộc thi khởi nghiệp do Khoa Quản trị kinh doanh – Trường Đại học Tôn Đức Thắng cùng CLB BAC HRM và CLB FBA Mentoring tổ chức."
+          },
+          {
+            "point": "Cuộc thi hướng tới việc tìm kiếm và phát triển các dự án khởi nghiệp khả thi giải quyết vấn đề kinh tế - xã hội gắn với 17 Mục tiêu Phát triển Bền vững của Liên Hợp Quốc.",
+            "quote": "cuộc thi tìm kiếm và ươm mầm các dự án khởi nghiệp khả thi, giải quyết những vấn đề kinh tế – xã hội gắn với 17 Mục tiêu Phát triển Bền vững của Liên Hợp Quốc (SDGs)."
+          },
+          {
+            "point": "Năm lĩnh vực trọng tâm bao gồm Kinh tế xanh & Mô hình Kinh tế tuần hoàn, Kinh doanh dịch vụ Giáo dục & Nguồn nhân lực, Quản trị chuỗi cung ứng & Logistics xanh, Thương mại điện tử & Marketing bền vững, Doanh nghiệp xã hội & Tài chính bao trùm.",
+            "quote": "- Kinh tế xanh & Mô hình Kinh tế tuần hoàn (GreenTech & Circular Economy): Tối ưu nguyên vật liệu, phát triển sản phẩm xanh và chuỗi cung ứng khép kín.\n- Kinh doanh dịch vụ Giáo dục & Nguồn nhân lực (EdTech & Human Capital): Giải pháp học tập thông minh, chuyển giao kỹ năng số, AI và nâng cao năng lực lao động.\n- Quản trị chuỗi cung ứng & Logistics xanh (Green Supply Chain & Smart Logistics): Tối ưu vận hành, kho bãi thông minh và giảm dấu chân carbon.\n- Thương mại điện tử & Marketing bền vững (Sustainable E-Commerce & Responsible MarTech): Tối ưu hiệu quả kinh doanh gắn với nền tảng xanh và truyền thông có trách nhiệm.\n- Doanh nghiệp xã hội & Tài chính bao trùm (Social Business & Inclusive Fintech): Kinh doanh tạo tác động, tự chủ tài chính và mang lại giải pháp sinh kế cho cộng đồng."
+          }
+        ],
+        "audiences": [
+          {
+            "description": "Cựu học viên, cựu sinh viên Trường Đại học Tôn Đức Thắng",
+            "quote": "Cựu học viên, cựu sinh viên Trường Đại học Tôn Đức Thắng đăng ký tham gia TẠI ĐÂY",
+            "conditions": [
+              {
+                "kind": "alumni_of",
+                "values": [
+                  "Trường Đại học Tôn Đức Thắng"
+                ],
+                "min": null,
+                "max": null,
+                "text": "Cựu học viên, cựu sinh viên Trường Đại học Tôn Đức Thắng"
+              }
+            ]
+          },
+          {
+            "description": "Sinh viên Trường Đại học Tôn Đức Thắng và sinh viên các trường Cao đẳng/Đại học trên toàn quốc",
+            "quote": "Sinh viên Trường Đại học Tôn Đức Thắng và sinh viên các trường Cao đẳng/Đại học trên toàn quốc đăng ký TẠI ĐÂY",
+            "conditions": [
+              {
+                "kind": "student_status",
+                "values": [
+                  "undergraduate",
+                  "college"
+                ],
+                "min": null,
+                "max": null,
+                "text": "Sinh viên Trường Đại học Tôn Đức Thắng và sinh viên các trường Cao đẳng/Đại học trên toàn quốc"
+              }
+            ]
+          }
+        ],
+        "team_rules": [],
+        "exclusions": [],
+        "milestones": [
+          {
+            "kind": "registration_deadline",
+            "name": "Thời gian đăng ký",
+            "start": "2026-11-17",
+            "end": "2027-02-28",
+            "time": null,
+            "timezone": null,
+            "status": "planned",
+            "mode": "unknown",
+            "location": null,
+            "activities": "Đăng ký tham gia cuộc thi",
+            "deliverables": null,
+            "resources": [],
+            "quote": "Thời gian đăng ký: 17/11/2026 - 28/02/2027."
+          }
+        ],
+        "registration": [
+          {
+            "url": "https://forms.gle/rm9BRW4ipkAxws9c6",
+            "audience": "Cựu học viên, cựu sinh viên Trường Đại học Tôn Đức Thắng",
+            "quote": "Cựu học viên, cựu sinh viên Trường Đại học Tôn Đức Thắng đăng ký tham gia TẠI ĐÂY"
+          },
+          {
+            "url": "https://forms.gle/F2iw1SkU2YUcm21x6",
+            "audience": "Sinh viên Trường Đại học Tôn Đức Thắng và sinh viên các trường Cao đẳng/Đại học trên toàn quốc",
+            "quote": "Sinh viên Trường Đại học Tôn Đức Thắng và sinh viên các trường Cao đẳng/Đại học trên toàn quốc đăng ký TẠI ĐÂY"
+          }
+        ],
+        "prize_tiers": [],
+        "prize_total": null,
+        "deliverables": [],
+        "judging_criteria": [],
+        "competition_name": "Startup Challenge 2027",
+        "rejected": [],
+        "usage": {
+          "input_tokens": 2076,
+          "output_tokens": 1403,
+          "ms": 3966,
+          "calls": 1
+        },
+        "raw": {
+          "competition_name": "Startup Challenge 2027",
+          "overview_points": [
+            {
+              "point": "Đơn vị tổ chức gồm Khoa Quản trị kinh doanh – Trường Đại học Tôn Đức Thắng cùng CLB BAC HRM và CLB FBA Mentoring.",
+              "quote": "Startup Challenge 2027 là cuộc thi khởi nghiệp do Khoa Quản trị kinh doanh – Trường Đại học Tôn Đức Thắng cùng CLB BAC HRM và CLB FBA Mentoring tổ chức."
+            },
+            {
+              "point": "Cuộc thi hướng tới việc tìm kiếm và phát triển các dự án khởi nghiệp khả thi giải quyết vấn đề kinh tế - xã hội gắn với 17 Mục tiêu Phát triển Bền vững của Liên Hợp Quốc.",
+              "quote": "cuộc thi tìm kiếm và ươm mầm các dự án khởi nghiệp khả thi, giải quyết những vấn đề kinh tế – xã hội gắn với 17 Mục tiêu Phát triển Bền vững của Liên Hợp Quốc (SDGs)."
+            },
+            {
+              "point": "Năm lĩnh vực trọng tâm bao gồm Kinh tế xanh & Mô hình Kinh tế tuần hoàn, Kinh doanh dịch vụ Giáo dục & Nguồn nhân lực, Quản trị chuỗi cung ứng & Logistics xanh, Thương mại điện tử & Marketing bền vững, Doanh nghiệp xã hội & Tài chính bao trùm.",
+              "quote": "- Kinh tế xanh & Mô hình Kinh tế tuần hoàn (GreenTech & Circular Economy): Tối ưu nguyên vật liệu, phát triển sản phẩm xanh và chuỗi cung ứng khép kín.\n- Kinh doanh dịch vụ Giáo dục & Nguồn nhân lực (EdTech & Human Capital): Giải pháp học tập thông minh, chuyển giao kỹ năng số, AI và nâng cao năng lực lao động.\n- Quản trị chuỗi cung ứng & Logistics xanh (Green Supply Chain & Smart Logistics): Tối ưu vận hành, kho bãi thông minh và giảm dấu chân carbon.\n- Thương mại điện tử & Marketing bền vững (Sustainable E-Commerce & Responsible MarTech): Tối ưu hiệu quả kinh doanh gắn với nền tảng xanh và truyền thông có trách nhiệm.\n- Doanh nghiệp xã hội & Tài chính bao trùm (Social Business & Inclusive Fintech): Kinh doanh tạo tác động, tự chủ tài chính và mang lại giải pháp sinh kế cho cộng đồng."
+            }
+          ],
+          "overview": "Startup Challenge 2027 là cuộc thi khởi nghiệp do Khoa Quản trị kinh doanh thuộc Trường Đại học Tôn Đức Thắng phối hợp cùng CLB BAC HRM và CLB FBA Mentoring tổ chức. Sự kiện tập trung vào năm lĩnh vực trọng tâm là kinh tế xanh, giáo dục và nguồn nhân lực, logistics xanh, thương mại điện tử bền vững, cùng doanh nghiệp xã hội gắn liền với các Mục tiêu Phát triển Bền vững của Liên Hợp Quốc. Chương trình được thiết kế nhằm tìm kiếm và hỗ trợ các dự án khởi nghiệp khả thi từ học viên, cựu sinh viên và sinh viên trên toàn quốc.",
+          "eligibility": {
+            "audiences": [
+              {
+                "description": "Cựu học viên, cựu sinh viên Trường Đại học Tôn Đức Thắng",
+                "quote": "Cựu học viên, cựu sinh viên Trường Đại học Tôn Đức Thắng đăng ký tham gia TẠI ĐÂY",
+                "conditions": [
+                  {
+                    "kind": "alumni_of",
+                    "values": [
+                      "Trường Đại học Tôn Đức Thắng"
+                    ],
+                    "min": null,
+                    "max": null,
+                    "text": "Cựu học viên, cựu sinh viên Trường Đại học Tôn Đức Thắng"
+                  }
+                ]
+              },
+              {
+                "description": "Sinh viên Trường Đại học Tôn Đức Thắng và sinh viên các trường Cao đẳng/Đại học trên toàn quốc",
+                "quote": "Sinh viên Trường Đại học Tôn Đức Thắng và sinh viên các trường Cao đẳng/Đại học trên toàn quốc đăng ký TẠI ĐÂY",
+                "conditions": [
+                  {
+                    "kind": "student_status",
+                    "values": [
+                      "undergraduate",
+                      "college"
+                    ],
+                    "min": null,
+                    "max": null,
+                    "text": "Sinh viên Trường Đại học Tôn Đức Thắng và sinh viên các trường Cao đẳng/Đại học trên toàn quốc"
+                  }
+                ]
+              }
+            ],
+            "team_rules": [],
+            "exclusions": []
+          },
+          "milestones": [
+            {
+              "kind": "registration_deadline",
+              "name": "Thời gian đăng ký",
+              "start": "2026-11-17",
+              "end": "2027-02-28",
+              "time": null,
+              "timezone": null,
+              "status": "planned",
+              "mode": "unknown",
+              "location": null,
+              "activities": "Đăng ký tham gia cuộc thi",
+              "deliverables": null,
+              "links": [],
+              "quote": "Thời gian đăng ký: 17/11/2026 - 28/02/2027."
+            }
+          ],
+          "registration": [
+            {
+              "audience": "Cựu học viên, cựu sinh viên Trường Đại học Tôn Đức Thắng",
+              "link": 1,
+              "quote": "Cựu học viên, cựu sinh viên Trường Đại học Tôn Đức Thắng đăng ký tham gia TẠI ĐÂY"
+            },
+            {
+              "audience": "Sinh viên Trường Đại học Tôn Đức Thắng và sinh viên các trường Cao đẳng/Đại học trên toàn quốc",
+              "link": 2,
+              "quote": "Sinh viên Trường Đại học Tôn Đức Thắng và sinh viên các trường Cao đẳng/Đại học trên toàn quốc đăng ký TẠI ĐÂY"
+            }
+          ],
+          "prizes": {
+            "total": null,
+            "total_quote": null,
+            "tiers": []
+          },
+          "deliverables": [],
+          "judging_criteria": []
+        }
+      }
+    },
+    {
+      "key": "asian-hackathon-2026",
+      "sha256": "bd9e3f14a8ff9429e2d19aeb36a6e60173bd50b7c620f5a79d0e828528c4b703",
+      "scores": {
+        "rules": {
+          "overview_present": false,
+          "overview_coverage": 0.0,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_source"
+            },
+            "ug1_hn": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_source"
+            },
+            "tdtu2": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_source"
+            }
+          },
+          "deadline": "correct",
+          "opens": "correct",
+          "round_recall": 0.667,
+          "round_dates_unlabelled": [
+            "2026-06-02",
+            "2026-07-02"
+          ],
+          "registration_recall": 1.0,
+          "prize_tiers": "correct",
+          "deliverables": "tp",
+          "judging": "fn"
+        },
+        "lead_overview": {
+          "overview_present": true,
+          "overview_coverage": 0.75,
+          "overview_problems": [],
+          "overview_len": 404,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_source"
+            },
+            "ug1_hn": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_source"
+            },
+            "tdtu2": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_source"
+            }
+          },
+          "deadline": "correct",
+          "opens": "correct",
+          "round_recall": 0.667,
+          "round_dates_unlabelled": [
+            "2026-06-02",
+            "2026-07-02"
+          ],
+          "registration_recall": 1.0,
+          "prize_tiers": "correct",
+          "deliverables": "tp",
+          "judging": "fn"
+        },
+        "semantic": {
+          "overview_present": true,
+          "overview_coverage": 1.0,
+          "overview_problems": [],
+          "overview_len": 606,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            },
+            "ug1_hn": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            },
+            "tdtu2": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            }
+          },
+          "deadline": "correct",
+          "opens": "correct",
+          "round_recall": 1.0,
+          "round_dates_unlabelled": [
+            "2026-06-02",
+            "2026-07-02"
+          ],
+          "registration_recall": 1.0,
+          "prize_tiers": "correct",
+          "deliverables": "tp",
+          "judging": "fn"
+        },
+        "hybrid": {
+          "overview_present": true,
+          "overview_coverage": 1.0,
+          "overview_problems": [],
+          "overview_len": 606,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            },
+            "ug1_hn": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            },
+            "tdtu2": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            }
+          },
+          "deadline": "correct",
+          "opens": "correct",
+          "round_recall": 1.0,
+          "round_dates_unlabelled": [
+            "2026-06-02",
+            "2026-07-02"
+          ],
+          "registration_recall": 1.0,
+          "prize_tiers": "correct",
+          "deliverables": "tp",
+          "judging": "fn"
+        }
+      },
+      "views": {
+        "rules": {
+          "overview": null,
+          "eligibility": [],
+          "deadline": "2026-05-17",
+          "opens": "2026-04-06",
+          "round_dates": [
+            "2026-04-06",
+            "2026-05-17",
+            "2026-06-02",
+            "2026-06-28",
+            "2026-07-02",
+            "2026-07-05"
+          ],
+          "rounds": [
+            {
+              "kind": "round",
+              "name": "Registration & Preliminary",
+              "starts_on": "2026-04-06",
+              "ends_on": "2026-05-17",
+              "mode": "unknown",
+              "instructions": "Concept proposal (mandatory): Maximum of three (03) A4 pages (approximately 1,500 words)\nIntroduction video (mandatory): A video of approximately three (03) minutes introducing the team and the proposed idea",
+              "resource_url": "https://forms.gle/o3L5BVLExUYKQtGJA"
+            },
+            {
+              "kind": "round",
+              "name": "Online Training Phase",
+              "starts_on": "2026-06-02",
+              "ends_on": "2026-06-28",
+              "mode": "online",
+              "instructions": null
+            },
+            {
+              "kind": "round",
+              "name": "Hackathon & Final Round at VinUniversity (dự kiến)",
+              "starts_on": "2026-07-02",
+              "ends_on": "2026-07-05",
+              "mode": "unknown",
+              "instructions": null
+            }
+          ],
+          "links": [
+            "https://forms.gle/o3L5BVLExUYKQtGJA"
+          ],
+          "prize_tiers": 4,
+          "deliverables": true,
+          "judging": false
+        },
+        "semantic": {
+          "overview": "Cuộc thi Asian Hackathon for Green Future 2026 được đồng tổ chức bởi ba tổ chức thành viên thuộc Vingroup bao gồm Quỹ “Vì tương lai xanh”, trường Đại học VinUniversity và VinTechTalent nhằm phát triển các giải pháp công nghệ hướng tới tương lai bền vững. Các đội tham gia lựa chọn một trong ba chủ đề trọng tâm về năng lượng tái tạo, chất lượng không khí đô thị hoặc tài nguyên nước và nông nghiệp thích ứng với biến đổi khí hậu. Cuộc thi mang đến cho các đội lọt vào vòng trong cơ hội tiếp cận chương trình đào tạo chuyên sâu, làm việc cùng chuyên gia và tham gia sự kiện hackathon trực tiếp tại Việt Nam.",
+          "eligibility": [
+            {
+              "kind": "student_status",
+              "params": {
+                "levels": [
+                  "graduate",
+                  "undergraduate"
+                ]
+              },
+              "raw_text": "Full-time undergraduate or master's students",
+              "origin": "official"
+            },
+            {
+              "kind": "other",
+              "params": {},
+              "raw_text": "Enrolled at universities across Asia and have full legal capacity",
+              "origin": "official"
+            },
+            {
+              "kind": "other",
+              "params": {
+                "scope": "team"
+              },
+              "raw_text": "Each team must appoint one team leader responsible for submitting registration, maintaining communication, and providing information.",
+              "origin": "official"
+            }
+          ],
+          "deadline": "2026-05-17",
+          "opens": "2026-04-06",
+          "round_dates": [
+            "2026-06-01",
+            "2026-06-02",
+            "2026-06-28",
+            "2026-07-02",
+            "2026-07-05"
+          ],
+          "rounds": [
+            {
+              "kind": "results",
+              "name": "Announcement of Top 30 results",
+              "starts_on": null,
+              "ends_on": "2026-06-01",
+              "mode": "online",
+              "location": null,
+              "instructions": "Công bố kết quả Top 30 đội bước vào vòng trong qua email.",
+              "deliverables": null,
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "tentative",
+              "time": null,
+              "timezone": null
+            },
+            {
+              "kind": "training",
+              "name": "Online Training Phase",
+              "starts_on": "2026-06-02",
+              "ends_on": "2026-06-28",
+              "mode": "online",
+              "location": null,
+              "instructions": "Tham gia các buổi đào tạo cường độ cao và tư vấn với các chuyên gia đa ngành.",
+              "deliverables": null,
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "planned",
+              "time": null,
+              "timezone": null
+            },
+            {
+              "kind": "round",
+              "name": "Hackathon & Final Round at VinUniversity",
+              "starts_on": "2026-07-02",
+              "ends_on": "2026-07-05",
+              "mode": "offline",
+              "location": "VinUniversity, Hà Nội, Việt Nam",
+              "instructions": "Sự kiện hackathon trực tiếp trong 24 giờ và phiên thuyết trình, đánh giá cuối cùng để chọn Top 9.",
+              "deliverables": "Trình bày dự án bằng PowerPoint, Canva hoặc nền tảng tương đương.",
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "tentative",
+              "time": null,
+              "timezone": null
+            }
+          ],
+          "links": [
+            "https://forms.gle/o3L5BVLExUYKQtGJA"
+          ],
+          "prize_tiers": 4,
+          "deliverables": true,
+          "judging": false
+        },
+        "hybrid": {
+          "overview": "Cuộc thi Asian Hackathon for Green Future 2026 được đồng tổ chức bởi ba tổ chức thành viên thuộc Vingroup bao gồm Quỹ “Vì tương lai xanh”, trường Đại học VinUniversity và VinTechTalent nhằm phát triển các giải pháp công nghệ hướng tới tương lai bền vững. Các đội tham gia lựa chọn một trong ba chủ đề trọng tâm về năng lượng tái tạo, chất lượng không khí đô thị hoặc tài nguyên nước và nông nghiệp thích ứng với biến đổi khí hậu. Cuộc thi mang đến cho các đội lọt vào vòng trong cơ hội tiếp cận chương trình đào tạo chuyên sâu, làm việc cùng chuyên gia và tham gia sự kiện hackathon trực tiếp tại Việt Nam.",
+          "eligibility": [
+            {
+              "kind": "student_status",
+              "params": {
+                "levels": [
+                  "graduate",
+                  "undergraduate"
+                ]
+              },
+              "raw_text": "Full-time undergraduate or master's students",
+              "origin": "official"
+            },
+            {
+              "kind": "other",
+              "params": {},
+              "raw_text": "Enrolled at universities across Asia and have full legal capacity",
+              "origin": "official"
+            },
+            {
+              "kind": "other",
+              "params": {
+                "scope": "team"
+              },
+              "raw_text": "Each team must appoint one team leader responsible for submitting registration, maintaining communication, and providing information.",
+              "origin": "official"
+            }
+          ],
+          "deadline": "2026-05-17",
+          "opens": "2026-04-06",
+          "round_dates": [
+            "2026-06-01",
+            "2026-06-02",
+            "2026-06-28",
+            "2026-07-02",
+            "2026-07-05"
+          ],
+          "rounds": [
+            {
+              "kind": "results",
+              "name": "Announcement of Top 30 results",
+              "starts_on": null,
+              "ends_on": "2026-06-01",
+              "mode": "online",
+              "location": null,
+              "instructions": "Công bố kết quả Top 30 đội bước vào vòng trong qua email.",
+              "deliverables": null,
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "tentative",
+              "time": null,
+              "timezone": null
+            },
+            {
+              "kind": "training",
+              "name": "Online Training Phase",
+              "starts_on": "2026-06-02",
+              "ends_on": "2026-06-28",
+              "mode": "online",
+              "location": null,
+              "instructions": "Tham gia các buổi đào tạo cường độ cao và tư vấn với các chuyên gia đa ngành.",
+              "deliverables": null,
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "planned",
+              "time": null,
+              "timezone": null
+            },
+            {
+              "kind": "round",
+              "name": "Hackathon & Final Round at VinUniversity",
+              "starts_on": "2026-07-02",
+              "ends_on": "2026-07-05",
+              "mode": "offline",
+              "location": "VinUniversity, Hà Nội, Việt Nam",
+              "instructions": "Sự kiện hackathon trực tiếp trong 24 giờ và phiên thuyết trình, đánh giá cuối cùng để chọn Top 9.",
+              "deliverables": "Trình bày dự án bằng PowerPoint, Canva hoặc nền tảng tương đương.",
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "tentative",
+              "time": null,
+              "timezone": null
+            }
+          ],
+          "links": [
+            "https://forms.gle/o3L5BVLExUYKQtGJA"
+          ],
+          "prize_tiers": 4,
+          "deliverables": true,
+          "judging": false
+        }
+      },
+      "semantic": {
+        "overview": "Cuộc thi Asian Hackathon for Green Future 2026 được đồng tổ chức bởi ba tổ chức thành viên thuộc Vingroup bao gồm Quỹ “Vì tương lai xanh”, trường Đại học VinUniversity và VinTechTalent nhằm phát triển các giải pháp công nghệ hướng tới tương lai bền vững. Các đội tham gia lựa chọn một trong ba chủ đề trọng tâm về năng lượng tái tạo, chất lượng không khí đô thị hoặc tài nguyên nước và nông nghiệp thích ứng với biến đổi khí hậu. Cuộc thi mang đến cho các đội lọt vào vòng trong cơ hội tiếp cận chương trình đào tạo chuyên sâu, làm việc cùng chuyên gia và tham gia sự kiện hackathon trực tiếp tại Việt Nam.",
+        "overview_points": [
+          {
+            "point": "Asian Hackathon for Green Future 2026 is a competition dedicated to developing technology- driven solutions for a sustainable future",
+            "quote": "Asian Hackathon for Green Future 2026 is a competition dedicated to developing technology- driven solutions for a sustainable future"
+          },
+          {
+            "point": "Jointly organized by three Vingroup member organizations: “For Green Future” Foundation, VinUniversity, and VinTechTalent (Vingroup Young Technology Talent Club)",
+            "quote": "jointly organized by three Vingroup member organizations: “For Green Future” Foundation, VinUniversity, and VinTechTalent (Vingroup Young Technology Talent Club)."
+          },
+          {
+            "point": "Three key challenge areas: Theme 1: Renewable Energy and Low-Carbon Mobility, Theme 2: Urban Air Quality and Climate Resilience, Theme 3: Water Resources and Climate-Resilient Agriculture",
+            "quote": "• Theme 1: Renewable Energy and Low-Carbon Mobility\n• Theme 2: Urban Air Quality and Climate Resilience\n• Theme 3: Water Resources and Climate-Resilient Agriculture"
+          },
+          {
+            "point": "Access to intensive training sessions and expert mentoring with leading scientists and specialists",
+            "quote": "• Access to intensive training sessions and expert mentoring with leading scientists and specialists;"
+          }
+        ],
+        "audiences": [
+          {
+            "description": "Full-time undergraduate or master's students at universities across Asia",
+            "quote": "Participants must be students currently enrolled in full -time undergraduate or master’s degree programs at universities across Asia.",
+            "conditions": [
+              {
+                "kind": "student_status",
+                "values": [
+                  "undergraduate",
+                  "graduate"
+                ],
+                "min": null,
+                "max": null,
+                "text": "Full-time undergraduate or master's students"
+              },
+              {
+                "kind": "other",
+                "values": [],
+                "min": null,
+                "max": null,
+                "text": "Enrolled at universities across Asia and have full legal capacity"
+              }
+            ]
+          }
+        ],
+        "team_rules": [
+          {
+            "text": "Each team must appoint one team leader responsible for submitting registration, maintaining communication, and providing information.",
+            "quote": "Each team must appoint one (01) team leader who is responsible for submitting the registration, maintaining communication, and providing information as required by the OC."
+          }
+        ],
+        "exclusions": [],
+        "milestones": [
+          {
+            "kind": "registration_deadline",
+            "name": "Registration & Preliminary",
+            "start": "2026-04-06",
+            "end": "2026-05-17",
+            "time": null,
+            "timezone": null,
+            "status": "planned",
+            "mode": "online",
+            "location": null,
+            "activities": "Đăng ký dự thi và nộp hồ sơ gồm thông tin đội thi, đề xuất ý tưởng và video giới thiệu.",
+            "deliverables": "Concept proposal tối đa 3 trang A4 và video giới thiệu khoảng 3 phút.",
+            "resources": [],
+            "quote": "Registration & Preliminary (April 6 – May 17, 2026)"
+          },
+          {
+            "kind": "announcement",
+            "name": "Announcement of Top 30 results",
+            "start": null,
+            "end": "2026-06-01",
+            "time": null,
+            "timezone": null,
+            "status": "tentative",
+            "mode": "online",
+            "location": null,
+            "activities": "Công bố kết quả Top 30 đội bước vào vòng trong qua email.",
+            "deliverables": null,
+            "resources": [],
+            "quote": "Announcement of Top 30 results: Expected on June 1, 2026."
+          },
+          {
+            "kind": "training",
+            "name": "Online Training Phase",
+            "start": "2026-06-02",
+            "end": "2026-06-28",
+            "time": null,
+            "timezone": null,
+            "status": "planned",
+            "mode": "online",
+            "location": null,
+            "activities": "Tham gia các buổi đào tạo cường độ cao và tư vấn với các chuyên gia đa ngành.",
+            "deliverables": null,
+            "resources": [],
+            "quote": "Online Training Phase (June 2 – June 28, 2026)"
+          },
+          {
+            "kind": "round",
+            "name": "Hackathon & Final Round at VinUniversity",
+            "start": "2026-07-02",
+            "end": "2026-07-05",
+            "time": null,
+            "timezone": null,
+            "status": "tentative",
+            "mode": "offline",
+            "location": "VinUniversity, Hà Nội, Việt Nam",
+            "activities": "Sự kiện hackathon trực tiếp trong 24 giờ và phiên thuyết trình, đánh giá cuối cùng để chọn Top 9.",
+            "deliverables": "Trình bày dự án bằng PowerPoint, Canva hoặc nền tảng tương đương.",
+            "resources": [],
+            "quote": "Hackathon & Final Round at VinUniversity (Tentatively July 2 – July 5, 2026)"
+          }
+        ],
+        "registration": [
+          {
+            "url": "https://forms.gle/o3L5BVLExUYKQtGJA",
+            "audience": "Undergraduate and master's students at universities across Asia",
+            "quote": "Teams shall register for participation through the online registration system provided by the OC: https://forms.gle/o3L5BVLExUYKQtGJA"
+          }
+        ],
+        "prize_tiers": [
+          {
+            "name": "First Prize",
+            "count": 1,
+            "value": "USD 8,000",
+            "benefits": "Cash",
+            "track": null,
+            "quote": "01 First Prize: USD 8,000 (cash)"
+          },
+          {
+            "name": "Second Prize",
+            "count": 1,
+            "value": "USD 5,000",
+            "benefits": "Cash",
+            "track": null,
+            "quote": "01 Second Prize: USD 5,000 (cash)"
+          },
+          {
+            "name": "Third Prize",
+            "count": 2,
+            "value": "USD 3,000 each",
+            "benefits": "Cash",
+            "track": null,
+            "quote": "02 Third Prizes: USD 3,000 each (cash)"
+          },
+          {
+            "name": "Consolation Prizes",
+            "count": 5,
+            "value": "USD 1,000 each",
+            "benefits": "Cash",
+            "track": null,
+            "quote": "05 Consolation Prizes: USD 1,000 each (cash)"
+          }
+        ],
+        "prize_total": "USD 24,000",
+        "deliverables": [
+          {
+            "text": "Concept proposal: Maximum of three A4 pages (approximately 1,500 words) presenting the environmental issue, proposed solution approach, innovation level, technology or data application, and expected impact.",
+            "quote": "Concept proposal (mandatory): Maximum of three (03) A4 pages (approximately 1,500 words), clearly presenting the environmental issue or sustainable development challenge the project aims to address, as well as the proposed solution approach, level of innovation, potential application of technology or data, and the expected impact of the project under one of the three key competition themes."
+          },
+          {
+            "text": "Introduction video: Approximately three minutes introducing the team and the proposed idea.",
+            "quote": "Introduction video (mandatory): A video of approximately three (03) minutes introducing the team and the proposed idea, enabling the OC and the Expert Panel to gain"
+          }
+        ],
+        "judging_criteria": [],
+        "competition_name": "ASIAN HACKATHON FOR GREEN FUTURE 2026",
+        "rejected": [
+          {
+            "kind": "team_rules",
+            "reason": "quote_not_in_page",
+            "item": {
+              "text": "Each team may consist of up to four members. Teams are not permitted to alter their membership or number of members after completing registration except in force majeure cases.",
+              "quote": "Each team may consist of up to four (04) members. Teams are not permitted to alter their membership or the number of members after completing registration, except in cases of force majeure and with prior approval from the Organizing Committee."
+            }
+          },
+          {
+            "kind": "judging_criteria",
+            "reason": "quote_does_not_state_judging",
+            "item": {
+              "text": "During the onsite hackathon, teams present projects highlighting the problem, innovative solution, technical approach or implementation model, impact, and feasibility.",
+              "quote": "Teams will present their projects using PowerPoint, Canva, or equivalent platforms, highlighting:\n• The problem and the innovative solution\n• The technical approach or implementation model\n• The impact and the feasibility"
+            }
+          }
+        ],
+        "usage": {
+          "input_tokens": 3150,
+          "output_tokens": 2324,
+          "ms": 5655,
+          "calls": 1
+        },
+        "raw": {
+          "competition_name": "ASIAN HACKATHON FOR GREEN FUTURE 2026",
+          "overview_points": [
+            {
+              "point": "Asian Hackathon for Green Future 2026 is a competition dedicated to developing technology- driven solutions for a sustainable future",
+              "quote": "Asian Hackathon for Green Future 2026 is a competition dedicated to developing technology- driven solutions for a sustainable future"
+            },
+            {
+              "point": "Jointly organized by three Vingroup member organizations: “For Green Future” Foundation, VinUniversity, and VinTechTalent (Vingroup Young Technology Talent Club)",
+              "quote": "jointly organized by three Vingroup member organizations: “For Green Future” Foundation, VinUniversity, and VinTechTalent (Vingroup Young Technology Talent Club)."
+            },
+            {
+              "point": "Three key challenge areas: Theme 1: Renewable Energy and Low-Carbon Mobility, Theme 2: Urban Air Quality and Climate Resilience, Theme 3: Water Resources and Climate-Resilient Agriculture",
+              "quote": "• Theme 1: Renewable Energy and Low-Carbon Mobility\n• Theme 2: Urban Air Quality and Climate Resilience\n• Theme 3: Water Resources and Climate-Resilient Agriculture"
+            },
+            {
+              "point": "Access to intensive training sessions and expert mentoring with leading scientists and specialists",
+              "quote": "• Access to intensive training sessions and expert mentoring with leading scientists and specialists;"
+            }
+          ],
+          "overview": "Cuộc thi Asian Hackathon for Green Future 2026 được đồng tổ chức bởi ba tổ chức thành viên thuộc Vingroup bao gồm Quỹ “Vì tương lai xanh”, trường Đại học VinUniversity và VinTechTalent nhằm phát triển các giải pháp công nghệ hướng tới tương lai bền vững. Các đội tham gia lựa chọn một trong ba chủ đề trọng tâm về năng lượng tái tạo, chất lượng không khí đô thị hoặc tài nguyên nước và nông nghiệp thích ứng với biến đổi khí hậu. Cuộc thi mang đến cho các đội lọt vào vòng trong cơ hội tiếp cận chương trình đào tạo chuyên sâu, làm việc cùng chuyên gia và tham gia sự kiện hackathon trực tiếp tại Việt Nam.",
+          "eligibility": {
+            "audiences": [
+              {
+                "description": "Full-time undergraduate or master's students at universities across Asia",
+                "quote": "Participants must be students currently enrolled in full -time undergraduate or master’s degree programs at universities across Asia.",
+                "conditions": [
+                  {
+                    "kind": "student_status",
+                    "values": [
+                      "undergraduate",
+                      "graduate"
+                    ],
+                    "min": null,
+                    "max": null,
+                    "text": "Full-time undergraduate or master's students"
+                  },
+                  {
+                    "kind": "other",
+                    "values": [],
+                    "min": null,
+                    "max": null,
+                    "text": "Enrolled at universities across Asia and have full legal capacity"
+                  }
+                ]
+              }
+            ],
+            "team_rules": [
+              {
+                "text": "Each team may consist of up to four members. Teams are not permitted to alter their membership or number of members after completing registration except in force majeure cases.",
+                "quote": "Each team may consist of up to four (04) members. Teams are not permitted to alter their membership or the number of members after completing registration, except in cases of force majeure and with prior approval from the Organizing Committee."
+              },
+              {
+                "text": "Each team must appoint one team leader responsible for submitting registration, maintaining communication, and providing information.",
+                "quote": "Each team must appoint one (01) team leader who is responsible for submitting the registration, maintaining communication, and providing information as required by the OC."
+              }
+            ],
+            "exclusions": []
+          },
+          "milestones": [
+            {
+              "kind": "registration_deadline",
+              "name": "Registration & Preliminary",
+              "start": "2026-04-06",
+              "end": "2026-05-17",
+              "time": null,
+              "timezone": null,
+              "status": "planned",
+              "mode": "online",
+              "location": null,
+              "activities": "Đăng ký dự thi và nộp hồ sơ gồm thông tin đội thi, đề xuất ý tưởng và video giới thiệu.",
+              "deliverables": "Concept proposal tối đa 3 trang A4 và video giới thiệu khoảng 3 phút.",
+              "links": [],
+              "quote": "Registration & Preliminary (April 6 – May 17, 2026)"
+            },
+            {
+              "kind": "announcement",
+              "name": "Announcement of Top 30 results",
+              "start": null,
+              "end": "2026-06-01",
+              "time": null,
+              "timezone": null,
+              "status": "tentative",
+              "mode": "online",
+              "location": null,
+              "activities": "Công bố kết quả Top 30 đội bước vào vòng trong qua email.",
+              "deliverables": null,
+              "links": [],
+              "quote": "Announcement of Top 30 results: Expected on June 1, 2026."
+            },
+            {
+              "kind": "training",
+              "name": "Online Training Phase",
+              "start": "2026-06-02",
+              "end": "2026-06-28",
+              "time": null,
+              "timezone": null,
+              "status": "planned",
+              "mode": "online",
+              "location": null,
+              "activities": "Tham gia các buổi đào tạo cường độ cao và tư vấn với các chuyên gia đa ngành.",
+              "deliverables": null,
+              "links": [],
+              "quote": "Online Training Phase (June 2 – June 28, 2026)"
+            },
+            {
+              "kind": "round",
+              "name": "Hackathon & Final Round at VinUniversity",
+              "start": "2026-07-02",
+              "end": "2026-07-05",
+              "time": null,
+              "timezone": null,
+              "status": "tentative",
+              "mode": "offline",
+              "location": "VinUniversity, Hà Nội, Việt Nam",
+              "activities": "Sự kiện hackathon trực tiếp trong 24 giờ và phiên thuyết trình, đánh giá cuối cùng để chọn Top 9.",
+              "deliverables": "Trình bày dự án bằng PowerPoint, Canva hoặc nền tảng tương đương.",
+              "links": [],
+              "quote": "Hackathon & Final Round at VinUniversity (Tentatively July 2 – July 5, 2026)"
+            }
+          ],
+          "registration": [
+            {
+              "audience": "Undergraduate and master's students at universities across Asia",
+              "link": 0,
+              "quote": "Teams shall register for participation through the online registration system provided by the OC: https://forms.gle/o3L5BVLExUYKQtGJA"
+            }
+          ],
+          "prizes": {
+            "total": "USD 24,000",
+            "total_quote": "The total prize pool is USD 24,000.",
+            "tiers": [
+              {
+                "name": "First Prize",
+                "count": 1,
+                "value": "USD 8,000",
+                "benefits": "Cash",
+                "track": null,
+                "quote": "01 First Prize: USD 8,000 (cash)"
+              },
+              {
+                "name": "Second Prize",
+                "count": 1,
+                "value": "USD 5,000",
+                "benefits": "Cash",
+                "track": null,
+                "quote": "01 Second Prize: USD 5,000 (cash)"
+              },
+              {
+                "name": "Third Prize",
+                "count": 2,
+                "value": "USD 3,000 each",
+                "benefits": "Cash",
+                "track": null,
+                "quote": "02 Third Prizes: USD 3,000 each (cash)"
+              },
+              {
+                "name": "Consolation Prizes",
+                "count": 5,
+                "value": "USD 1,000 each",
+                "benefits": "Cash",
+                "track": null,
+                "quote": "05 Consolation Prizes: USD 1,000 each (cash)"
+              }
+            ]
+          },
+          "deliverables": [
+            {
+              "text": "Concept proposal: Maximum of three A4 pages (approximately 1,500 words) presenting the environmental issue, proposed solution approach, innovation level, technology or data application, and expected impact.",
+              "quote": "Concept proposal (mandatory): Maximum of three (03) A4 pages (approximately 1,500 words), clearly presenting the environmental issue or sustainable development challenge the project aims to address, as well as the proposed solution approach, level of innovation, potential application of technology or data, and the expected impact of the project under one of the three key competition themes."
+            },
+            {
+              "text": "Introduction video: Approximately three minutes introducing the team and the proposed idea.",
+              "quote": "Introduction video (mandatory): A video of approximately three (03) minutes introducing the team and the proposed idea, enabling the OC and the Expert Panel to gain"
+            }
+          ],
+          "judging_criteria": [
+            {
+              "text": "During the onsite hackathon, teams present projects highlighting the problem, innovative solution, technical approach or implementation model, impact, and feasibility.",
+              "quote": "Teams will present their projects using PowerPoint, Canva, or equivalent platforms, highlighting:\n• The problem and the innovative solution\n• The technical approach or implementation model\n• The impact and the feasibility"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "ctu-startup-2026",
+      "sha256": "6dcfeafa70da54900312dbf3b607bbfdf30bb712f349a2bc2f2b526abe9a662d",
+      "scores": {
+        "rules": {
+          "overview_present": true,
+          "overview_coverage": 0.5,
+          "overview_problems": [],
+          "overview_len": 278,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            },
+            "ug1_hn": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            },
+            "tdtu2": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            }
+          },
+          "deadline": "correct",
+          "opens": "correct",
+          "round_recall": 0.0,
+          "round_dates_unlabelled": [],
+          "registration_recall": null,
+          "prize_tiers": "correct",
+          "deliverables": "tp"
+        },
+        "lead_overview": {
+          "overview_present": true,
+          "overview_coverage": 0.75,
+          "overview_problems": [],
+          "overview_len": 571,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            },
+            "ug1_hn": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            },
+            "tdtu2": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            }
+          },
+          "deadline": "correct",
+          "opens": "correct",
+          "round_recall": 0.0,
+          "round_dates_unlabelled": [],
+          "registration_recall": null,
+          "prize_tiers": "correct",
+          "deliverables": "tp"
+        },
+        "semantic": {
+          "overview_present": true,
+          "overview_coverage": 1.0,
+          "overview_problems": [],
+          "overview_len": 488,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            },
+            "ug1_hn": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            },
+            "tdtu2": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            }
+          },
+          "deadline": "missed",
+          "opens": "missed",
+          "round_recall": 1.0,
+          "round_dates_unlabelled": [
+            "2026-03-09",
+            "2026-06-01",
+            "2026-06-09"
+          ],
+          "registration_recall": null,
+          "prize_tiers": "correct",
+          "deliverables": "tp"
+        },
+        "hybrid": {
+          "overview_present": true,
+          "overview_coverage": 1.0,
+          "overview_problems": [],
+          "overview_len": 488,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            },
+            "ug1_hn": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            },
+            "tdtu2": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            }
+          },
+          "deadline": "correct",
+          "opens": "correct",
+          "round_recall": 1.0,
+          "round_dates_unlabelled": [
+            "2026-03-09",
+            "2026-06-01",
+            "2026-06-09"
+          ],
+          "registration_recall": null,
+          "prize_tiers": "correct",
+          "deliverables": "tp"
+        }
+      },
+      "views": {
+        "rules": {
+          "overview": "Cuộc thi “Dự án khởi nghiệp tiềm năng Đại học Cần Thơ năm 2026 (CTU Startup 2026)” sau đây được gọi tắt là Cuộc thi, được xây dựng và tiếp nối tinh thần khởi nghiệp trong học sinh, sinh viên (HSSV) từ các cuộc thi Dự án khởi nghiệp tiềm năng trong HSSV Đại học Cần Thơ hàng năm.",
+          "eligibility": [
+            {
+              "kind": "other",
+              "params": {},
+              "raw_text": "- Cá nhân hoặc nhóm tác giả: Là học sinh (trường THPT Thực hành Sư phạm ĐHCT), sinh viên, học viên đang học tại Đại học Cần Thơ (ĐHCT) thuộc tất cả các hệ đào tạo chính quy, vừa học vừa làm và thuộc tất cả các trình độ đào tạo; là cựu học sinh, sinh viên, học viên của ĐHCT đã tốt nghiệp không quá 01 năm tính đến ngày kết thúc nhận hồ sơ dự thi.",
+              "origin": "official"
+            }
+          ],
+          "deadline": "2026-05-29",
+          "opens": "2026-03-23",
+          "round_dates": [],
+          "rounds": [],
+          "links": [],
+          "prize_tiers": 4,
+          "deliverables": true,
+          "judging": false
+        },
+        "semantic": {
+          "overview": "Cuộc thi Dự án khởi nghiệp tiềm năng Đại học Cần Thơ năm 2026 (CTU Startup 2026) do Đại học Cần Thơ tổ chức nhằm thúc đẩy tư duy sáng tạo và tinh thần khởi nghiệp cho học sinh, sinh viên. Các dự án tham gia thuộc mọi lĩnh vực, trong đó khuyến khích các chủ đề về phát triển bền vững, năng lượng tái tạo, công nghệ xanh và nông nghiệp hữu cơ. Những dự án khả thi qua cuộc thi sẽ nhận được sự cố vấn hoàn thiện, kết nối với nhà đầu tư và các hệ sinh thái khởi nghiệp để tiếp sức phát triển.",
+          "eligibility": [
+            {
+              "kind": "student_status",
+              "params": {
+                "group": "g1",
+                "group_label": "Cá nhân hoặc nhóm tác giả là học sinh trường THPT Thực hành Sư phạm ĐHCT, sinh viên, học viên đang học tại Đại học Cần Thơ thuộc tất cả các hệ đào tạo và trình độ đào tạo.",
+                "levels": [
+                  "graduate",
+                  "high_school",
+                  "undergraduate"
+                ]
+              },
+              "raw_text": "Là học sinh (trường THPT Thực hành Sư phạm ĐHCT), sinh viên, học viên đang học tại Đại học Cần Thơ thuộc tất cả các hệ đào tạo chính quy, vừa học vừa làm và thuộc tất cả các trình độ đào tạo",
+              "origin": "official"
+            },
+            {
+              "kind": "institution_in",
+              "params": {
+                "group": "g1",
+                "group_label": "Cá nhân hoặc nhóm tác giả là học sinh trường THPT Thực hành Sư phạm ĐHCT, sinh viên, học viên đang học tại Đại học Cần Thơ thuộc tất cả các hệ đào tạo và trình độ đào tạo.",
+                "institutions": [
+                  "Đại học Cần Thơ",
+                  "trường THPT Thực hành Sư phạm ĐHCT"
+                ]
+              },
+              "raw_text": "Đang học tại Đại học Cần Thơ hoặc trường THPT Thực hành Sư phạm ĐHCT",
+              "origin": "official"
+            },
+            {
+              "kind": "other",
+              "params": {
+                "group": "g2",
+                "group_label": "Cựu học sinh, sinh viên, học viên của Đại học Cần Thơ đã tốt nghiệp không quá 01 năm tính đến ngày kết thúc nhận hồ sơ dự thi.",
+                "relation": "alumni",
+                "institutions": [
+                  "Đại học Cần Thơ"
+                ]
+              },
+              "raw_text": "Cựu học sinh, sinh viên, học viên của Đại học Cần Thơ",
+              "origin": "official"
+            },
+            {
+              "kind": "other",
+              "params": {
+                "group": "g2",
+                "group_label": "Cựu học sinh, sinh viên, học viên của Đại học Cần Thơ đã tốt nghiệp không quá 01 năm tính đến ngày kết thúc nhận hồ sơ dự thi."
+              },
+              "raw_text": "Đã tốt nghiệp không quá 01 năm tính đến ngày kết thúc nhận hồ sơ dự thi",
+              "origin": "official"
+            },
+            {
+              "kind": "other",
+              "params": {
+                "scope": "team"
+              },
+              "raw_text": "Số lượng thành viên mỗi nhóm tối đa 05 người.",
+              "origin": "official"
+            },
+            {
+              "kind": "other",
+              "params": {
+                "exclusion": true
+              },
+              "raw_text": "Các dự án đã đạt giải tại các cuộc thi khởi nghiệp cấp tỉnh, thành trở lên và các dự án đã đạt giải nhất tại các cuộc thi khởi nghiệp do các trường Đại học, Cao đẳng khác tổ chức sẽ không được tham gia Cuộc thi.",
+              "origin": "official"
+            }
+          ],
+          "deadline": null,
+          "opens": null,
+          "round_dates": [
+            "2026-03-09",
+            "2026-05-29",
+            "2026-06-01",
+            "2026-06-08",
+            "2026-06-09",
+            "2026-06-22",
+            "2026-06-29",
+            "2026-07-05"
+          ],
+          "rounds": [
+            {
+              "kind": "submission",
+              "name": "Nhận hồ sơ dự thi",
+              "starts_on": "2026-03-09",
+              "ends_on": "2026-05-29",
+              "mode": "hybrid",
+              "location": "Phòng Khoa học, Công nghệ và Đổi mới sáng tạo, Khu II, đường 3/2, Phường Ninh Kiều, TP. Cần Thơ hoặc email tttvhtknsv@ctu.edu.vn",
+              "instructions": "Nộp bản đăng ký, bản thuyết minh dự án và video clip giới thiệu.",
+              "deliverables": "Bản đăng ký dự thi, Bản thuyết minh dự án (không quá 20 trang), 01 video thuyết minh dự án (không quá 180 giây), mẫu vật, sản phẩm mẫu (nếu có), giấy đăng ký sở hữu trí tuệ (nếu có).",
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "planned",
+              "time": "16:30",
+              "timezone": null
+            },
+            {
+              "kind": "round",
+              "name": "Vòng sơ loại",
+              "starts_on": "2026-06-01",
+              "ends_on": "2026-06-08",
+              "mode": "online",
+              "location": "https://scs.ctu.edu.vn/",
+              "instructions": "Ban Tổ chức chấm sơ loại và công bố danh sách các dự án được qua vòng sơ tuyển.",
+              "deliverables": null,
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "planned",
+              "time": null,
+              "timezone": null
+            },
+            {
+              "kind": "training",
+              "name": "Tổ chức tập huấn các dự án vào vòng chung kết",
+              "starts_on": "2026-06-09",
+              "ends_on": "2026-06-22",
+              "mode": "unknown",
+              "location": null,
+              "instructions": "Tổ chức lớp tập huấn các dự án vào chung kết và tổ chức học tập kinh nghiệm các mô hình khởi nghiệp.",
+              "deliverables": null,
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "planned",
+              "time": null,
+              "timezone": null
+            },
+            {
+              "kind": "submission",
+              "name": "Hoàn chỉnh lại hồ sơ dự thi và nộp kèm Poster dự án",
+              "starts_on": "2026-06-22",
+              "ends_on": "2026-06-29",
+              "mode": "online",
+              "location": "tttvhtknsv@ctu.edu.vn",
+              "instructions": "Hoàn thiện và nộp hồ sơ, poster tham gia chung kết.",
+              "deliverables": "Poster bằng tiếng Việt khổ 0.8m x 1.8m, Ảnh đội thi, File trình chiếu hoàn chỉnh.",
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "planned",
+              "time": "13:00",
+              "timezone": null
+            },
+            {
+              "kind": "round",
+              "name": "Vòng chung kết",
+              "starts_on": "2026-07-05",
+              "ends_on": "2026-07-05",
+              "mode": "offline",
+              "location": "Hội trường Rùa, Đại học Cần Thơ, Khu II, Đường 3/2, phường Ninh Kiều, TP. Cần Thơ",
+              "instructions": "Trình bày dự án trực tiếp, thuyết trình ý tưởng và hỏi đáp với Ban Giám khảo.",
+              "deliverables": "Thuyết trình dự án trong vòng 10 phút (03 phút trình bày ý tưởng và 7 phút hỏi đáp với BGK).",
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "planned",
+              "time": "13:30",
+              "timezone": null
+            }
+          ],
+          "links": [],
+          "prize_tiers": 4,
+          "deliverables": true,
+          "judging": true
+        },
+        "hybrid": {
+          "overview": "Cuộc thi Dự án khởi nghiệp tiềm năng Đại học Cần Thơ năm 2026 (CTU Startup 2026) do Đại học Cần Thơ tổ chức nhằm thúc đẩy tư duy sáng tạo và tinh thần khởi nghiệp cho học sinh, sinh viên. Các dự án tham gia thuộc mọi lĩnh vực, trong đó khuyến khích các chủ đề về phát triển bền vững, năng lượng tái tạo, công nghệ xanh và nông nghiệp hữu cơ. Những dự án khả thi qua cuộc thi sẽ nhận được sự cố vấn hoàn thiện, kết nối với nhà đầu tư và các hệ sinh thái khởi nghiệp để tiếp sức phát triển.",
+          "eligibility": [
+            {
+              "kind": "student_status",
+              "params": {
+                "group": "g1",
+                "group_label": "Cá nhân hoặc nhóm tác giả là học sinh trường THPT Thực hành Sư phạm ĐHCT, sinh viên, học viên đang học tại Đại học Cần Thơ thuộc tất cả các hệ đào tạo và trình độ đào tạo.",
+                "levels": [
+                  "graduate",
+                  "high_school",
+                  "undergraduate"
+                ]
+              },
+              "raw_text": "Là học sinh (trường THPT Thực hành Sư phạm ĐHCT), sinh viên, học viên đang học tại Đại học Cần Thơ thuộc tất cả các hệ đào tạo chính quy, vừa học vừa làm và thuộc tất cả các trình độ đào tạo",
+              "origin": "official"
+            },
+            {
+              "kind": "institution_in",
+              "params": {
+                "group": "g1",
+                "group_label": "Cá nhân hoặc nhóm tác giả là học sinh trường THPT Thực hành Sư phạm ĐHCT, sinh viên, học viên đang học tại Đại học Cần Thơ thuộc tất cả các hệ đào tạo và trình độ đào tạo.",
+                "institutions": [
+                  "Đại học Cần Thơ",
+                  "trường THPT Thực hành Sư phạm ĐHCT"
+                ]
+              },
+              "raw_text": "Đang học tại Đại học Cần Thơ hoặc trường THPT Thực hành Sư phạm ĐHCT",
+              "origin": "official"
+            },
+            {
+              "kind": "other",
+              "params": {
+                "group": "g2",
+                "group_label": "Cựu học sinh, sinh viên, học viên của Đại học Cần Thơ đã tốt nghiệp không quá 01 năm tính đến ngày kết thúc nhận hồ sơ dự thi.",
+                "relation": "alumni",
+                "institutions": [
+                  "Đại học Cần Thơ"
+                ]
+              },
+              "raw_text": "Cựu học sinh, sinh viên, học viên của Đại học Cần Thơ",
+              "origin": "official"
+            },
+            {
+              "kind": "other",
+              "params": {
+                "group": "g2",
+                "group_label": "Cựu học sinh, sinh viên, học viên của Đại học Cần Thơ đã tốt nghiệp không quá 01 năm tính đến ngày kết thúc nhận hồ sơ dự thi."
+              },
+              "raw_text": "Đã tốt nghiệp không quá 01 năm tính đến ngày kết thúc nhận hồ sơ dự thi",
+              "origin": "official"
+            },
+            {
+              "kind": "other",
+              "params": {
+                "scope": "team"
+              },
+              "raw_text": "Số lượng thành viên mỗi nhóm tối đa 05 người.",
+              "origin": "official"
+            },
+            {
+              "kind": "other",
+              "params": {
+                "exclusion": true
+              },
+              "raw_text": "Các dự án đã đạt giải tại các cuộc thi khởi nghiệp cấp tỉnh, thành trở lên và các dự án đã đạt giải nhất tại các cuộc thi khởi nghiệp do các trường Đại học, Cao đẳng khác tổ chức sẽ không được tham gia Cuộc thi.",
+              "origin": "official"
+            }
+          ],
+          "deadline": "2026-05-29",
+          "opens": "2026-03-23",
+          "round_dates": [
+            "2026-03-09",
+            "2026-05-29",
+            "2026-06-01",
+            "2026-06-08",
+            "2026-06-09",
+            "2026-06-22",
+            "2026-06-29",
+            "2026-07-05"
+          ],
+          "rounds": [
+            {
+              "kind": "submission",
+              "name": "Nhận hồ sơ dự thi",
+              "starts_on": "2026-03-09",
+              "ends_on": "2026-05-29",
+              "mode": "hybrid",
+              "location": "Phòng Khoa học, Công nghệ và Đổi mới sáng tạo, Khu II, đường 3/2, Phường Ninh Kiều, TP. Cần Thơ hoặc email tttvhtknsv@ctu.edu.vn",
+              "instructions": "Nộp bản đăng ký, bản thuyết minh dự án và video clip giới thiệu.",
+              "deliverables": "Bản đăng ký dự thi, Bản thuyết minh dự án (không quá 20 trang), 01 video thuyết minh dự án (không quá 180 giây), mẫu vật, sản phẩm mẫu (nếu có), giấy đăng ký sở hữu trí tuệ (nếu có).",
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "planned",
+              "time": "16:30",
+              "timezone": null
+            },
+            {
+              "kind": "round",
+              "name": "Vòng sơ loại",
+              "starts_on": "2026-06-01",
+              "ends_on": "2026-06-08",
+              "mode": "online",
+              "location": "https://scs.ctu.edu.vn/",
+              "instructions": "Ban Tổ chức chấm sơ loại và công bố danh sách các dự án được qua vòng sơ tuyển.",
+              "deliverables": null,
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "planned",
+              "time": null,
+              "timezone": null
+            },
+            {
+              "kind": "training",
+              "name": "Tổ chức tập huấn các dự án vào vòng chung kết",
+              "starts_on": "2026-06-09",
+              "ends_on": "2026-06-22",
+              "mode": "unknown",
+              "location": null,
+              "instructions": "Tổ chức lớp tập huấn các dự án vào chung kết và tổ chức học tập kinh nghiệm các mô hình khởi nghiệp.",
+              "deliverables": null,
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "planned",
+              "time": null,
+              "timezone": null
+            },
+            {
+              "kind": "submission",
+              "name": "Hoàn chỉnh lại hồ sơ dự thi và nộp kèm Poster dự án",
+              "starts_on": "2026-06-22",
+              "ends_on": "2026-06-29",
+              "mode": "online",
+              "location": "tttvhtknsv@ctu.edu.vn",
+              "instructions": "Hoàn thiện và nộp hồ sơ, poster tham gia chung kết.",
+              "deliverables": "Poster bằng tiếng Việt khổ 0.8m x 1.8m, Ảnh đội thi, File trình chiếu hoàn chỉnh.",
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "planned",
+              "time": "13:00",
+              "timezone": null
+            },
+            {
+              "kind": "round",
+              "name": "Vòng chung kết",
+              "starts_on": "2026-07-05",
+              "ends_on": "2026-07-05",
+              "mode": "offline",
+              "location": "Hội trường Rùa, Đại học Cần Thơ, Khu II, Đường 3/2, phường Ninh Kiều, TP. Cần Thơ",
+              "instructions": "Trình bày dự án trực tiếp, thuyết trình ý tưởng và hỏi đáp với Ban Giám khảo.",
+              "deliverables": "Thuyết trình dự án trong vòng 10 phút (03 phút trình bày ý tưởng và 7 phút hỏi đáp với BGK).",
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "planned",
+              "time": "13:30",
+              "timezone": null
+            }
+          ],
+          "links": [],
+          "prize_tiers": 4,
+          "deliverables": true,
+          "judging": true
+        }
+      },
+      "semantic": {
+        "overview": "Cuộc thi Dự án khởi nghiệp tiềm năng Đại học Cần Thơ năm 2026 (CTU Startup 2026) do Đại học Cần Thơ tổ chức nhằm thúc đẩy tư duy sáng tạo và tinh thần khởi nghiệp cho học sinh, sinh viên. Các dự án tham gia thuộc mọi lĩnh vực, trong đó khuyến khích các chủ đề về phát triển bền vững, năng lượng tái tạo, công nghệ xanh và nông nghiệp hữu cơ. Những dự án khả thi qua cuộc thi sẽ nhận được sự cố vấn hoàn thiện, kết nối với nhà đầu tư và các hệ sinh thái khởi nghiệp để tiếp sức phát triển.",
+        "overview_points": [
+          {
+            "point": "Các dự án khả thi tham gia sẽ được cố vấn hoàn thiện, kết nối với các hệ sinh thái khởi nghiệp trong khu vực và các nhà đầu tư để ươm tạo và tiếp sức các nhóm tác giả phát triển dự án.",
+            "quote": "Qua cuộc thi, các dự án khả thi sẽ được cố vấn hoàn thiện, kết nối với các hệ sinh thái khởi nghiệp trong khu vực và các nhà đầu tư để ươm tạo và tiếp sức các nhóm tác giả phát triển dự án."
+          },
+          {
+            "point": "Các ý tưởng khởi nghiệp bao gồm tất cả các lĩnh vực, chia theo các nhóm: Công - Nông - Lâm - Ngư nghiệp, Giáo dục và Đào tạo, Y tế, Dịch vụ - Du lịch, Khoa học - Công nghệ, Kinh tế, với chủ đề khuyến khích tập trung vào năng lượng tái tạo, nông nghiệp hữu cơ và bền vững, quản lý chất thải và tái chế, giao thông vận tải xanh, công nghệ xanh và tiết kiệm năng lượng, thực phẩm và đồ uống bền vững, du lịch bền vững, xây dựng và vật liệu xanh.",
+            "quote": "Các ý tưởng khởi nghiệp tham dự Cuộc thi bao gồm tất cả các lĩnh vực, được chia theo các nhóm (nhưng không hạn chế): Công - Nông - Lâm - Ngư nghiệp, Giáo dục và Đào tạo, Y tế, Dịch vụ - Du lịch, Khoa học - Công nghệ, Kinh tế.\nChủ đề năm nay khuyến khích các dự án tham gia cuộc thi tập trung vào: Năng lượng tái tạo; Nông nghiệp hữu cơ và bền vững; Quản lý chất thải và tái chế; Giao thông vận tải xanh; Công nghệ xanh và tiết kiệm năng lượng; Thực phẩm và đồ uống bền vững; Du lịch bền vững; Xây dựng và vật liệu xanh."
+          },
+          {
+            "point": "Cuộc thi do Đại học Cần Thơ tổ chức nhằm kích thích trí sáng tạo, tư duy năng động của học sinh, sinh viên trên bước đường lập thân, lập nghiệp.",
+            "quote": "Cuộc thi “Dự án khởi nghiệp tiềm năng Đại học Cần Thơ năm 2026 (CTU Startup 2026)” sau đây được gọi tắt là Cuộc thi, được xây dựng và tiếp nối tinh thần khởi nghiệp trong học sinh, sinh viên (HSSV) từ các cuộc thi Dự án khởi nghiệp tiềm năng trong HSSV Đại học Cần Thơ hàng năm. Cuộc thi nhằm kích thích trí sáng tạo, tư duy năng động của HSSV trên bước đường lập thân, lập nghiệp."
+          }
+        ],
+        "audiences": [
+          {
+            "description": "Cá nhân hoặc nhóm tác giả là học sinh trường THPT Thực hành Sư phạm ĐHCT, sinh viên, học viên đang học tại Đại học Cần Thơ thuộc tất cả các hệ đào tạo và trình độ đào tạo.",
+            "quote": "Là học sinh (trường THPT Thực hành Sư phạm ĐHCT), sinh viên, học viên đang học tại Đại học Cần Thơ (ĐHCT) thuộc tất cả các hệ đào tạo chính quy, vừa học vừa làm và thuộc tất cả các trình độ đào tạo",
+            "conditions": [
+              {
+                "kind": "student_status",
+                "values": [
+                  "high_school",
+                  "undergraduate",
+                  "graduate"
+                ],
+                "min": null,
+                "max": null,
+                "text": "Là học sinh (trường THPT Thực hành Sư phạm ĐHCT), sinh viên, học viên đang học tại Đại học Cần Thơ thuộc tất cả các hệ đào tạo chính quy, vừa học vừa làm và thuộc tất cả các trình độ đào tạo"
+              },
+              {
+                "kind": "institution_in",
+                "values": [
+                  "Đại học Cần Thơ",
+                  "trường THPT Thực hành Sư phạm ĐHCT"
+                ],
+                "min": null,
+                "max": null,
+                "text": "Đang học tại Đại học Cần Thơ hoặc trường THPT Thực hành Sư phạm ĐHCT"
+              }
+            ]
+          },
+          {
+            "description": "Cựu học sinh, sinh viên, học viên của Đại học Cần Thơ đã tốt nghiệp không quá 01 năm tính đến ngày kết thúc nhận hồ sơ dự thi.",
+            "quote": "là cựu học sinh, sinh viên, học viên của ĐHCT đã tốt nghiệp không quá 01 năm tính đến ngày kết thúc nhận hồ sơ dự thi.",
+            "conditions": [
+              {
+                "kind": "alumni_of",
+                "values": [
+                  "Đại học Cần Thơ"
+                ],
+                "min": null,
+                "max": null,
+                "text": "Cựu học sinh, sinh viên, học viên của Đại học Cần Thơ"
+              },
+              {
+                "kind": "other",
+                "values": [],
+                "min": null,
+                "max": null,
+                "text": "Đã tốt nghiệp không quá 01 năm tính đến ngày kết thúc nhận hồ sơ dự thi"
+              }
+            ]
+          }
+        ],
+        "team_rules": [
+          {
+            "text": "Số lượng thành viên mỗi nhóm tối đa 05 người.",
+            "quote": "Số lượng thành viên mỗi nhóm tối đa 05 người."
+          }
+        ],
+        "exclusions": [
+          {
+            "text": "Các dự án đã đạt giải tại các cuộc thi khởi nghiệp cấp tỉnh, thành trở lên và các dự án đã đạt giải nhất tại các cuộc thi khởi nghiệp do các trường Đại học, Cao đẳng khác tổ chức sẽ không được tham gia Cuộc thi.",
+            "quote": "Các dự án đã đạt giải tại các cuộc thi khởi nghiệp cấp tỉnh, thành trở lên và các dự án đã đạt giải nhất tại các cuộc thi khởi nghiệp do các trường Đại học, Cao đẳng khác tổ chức sẽ không được tham gia Cuộc thi."
+          }
+        ],
+        "milestones": [
+          {
+            "kind": "submission_deadline",
+            "name": "Nhận hồ sơ dự thi",
+            "start": "2026-03-09",
+            "end": "2026-05-29",
+            "time": "16:30",
+            "timezone": null,
+            "status": "planned",
+            "mode": "hybrid",
+            "location": "Phòng Khoa học, Công nghệ và Đổi mới sáng tạo, Khu II, đường 3/2, Phường Ninh Kiều, TP. Cần Thơ hoặc email tttvhtknsv@ctu.edu.vn",
+            "activities": "Nộp bản đăng ký, bản thuyết minh dự án và video clip giới thiệu.",
+            "deliverables": "Bản đăng ký dự thi, Bản thuyết minh dự án (không quá 20 trang), 01 video thuyết minh dự án (không quá 180 giây), mẫu vật, sản phẩm mẫu (nếu có), giấy đăng ký sở hữu trí tuệ (nếu có).",
+            "resources": [],
+            "quote": "- Thời gian: 09/3/2026 - 16g30 ngày 29/5/2026\n- Hồ sơ cần nộp:\n+ Bản đăng ký dự thi (theo mẫu)\n+ Bản thuyết minh dự án\n+ Video clip giới thiệu và thuyết minh dự án, dài không quá 03 phút."
+          },
+          {
+            "kind": "round",
+            "name": "Vòng sơ loại",
+            "start": "2026-06-01",
+            "end": "2026-06-08",
+            "time": null,
+            "timezone": null,
+            "status": "planned",
+            "mode": "online",
+            "location": "https://scs.ctu.edu.vn/",
+            "activities": "Ban Tổ chức chấm sơ loại và công bố danh sách các dự án được qua vòng sơ tuyển.",
+            "deliverables": null,
+            "resources": [],
+            "quote": "4.2. Vòng sơ loại: 01/6/2026 - 08/6/2026 Ban Tổ chức công bố danh sách các dự án được qua vòng sơ tuyển trên website của Phòng Khoa học, công nghệ và Đổi mới sáng tạo (https://scs.ctu.edu.vn/) và thông báo cho cá nhân, nhóm dự thi đạt yêu cầu."
+          },
+          {
+            "kind": "training",
+            "name": "Tổ chức tập huấn các dự án vào vòng chung kết",
+            "start": "2026-06-09",
+            "end": "2026-06-22",
+            "time": null,
+            "timezone": null,
+            "status": "planned",
+            "mode": "unknown",
+            "location": null,
+            "activities": "Tổ chức lớp tập huấn các dự án vào chung kết và tổ chức học tập kinh nghiệm các mô hình khởi nghiệp.",
+            "deliverables": null,
+            "resources": [],
+            "quote": "4.3. Tổ chức tập huấn các dự án vào vòng chung kết 09/6/2026 - 22/6/2026 Ban tổ chức tổ chức lớp tập huấn các dự án vào chung kết và tổ chức học tập kinh nghiệm các mô hình khởi nghiệp."
+          },
+          {
+            "kind": "submission_deadline",
+            "name": "Hoàn chỉnh lại hồ sơ dự thi và nộp kèm Poster dự án",
+            "start": "2026-06-22",
+            "end": "2026-06-29",
+            "time": "13:00",
+            "timezone": null,
+            "status": "planned",
+            "mode": "online",
+            "location": "tttvhtknsv@ctu.edu.vn",
+            "activities": "Hoàn thiện và nộp hồ sơ, poster tham gia chung kết.",
+            "deliverables": "Poster bằng tiếng Việt khổ 0.8m x 1.8m, Ảnh đội thi, File trình chiếu hoàn chỉnh.",
+            "resources": [],
+            "quote": "4.4. Hoàn chỉnh lại hồ sơ dự thi và nộp kèm Poster dự án để tham gia chung kết: 22/6/2026 - 29/6/2026\n- Poster bằng tiếng Việt khổ in 0.8m x 1.8m (file ảnh hoặc Corel/ AI).\n- Ảnh đội thi\n- File trình chiếu hoàn chỉnh\n- Hạn cuối nhận hồ sơ hoàn chỉnh và Poster là 13g00 ngày 29/6/2026 qua email:\ntttvhtknsv@ctu.edu.vn."
+          },
+          {
+            "kind": "round",
+            "name": "Vòng chung kết",
+            "start": "2026-07-05",
+            "end": "2026-07-05",
+            "time": "13:30",
+            "timezone": null,
+            "status": "planned",
+            "mode": "offline",
+            "location": "Hội trường Rùa, Đại học Cần Thơ, Khu II, Đường 3/2, phường Ninh Kiều, TP. Cần Thơ",
+            "activities": "Trình bày dự án trực tiếp, thuyết trình ý tưởng và hỏi đáp với Ban Giám khảo.",
+            "deliverables": "Thuyết trình dự án trong vòng 10 phút (03 phút trình bày ý tưởng và 7 phút hỏi đáp với BGK).",
+            "resources": [],
+            "quote": "4.5. Vòng chung kết: 13g30 - 17g00 ngày 05/7/2026\n- Địa điểm tổ chức: Hội trường Rùa, Đại học Cần Thơ, Khu II, Đường 3/2, phường Ninh Kiều, TP. Cần Thơ"
+          }
+        ],
+        "registration": [],
+        "prize_tiers": [
+          {
+            "name": "Giải nhất",
+            "count": 1,
+            "value": "10 triệu đồng/giải",
+            "benefits": "Giấy khen của Đại học Cần Thơ",
+            "track": null,
+            "quote": "- 01 giải nhất: 10 triệu đồng/giải + Giấy khen của Đại học Cần Thơ"
+          },
+          {
+            "name": "Giải nhì",
+            "count": 1,
+            "value": "7 triệu đồng/giải",
+            "benefits": "Giấy khen của Đại học Cần Thơ",
+            "track": null,
+            "quote": "- 01 giải nhì: 7 triệu đồng/giải + Giấy khen của Đại học Cần Thơ"
+          },
+          {
+            "name": "Giải ba",
+            "count": 2,
+            "value": "5 triệu đồng/giải",
+            "benefits": "Giấy khen của Đại học Cần",
+            "track": null,
+            "quote": "- 02 giải ba: 5 triệu đồng/giải + Giấy khen của Đại học Cần"
+          },
+          {
+            "name": "Giải khuyến khích",
+            "count": 6,
+            "value": "2 triệu đồng/giải",
+            "benefits": "Giấy khen của Đại học Cần Thơ",
+            "track": null,
+            "quote": "- 06 giải khuyến khích: 2 triệu đồng/giải + Giấy khen của Đại học Cần Thơ"
+          }
+        ],
+        "prize_total": null,
+        "deliverables": [
+          {
+            "text": "Bản thuyết minh dự án được trình bày bằng Tiếng Việt, đánh máy, in trên giấy khổ A4, cỡ chữ 14, phông chữ Times New Roman, không quá 20 trang, khuyến khích sử dụng lược đồ theo mô hình kinh doanh (Canvas).",
+            "quote": "Hồ sơ đăng ký dự thi được trình bày bằng Tiếng Việt, đánh máy và in trên giấy khổ A4, cỡ chữ 14, phông chữ Times New Roman, bao gồm: ... + Bản thuyết minh dự án: Trình bày không quá 20 trang, khuyến khích sử dụng lược đồ theo các mô hình kinh doanh (như Canvas)"
+          },
+          {
+            "text": "01 video thuyết minh dự án bằng tiếng Việt với thời lượng không quá 180 giây/dự án.",
+            "quote": "+ 01 video thuyết minh dự án bằng tiếng Việt: Thời lượng video không quá 180 giây/dự án."
+          }
+        ],
+        "judging_criteria": [
+          {
+            "text": "Sự cần thiết của sản phẩm, dịch vụ đối với nhu cầu thị trường; Giá trị của sản phẩm, dịch vụ đem lại cho khách hàng, cộng đồng và xã hội; Xác định và đánh giá đúng đối tượng, phân khúc khách hàng mục tiêu của sản phẩm, dịch vụ (15 điểm)",
+            "quote": "1 Sự cần thiết của sản phẩm, dịch vụ đối với nhu cầu thị trường; Giá trị của sản phẩm, dịch vụ đem lại cho khách hàng, cộng đồng và xã hội;\nXác định và đánh giá đúng đối tượng, phân khúc khách hàng mục tiêu của sản phẩm, dịch vụ 15"
+          },
+          {
+            "text": "Tính khả thi trong sản xuất, kinh doanh: Tính hiệu quả của dự án bao gồm cơ cấu chi phí, giá thành cạnh tranh so với các loại sản phẩm, dịch vụ đã có trên thị trường; Kế hoạch sản xuất hàng hóa; Phân tích và đánh giá rủi ro; Giải pháp xây dựng các kênh phân phối hàng hóa/ dịch vụ; Kế hoạch phát triển, mở rộng thị trường (20 điểm)",
+            "quote": "2 Tính khả thi trong sản xuất, kinh doanh: Tính hiệu quả của dự án bao gồm cơ cấu chi phí, giá thành cạnh tranh so với các loại sản phẩm, dịch vụ đã có trên thị trường; Kế hoạch sản xuất hàng hóa; Phân tích và đánh giá rủi ro; Giải pháp xây dựng các kênh phân phối hàng hóa/ dịch vụ;\nKế hoạch phát triển, mở rộng thị trường 20"
+          },
+          {
+            "text": "Đánh giá nguồn lực thực hiện: Tính sẵn sàng tham gia của đội ngũ nhân sự, cơ cấu tổ chức bộ máy nhân sự cho dự án; Các đối tác chính, giải pháp huy động vốn để triển khai dự án (10 điểm)",
+            "quote": "6 Đánh giá nguồn lực thực hiện: Tính sẵn sàng tham gia của đội ngũ nhân sự, cơ cấu tổ chức bộ máy nhân sự cho dự án; Các đối tác chính, giải pháp huy động vốn để triển khai dự án 10"
+          },
+          {
+            "text": "Điểm quy đổi từ vòng bình chọn của Ban giám khảo (01-05 điểm)",
+            "quote": "9 Điểm quy đổi từ vòng bình chọn của Ban giám khảo 01-05"
+          }
+        ],
+        "competition_name": "Dự án khởi nghiệp tiềm năng Đại học Cần Thơ năm 2026 (CTU Startup 2026)",
+        "rejected": [
+          {
+            "kind": "registration",
+            "reason": "unknown_link",
+            "item": {
+              "audience": null,
+              "link": 0,
+              "quote": "+ Nộp bản mềm: Hồ sơ cần nộp qua email: tttvhtknsv@ctu.edu.vn\n+ Nộp bản cứng: Hồ sơ cần nộp và mẫu vật, sản phẩm mẫu (nếu có), giấy đăng ký sở hữu trí tuệ (nếu có) trực tiếp hoặc qua đường bưu điện về địa chỉ: Phòng Khoa học, Công nghệ và Đổi mới sáng tạo, Khu II, đường 3/2, Phường Ninh Kiều, TP. Cần Thơ."
+            }
+          },
+          {
+            "kind": "judging_criteria",
+            "reason": "quote_does_not_state_judging",
+            "item": {
+              "text": "Tính độc đáo, sáng tạo của sản phẩm, dịch vụ so với các sản phẩm đã có trên thị trường; Lợi thế cạnh tranh của sản phẩm, dịch vụ (10 điểm)",
+              "quote": "3 Tính độc đáo, sáng tạo của sản phẩm, dịch vụ so với các sản phẩm đã có trên thị trường; Lợi thế cạnh tranh của sản phẩm, dịch vụ 10"
+            }
+          },
+          {
+            "kind": "judging_criteria",
+            "reason": "quote_does_not_state_judging",
+            "item": {
+              "text": "Ứng dụng công nghệ mới/ chuyển đổi số (10 điểm)",
+              "quote": "4 Ứng dụng công nghệ mới/ chuyển đổi số 10"
+            }
+          },
+          {
+            "kind": "judging_criteria",
+            "reason": "quote_does_not_state_judging",
+            "item": {
+              "text": "Kết quả (dự kiến) của dự án: doanh thu, lợi nhuận dự kiến, khả năng tăng trưởng, tốc độ phát triển dự án (10 điểm)",
+              "quote": "5 Kết quả (dự kiến) của dự án: doanh thu, lợi nhuận dự kiến, khả năng tăng trưởng, tốc độ phát triển dự án 10"
+            }
+          },
+          {
+            "kind": "judging_criteria",
+            "reason": "quote_does_not_state_judging",
+            "item": {
+              "text": "Kênh truyền thông: Lập kế hoạch truyền thông tổng thể; Giải pháp truyền thông độc đáo và khác biệt… (10 điểm)",
+              "quote": "7 Kênh truyền thông: Lập kế hoạch truyền thông tổng thể; Giải pháp truyền thông độc đáo và khác biệt… 10"
+            }
+          },
+          {
+            "kind": "judging_criteria",
+            "reason": "quote_does_not_state_judging",
+            "item": {
+              "text": "Khả năng thuyết trình, trình bày dự án theo mô hình Canvas (10 điểm)",
+              "quote": "8 Khả năng thuyết trình, trình bày dự án theo mô hình Canvas 10"
+            }
+          }
+        ],
+        "usage": {
+          "input_tokens": 4693,
+          "output_tokens": 4628,
+          "ms": 10094,
+          "calls": 1
+        },
+        "raw": {
+          "competition_name": "Dự án khởi nghiệp tiềm năng Đại học Cần Thơ năm 2026 (CTU Startup 2026)",
+          "overview_points": [
+            {
+              "point": "Các dự án khả thi tham gia sẽ được cố vấn hoàn thiện, kết nối với các hệ sinh thái khởi nghiệp trong khu vực và các nhà đầu tư để ươm tạo và tiếp sức các nhóm tác giả phát triển dự án.",
+              "quote": "Qua cuộc thi, các dự án khả thi sẽ được cố vấn hoàn thiện, kết nối với các hệ sinh thái khởi nghiệp trong khu vực và các nhà đầu tư để ươm tạo và tiếp sức các nhóm tác giả phát triển dự án."
+            },
+            {
+              "point": "Các ý tưởng khởi nghiệp bao gồm tất cả các lĩnh vực, chia theo các nhóm: Công - Nông - Lâm - Ngư nghiệp, Giáo dục và Đào tạo, Y tế, Dịch vụ - Du lịch, Khoa học - Công nghệ, Kinh tế, với chủ đề khuyến khích tập trung vào năng lượng tái tạo, nông nghiệp hữu cơ và bền vững, quản lý chất thải và tái chế, giao thông vận tải xanh, công nghệ xanh và tiết kiệm năng lượng, thực phẩm và đồ uống bền vững, du lịch bền vững, xây dựng và vật liệu xanh.",
+              "quote": "Các ý tưởng khởi nghiệp tham dự Cuộc thi bao gồm tất cả các lĩnh vực, được chia theo các nhóm (nhưng không hạn chế): Công - Nông - Lâm - Ngư nghiệp, Giáo dục và Đào tạo, Y tế, Dịch vụ - Du lịch, Khoa học - Công nghệ, Kinh tế.\nChủ đề năm nay khuyến khích các dự án tham gia cuộc thi tập trung vào: Năng lượng tái tạo; Nông nghiệp hữu cơ và bền vững; Quản lý chất thải và tái chế; Giao thông vận tải xanh; Công nghệ xanh và tiết kiệm năng lượng; Thực phẩm và đồ uống bền vững; Du lịch bền vững; Xây dựng và vật liệu xanh."
+            },
+            {
+              "point": "Cuộc thi do Đại học Cần Thơ tổ chức nhằm kích thích trí sáng tạo, tư duy năng động của học sinh, sinh viên trên bước đường lập thân, lập nghiệp.",
+              "quote": "Cuộc thi “Dự án khởi nghiệp tiềm năng Đại học Cần Thơ năm 2026 (CTU Startup 2026)” sau đây được gọi tắt là Cuộc thi, được xây dựng và tiếp nối tinh thần khởi nghiệp trong học sinh, sinh viên (HSSV) từ các cuộc thi Dự án khởi nghiệp tiềm năng trong HSSV Đại học Cần Thơ hàng năm. Cuộc thi nhằm kích thích trí sáng tạo, tư duy năng động của HSSV trên bước đường lập thân, lập nghiệp."
+            }
+          ],
+          "overview": "Cuộc thi Dự án khởi nghiệp tiềm năng Đại học Cần Thơ năm 2026 (CTU Startup 2026) do Đại học Cần Thơ tổ chức nhằm thúc đẩy tư duy sáng tạo và tinh thần khởi nghiệp cho học sinh, sinh viên. Các dự án tham gia thuộc mọi lĩnh vực, trong đó khuyến khích các chủ đề về phát triển bền vững, năng lượng tái tạo, công nghệ xanh và nông nghiệp hữu cơ. Những dự án khả thi qua cuộc thi sẽ nhận được sự cố vấn hoàn thiện, kết nối với nhà đầu tư và các hệ sinh thái khởi nghiệp để tiếp sức phát triển.",
+          "eligibility": {
+            "audiences": [
+              {
+                "description": "Cá nhân hoặc nhóm tác giả là học sinh trường THPT Thực hành Sư phạm ĐHCT, sinh viên, học viên đang học tại Đại học Cần Thơ thuộc tất cả các hệ đào tạo và trình độ đào tạo.",
+                "quote": "Là học sinh (trường THPT Thực hành Sư phạm ĐHCT), sinh viên, học viên đang học tại Đại học Cần Thơ (ĐHCT) thuộc tất cả các hệ đào tạo chính quy, vừa học vừa làm và thuộc tất cả các trình độ đào tạo",
+                "conditions": [
+                  {
+                    "kind": "student_status",
+                    "values": [
+                      "high_school",
+                      "undergraduate",
+                      "graduate"
+                    ],
+                    "min": null,
+                    "max": null,
+                    "text": "Là học sinh (trường THPT Thực hành Sư phạm ĐHCT), sinh viên, học viên đang học tại Đại học Cần Thơ thuộc tất cả các hệ đào tạo chính quy, vừa học vừa làm và thuộc tất cả các trình độ đào tạo"
+                  },
+                  {
+                    "kind": "institution_in",
+                    "values": [
+                      "Đại học Cần Thơ",
+                      "trường THPT Thực hành Sư phạm ĐHCT"
+                    ],
+                    "min": null,
+                    "max": null,
+                    "text": "Đang học tại Đại học Cần Thơ hoặc trường THPT Thực hành Sư phạm ĐHCT"
+                  }
+                ]
+              },
+              {
+                "description": "Cựu học sinh, sinh viên, học viên của Đại học Cần Thơ đã tốt nghiệp không quá 01 năm tính đến ngày kết thúc nhận hồ sơ dự thi.",
+                "quote": "là cựu học sinh, sinh viên, học viên của ĐHCT đã tốt nghiệp không quá 01 năm tính đến ngày kết thúc nhận hồ sơ dự thi.",
+                "conditions": [
+                  {
+                    "kind": "alumni_of",
+                    "values": [
+                      "Đại học Cần Thơ"
+                    ],
+                    "min": null,
+                    "max": null,
+                    "text": "Cựu học sinh, sinh viên, học viên của Đại học Cần Thơ"
+                  },
+                  {
+                    "kind": "other",
+                    "values": [],
+                    "min": null,
+                    "max": null,
+                    "text": "Đã tốt nghiệp không quá 01 năm tính đến ngày kết thúc nhận hồ sơ dự thi"
+                  }
+                ]
+              }
+            ],
+            "team_rules": [
+              {
+                "text": "Số lượng thành viên mỗi nhóm tối đa 05 người.",
+                "quote": "Số lượng thành viên mỗi nhóm tối đa 05 người."
+              }
+            ],
+            "exclusions": [
+              {
+                "text": "Các dự án đã đạt giải tại các cuộc thi khởi nghiệp cấp tỉnh, thành trở lên và các dự án đã đạt giải nhất tại các cuộc thi khởi nghiệp do các trường Đại học, Cao đẳng khác tổ chức sẽ không được tham gia Cuộc thi.",
+                "quote": "Các dự án đã đạt giải tại các cuộc thi khởi nghiệp cấp tỉnh, thành trở lên và các dự án đã đạt giải nhất tại các cuộc thi khởi nghiệp do các trường Đại học, Cao đẳng khác tổ chức sẽ không được tham gia Cuộc thi."
+              }
+            ]
+          },
+          "milestones": [
+            {
+              "kind": "submission_deadline",
+              "name": "Nhận hồ sơ dự thi",
+              "start": "2026-03-09",
+              "end": "2026-05-29",
+              "time": "16:30",
+              "timezone": null,
+              "status": "planned",
+              "mode": "hybrid",
+              "location": "Phòng Khoa học, Công nghệ và Đổi mới sáng tạo, Khu II, đường 3/2, Phường Ninh Kiều, TP. Cần Thơ hoặc email tttvhtknsv@ctu.edu.vn",
+              "activities": "Nộp bản đăng ký, bản thuyết minh dự án và video clip giới thiệu.",
+              "deliverables": "Bản đăng ký dự thi, Bản thuyết minh dự án (không quá 20 trang), 01 video thuyết minh dự án (không quá 180 giây), mẫu vật, sản phẩm mẫu (nếu có), giấy đăng ký sở hữu trí tuệ (nếu có).",
+              "links": [],
+              "quote": "- Thời gian: 09/3/2026 - 16g30 ngày 29/5/2026\n- Hồ sơ cần nộp:\n+ Bản đăng ký dự thi (theo mẫu)\n+ Bản thuyết minh dự án\n+ Video clip giới thiệu và thuyết minh dự án, dài không quá 03 phút."
+            },
+            {
+              "kind": "round",
+              "name": "Vòng sơ loại",
+              "start": "2026-06-01",
+              "end": "2026-06-08",
+              "time": null,
+              "timezone": null,
+              "status": "planned",
+              "mode": "online",
+              "location": "https://scs.ctu.edu.vn/",
+              "activities": "Ban Tổ chức chấm sơ loại và công bố danh sách các dự án được qua vòng sơ tuyển.",
+              "deliverables": null,
+              "links": [],
+              "quote": "4.2. Vòng sơ loại: 01/6/2026 - 08/6/2026 Ban Tổ chức công bố danh sách các dự án được qua vòng sơ tuyển trên website của Phòng Khoa học, công nghệ và Đổi mới sáng tạo (https://scs.ctu.edu.vn/) và thông báo cho cá nhân, nhóm dự thi đạt yêu cầu."
+            },
+            {
+              "kind": "training",
+              "name": "Tổ chức tập huấn các dự án vào vòng chung kết",
+              "start": "2026-06-09",
+              "end": "2026-06-22",
+              "time": null,
+              "timezone": null,
+              "status": "planned",
+              "mode": "unknown",
+              "location": null,
+              "activities": "Tổ chức lớp tập huấn các dự án vào chung kết và tổ chức học tập kinh nghiệm các mô hình khởi nghiệp.",
+              "deliverables": null,
+              "links": [],
+              "quote": "4.3. Tổ chức tập huấn các dự án vào vòng chung kết 09/6/2026 - 22/6/2026 Ban tổ chức tổ chức lớp tập huấn các dự án vào chung kết và tổ chức học tập kinh nghiệm các mô hình khởi nghiệp."
+            },
+            {
+              "kind": "submission_deadline",
+              "name": "Hoàn chỉnh lại hồ sơ dự thi và nộp kèm Poster dự án",
+              "start": "2026-06-22",
+              "end": "2026-06-29",
+              "time": "13:00",
+              "timezone": null,
+              "status": "planned",
+              "mode": "online",
+              "location": "tttvhtknsv@ctu.edu.vn",
+              "activities": "Hoàn thiện và nộp hồ sơ, poster tham gia chung kết.",
+              "deliverables": "Poster bằng tiếng Việt khổ 0.8m x 1.8m, Ảnh đội thi, File trình chiếu hoàn chỉnh.",
+              "links": [],
+              "quote": "4.4. Hoàn chỉnh lại hồ sơ dự thi và nộp kèm Poster dự án để tham gia chung kết: 22/6/2026 - 29/6/2026\n- Poster bằng tiếng Việt khổ in 0.8m x 1.8m (file ảnh hoặc Corel/ AI).\n- Ảnh đội thi\n- File trình chiếu hoàn chỉnh\n- Hạn cuối nhận hồ sơ hoàn chỉnh và Poster là 13g00 ngày 29/6/2026 qua email:\ntttvhtknsv@ctu.edu.vn."
+            },
+            {
+              "kind": "round",
+              "name": "Vòng chung kết",
+              "start": "2026-07-05",
+              "end": "2026-07-05",
+              "time": "13:30",
+              "timezone": null,
+              "status": "planned",
+              "mode": "offline",
+              "location": "Hội trường Rùa, Đại học Cần Thơ, Khu II, Đường 3/2, phường Ninh Kiều, TP. Cần Thơ",
+              "activities": "Trình bày dự án trực tiếp, thuyết trình ý tưởng và hỏi đáp với Ban Giám khảo.",
+              "deliverables": "Thuyết trình dự án trong vòng 10 phút (03 phút trình bày ý tưởng và 7 phút hỏi đáp với BGK).",
+              "links": [],
+              "quote": "4.5. Vòng chung kết: 13g30 - 17g00 ngày 05/7/2026\n- Địa điểm tổ chức: Hội trường Rùa, Đại học Cần Thơ, Khu II, Đường 3/2, phường Ninh Kiều, TP. Cần Thơ"
+            }
+          ],
+          "registration": [
+            {
+              "audience": null,
+              "link": 0,
+              "quote": "+ Nộp bản mềm: Hồ sơ cần nộp qua email: tttvhtknsv@ctu.edu.vn\n+ Nộp bản cứng: Hồ sơ cần nộp và mẫu vật, sản phẩm mẫu (nếu có), giấy đăng ký sở hữu trí tuệ (nếu có) trực tiếp hoặc qua đường bưu điện về địa chỉ: Phòng Khoa học, Công nghệ và Đổi mới sáng tạo, Khu II, đường 3/2, Phường Ninh Kiều, TP. Cần Thơ."
+            }
+          ],
+          "prizes": {
+            "total": null,
+            "total_quote": null,
+            "tiers": [
+              {
+                "name": "Giải nhất",
+                "count": 1,
+                "value": "10 triệu đồng/giải",
+                "benefits": "Giấy khen của Đại học Cần Thơ",
+                "quote": "- 01 giải nhất: 10 triệu đồng/giải + Giấy khen của Đại học Cần Thơ"
+              },
+              {
+                "name": "Giải nhì",
+                "count": 1,
+                "value": "7 triệu đồng/giải",
+                "benefits": "Giấy khen của Đại học Cần Thơ",
+                "quote": "- 01 giải nhì: 7 triệu đồng/giải + Giấy khen của Đại học Cần Thơ"
+              },
+              {
+                "name": "Giải ba",
+                "count": 2,
+                "value": "5 triệu đồng/giải",
+                "benefits": "Giấy khen của Đại học Cần",
+                "quote": "- 02 giải ba: 5 triệu đồng/giải + Giấy khen của Đại học Cần"
+              },
+              {
+                "name": "Giải khuyến khích",
+                "count": 6,
+                "value": "2 triệu đồng/giải",
+                "benefits": "Giấy khen của Đại học Cần Thơ",
+                "quote": "- 06 giải khuyến khích: 2 triệu đồng/giải + Giấy khen của Đại học Cần Thơ"
+              }
+            ]
+          },
+          "deliverables": [
+            {
+              "text": "Bản thuyết minh dự án được trình bày bằng Tiếng Việt, đánh máy, in trên giấy khổ A4, cỡ chữ 14, phông chữ Times New Roman, không quá 20 trang, khuyến khích sử dụng lược đồ theo mô hình kinh doanh (Canvas).",
+              "quote": "Hồ sơ đăng ký dự thi được trình bày bằng Tiếng Việt, đánh máy và in trên giấy khổ A4, cỡ chữ 14, phông chữ Times New Roman, bao gồm: ... + Bản thuyết minh dự án: Trình bày không quá 20 trang, khuyến khích sử dụng lược đồ theo các mô hình kinh doanh (như Canvas)"
+            },
+            {
+              "text": "01 video thuyết minh dự án bằng tiếng Việt với thời lượng không quá 180 giây/dự án.",
+              "quote": "+ 01 video thuyết minh dự án bằng tiếng Việt: Thời lượng video không quá 180 giây/dự án."
+            }
+          ],
+          "judging_criteria": [
+            {
+              "text": "Sự cần thiết của sản phẩm, dịch vụ đối với nhu cầu thị trường; Giá trị của sản phẩm, dịch vụ đem lại cho khách hàng, cộng đồng và xã hội; Xác định và đánh giá đúng đối tượng, phân khúc khách hàng mục tiêu của sản phẩm, dịch vụ (15 điểm)",
+              "quote": "1 Sự cần thiết của sản phẩm, dịch vụ đối với nhu cầu thị trường; Giá trị của sản phẩm, dịch vụ đem lại cho khách hàng, cộng đồng và xã hội;\nXác định và đánh giá đúng đối tượng, phân khúc khách hàng mục tiêu của sản phẩm, dịch vụ 15"
+            },
+            {
+              "text": "Tính khả thi trong sản xuất, kinh doanh: Tính hiệu quả của dự án bao gồm cơ cấu chi phí, giá thành cạnh tranh so với các loại sản phẩm, dịch vụ đã có trên thị trường; Kế hoạch sản xuất hàng hóa; Phân tích và đánh giá rủi ro; Giải pháp xây dựng các kênh phân phối hàng hóa/ dịch vụ; Kế hoạch phát triển, mở rộng thị trường (20 điểm)",
+              "quote": "2 Tính khả thi trong sản xuất, kinh doanh: Tính hiệu quả của dự án bao gồm cơ cấu chi phí, giá thành cạnh tranh so với các loại sản phẩm, dịch vụ đã có trên thị trường; Kế hoạch sản xuất hàng hóa; Phân tích và đánh giá rủi ro; Giải pháp xây dựng các kênh phân phối hàng hóa/ dịch vụ;\nKế hoạch phát triển, mở rộng thị trường 20"
+            },
+            {
+              "text": "Tính độc đáo, sáng tạo của sản phẩm, dịch vụ so với các sản phẩm đã có trên thị trường; Lợi thế cạnh tranh của sản phẩm, dịch vụ (10 điểm)",
+              "quote": "3 Tính độc đáo, sáng tạo của sản phẩm, dịch vụ so với các sản phẩm đã có trên thị trường; Lợi thế cạnh tranh của sản phẩm, dịch vụ 10"
+            },
+            {
+              "text": "Ứng dụng công nghệ mới/ chuyển đổi số (10 điểm)",
+              "quote": "4 Ứng dụng công nghệ mới/ chuyển đổi số 10"
+            },
+            {
+              "text": "Kết quả (dự kiến) của dự án: doanh thu, lợi nhuận dự kiến, khả năng tăng trưởng, tốc độ phát triển dự án (10 điểm)",
+              "quote": "5 Kết quả (dự kiến) của dự án: doanh thu, lợi nhuận dự kiến, khả năng tăng trưởng, tốc độ phát triển dự án 10"
+            },
+            {
+              "text": "Đánh giá nguồn lực thực hiện: Tính sẵn sàng tham gia của đội ngũ nhân sự, cơ cấu tổ chức bộ máy nhân sự cho dự án; Các đối tác chính, giải pháp huy động vốn để triển khai dự án (10 điểm)",
+              "quote": "6 Đánh giá nguồn lực thực hiện: Tính sẵn sàng tham gia của đội ngũ nhân sự, cơ cấu tổ chức bộ máy nhân sự cho dự án; Các đối tác chính, giải pháp huy động vốn để triển khai dự án 10"
+            },
+            {
+              "text": "Kênh truyền thông: Lập kế hoạch truyền thông tổng thể; Giải pháp truyền thông độc đáo và khác biệt… (10 điểm)",
+              "quote": "7 Kênh truyền thông: Lập kế hoạch truyền thông tổng thể; Giải pháp truyền thông độc đáo và khác biệt… 10"
+            },
+            {
+              "text": "Khả năng thuyết trình, trình bày dự án theo mô hình Canvas (10 điểm)",
+              "quote": "8 Khả năng thuyết trình, trình bày dự án theo mô hình Canvas 10"
+            },
+            {
+              "text": "Điểm quy đổi từ vòng bình chọn của Ban giám khảo (01-05 điểm)",
+              "quote": "9 Điểm quy đổi từ vòng bình chọn của Ban giám khảo 01-05"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "tdtu-innostartup-2026",
+      "sha256": "972414834a4143c9dfe327d921f1635edac2db323eceb9fb6babf81963a43818",
+      "scores": {
+        "rules": {
+          "overview_present": true,
+          "overview_coverage": 0.25,
+          "overview_problems": [
+            "length"
+          ],
+          "overview_len": 119,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            },
+            "ug1_hn": {
+              "expected": [
+                "ineligible",
+                "unknown"
+              ],
+              "got": "unknown",
+              "outcome": "correct"
+            },
+            "tdtu2": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            }
+          },
+          "deadline": "correct",
+          "opens": "correct",
+          "round_recall": 1.0,
+          "round_dates_unlabelled": [
+            "2026-12-01",
+            "2026-12-22"
+          ],
+          "registration_recall": 1.0,
+          "prize_tiers": "correct"
+        },
+        "lead_overview": {
+          "overview_present": true,
+          "overview_coverage": 0.5,
+          "overview_problems": [],
+          "overview_len": 121,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            },
+            "ug1_hn": {
+              "expected": [
+                "ineligible",
+                "unknown"
+              ],
+              "got": "unknown",
+              "outcome": "correct"
+            },
+            "tdtu2": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            }
+          },
+          "deadline": "correct",
+          "opens": "correct",
+          "round_recall": 1.0,
+          "round_dates_unlabelled": [
+            "2026-12-01",
+            "2026-12-22"
+          ],
+          "registration_recall": 1.0,
+          "prize_tiers": "correct"
+        },
+        "semantic": {
+          "overview_present": true,
+          "overview_coverage": 0.75,
+          "overview_problems": [],
+          "overview_len": 558,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            },
+            "ug1_hn": {
+              "expected": [
+                "ineligible",
+                "unknown"
+              ],
+              "got": "unknown",
+              "outcome": "correct"
+            },
+            "tdtu2": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            }
+          },
+          "deadline": "correct",
+          "opens": "correct",
+          "round_recall": 1.0,
+          "round_dates_unlabelled": [
+            "2026-12-01",
+            "2026-12-22"
+          ],
+          "registration_recall": 1.0,
+          "prize_tiers": "correct"
+        },
+        "hybrid": {
+          "overview_present": true,
+          "overview_coverage": 0.75,
+          "overview_problems": [],
+          "overview_len": 558,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            },
+            "ug1_hn": {
+              "expected": [
+                "ineligible",
+                "unknown"
+              ],
+              "got": "unknown",
+              "outcome": "correct"
+            },
+            "tdtu2": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            }
+          },
+          "deadline": "correct",
+          "opens": "correct",
+          "round_recall": 1.0,
+          "round_dates_unlabelled": [
+            "2026-12-01",
+            "2026-12-22"
+          ],
+          "registration_recall": 1.0,
+          "prize_tiers": "correct"
+        }
+      },
+      "views": {
+        "rules": {
+          "overview": "Mục tiêu của cuộc thi là trang bị kiến thức, kỹ năng và thúc đẩy tinh thần khởi nghiệp, đổi mới sáng tạo cho sinh viên.",
+          "eligibility": [
+            {
+              "kind": "other",
+              "params": {},
+              "raw_text": "- Cá nhân hoặc nhóm tác giả (tối đa 5 người). - Sinh viên đang theo học tại Trường Đại học Tôn Đức Thắng và các cơ sở giáo dục đại học trên địa bàn TP. HCM và đối tác thân hữu.",
+              "origin": "official"
+            }
+          ],
+          "deadline": "2026-11-19",
+          "opens": "2026-10-12",
+          "round_dates": [
+            "2026-12-01",
+            "2026-12-10",
+            "2026-12-22",
+            "2026-12-25",
+            "2027-01-07"
+          ],
+          "rounds": [
+            {
+              "name": "Vòng Sơ khảo",
+              "starts_on": "2026-12-01",
+              "ends_on": "2026-12-10",
+              "mode": "unknown",
+              "instructions": "Đánh giá, chọn Top 30"
+            },
+            {
+              "name": "Vòng Bán kết",
+              "starts_on": "2026-12-22",
+              "ends_on": "2026-12-25",
+              "mode": "unknown",
+              "instructions": "Trưng bày poster tại Sảnh ngoài Hội trường 10F, chọn Top 10"
+            },
+            {
+              "name": "Vòng Chung kết",
+              "starts_on": "2027-01-07",
+              "ends_on": "2027-01-07",
+              "mode": "unknown",
+              "instructions": null
+            }
+          ],
+          "links": [
+            "https://docs.google.com/forms/d/1OWamwCCj_cnKrRrJdk-tLSFCo-9RQcnme4H6bzEfWts"
+          ],
+          "prize_tiers": 4,
+          "deliverables": false,
+          "judging": false
+        },
+        "semantic": {
+          "overview": "Cuộc thi \"Tìm kiếm ý tưởng khởi nghiệp sinh viên mở rộng TDTU năm học 2026-2027\" do Trường Đại học Tôn Đức Thắng tổ chức nhằm trang bị kiến thức, kỹ năng và thúc đẩy tinh thần khởi nghiệp, đổi mới sáng tạo, cũng như khuyến khích ứng dụng khoa học công nghệ và chuyển đổi số cho sinh viên. Các dự án tham gia thuộc nhiều lĩnh vực đa dạng như trí tuệ nhân tạo, công nghiệp, nông nghiệp, giáo dục, y tế, môi trường và văn hóa xã hội. Chương trình tạo ra môi trường giao lưu học thuật giữa sinh viên TDTU và các trường đại học trên địa bàn Thành phố Hồ Chí Minh.",
+          "eligibility": [
+            {
+              "kind": "student_status",
+              "params": {
+                "levels": [
+                  "undergraduate"
+                ]
+              },
+              "raw_text": "Sinh viên đang theo học tại Trường Đại học Tôn Đức Thắng và các cơ sở giáo dục đại học trên địa bàn TP. HCM và đối tác thân hữu.",
+              "origin": "official"
+            },
+            {
+              "kind": "other",
+              "params": {},
+              "raw_text": "Sinh viên đang theo học tại Trường Đại học Tôn Đức Thắng và các cơ sở giáo dục đại học trên địa bàn TP. HCM và đối tác thân hữu.",
+              "origin": "official"
+            },
+            {
+              "kind": "other",
+              "params": {
+                "scope": "team"
+              },
+              "raw_text": "Cá nhân hoặc nhóm tác giả (tối đa 5 người).",
+              "origin": "official"
+            }
+          ],
+          "deadline": "2026-11-19",
+          "opens": "2026-10-12",
+          "round_dates": [
+            "2026-12-01",
+            "2026-12-10",
+            "2026-12-22",
+            "2026-12-25",
+            "2027-01-07"
+          ],
+          "rounds": [
+            {
+              "kind": "round",
+              "name": "Vòng Sơ khảo",
+              "starts_on": "2026-12-01",
+              "ends_on": "2026-12-10",
+              "mode": "unknown",
+              "location": null,
+              "instructions": "Đánh giá, chọn Top 30",
+              "deliverables": null,
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "planned",
+              "time": null,
+              "timezone": null
+            },
+            {
+              "kind": "round",
+              "name": "Vòng Bán kết",
+              "starts_on": "2026-12-22",
+              "ends_on": "2026-12-25",
+              "mode": "offline",
+              "location": "Sảnh ngoài Hội trường 10F",
+              "instructions": "Trưng bày poster tại Sảnh ngoài Hội trường 10F, chọn Top 10",
+              "deliverables": "Poster",
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "planned",
+              "time": null,
+              "timezone": null
+            },
+            {
+              "kind": "round",
+              "name": "Vòng Chung kết",
+              "starts_on": "2027-01-07",
+              "ends_on": "2027-01-07",
+              "mode": "offline",
+              "location": "Hội trường 10F, Trường Đại học Tôn Đức Thắng",
+              "instructions": "Thi chung kết cuộc thi",
+              "deliverables": null,
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "planned",
+              "time": null,
+              "timezone": null
+            }
+          ],
+          "links": [
+            "https://docs.google.com/forms/d/1OWamwCCj_cnKrRrJdk-tLSFCo-9RQcnme4H6bzEfWts"
+          ],
+          "prize_tiers": 4,
+          "deliverables": true,
+          "judging": false
+        },
+        "hybrid": {
+          "overview": "Cuộc thi \"Tìm kiếm ý tưởng khởi nghiệp sinh viên mở rộng TDTU năm học 2026-2027\" do Trường Đại học Tôn Đức Thắng tổ chức nhằm trang bị kiến thức, kỹ năng và thúc đẩy tinh thần khởi nghiệp, đổi mới sáng tạo, cũng như khuyến khích ứng dụng khoa học công nghệ và chuyển đổi số cho sinh viên. Các dự án tham gia thuộc nhiều lĩnh vực đa dạng như trí tuệ nhân tạo, công nghiệp, nông nghiệp, giáo dục, y tế, môi trường và văn hóa xã hội. Chương trình tạo ra môi trường giao lưu học thuật giữa sinh viên TDTU và các trường đại học trên địa bàn Thành phố Hồ Chí Minh.",
+          "eligibility": [
+            {
+              "kind": "student_status",
+              "params": {
+                "levels": [
+                  "undergraduate"
+                ]
+              },
+              "raw_text": "Sinh viên đang theo học tại Trường Đại học Tôn Đức Thắng và các cơ sở giáo dục đại học trên địa bàn TP. HCM và đối tác thân hữu.",
+              "origin": "official"
+            },
+            {
+              "kind": "other",
+              "params": {},
+              "raw_text": "Sinh viên đang theo học tại Trường Đại học Tôn Đức Thắng và các cơ sở giáo dục đại học trên địa bàn TP. HCM và đối tác thân hữu.",
+              "origin": "official"
+            },
+            {
+              "kind": "other",
+              "params": {
+                "scope": "team"
+              },
+              "raw_text": "Cá nhân hoặc nhóm tác giả (tối đa 5 người).",
+              "origin": "official"
+            }
+          ],
+          "deadline": "2026-11-19",
+          "opens": "2026-10-12",
+          "round_dates": [
+            "2026-12-01",
+            "2026-12-10",
+            "2026-12-22",
+            "2026-12-25",
+            "2027-01-07"
+          ],
+          "rounds": [
+            {
+              "kind": "round",
+              "name": "Vòng Sơ khảo",
+              "starts_on": "2026-12-01",
+              "ends_on": "2026-12-10",
+              "mode": "unknown",
+              "location": null,
+              "instructions": "Đánh giá, chọn Top 30",
+              "deliverables": null,
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "planned",
+              "time": null,
+              "timezone": null
+            },
+            {
+              "kind": "round",
+              "name": "Vòng Bán kết",
+              "starts_on": "2026-12-22",
+              "ends_on": "2026-12-25",
+              "mode": "offline",
+              "location": "Sảnh ngoài Hội trường 10F",
+              "instructions": "Trưng bày poster tại Sảnh ngoài Hội trường 10F, chọn Top 10",
+              "deliverables": "Poster",
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "planned",
+              "time": null,
+              "timezone": null
+            },
+            {
+              "kind": "round",
+              "name": "Vòng Chung kết",
+              "starts_on": "2027-01-07",
+              "ends_on": "2027-01-07",
+              "mode": "offline",
+              "location": "Hội trường 10F, Trường Đại học Tôn Đức Thắng",
+              "instructions": "Thi chung kết cuộc thi",
+              "deliverables": null,
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "planned",
+              "time": null,
+              "timezone": null
+            }
+          ],
+          "links": [
+            "https://docs.google.com/forms/d/1OWamwCCj_cnKrRrJdk-tLSFCo-9RQcnme4H6bzEfWts"
+          ],
+          "prize_tiers": 4,
+          "deliverables": true,
+          "judging": false
+        }
+      },
+      "semantic": {
+        "overview": "Cuộc thi \"Tìm kiếm ý tưởng khởi nghiệp sinh viên mở rộng TDTU năm học 2026-2027\" do Trường Đại học Tôn Đức Thắng tổ chức nhằm trang bị kiến thức, kỹ năng và thúc đẩy tinh thần khởi nghiệp, đổi mới sáng tạo, cũng như khuyến khích ứng dụng khoa học công nghệ và chuyển đổi số cho sinh viên. Các dự án tham gia thuộc nhiều lĩnh vực đa dạng như trí tuệ nhân tạo, công nghiệp, nông nghiệp, giáo dục, y tế, môi trường và văn hóa xã hội. Chương trình tạo ra môi trường giao lưu học thuật giữa sinh viên TDTU và các trường đại học trên địa bàn Thành phố Hồ Chí Minh.",
+        "overview_points": [
+          {
+            "point": "Cuộc thi do Trường Đại học Tôn Đức Thắng (TDTU) tổ chức.",
+            "quote": "Trường Đại học Tôn Đức Thắng (TDTU) tổ chức Cuộc thi “Tìm kiếm ý tưởng khởi nghiệp sinh viên mở rộng TDTU năm học 2026–2027” với thông tin chi tiết như sau:"
+          },
+          {
+            "point": "Các lĩnh vực dự thi bao gồm AI và chuyển đổi số; Công nghiệp, chế tạo sản phẩm; Nông nghiệp và thực phẩm; Giáo dục, du lịch, dịch vụ, tài chính; Y tế, chăm sóc sức khỏe, công nghệ làm đẹp; Môi trường và phát triển bền vững; Văn hóa, sáng tạo, xã hội; Kinh doanh tạo tác động xã hội.",
+            "quote": "- AI và chuyển đổi số;\n- Công nghiệp, chế tạo sản phẩm;\n- Nông nghiệp và thực phẩm;\n- Giáo dục, du lịch, dịch vụ, tài chính;\n- Y tế, chăm sóc sức khỏe, công nghệ làm đẹp;\n- Môi trường và phát triển bền vững;\n- Văn hóa, sáng tạo, xã hội;\n- Kinh doanh tạo tác động xã hội."
+          },
+          {
+            "point": "Mục đích nhằm trang bị kiến thức, kỹ năng và thúc đẩy tinh thần khởi nghiệp, đổi mới sáng tạo cho sinh viên, khuyến khích ứng dụng khoa học công nghệ, chuyển đổi số và tạo môi trường giao lưu giữa sinh viên TDTU và các trường đại học trên địa bàn TP.HCM.",
+            "quote": "Nhằm trang bị kiến thức, kỹ năng và thúc đẩy tinh thần khởi nghiệp, đổi mới sáng tạo cho sinh viên; khuyến khích ứng dụng khoa học công nghệ, chuyển đổi số trong quá trình hình thành và phát triển các dự án; tạo môi trường giao lưu giữa sinh viên TDTU và các trường đại học trên địa bàn TP.HCM"
+          }
+        ],
+        "audiences": [
+          {
+            "description": "Sinh viên đang theo học tại Trường Đại học Tôn Đức Thắng và các cơ sở giáo dục đại học trên địa bàn TP. HCM và đối tác thân hữu.",
+            "quote": "Sinh viên đang theo học tại Trường Đại học Tôn Đức Thắng và các cơ sở giáo dục đại học trên địa bàn TP. HCM và đối tác thân hữu.",
+            "conditions": [
+              {
+                "kind": "student_status",
+                "values": [
+                  "undergraduate"
+                ],
+                "min": null,
+                "max": null,
+                "text": "Sinh viên đang theo học tại Trường Đại học Tôn Đức Thắng và các cơ sở giáo dục đại học trên địa bàn TP. HCM và đối tác thân hữu."
+              },
+              {
+                "kind": "other",
+                "values": [],
+                "min": null,
+                "max": null,
+                "text": "Sinh viên đang theo học tại Trường Đại học Tôn Đức Thắng và các cơ sở giáo dục đại học trên địa bàn TP. HCM và đối tác thân hữu."
+              }
+            ]
+          }
+        ],
+        "team_rules": [
+          {
+            "text": "Cá nhân hoặc nhóm tác giả (tối đa 5 người).",
+            "quote": "- Cá nhân hoặc nhóm tác giả (tối đa 5 người)."
+          }
+        ],
+        "exclusions": [],
+        "milestones": [
+          {
+            "kind": "registration_deadline",
+            "name": "Đăng ký & tiếp nhận hồ sơ",
+            "start": "2026-10-12",
+            "end": "2026-11-19",
+            "time": null,
+            "timezone": null,
+            "status": "planned",
+            "mode": "unknown",
+            "location": null,
+            "activities": "Đăng ký và nộp hồ sơ tham gia cuộc thi",
+            "deliverables": null,
+            "resources": [
+              {
+                "url": "https://docs.google.com/forms/d/1OWamwCCj_cnKrRrJdk-tLSFCo-9RQcnme4H6bzEfWts",
+                "label": "Sinh viên/Đội thi đăng ký trực tuyến: Tải và gửi hồ sơ qua biểu mẫu do Trung tâm quản lý tại đây."
+              }
+            ],
+            "quote": "- Đăng ký & tiếp nhận hồ sơ: Từ ngày 12/10/2026 đến trước ngày 19/11/2026."
+          },
+          {
+            "kind": "round",
+            "name": "Vòng Sơ khảo",
+            "start": "2026-12-01",
+            "end": "2026-12-10",
+            "time": null,
+            "timezone": null,
+            "status": "planned",
+            "mode": "unknown",
+            "location": null,
+            "activities": "Đánh giá, chọn Top 30",
+            "deliverables": null,
+            "resources": [],
+            "quote": "- Vòng Sơ khảo: Từ ngày 01/12/2026 đến ngày 10/12/2026 (Đánh giá, chọn Top 30)."
+          },
+          {
+            "kind": "round",
+            "name": "Vòng Bán kết",
+            "start": "2026-12-22",
+            "end": "2026-12-25",
+            "time": null,
+            "timezone": null,
+            "status": "planned",
+            "mode": "offline",
+            "location": "Sảnh ngoài Hội trường 10F",
+            "activities": "Trưng bày poster tại Sảnh ngoài Hội trường 10F, chọn Top 10",
+            "deliverables": "Poster",
+            "resources": [],
+            "quote": "- Vòng Bán kết: Từ ngày 22/12/2026 đến ngày 25/12/2026 (Trưng bày poster tại Sảnh ngoài Hội trường 10F, chọn Top 10)."
+          },
+          {
+            "kind": "round",
+            "name": "Vòng Chung kết",
+            "start": "2027-01-07",
+            "end": "2027-01-07",
+            "time": null,
+            "timezone": null,
+            "status": "planned",
+            "mode": "offline",
+            "location": "Hội trường 10F, Trường Đại học Tôn Đức Thắng",
+            "activities": "Thi chung kết cuộc thi",
+            "deliverables": null,
+            "resources": [],
+            "quote": "- Vòng Chung kết: Từ 13h00 – 19h00 ngày 07/01/2027 (Thứ Năm) tại Hội trường 10F, Trường Đại học Tôn Đức Thắng."
+          }
+        ],
+        "registration": [
+          {
+            "url": "https://docs.google.com/forms/d/1OWamwCCj_cnKrRrJdk-tLSFCo-9RQcnme4H6bzEfWts",
+            "audience": "Sinh viên/Đội thi",
+            "quote": "- Sinh viên/Đội thi đăng ký trực tuyến: Tải và gửi hồ sơ qua biểu mẫu do Trung tâm quản lý tại đây."
+          }
+        ],
+        "prize_tiers": [
+          {
+            "name": "Giải Nhất",
+            "count": 1,
+            "value": "10.000.000 đồng",
+            "benefits": "Giấy chứng nhận, giải thưởng từ nhà tài trợ (nếu có) và cơ hội kết nối với các quỹ đầu tư, tổ chức hỗ trợ khởi nghiệp.",
+            "track": null,
+            "quote": "- 01 Giải Nhất: Giấy chứng nhận, hiện kim 10.000.000 đồng, giải thưởng từ nhà tài trợ (nếu có) và cơ hội kết nối với các quỹ đầu tư, tổ chức hỗ trợ khởi nghiệp."
+          },
+          {
+            "name": "Giải Nhì",
+            "count": 1,
+            "value": "8.000.000 đồng",
+            "benefits": "Giấy chứng nhận, giải thưởng từ nhà tài trợ (nếu có) và cơ hội kết nối với các quỹ đầu tư, tổ chức hỗ trợ khởi nghiệp.",
+            "track": null,
+            "quote": "- 01 Giải Nhì: Giấy chứng nhận, hiện kim 8.000.000 đồng, giải thưởng từ nhà tài trợ (nếu có) và cơ hội kết nối với các quỹ đầu tư, tổ chức hỗ trợ khởi nghiệp."
+          },
+          {
+            "name": "Giải Ba",
+            "count": 1,
+            "value": "5.000.000 đồng",
+            "benefits": "Giấy chứng nhận, giải thưởng từ nhà tài trợ (nếu có) và cơ hội kết nối với các quỹ đầu tư, tổ chức hỗ trợ khởi nghiệp.",
+            "track": null,
+            "quote": "- 01 Giải Ba: Giấy chứng nhận, hiện kim 5.000.000 đồng, giải thưởng từ nhà tài trợ (nếu có) và cơ hội kết nối với các quỹ đầu tư, tổ chức hỗ trợ khởi nghiệp."
+          },
+          {
+            "name": "Giải Khuyến khích",
+            "count": 2,
+            "value": "3.000.000 đồng",
+            "benefits": "Giấy chứng nhận và giải thưởng từ nhà tài trợ (nếu có).",
+            "track": null,
+            "quote": "- 02 Giải Khuyến khích: Giấy chứng nhận, hiện kim 3.000.000 đồng và giải thưởng từ nhà tài trợ (nếu có)."
+          }
+        ],
+        "prize_total": null,
+        "deliverables": [
+          {
+            "text": "Hồ sơ đăng ký dự thi (nộp trực tiếp hoặc qua biểu mẫu trực tuyến).",
+            "quote": "- Sinh viên/Đội thi đăng ký trực tiếp: Nộp hồ sơ tại Văn phòng Trung tâm Hợp tác doanh nghiệp và Khởi nghiệp (Phòng C003, Trường Đại học Tôn Đức Thắng).\n- Sinh viên/Đội thi đăng ký trực tuyến: Tải và gửi hồ sơ qua biểu mẫu do Trung tâm quản lý tại đây."
+          }
+        ],
+        "judging_criteria": [],
+        "competition_name": "Cuộc thi \"Tìm kiếm ý tưởng khởi nghiệp sinh viên mở rộng TDTU năm học 2026-2027\" (TDTU's InnoStartup Challenge 2026-2027)",
+        "rejected": [
+          {
+            "kind": "audience",
+            "reason": "restriction_not_modelled:location",
+            "item": {
+              "description": "Sinh viên đang theo học tại Trường Đại học Tôn Đức Thắng và các cơ sở giáo dục đại học trên địa bàn TP. HCM và đối tác thân hữu.",
+              "quote": "Sinh viên đang theo học tại Trường Đại học Tôn Đức Thắng và các cơ sở giáo dục đại học trên địa bàn TP. HCM và đối tác thân hữu.",
+              "conditions": [
+                {
+                  "kind": "student_status",
+                  "values": [
+                    "undergraduate"
+                  ],
+                  "min": null,
+                  "max": null,
+                  "text": "Sinh viên đang theo học tại Trường Đại học Tôn Đức Thắng và các cơ sở giáo dục đại học trên địa bàn TP. HCM và đối tác thân hữu."
+                }
+              ]
+            }
+          }
+        ],
+        "usage": {
+          "input_tokens": 2624,
+          "output_tokens": 2518,
+          "ms": 5955,
+          "calls": 1
+        },
+        "raw": {
+          "competition_name": "Cuộc thi \"Tìm kiếm ý tưởng khởi nghiệp sinh viên mở rộng TDTU năm học 2026-2027\" (TDTU's InnoStartup Challenge 2026-2027)",
+          "overview_points": [
+            {
+              "point": "Cuộc thi do Trường Đại học Tôn Đức Thắng (TDTU) tổ chức.",
+              "quote": "Trường Đại học Tôn Đức Thắng (TDTU) tổ chức Cuộc thi “Tìm kiếm ý tưởng khởi nghiệp sinh viên mở rộng TDTU năm học 2026–2027” với thông tin chi tiết như sau:"
+            },
+            {
+              "point": "Các lĩnh vực dự thi bao gồm AI và chuyển đổi số; Công nghiệp, chế tạo sản phẩm; Nông nghiệp và thực phẩm; Giáo dục, du lịch, dịch vụ, tài chính; Y tế, chăm sóc sức khỏe, công nghệ làm đẹp; Môi trường và phát triển bền vững; Văn hóa, sáng tạo, xã hội; Kinh doanh tạo tác động xã hội.",
+              "quote": "- AI và chuyển đổi số;\n- Công nghiệp, chế tạo sản phẩm;\n- Nông nghiệp và thực phẩm;\n- Giáo dục, du lịch, dịch vụ, tài chính;\n- Y tế, chăm sóc sức khỏe, công nghệ làm đẹp;\n- Môi trường và phát triển bền vững;\n- Văn hóa, sáng tạo, xã hội;\n- Kinh doanh tạo tác động xã hội."
+            },
+            {
+              "point": "Mục đích nhằm trang bị kiến thức, kỹ năng và thúc đẩy tinh thần khởi nghiệp, đổi mới sáng tạo cho sinh viên, khuyến khích ứng dụng khoa học công nghệ, chuyển đổi số và tạo môi trường giao lưu giữa sinh viên TDTU và các trường đại học trên địa bàn TP.HCM.",
+              "quote": "Nhằm trang bị kiến thức, kỹ năng và thúc đẩy tinh thần khởi nghiệp, đổi mới sáng tạo cho sinh viên; khuyến khích ứng dụng khoa học công nghệ, chuyển đổi số trong quá trình hình thành và phát triển các dự án; tạo môi trường giao lưu giữa sinh viên TDTU và các trường đại học trên địa bàn TP.HCM"
+            }
+          ],
+          "overview": "Cuộc thi \"Tìm kiếm ý tưởng khởi nghiệp sinh viên mở rộng TDTU năm học 2026-2027\" do Trường Đại học Tôn Đức Thắng tổ chức nhằm trang bị kiến thức, kỹ năng và thúc đẩy tinh thần khởi nghiệp, đổi mới sáng tạo, cũng như khuyến khích ứng dụng khoa học công nghệ và chuyển đổi số cho sinh viên. Các dự án tham gia thuộc nhiều lĩnh vực đa dạng như trí tuệ nhân tạo, công nghiệp, nông nghiệp, giáo dục, y tế, môi trường và văn hóa xã hội. Chương trình tạo ra môi trường giao lưu học thuật giữa sinh viên TDTU và các trường đại học trên địa bàn Thành phố Hồ Chí Minh.",
+          "eligibility": {
+            "audiences": [
+              {
+                "description": "Sinh viên đang theo học tại Trường Đại học Tôn Đức Thắng và các cơ sở giáo dục đại học trên địa bàn TP. HCM và đối tác thân hữu.",
+                "quote": "Sinh viên đang theo học tại Trường Đại học Tôn Đức Thắng và các cơ sở giáo dục đại học trên địa bàn TP. HCM và đối tác thân hữu.",
+                "conditions": [
+                  {
+                    "kind": "student_status",
+                    "values": [
+                      "undergraduate"
+                    ],
+                    "min": null,
+                    "max": null,
+                    "text": "Sinh viên đang theo học tại Trường Đại học Tôn Đức Thắng và các cơ sở giáo dục đại học trên địa bàn TP. HCM và đối tác thân hữu."
+                  }
+                ]
+              }
+            ],
+            "team_rules": [
+              {
+                "text": "Cá nhân hoặc nhóm tác giả (tối đa 5 người).",
+                "quote": "- Cá nhân hoặc nhóm tác giả (tối đa 5 người)."
+              }
+            ],
+            "exclusions": []
+          },
+          "milestones": [
+            {
+              "kind": "registration_deadline",
+              "name": "Đăng ký & tiếp nhận hồ sơ",
+              "start": "2026-10-12",
+              "end": "2026-11-19",
+              "time": "17:00",
+              "timezone": null,
+              "status": "planned",
+              "mode": "unknown",
+              "location": null,
+              "activities": "Đăng ký và nộp hồ sơ tham gia cuộc thi",
+              "deliverables": null,
+              "links": [
+                1
+              ],
+              "quote": "- Đăng ký & tiếp nhận hồ sơ: Từ ngày 12/10/2026 đến trước ngày 19/11/2026."
+            },
+            {
+              "kind": "round",
+              "name": "Vòng Sơ khảo",
+              "start": "2026-12-01",
+              "end": "2026-12-10",
+              "time": null,
+              "timezone": null,
+              "status": "planned",
+              "mode": "unknown",
+              "location": null,
+              "activities": "Đánh giá, chọn Top 30",
+              "deliverables": null,
+              "links": [],
+              "quote": "- Vòng Sơ khảo: Từ ngày 01/12/2026 đến ngày 10/12/2026 (Đánh giá, chọn Top 30)."
+            },
+            {
+              "kind": "round",
+              "name": "Vòng Bán kết",
+              "start": "2026-12-22",
+              "end": "2026-12-25",
+              "time": null,
+              "timezone": null,
+              "status": "planned",
+              "mode": "offline",
+              "location": "Sảnh ngoài Hội trường 10F",
+              "activities": "Trưng bày poster tại Sảnh ngoài Hội trường 10F, chọn Top 10",
+              "deliverables": "Poster",
+              "links": [],
+              "quote": "- Vòng Bán kết: Từ ngày 22/12/2026 đến ngày 25/12/2026 (Trưng bày poster tại Sảnh ngoài Hội trường 10F, chọn Top 10)."
+            },
+            {
+              "kind": "round",
+              "name": "Vòng Chung kết",
+              "start": "2027-01-07",
+              "end": "2027-01-07",
+              "time": "13:00 - 19:00",
+              "timezone": null,
+              "status": "planned",
+              "mode": "offline",
+              "location": "Hội trường 10F, Trường Đại học Tôn Đức Thắng",
+              "activities": "Thi chung kết cuộc thi",
+              "deliverables": null,
+              "links": [],
+              "quote": "- Vòng Chung kết: Từ 13h00 – 19h00 ngày 07/01/2027 (Thứ Năm) tại Hội trường 10F, Trường Đại học Tôn Đức Thắng."
+            }
+          ],
+          "registration": [
+            {
+              "audience": "Sinh viên/Đội thi",
+              "link": 1,
+              "quote": "- Sinh viên/Đội thi đăng ký trực tuyến: Tải và gửi hồ sơ qua biểu mẫu do Trung tâm quản lý tại đây."
+            }
+          ],
+          "prizes": {
+            "total": null,
+            "total_quote": null,
+            "tiers": [
+              {
+                "name": "Giải Nhất",
+                "count": 1,
+                "value": "10.000.000 đồng",
+                "benefits": "Giấy chứng nhận, giải thưởng từ nhà tài trợ (nếu có) và cơ hội kết nối với các quỹ đầu tư, tổ chức hỗ trợ khởi nghiệp.",
+                "track": null,
+                "quote": "- 01 Giải Nhất: Giấy chứng nhận, hiện kim 10.000.000 đồng, giải thưởng từ nhà tài trợ (nếu có) và cơ hội kết nối với các quỹ đầu tư, tổ chức hỗ trợ khởi nghiệp."
+              },
+              {
+                "name": "Giải Nhì",
+                "count": 1,
+                "value": "8.000.000 đồng",
+                "benefits": "Giấy chứng nhận, giải thưởng từ nhà tài trợ (nếu có) và cơ hội kết nối với các quỹ đầu tư, tổ chức hỗ trợ khởi nghiệp.",
+                "track": null,
+                "quote": "- 01 Giải Nhì: Giấy chứng nhận, hiện kim 8.000.000 đồng, giải thưởng từ nhà tài trợ (nếu có) và cơ hội kết nối với các quỹ đầu tư, tổ chức hỗ trợ khởi nghiệp."
+              },
+              {
+                "name": "Giải Ba",
+                "count": 1,
+                "value": "5.000.000 đồng",
+                "benefits": "Giấy chứng nhận, giải thưởng từ nhà tài trợ (nếu có) và cơ hội kết nối với các quỹ đầu tư, tổ chức hỗ trợ khởi nghiệp.",
+                "track": null,
+                "quote": "- 01 Giải Ba: Giấy chứng nhận, hiện kim 5.000.000 đồng, giải thưởng từ nhà tài trợ (nếu có) và cơ hội kết nối với các quỹ đầu tư, tổ chức hỗ trợ khởi nghiệp."
+              },
+              {
+                "name": "Giải Khuyến khích",
+                "count": 2,
+                "value": "3.000.000 đồng",
+                "benefits": "Giấy chứng nhận và giải thưởng từ nhà tài trợ (nếu có).",
+                "track": null,
+                "quote": "- 02 Giải Khuyến khích: Giấy chứng nhận, hiện kim 3.000.000 đồng và giải thưởng từ nhà tài trợ (nếu có)."
+              }
+            ]
+          },
+          "deliverables": [
+            {
+              "text": "Hồ sơ đăng ký dự thi (nộp trực tiếp hoặc qua biểu mẫu trực tuyến).",
+              "quote": "- Sinh viên/Đội thi đăng ký trực tiếp: Nộp hồ sơ tại Văn phòng Trung tâm Hợp tác doanh nghiệp và Khởi nghiệp (Phòng C003, Trường Đại học Tôn Đức Thắng).\n- Sinh viên/Đội thi đăng ký trực tuyến: Tải và gửi hồ sơ qua biểu mẫu do Trung tâm quản lý tại đây."
+            }
+          ],
+          "judging_criteria": []
+        }
+      }
+    },
+    {
+      "key": "olympic-english-2026",
+      "sha256": "33736316675cdf48dc429ec28e044d7cc141a9a1b17539fe727ad5c253f1f1e1",
+      "scores": {
+        "rules": {
+          "overview_present": false,
+          "overview_coverage": 0.0,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "eligible",
+              "outcome": "correct"
+            },
+            "ug1_hn": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "eligible",
+              "outcome": "correct"
+            },
+            "tdtu2": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "eligible",
+              "outcome": "correct"
+            }
+          },
+          "deadline": "missed",
+          "opens": "missed",
+          "round_recall": null,
+          "round_dates_unlabelled": [],
+          "registration_recall": null
+        },
+        "lead_overview": {
+          "overview_present": false,
+          "overview_coverage": 0.0,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "eligible",
+              "outcome": "correct"
+            },
+            "ug1_hn": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "eligible",
+              "outcome": "correct"
+            },
+            "tdtu2": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "eligible",
+              "outcome": "correct"
+            }
+          },
+          "deadline": "missed",
+          "opens": "missed",
+          "round_recall": null,
+          "round_dates_unlabelled": [],
+          "registration_recall": null
+        },
+        "semantic": {
+          "overview_present": true,
+          "overview_coverage": 1.0,
+          "overview_problems": [],
+          "overview_len": 501,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            },
+            "ug1_hn": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            },
+            "tdtu2": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            }
+          },
+          "deadline": "missed",
+          "opens": "missed",
+          "round_recall": null,
+          "round_dates_unlabelled": [
+            "2026-11-27"
+          ],
+          "registration_recall": null
+        },
+        "hybrid": {
+          "overview_present": true,
+          "overview_coverage": 1.0,
+          "overview_problems": [],
+          "overview_len": 501,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            },
+            "ug1_hn": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            },
+            "tdtu2": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_self_check"
+            }
+          },
+          "deadline": "missed",
+          "opens": "missed",
+          "round_recall": null,
+          "round_dates_unlabelled": [
+            "2026-11-27"
+          ],
+          "registration_recall": null
+        }
+      },
+      "views": {
+        "rules": {
+          "overview": null,
+          "eligibility": [
+            {
+              "kind": "student_status",
+              "params": {
+                "levels": [
+                  "undergraduate"
+                ]
+              },
+              "raw_text": "Sân chơi tiếng Anh trực tuyến dành cho học sinh, sinh viên cả nước.",
+              "origin": "official"
+            }
+          ],
+          "deadline": null,
+          "opens": null,
+          "round_dates": [
+            "2026-11-23",
+            "2027-02-28"
+          ],
+          "rounds": [
+            {
+              "name": "Vòng sơ loại",
+              "starts_on": "2026-11-23",
+              "ends_on": "2027-02-28",
+              "mode": "unknown",
+              "instructions": null
+            },
+            {
+              "name": "Vòng sơ loại 27/11/2026",
+              "starts_on": "2027-02-28",
+              "ends_on": "2027-02-28",
+              "mode": "online",
+              "instructions": null
+            }
+          ],
+          "links": [
+            "https://hoatdong.hoisinhvien.com.vn/olympicenglish/dang-ky"
+          ],
+          "prize_tiers": 0,
+          "deliverables": false,
+          "judging": false
+        },
+        "semantic": {
+          "overview": "Hội thi Olympic tiếng Anh học sinh, sinh viên toàn quốc là cuộc thi trực tuyến do Trung ương Đoàn TNCS Hồ Chí Minh, Trung ương Hội Sinh viên Việt Nam, Trung tâm Hỗ trợ và Phát triển Sinh viên Việt Nam và IIG Việt Nam phối hợp tổ chức nhằm thúc đẩy năng lực ngoại ngữ. Thí sinh tham gia tranh tài qua các bài thi đánh giá kỹ năng Nghe hiểu và Đọc hiểu theo định hướng TOEIC. Những thí sinh đạt thành tích tốt có cơ hội nhận Giấy chứng nhận xác thực cùng nhiều quyền lợi hỗ trợ thi chứng chỉ chuyên sâu.",
+          "eligibility": [
+            {
+              "kind": "student_status",
+              "params": {
+                "levels": [
+                  "graduate",
+                  "high_school",
+                  "undergraduate"
+                ]
+              },
+              "raw_text": "Sinh viên các trường cao đẳng, đại học, học viện và học sinh trung học phổ thông, trung tâm giáo dục nghề nghiệp - giáo dục thường xuyên",
+              "origin": "official"
+            },
+            {
+              "kind": "other",
+              "params": {
+                "disciplines_text": []
+              },
+              "raw_text": "trừ ngành ngôn ngữ Anh, sư phạm tiếng Anh và các ngành chuyên sâu về tiếng Anh và lớp chuyên Anh",
+              "origin": "official"
+            }
+          ],
+          "deadline": null,
+          "opens": null,
+          "round_dates": [
+            "2026-11-27",
+            "2027-02-28"
+          ],
+          "rounds": [
+            {
+              "kind": "round",
+              "name": "Vòng sơ loại",
+              "starts_on": "2026-11-27",
+              "ends_on": "2027-02-28",
+              "mode": "online",
+              "location": null,
+              "instructions": "Thi trực tuyến – nhận Giấy chứng nhận",
+              "deliverables": null,
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "actual",
+              "time": null,
+              "timezone": null
+            }
+          ],
+          "links": [],
+          "prize_tiers": 4,
+          "deliverables": true,
+          "judging": false
+        },
+        "hybrid": {
+          "overview": "Hội thi Olympic tiếng Anh học sinh, sinh viên toàn quốc là cuộc thi trực tuyến do Trung ương Đoàn TNCS Hồ Chí Minh, Trung ương Hội Sinh viên Việt Nam, Trung tâm Hỗ trợ và Phát triển Sinh viên Việt Nam và IIG Việt Nam phối hợp tổ chức nhằm thúc đẩy năng lực ngoại ngữ. Thí sinh tham gia tranh tài qua các bài thi đánh giá kỹ năng Nghe hiểu và Đọc hiểu theo định hướng TOEIC. Những thí sinh đạt thành tích tốt có cơ hội nhận Giấy chứng nhận xác thực cùng nhiều quyền lợi hỗ trợ thi chứng chỉ chuyên sâu.",
+          "eligibility": [
+            {
+              "kind": "student_status",
+              "params": {
+                "levels": [
+                  "graduate",
+                  "high_school",
+                  "undergraduate"
+                ]
+              },
+              "raw_text": "Sinh viên các trường cao đẳng, đại học, học viện và học sinh trung học phổ thông, trung tâm giáo dục nghề nghiệp - giáo dục thường xuyên",
+              "origin": "official"
+            },
+            {
+              "kind": "other",
+              "params": {
+                "disciplines_text": []
+              },
+              "raw_text": "trừ ngành ngôn ngữ Anh, sư phạm tiếng Anh và các ngành chuyên sâu về tiếng Anh và lớp chuyên Anh",
+              "origin": "official"
+            }
+          ],
+          "deadline": null,
+          "opens": null,
+          "round_dates": [
+            "2026-11-27",
+            "2027-02-28"
+          ],
+          "rounds": [
+            {
+              "kind": "round",
+              "name": "Vòng sơ loại",
+              "starts_on": "2026-11-27",
+              "ends_on": "2027-02-28",
+              "mode": "online",
+              "location": null,
+              "instructions": "Thi trực tuyến – nhận Giấy chứng nhận",
+              "deliverables": null,
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "actual",
+              "time": null,
+              "timezone": null
+            }
+          ],
+          "links": [
+            "https://hoatdong.hoisinhvien.com.vn/olympicenglish/dang-ky"
+          ],
+          "prize_tiers": 4,
+          "deliverables": true,
+          "judging": false
+        }
+      },
+      "semantic": {
+        "overview": "Hội thi Olympic tiếng Anh học sinh, sinh viên toàn quốc là cuộc thi trực tuyến do Trung ương Đoàn TNCS Hồ Chí Minh, Trung ương Hội Sinh viên Việt Nam, Trung tâm Hỗ trợ và Phát triển Sinh viên Việt Nam và IIG Việt Nam phối hợp tổ chức nhằm thúc đẩy năng lực ngoại ngữ. Thí sinh tham gia tranh tài qua các bài thi đánh giá kỹ năng Nghe hiểu và Đọc hiểu theo định hướng TOEIC. Những thí sinh đạt thành tích tốt có cơ hội nhận Giấy chứng nhận xác thực cùng nhiều quyền lợi hỗ trợ thi chứng chỉ chuyên sâu.",
+        "overview_points": [
+          {
+            "point": "Sân chơi tiếng Anh trực tuyến dành cho học sinh, sinh viên cả nước với bài thi theo định hướng TOEIC gồm Nghe hiểu và Đọc hiểu, thang 200 điểm.",
+            "quote": "Sân chơi tiếng Anh trực tuyến dành cho học sinh, sinh viên cả nước. Bài thi theo định hướng TOEIC gồm Nghe hiểu và Đọc hiểu, thang 200 điểm."
+          },
+          {
+            "point": "Do Trung ương Đoàn TNCS Hồ Chí Minh, Trung ương Hội Sinh viên Việt Nam, Trung tâm Hỗ trợ và Phát triển Sinh viên Việt Nam và IIG Việt Nam tổ chức.",
+            "quote": "Trung ương Đoàn TNCS Hồ Chí Minh\nTrung ương Hội Sinh viên Việt Nam\nTrung tâm Hỗ trợ và Phát triển Sinh viên Việt Nam\nIIG Việt Nam"
+          },
+          {
+            "point": "Thí sinh hoàn thành số lượt thi quy định có cơ hội nhận Giấy chứng nhận của Trung ương Hội Sinh viên Việt Nam có mã QR xác thực để xét tiêu chí danh hiệu.",
+            "quote": "Giấy chứng nhận của Trung ương Hội Sinh viên Việt Nam\nCó mã QR xác thực, dùng làm minh chứng xét tiêu chí “Hội nhập tốt” của danh hiệu Sinh viên 5 tốt và “Học tập tốt” của danh hiệu Học sinh 3 tốt."
+          }
+        ],
+        "audiences": [
+          {
+            "description": "Sinh viên các trường cao đẳng, đại học, học viện (trừ ngành ngôn ngữ Anh, sư phạm tiếng Anh và các ngành chuyên sâu về tiếng Anh) và học sinh trung học phổ thông, trung tâm giáo dục nghề nghiệp - giáo dục thường xuyên (trừ lớp chuyên Anh).",
+            "quote": "Sinh viên các trường cao đẳng, đại học, học viện (trừ ngành ngôn ngữ Anh, sư phạm tiếng Anh và các ngành chuyên sâu về tiếng Anh) và học sinh trung học phổ thông, trung tâm giáo dục nghề nghiệp - giáo dục thường xuyên (trừ lớp chuyên Anh).",
+            "conditions": [
+              {
+                "kind": "student_status",
+                "values": [
+                  "high_school",
+                  "college",
+                  "undergraduate",
+                  "graduate"
+                ],
+                "min": null,
+                "max": null,
+                "text": "Sinh viên các trường cao đẳng, đại học, học viện và học sinh trung học phổ thông, trung tâm giáo dục nghề nghiệp - giáo dục thường xuyên"
+              },
+              {
+                "kind": "discipline_in",
+                "values": [],
+                "min": null,
+                "max": null,
+                "text": "trừ ngành ngôn ngữ Anh, sư phạm tiếng Anh và các ngành chuyên sâu về tiếng Anh và lớp chuyên Anh"
+              }
+            ]
+          }
+        ],
+        "team_rules": [],
+        "exclusions": [],
+        "milestones": [
+          {
+            "kind": "round",
+            "name": "Vòng sơ loại",
+            "start": "2026-11-27",
+            "end": "2027-02-28",
+            "time": null,
+            "timezone": null,
+            "status": "actual",
+            "mode": "online",
+            "location": null,
+            "activities": "Thi trực tuyến – nhận Giấy chứng nhận",
+            "deliverables": null,
+            "resources": [],
+            "quote": "Vòng sơ loại 27/11/2026 – 28/02/2027 Thi trực tuyến – nhận Giấy chứng nhận"
+          }
+        ],
+        "registration": [],
+        "prize_tiers": [
+          {
+            "name": "Giấy chứng nhận của Trung ương Hội Sinh viên Việt Nam",
+            "count": null,
+            "value": null,
+            "benefits": "Giấy chứng nhận có mã QR xác thực dùng làm minh chứng xét tiêu chí “Hội nhập tốt” của danh hiệu Sinh viên 5 tốt và “Học tập tốt” của danh hiệu Học sinh 3 tốt.",
+            "track": null,
+            "quote": "Giấy chứng nhận của Trung ương Hội Sinh viên Việt Nam Có mã QR xác thực, dùng làm minh chứng xét tiêu chí “Hội nhập tốt” của danh hiệu Sinh viên 5 tốt và “Học tập tốt” của danh hiệu Học sinh 3 tốt."
+          },
+          {
+            "name": "Top 100 thí sinh thành tích cao nhất mỗi bảng",
+            "count": 100,
+            "value": null,
+            "benefits": "Thi thử trực tuyến TOEIC 4 kỹ năng.",
+            "track": null,
+            "quote": "Top 100\nThi thử trực tuyến TOEIC 4 kỹ năng."
+          },
+          {
+            "name": "Top 15 thí sinh thành tích cao nhất mỗi bảng",
+            "count": 15,
+            "value": null,
+            "benefits": "Ban Tổ chức đài thọ lệ phí thi trực tiếp TOEIC 4 kỹ năng.",
+            "track": null,
+            "quote": "Top 15\nBan Tổ chức đài thọ lệ phí thi trực tiếp TOEIC 4 kỹ năng."
+          },
+          {
+            "name": "Đoàn trường nhiều lượt thi nhất và có tỷ lệ tham gia cao nhất mỗi bảng",
+            "count": null,
+            "value": null,
+            "benefits": "Bằng khen của Trung ương Đoàn",
+            "track": null,
+            "quote": "Đoàn trường nhiều lượt thi nhất và có tỷ lệ tham gia cao nhất mỗi bảng nhận Bằng khen của Trung ương Đoàn."
+          }
+        ],
+        "prize_total": null,
+        "deliverables": [
+          {
+            "text": "Hoàn thành tối thiểu 4 bài thi hợp lệ với điểm trung bình 4 bài cao nhất từ 120/200.",
+            "quote": "Hoàn thành tối thiểu 4 bài thi hợp lệ\n- Trung bình 4 bài cao nhất từ 120/200 nhận Giấy chứng nhận có mã QR xác thực"
+          }
+        ],
+        "judging_criteria": [],
+        "competition_name": "Hội thi Olympic tiếng Anh học sinh, sinh viên toàn quốc",
+        "rejected": [
+          {
+            "kind": "milestone",
+            "reason": "date_not_in_quote",
+            "item": {
+              "kind": "training",
+              "name": "Diễn đàn",
+              "start": "2026-11-01",
+              "end": "2026-12-31",
+              "time": null,
+              "timezone": null,
+              "status": "planned",
+              "mode": "unknown",
+              "location": null,
+              "activities": "Nâng cao năng lực tiếng Anh",
+              "deliverables": null,
+              "links": [],
+              "quote": "Diễn đàn 11 – 12/2026 Nâng cao năng lực tiếng Anh"
+            }
+          },
+          {
+            "kind": "milestone",
+            "reason": "date_not_in_quote",
+            "item": {
+              "kind": "round",
+              "name": "Thi thử TOEIC",
+              "start": "2027-03-01",
+              "end": "2027-04-30",
+              "time": null,
+              "timezone": null,
+              "status": "planned",
+              "mode": "online",
+              "location": null,
+              "activities": "Top 100 thí sinh mỗi bảng thi thử trực tuyến TOEIC 4 kỹ năng",
+              "deliverables": null,
+              "links": [],
+              "quote": "Thi thử TOEIC 03 – 04/2027 Top 100 thí sinh mỗi bảng"
+            }
+          },
+          {
+            "kind": "milestone",
+            "reason": "bad_or_missing_date",
+            "item": {
+              "kind": "round",
+              "name": "Thi chứng chỉ TOEIC",
+              "start": null,
+              "end": null,
+              "time": null,
+              "timezone": null,
+              "status": "planned",
+              "mode": "offline",
+              "location": null,
+              "activities": "Dành cho Top 15 thí sinh xuất sắc mỗi bảng sau vòng thi thử",
+              "deliverables": null,
+              "links": [],
+              "quote": "Thi chứng chỉ TOEIC Sau vòng thi thử Top 15 thí sinh xuất sắc mỗi bảng"
+            }
+          },
+          {
+            "kind": "milestone",
+            "reason": "bad_or_missing_date",
+            "item": {
+              "kind": "event",
+              "name": "Khen thưởng",
+              "start": null,
+              "end": null,
+              "time": null,
+              "timezone": null,
+              "status": "planned",
+              "mode": "unknown",
+              "location": null,
+              "activities": "Kết thúc Hội thi Vinh danh các đơn vị tiêu biểu",
+              "deliverables": null,
+              "links": [],
+              "quote": "Khen thưởng Kết thúc Hội thi Vinh danh các đơn vị tiêu biểu"
+            }
+          }
+        ],
+        "usage": {
+          "input_tokens": 3385,
+          "output_tokens": 2186,
+          "ms": 5239,
+          "calls": 1
+        },
+        "raw": {
+          "competition_name": "Hội thi Olympic tiếng Anh học sinh, sinh viên toàn quốc",
+          "overview_points": [
+            {
+              "point": "Sân chơi tiếng Anh trực tuyến dành cho học sinh, sinh viên cả nước với bài thi theo định hướng TOEIC gồm Nghe hiểu và Đọc hiểu, thang 200 điểm.",
+              "quote": "Sân chơi tiếng Anh trực tuyến dành cho học sinh, sinh viên cả nước. Bài thi theo định hướng TOEIC gồm Nghe hiểu và Đọc hiểu, thang 200 điểm."
+            },
+            {
+              "point": "Do Trung ương Đoàn TNCS Hồ Chí Minh, Trung ương Hội Sinh viên Việt Nam, Trung tâm Hỗ trợ và Phát triển Sinh viên Việt Nam và IIG Việt Nam tổ chức.",
+              "quote": "Trung ương Đoàn TNCS Hồ Chí Minh\nTrung ương Hội Sinh viên Việt Nam\nTrung tâm Hỗ trợ và Phát triển Sinh viên Việt Nam\nIIG Việt Nam"
+            },
+            {
+              "point": "Thí sinh hoàn thành số lượt thi quy định có cơ hội nhận Giấy chứng nhận của Trung ương Hội Sinh viên Việt Nam có mã QR xác thực để xét tiêu chí danh hiệu.",
+              "quote": "Giấy chứng nhận của Trung ương Hội Sinh viên Việt Nam\nCó mã QR xác thực, dùng làm minh chứng xét tiêu chí “Hội nhập tốt” của danh hiệu Sinh viên 5 tốt và “Học tập tốt” của danh hiệu Học sinh 3 tốt."
+            }
+          ],
+          "overview": "Hội thi Olympic tiếng Anh học sinh, sinh viên toàn quốc là cuộc thi trực tuyến do Trung ương Đoàn TNCS Hồ Chí Minh, Trung ương Hội Sinh viên Việt Nam, Trung tâm Hỗ trợ và Phát triển Sinh viên Việt Nam và IIG Việt Nam phối hợp tổ chức nhằm thúc đẩy năng lực ngoại ngữ. Thí sinh tham gia tranh tài qua các bài thi đánh giá kỹ năng Nghe hiểu và Đọc hiểu theo định hướng TOEIC. Những thí sinh đạt thành tích tốt có cơ hội nhận Giấy chứng nhận xác thực cùng nhiều quyền lợi hỗ trợ thi chứng chỉ chuyên sâu.",
+          "eligibility": {
+            "audiences": [
+              {
+                "description": "Sinh viên các trường cao đẳng, đại học, học viện (trừ ngành ngôn ngữ Anh, sư phạm tiếng Anh và các ngành chuyên sâu về tiếng Anh) và học sinh trung học phổ thông, trung tâm giáo dục nghề nghiệp - giáo dục thường xuyên (trừ lớp chuyên Anh).",
+                "quote": "Sinh viên các trường cao đẳng, đại học, học viện (trừ ngành ngôn ngữ Anh, sư phạm tiếng Anh và các ngành chuyên sâu về tiếng Anh) và học sinh trung học phổ thông, trung tâm giáo dục nghề nghiệp - giáo dục thường xuyên (trừ lớp chuyên Anh).",
+                "conditions": [
+                  {
+                    "kind": "student_status",
+                    "values": [
+                      "high_school",
+                      "college",
+                      "undergraduate",
+                      "graduate"
+                    ],
+                    "min": null,
+                    "max": null,
+                    "text": "Sinh viên các trường cao đẳng, đại học, học viện và học sinh trung học phổ thông, trung tâm giáo dục nghề nghiệp - giáo dục thường xuyên"
+                  },
+                  {
+                    "kind": "discipline_in",
+                    "values": [],
+                    "min": null,
+                    "max": null,
+                    "text": "trừ ngành ngôn ngữ Anh, sư phạm tiếng Anh và các ngành chuyên sâu về tiếng Anh và lớp chuyên Anh"
+                  }
+                ]
+              }
+            ],
+            "team_rules": [],
+            "exclusions": []
+          },
+          "milestones": [
+            {
+              "kind": "training",
+              "name": "Diễn đàn",
+              "start": "2026-11-01",
+              "end": "2026-12-31",
+              "time": null,
+              "timezone": null,
+              "status": "planned",
+              "mode": "unknown",
+              "location": null,
+              "activities": "Nâng cao năng lực tiếng Anh",
+              "deliverables": null,
+              "links": [],
+              "quote": "Diễn đàn 11 – 12/2026 Nâng cao năng lực tiếng Anh"
+            },
+            {
+              "kind": "round",
+              "name": "Vòng sơ loại",
+              "start": "2026-11-27",
+              "end": "2027-02-28",
+              "time": null,
+              "timezone": null,
+              "status": "actual",
+              "mode": "online",
+              "location": null,
+              "activities": "Thi trực tuyến – nhận Giấy chứng nhận",
+              "deliverables": null,
+              "links": [],
+              "quote": "Vòng sơ loại 27/11/2026 – 28/02/2027 Thi trực tuyến – nhận Giấy chứng nhận"
+            },
+            {
+              "kind": "round",
+              "name": "Thi thử TOEIC",
+              "start": "2027-03-01",
+              "end": "2027-04-30",
+              "time": null,
+              "timezone": null,
+              "status": "planned",
+              "mode": "online",
+              "location": null,
+              "activities": "Top 100 thí sinh mỗi bảng thi thử trực tuyến TOEIC 4 kỹ năng",
+              "deliverables": null,
+              "links": [],
+              "quote": "Thi thử TOEIC 03 – 04/2027 Top 100 thí sinh mỗi bảng"
+            },
+            {
+              "kind": "round",
+              "name": "Thi chứng chỉ TOEIC",
+              "start": null,
+              "end": null,
+              "time": null,
+              "timezone": null,
+              "status": "planned",
+              "mode": "offline",
+              "location": null,
+              "activities": "Dành cho Top 15 thí sinh xuất sắc mỗi bảng sau vòng thi thử",
+              "deliverables": null,
+              "links": [],
+              "quote": "Thi chứng chỉ TOEIC Sau vòng thi thử Top 15 thí sinh xuất sắc mỗi bảng"
+            },
+            {
+              "kind": "event",
+              "name": "Khen thưởng",
+              "start": null,
+              "end": null,
+              "time": null,
+              "timezone": null,
+              "status": "planned",
+              "mode": "unknown",
+              "location": null,
+              "activities": "Kết thúc Hội thi Vinh danh các đơn vị tiêu biểu",
+              "deliverables": null,
+              "links": [],
+              "quote": "Khen thưởng Kết thúc Hội thi Vinh danh các đơn vị tiêu biểu"
+            }
+          ],
+          "registration": [],
+          "prizes": {
+            "total": null,
+            "total_quote": null,
+            "tiers": [
+              {
+                "name": "Giấy chứng nhận của Trung ương Hội Sinh viên Việt Nam",
+                "count": null,
+                "value": null,
+                "benefits": "Giấy chứng nhận có mã QR xác thực dùng làm minh chứng xét tiêu chí “Hội nhập tốt” của danh hiệu Sinh viên 5 tốt và “Học tập tốt” của danh hiệu Học sinh 3 tốt.",
+                "track": null,
+                "quote": "Giấy chứng nhận của Trung ương Hội Sinh viên Việt Nam Có mã QR xác thực, dùng làm minh chứng xét tiêu chí “Hội nhập tốt” của danh hiệu Sinh viên 5 tốt và “Học tập tốt” của danh hiệu Học sinh 3 tốt."
+              },
+              {
+                "name": "Top 100 thí sinh thành tích cao nhất mỗi bảng",
+                "count": 100,
+                "value": null,
+                "benefits": "Thi thử trực tuyến TOEIC 4 kỹ năng.",
+                "track": null,
+                "quote": "Top 100\nThi thử trực tuyến TOEIC 4 kỹ năng."
+              },
+              {
+                "name": "Top 15 thí sinh thành tích cao nhất mỗi bảng",
+                "count": 15,
+                "value": null,
+                "benefits": "Ban Tổ chức đài thọ lệ phí thi trực tiếp TOEIC 4 kỹ năng.",
+                "track": null,
+                "quote": "Top 15\nBan Tổ chức đài thọ lệ phí thi trực tiếp TOEIC 4 kỹ năng."
+              },
+              {
+                "name": "Đoàn trường nhiều lượt thi nhất và có tỷ lệ tham gia cao nhất mỗi bảng",
+                "count": null,
+                "value": null,
+                "benefits": "Bằng khen của Trung ương Đoàn",
+                "track": null,
+                "quote": "Đoàn trường nhiều lượt thi nhất và có tỷ lệ tham gia cao nhất mỗi bảng nhận Bằng khen của Trung ương Đoàn."
+              }
+            ]
+          },
+          "deliverables": [
+            {
+              "text": "Hoàn thành tối thiểu 4 bài thi hợp lệ với điểm trung bình 4 bài cao nhất từ 120/200.",
+              "quote": "Hoàn thành tối thiểu 4 bài thi hợp lệ\n- Trung bình 4 bài cao nhất từ 120/200 nhận Giấy chứng nhận có mã QR xác thực"
+            }
+          ],
+          "judging_criteria": []
+        }
+      }
+    }
+  ]
+}

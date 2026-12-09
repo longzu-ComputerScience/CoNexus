@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from conexus.competitions.status import ACTIVE_STATUSES, status_of
 from conexus.db import utcnow
 from conexus.errors import AppError, conflict, forbidden, not_found
-from conexus.matching.build import competition_rules, person_facts
+from conexus.matching.build import competition_rules, is_disputed, person_facts
 from conexus.matching.eligibility import check_person
 from conexus.models import (
     Competition,
@@ -204,7 +204,11 @@ def request_join(
     if user_team_in_competition(db, user.id, team.competition_id):
         raise conflict("already_in_team", "Bạn đã có đội cho cuộc thi này.")
     _check_capacity(db, team)
-    elig = check_person(competition_rules(db, team.competition_id), person_facts(db, db.get(Profile, user.id)))
+    elig = check_person(
+        competition_rules(db, team.competition_id),
+        person_facts(db, db.get(Profile, user.id)),
+        disputed=is_disputed(db, team.competition_id),
+    )
     if elig.status == "ineligible":
         raise AppError(422, "ineligible", "Bạn chưa đáp ứng điều kiện tham gia cuộc thi.", elig.as_json())
     if role_id and not db.scalar(select(TeamRole.id).where(TeamRole.id == role_id, TeamRole.team_id == team.id)):
@@ -277,7 +281,11 @@ def respond(db: Session, app_id: uuid.UUID, actor: User, accept: bool) -> TeamAp
     members = active_members(db, team.id)
     if any(is_blocked(db, app.user_id, m.user_id) for m in members):
         raise forbidden("Không thể tham gia đội này.")
-    elig = check_person(competition_rules(db, team.competition_id), person_facts(db, db.get(Profile, app.user_id)))
+    elig = check_person(
+        competition_rules(db, team.competition_id),
+        person_facts(db, db.get(Profile, app.user_id)),
+        disputed=is_disputed(db, team.competition_id),
+    )
     if elig.status == "ineligible":
         raise AppError(422, "ineligible", "Người này chưa đáp ứng điều kiện tham gia cuộc thi.", elig.as_json())
     role = db.get(TeamRole, app.team_role_id) if app.team_role_id else None

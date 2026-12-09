@@ -53,6 +53,9 @@ DATA_ORIGINS = ("ingested", "organizer", "community", "moderator")
 IMAGE_ORIGINS = ("organizer", "moderator", "source")
 IMAGE_RIGHTS = ("organizer_provided", "permission_granted", "unreviewed", "rejected")
 DISPLAYABLE_IMAGE_RIGHTS = ("organizer_provided", "permission_granted")
+# Reuse permission recorded once for a whole source, by an admin, with the evidence in image_policy_note. It covers
+# only images served from that source's own domain, and only sources that are the organiser's own site.
+IMAGE_POLICIES = ("none", "reuse_granted")
 
 
 class Organization(Base):
@@ -91,6 +94,10 @@ class Competition(Base):
     edition_year: Mapped[int | None] = mapped_column(SmallInteger)
     organization_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("organizations.id"))
     organizer_name: Mapped[str | None] = mapped_column(String(300))
+    eligibility_edited: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    rounds_edited: Mapped[bool] = mapped_column(Boolean, server_default="false")
+    overview: Mapped[str | None] = mapped_column(Text)
+    entry_forms: Mapped[list | None] = mapped_column(JSONB(none_as_null=True))
     summary: Mapped[str | None] = mapped_column(Text)
     categories: Mapped[list[str]] = mapped_column(ARRAY(String(32)), default=list)
     disciplines: Mapped[list[str]] = mapped_column(ARRAY(String(32)), default=list)
@@ -114,6 +121,7 @@ class Competition(Base):
     deliverables: Mapped[str | None] = mapped_column(Text)
     judging_criteria: Mapped[str | None] = mapped_column(Text)
     prize_text: Mapped[str | None] = mapped_column(Text)
+    prize_breakdown: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))  # {"total", "tiers": [...]}
     prize_total_vnd: Mapped[int | None] = mapped_column(BigInteger)
     official_url: Mapped[str | None] = mapped_column(String(600))
     registration_url: Mapped[str | None] = mapped_column(String(600))
@@ -125,6 +133,8 @@ class Competition(Base):
     image_origin: Mapped[str | None] = mapped_column(String(16))
     image_rights: Mapped[str | None] = mapped_column(String(24))
     image_updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Why the image may be shown: "organizer", "moderator" or "source_policy:<source key>".
+    image_rights_basis: Mapped[str | None] = mapped_column(String(120))
     # Set when resized copies of the current image are stored (PosterRendition); cleared whenever the image changes.
     image_cached_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     publication_state: Mapped[str] = mapped_column(String(16), default="draft")
@@ -157,7 +167,15 @@ class CompetitionRound(Base):
     ends_on: Mapped[date | None] = mapped_column(Date)
     mode: Mapped[str] = mapped_column(String(16), default="unknown")
     location: Mapped[str | None] = mapped_column(String(300))
+    kind: Mapped[str] = mapped_column(String(20), server_default="round")
+    resource_url: Mapped[str | None] = mapped_column(String(600))
+    instructions: Mapped[str | None] = mapped_column(Text)
     mandatory_attendance: Mapped[bool | None] = mapped_column(Boolean)
+    # From an evidence-checked reading of the official page (ingestion/semantic.py); None when not stated.
+    deliverables: Mapped[str | None] = mapped_column(Text)
+    resources: Mapped[list | None] = mapped_column(JSONB(none_as_null=True))  # [{"label", "url"}]
+    schedule_status: Mapped[str | None] = mapped_column(String(12))  # planned | tentative | rescheduled | actual
+    time_text: Mapped[str | None] = mapped_column(String(40))  # e.g. "8:00", "17:00 GMT+7", as printed
 
 
 ELIGIBILITY_KINDS = (
@@ -230,6 +248,7 @@ class Source(Base):
         choice("permission", PERMISSIONS),
         choice("reliability", RELIABILITY),
         choice("status", SOURCE_STATUSES),
+        choice("image_policy", IMAGE_POLICIES),
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -243,6 +262,8 @@ class Source(Base):
     config: Mapped[dict] = mapped_column(JSONB, default=dict)
     permission: Mapped[str] = mapped_column(String(24), default="unverified")
     permission_note: Mapped[str | None] = mapped_column(Text)
+    image_policy: Mapped[str] = mapped_column(String(16), default="none", server_default="none")
+    image_policy_note: Mapped[str | None] = mapped_column(Text)
     store_full_text: Mapped[bool] = mapped_column(Boolean, default=False)
     reliability: Mapped[str] = mapped_column(String(16))
     categories: Mapped[list[str]] = mapped_column(ARRAY(String(32)), default=list)

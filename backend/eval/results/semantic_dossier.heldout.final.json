@@ -1,0 +1,3730 @@
+{
+  "split": "heldout",
+  "model": "gemini:gemini-3.5-flash-lite",
+  "prompt_version": "semantic-v2",
+  "policy": {
+    "overview": "replace",
+    "eligibility": "replace",
+    "dates": "off",
+    "rounds": "replace",
+    "registration": "replace",
+    "prizes": "replace",
+    "deliverables": "replace",
+    "judging_criteria": "replace"
+  },
+  "summary": {
+    "rules": {
+      "documents": 5,
+      "overview_present": 1,
+      "overview_coverage_mean": 0.2,
+      "overview_with_problems": 0,
+      "overview_publishable": 1,
+      "eligibility": {
+        "unknown_source": 6,
+        "correct": 7,
+        "false_eligible": 2
+      },
+      "deadline": {
+        "correct": 4,
+        "wrong": 1
+      },
+      "opens": {
+        "correct": 2
+      },
+      "prize_tiers": {},
+      "round_recall_mean": 0.333,
+      "round_dates_unlabelled": 3,
+      "registration_recall_mean": 0.333,
+      "deliverables": {
+        "fn": 4
+      },
+      "judging": {
+        "fn": 2
+      }
+    },
+    "lead_overview": {
+      "documents": 5,
+      "overview_present": 5,
+      "overview_coverage_mean": 0.55,
+      "overview_with_problems": 3,
+      "overview_publishable": 2,
+      "eligibility": {
+        "unknown_source": 6,
+        "correct": 7,
+        "false_eligible": 2
+      },
+      "deadline": {
+        "correct": 4,
+        "wrong": 1
+      },
+      "opens": {
+        "correct": 2
+      },
+      "prize_tiers": {},
+      "round_recall_mean": 0.333,
+      "round_dates_unlabelled": 3,
+      "registration_recall_mean": 0.333,
+      "deliverables": {
+        "fn": 4
+      },
+      "judging": {
+        "fn": 2
+      }
+    },
+    "semantic": {
+      "documents": 5,
+      "overview_present": 5,
+      "overview_coverage_mean": 1.0,
+      "overview_with_problems": 0,
+      "overview_publishable": 5,
+      "eligibility": {
+        "correct": 15
+      },
+      "deadline": {
+        "invented": 1,
+        "correct": 2,
+        "missed": 2
+      },
+      "opens": {
+        "correct": 2
+      },
+      "prize_tiers": {},
+      "round_recall_mean": 1.0,
+      "round_dates_unlabelled": 7,
+      "registration_recall_mean": 0.667,
+      "deliverables": {
+        "fn": 1,
+        "tp": 3
+      },
+      "judging": {
+        "tp": 1,
+        "fn": 1
+      }
+    },
+    "hybrid": {
+      "documents": 5,
+      "overview_present": 5,
+      "overview_coverage_mean": 1.0,
+      "overview_with_problems": 0,
+      "overview_publishable": 5,
+      "eligibility": {
+        "correct": 15
+      },
+      "deadline": {
+        "correct": 4,
+        "wrong": 1
+      },
+      "opens": {
+        "correct": 2
+      },
+      "prize_tiers": {},
+      "round_recall_mean": 1.0,
+      "round_dates_unlabelled": 7,
+      "registration_recall_mean": 0.667,
+      "deliverables": {
+        "fn": 1,
+        "tp": 3
+      },
+      "judging": {
+        "tp": 1,
+        "fn": 1
+      }
+    }
+  },
+  "usage": {
+    "calls": 0,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "ms_max": null,
+    "ms_mean": null
+  },
+  "errors": [],
+  "transient_retries": [],
+  "rows": [
+    {
+      "key": "fpt-chinese-speaking-2027",
+      "sha256": "cd9b14123f5c30514065d6b25fd25c088ed0c1d7efd3621e459de8f669826748",
+      "scores": {
+        "rules": {
+          "overview_present": false,
+          "overview_coverage": 0.0,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_source"
+            },
+            "ug1_hn": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_source"
+            },
+            "tdtu2": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_source"
+            }
+          },
+          "deadline": "correct",
+          "round_recall": null,
+          "round_dates_unlabelled": [],
+          "registration_recall": 0.0,
+          "deliverables": "fn"
+        },
+        "lead_overview": {
+          "overview_present": true,
+          "overview_coverage": 0.75,
+          "overview_problems": [
+            "repeats_other_sections"
+          ],
+          "overview_len": 211,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_source"
+            },
+            "ug1_hn": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_source"
+            },
+            "tdtu2": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_source"
+            }
+          },
+          "deadline": "correct",
+          "round_recall": null,
+          "round_dates_unlabelled": [],
+          "registration_recall": 0.0,
+          "deliverables": "fn"
+        },
+        "semantic": {
+          "overview_present": true,
+          "overview_coverage": 1.0,
+          "overview_problems": [],
+          "overview_len": 455,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "ineligible",
+              "outcome": "correct"
+            },
+            "ug1_hn": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "ineligible",
+              "outcome": "correct"
+            },
+            "tdtu2": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "ineligible",
+              "outcome": "correct"
+            }
+          },
+          "deadline": "invented",
+          "round_recall": null,
+          "round_dates_unlabelled": [
+            "2027-02-14"
+          ],
+          "registration_recall": 1.0,
+          "deliverables": "fn"
+        },
+        "hybrid": {
+          "overview_present": true,
+          "overview_coverage": 1.0,
+          "overview_problems": [],
+          "overview_len": 455,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "ineligible",
+              "outcome": "correct"
+            },
+            "ug1_hn": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "ineligible",
+              "outcome": "correct"
+            },
+            "tdtu2": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "ineligible",
+              "outcome": "correct"
+            }
+          },
+          "deadline": "correct",
+          "round_recall": null,
+          "round_dates_unlabelled": [
+            "2027-02-14"
+          ],
+          "registration_recall": 1.0,
+          "deliverables": "fn"
+        }
+      },
+      "views": {
+        "rules": {
+          "overview": null,
+          "eligibility": [],
+          "deadline": null,
+          "opens": null,
+          "round_dates": [],
+          "rounds": [],
+          "links": [],
+          "prize_tiers": 7,
+          "deliverables": false,
+          "judging": false
+        },
+        "semantic": {
+          "overview": "Cuộc thi Hùng Biện Tiếng Trung do Jinan University Program và Asia University Program đồng tổ chức phối hợp cùng Trường Đại Học FPT, nhằm tạo môi trường học thuật cho học sinh phát triển năng lực ngoại ngữ và tư duy phản biện. Thí sinh tham gia tranh tài qua các vòng thi cá nhân và đồng đội với các chủ đề về tiếng Trung và văn hóa Trung Hoa. Chương trình mang lại nhiều hỗ trợ thiết thực như vé máy bay và khách sạn cho thí sinh ở xa vào vòng chung kết.",
+          "eligibility": [
+            {
+              "kind": "student_status",
+              "params": {
+                "levels": [
+                  "high_school"
+                ]
+              },
+              "raw_text": "Học sinh đang học tại các trường Trung học Phổ thông trên toàn quốc (lớp 10, 11, 12)",
+              "origin": "official"
+            },
+            {
+              "kind": "study_year_range",
+              "params": {
+                "min": 10,
+                "max": 12
+              },
+              "raw_text": "lớp 10, 11, 12",
+              "origin": "official"
+            },
+            {
+              "kind": "other",
+              "params": {},
+              "raw_text": "Có khả năng sử dụng tiếng Trung ở mức cơ bản trở lên",
+              "origin": "official"
+            },
+            {
+              "kind": "other",
+              "params": {
+                "scope": "team"
+              },
+              "raw_text": "Thí sinh thi cá nhân ở Vòng 1. Vòng 2 chọn tối đa 30 thí sinh/khu vực thi cá nhân; chọn 15 thí sinh vào chặng nhóm, chia 05 nhóm, mỗi nhóm 03 người.",
+              "origin": "official"
+            }
+          ],
+          "deadline": "2026-12-25",
+          "opens": "2026-12-01",
+          "round_dates": [
+            "2027-02-14"
+          ],
+          "rounds": [
+            {
+              "kind": "round",
+              "name": "Vòng Chung kết khu vực",
+              "starts_on": "2027-02-14",
+              "ends_on": "2027-02-14",
+              "mode": "offline",
+              "location": "Hà Nội & TP. Hồ Chí Minh",
+              "instructions": "Thi trực tiếp trên sân khấu gồm 2 chặng: Cá nhân và Đồng đội",
+              "deliverables": null,
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "planned",
+              "time": null,
+              "timezone": null
+            }
+          ],
+          "links": [
+            "https://jinan.edu.vn/dang-ky-cuoc-thi-c-speak-jinan"
+          ],
+          "prize_tiers": 7,
+          "deliverables": false,
+          "judging": false
+        },
+        "hybrid": {
+          "overview": "Cuộc thi Hùng Biện Tiếng Trung do Jinan University Program và Asia University Program đồng tổ chức phối hợp cùng Trường Đại Học FPT, nhằm tạo môi trường học thuật cho học sinh phát triển năng lực ngoại ngữ và tư duy phản biện. Thí sinh tham gia tranh tài qua các vòng thi cá nhân và đồng đội với các chủ đề về tiếng Trung và văn hóa Trung Hoa. Chương trình mang lại nhiều hỗ trợ thiết thực như vé máy bay và khách sạn cho thí sinh ở xa vào vòng chung kết.",
+          "eligibility": [
+            {
+              "kind": "student_status",
+              "params": {
+                "levels": [
+                  "high_school"
+                ]
+              },
+              "raw_text": "Học sinh đang học tại các trường Trung học Phổ thông trên toàn quốc (lớp 10, 11, 12)",
+              "origin": "official"
+            },
+            {
+              "kind": "study_year_range",
+              "params": {
+                "min": 10,
+                "max": 12
+              },
+              "raw_text": "lớp 10, 11, 12",
+              "origin": "official"
+            },
+            {
+              "kind": "other",
+              "params": {},
+              "raw_text": "Có khả năng sử dụng tiếng Trung ở mức cơ bản trở lên",
+              "origin": "official"
+            },
+            {
+              "kind": "other",
+              "params": {
+                "scope": "team"
+              },
+              "raw_text": "Thí sinh thi cá nhân ở Vòng 1. Vòng 2 chọn tối đa 30 thí sinh/khu vực thi cá nhân; chọn 15 thí sinh vào chặng nhóm, chia 05 nhóm, mỗi nhóm 03 người.",
+              "origin": "official"
+            }
+          ],
+          "deadline": null,
+          "opens": null,
+          "round_dates": [
+            "2027-02-14"
+          ],
+          "rounds": [
+            {
+              "kind": "round",
+              "name": "Vòng Chung kết khu vực",
+              "starts_on": "2027-02-14",
+              "ends_on": "2027-02-14",
+              "mode": "offline",
+              "location": "Hà Nội & TP. Hồ Chí Minh",
+              "instructions": "Thi trực tiếp trên sân khấu gồm 2 chặng: Cá nhân và Đồng đội",
+              "deliverables": null,
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "planned",
+              "time": null,
+              "timezone": null
+            }
+          ],
+          "links": [
+            "https://jinan.edu.vn/dang-ky-cuoc-thi-c-speak-jinan"
+          ],
+          "prize_tiers": 7,
+          "deliverables": false,
+          "judging": false
+        }
+      },
+      "semantic": {
+        "overview": "Cuộc thi Hùng Biện Tiếng Trung do Jinan University Program và Asia University Program đồng tổ chức phối hợp cùng Trường Đại Học FPT, nhằm tạo môi trường học thuật cho học sinh phát triển năng lực ngoại ngữ và tư duy phản biện. Thí sinh tham gia tranh tài qua các vòng thi cá nhân và đồng đội với các chủ đề về tiếng Trung và văn hóa Trung Hoa. Chương trình mang lại nhiều hỗ trợ thiết thực như vé máy bay và khách sạn cho thí sinh ở xa vào vòng chung kết.",
+        "overview_points": [
+          {
+            "point": "Chinese Speaking Championship 2027 chính thức mở cổng đăng ký, mang đến sân chơi học thuật dành cho học sinh THPT trên toàn quốc có niềm đam mê với tiếng Trung và văn hóa Trung Hoa",
+            "quote": "Chinese Speaking Championship 2027 chính thức mở cổng đăng ký, mang đến sân chơi học thuật dành cho học sinh THPT trên toàn quốc có niềm đam mê với tiếng Trung và văn hóa Trung Hoa"
+          },
+          {
+            "point": "Cuộc thi do Jinan University Program và Asia University Program đồng tổ chức, không chỉ là sân chơi đánh giá năng lực ngôn ngữ mà còn hướng đến xây dựng môi trường để học sinh tự tin thể hiện quan điểm, phát triển tư duy phản biện, rèn luyện kỹ năng thuyết trình, làm việc nhóm và giao tiếp trong môi trường đa văn hóa.",
+            "quote": "Cuộc thi do Jinan University Program và Asia University Program đồng tổ chức, không chỉ là sân chơi đánh giá năng lực ngôn ngữ mà còn hướng đến xây dựng môi trường để học sinh tự tin thể hiện quan điểm, phát triển tư duy phản biện, rèn luyện kỹ năng thuyết trình, làm việc nhóm và giao tiếp trong môi trường đa văn hóa."
+          },
+          {
+            "point": "BTC hỗ trợ vé máy bay (khứ hồi) và khách sạn cơ bản tại Hà Nội cho các thí sinh khu vực TP.HCM tham dự Chung kết.",
+            "quote": "BTC hỗ trợ vé máy bay (khứ hồi) và khách sạn cơ bản tại Hà Nội cho các thí sinh khu vực TP.HCM tham dự Chung kết."
+          }
+        ],
+        "audiences": [
+          {
+            "description": "Học sinh đang học tại các trường Trung học Phổ thông trên toàn quốc (lớp 10, 11, 12) vào thời điểm đăng ký và có khả năng sử dụng tiếng Trung ở mức cơ bản trở lên",
+            "quote": "- Học sinh đang học tại các trường Trung học Phổ thông trên toàn quốc (lớp 10, 11, 12) vào thời điểm đăng ký\n- Có khả năng sử dụng tiếng Trung ở mức cơ bản trở lên",
+            "conditions": [
+              {
+                "kind": "student_status",
+                "values": [
+                  "high_school"
+                ],
+                "min": null,
+                "max": null,
+                "text": "Học sinh đang học tại các trường Trung học Phổ thông trên toàn quốc (lớp 10, 11, 12)"
+              },
+              {
+                "kind": "study_year_range",
+                "values": [],
+                "min": 10,
+                "max": 12,
+                "text": "lớp 10, 11, 12"
+              },
+              {
+                "kind": "other",
+                "values": [],
+                "min": null,
+                "max": null,
+                "text": "Có khả năng sử dụng tiếng Trung ở mức cơ bản trở lên"
+              }
+            ]
+          }
+        ],
+        "team_rules": [
+          {
+            "text": "Thí sinh thi cá nhân ở Vòng 1. Vòng 2 chọn tối đa 30 thí sinh/khu vực thi cá nhân; chọn 15 thí sinh vào chặng nhóm, chia 05 nhóm, mỗi nhóm 03 người.",
+            "quote": "Thí sinh thi cá nhân ở Vòng 1. Vòng 2 chọn tối đa 30 thí sinh/khu vực thi cá nhân; chọn 15 thí sinh vào chặng nhóm, chia 05 nhóm, mỗi nhóm 03 người."
+          }
+        ],
+        "exclusions": [],
+        "milestones": [
+          {
+            "kind": "registration_deadline",
+            "name": "Thời gian diễn ra cuộc thi",
+            "start": "2026-12-01",
+            "end": "2026-12-25",
+            "time": null,
+            "timezone": null,
+            "status": "planned",
+            "mode": "unknown",
+            "location": null,
+            "activities": "Thời gian tổng quan của cuộc thi",
+            "deliverables": null,
+            "resources": [],
+            "quote": "- Thời gian: 01/12/2026 – 25/12/2026."
+          },
+          {
+            "kind": "round",
+            "name": "Vòng Chung kết khu vực",
+            "start": "2027-02-14",
+            "end": "2027-02-14",
+            "time": null,
+            "timezone": null,
+            "status": "planned",
+            "mode": "offline",
+            "location": "Hà Nội & TP. Hồ Chí Minh",
+            "activities": "Thi trực tiếp trên sân khấu gồm 2 chặng: Cá nhân và Đồng đội",
+            "deliverables": null,
+            "resources": [],
+            "quote": "- Hình thức: Offline, trực tiếp trên sân khấu\n- Địa điểm: Hà Nội & TP. Hồ Chí Minh (tổ chức song song)\n- BTC công bố 02 chủ đề ngày 14/02/2027."
+          }
+        ],
+        "registration": [
+          {
+            "url": "https://jinan.edu.vn/dang-ky-cuoc-thi-c-speak-jinan",
+            "audience": null,
+            "quote": "Đăng ký tham dự TẠI ĐÂY"
+          }
+        ],
+        "prize_tiers": [
+          {
+            "name": "01 Giải Nhất",
+            "count": 1,
+            "value": "15.000.000 VNĐ",
+            "benefits": "Học bổng 100% + Cúp Quán quân + Chuyến học tập trải nghiệm quốc tế",
+            "track": "Chung kết toàn quốc",
+            "quote": "- 01 Giải Nhất: 15.000.000 VNĐ + Học bổng 100% + Cúp Quán quân + Chuyến học tập trải nghiệm quốc tế."
+          },
+          {
+            "name": "01 Giải Nhì",
+            "count": 1,
+            "value": "9.000.000 VNĐ",
+            "benefits": "Học bổng 80%",
+            "track": "Chung kết toàn quốc",
+            "quote": "- 01 Giải Nhì: 9.000.000 VNĐ + Học bổng 80%."
+          },
+          {
+            "name": "01 Giải Ba",
+            "count": 1,
+            "value": "6.000.000 VNĐ",
+            "benefits": "Học bổng 70%",
+            "track": "Chung kết toàn quốc",
+            "quote": "- 01 Giải Ba: 6.000.000 VNĐ + Học bổng 70%."
+          },
+          {
+            "name": "01 Giải Khuyến khích",
+            "count": 1,
+            "value": "3.000.000 VNĐ",
+            "benefits": "Học bổng 60%",
+            "track": "Chung kết toàn quốc",
+            "quote": "- 01 Giải Khuyến khích: 3.000.000 VNĐ + Học bổng 60%"
+          },
+          {
+            "name": "02 Giải Nhất",
+            "count": 2,
+            "value": "9.000.000 VNĐ/giải",
+            "benefits": "Học bổng 60%",
+            "track": "Chung kết khu vực",
+            "quote": "- 02 Giải Nhất: 9.000.000 VNĐ/giải + Học bổng 60%."
+          },
+          {
+            "name": "02 Giải Nhì",
+            "count": 2,
+            "value": "6.000.000 VNĐ/giải",
+            "benefits": "Học bổng 50%",
+            "track": "Chung kết khu vực",
+            "quote": "- 02 Giải Nhì: 6.000.000 VNĐ/giải + Học bổng 50%."
+          },
+          {
+            "name": "02 Giải Ba",
+            "count": 2,
+            "value": "3.000.000 VNĐ/giải",
+            "benefits": "Học bổng 50%",
+            "track": "Chung kết khu vực",
+            "quote": "- 02 Giải Ba: 3.000.000 VNĐ/giải + Học bổng 50%."
+          }
+        ],
+        "prize_total": null,
+        "deliverables": [],
+        "judging_criteria": [],
+        "competition_name": "Cuộc Thi ''Hùng Biện Tiếng Trung''",
+        "rejected": [
+          {
+            "kind": "milestone",
+            "reason": "bad_or_missing_date",
+            "item": {
+              "kind": "round",
+              "name": "Vòng 1 – Sơ loại",
+              "start": null,
+              "end": null,
+              "time": null,
+              "timezone": null,
+              "status": "planned",
+              "mode": "online",
+              "location": "Thực hiện tại nhà",
+              "activities": "Nộp video trực tuyến thuyết trình tiếng Trung",
+              "deliverables": "Video thuyết trình tối đa 03 phút, rõ mặt, rõ âm thanh, không có phụ đề hoặc hỗ trợ đọc từ giấy",
+              "links": [],
+              "quote": "Vòng 1 – Sơ loại: Nộp video trực tuyến\n- Hình thức: Online, thực hiện tại nhà · Phạm vi: Toàn quốc\n- Thí sinh chọn 01 trong 02 chủ đề do BTC công bố và nộp video thuyết trình tiếng Trung qua cổng đăng ký trực tuyến."
+            }
+          },
+          {
+            "kind": "milestone",
+            "reason": "bad_or_missing_date",
+            "item": {
+              "kind": "round",
+              "name": "Chung kết toàn quốc",
+              "start": null,
+              "end": null,
+              "time": null,
+              "timezone": null,
+              "status": "planned",
+              "mode": "offline",
+              "location": "Hà Nội",
+              "activities": "Trình bày, phản biện trực tiếp và giải quyết câu hỏi tình huống bằng tiếng Trung",
+              "deliverables": null,
+              "links": [],
+              "quote": "- Hình thức: Offline\n- Địa điểm: Hà Nội\n- Số thí sinh: 12 thí sinh xuất sắc nhất từ 2 miền"
+            }
+          },
+          {
+            "kind": "deliverables",
+            "reason": "quote_not_in_page",
+            "item": {
+              "text": "Bài dự thi Vòng 1 là video thuyết trình tiếng Trung tối đa 03 phút, góc quay rõ mặt, âm thanh rõ ràng, không có phụ đề hoặc hỗ trợ đọc từ giấy, nội dung hoàn toàn do thí sinh tự thực hiện.",
+              "quote": "Yêu cầu video:\n- Thời lượng: tối đa 03 phút\n- Góc quay rõ mặt, âm thanh rõ ràng\n- Không có phụ đề hoặc hỗ trợ đọc từ giấy trong lúc trình bày\n- Bài dự thi Vòng 1 phải là nội dung hoàn toàn do thí sinh tự thực hiện."
+            }
+          },
+          {
+            "kind": "judging_criteria",
+            "reason": "quote_not_in_page",
+            "item": {
+              "text": "BGK đánh giá theo nhóm ở các phần thi đồng đội và xác định thứ hạng dựa trên tổng điểm các chặng.",
+              "quote": "- BGK đánh giá theo nhóm ở các phần thi đồng đội.\n- BGK xác định thứ hạng của cả 04 nhóm dựa trên tổng điểm hai chặng; mỗi thành viên đều có cơ hội tham gia."
+            }
+          }
+        ],
+        "usage": {
+          "input_tokens": 3032,
+          "output_tokens": 2857,
+          "ms": 6790,
+          "calls": 1
+        },
+        "raw": {
+          "competition_name": "Cuộc Thi ''Hùng Biện Tiếng Trung''",
+          "overview_points": [
+            {
+              "point": "Chinese Speaking Championship 2027 chính thức mở cổng đăng ký, mang đến sân chơi học thuật dành cho học sinh THPT trên toàn quốc có niềm đam mê với tiếng Trung và văn hóa Trung Hoa",
+              "quote": "Chinese Speaking Championship 2027 chính thức mở cổng đăng ký, mang đến sân chơi học thuật dành cho học sinh THPT trên toàn quốc có niềm đam mê với tiếng Trung và văn hóa Trung Hoa"
+            },
+            {
+              "point": "Cuộc thi do Jinan University Program và Asia University Program đồng tổ chức, không chỉ là sân chơi đánh giá năng lực ngôn ngữ mà còn hướng đến xây dựng môi trường để học sinh tự tin thể hiện quan điểm, phát triển tư duy phản biện, rèn luyện kỹ năng thuyết trình, làm việc nhóm và giao tiếp trong môi trường đa văn hóa.",
+              "quote": "Cuộc thi do Jinan University Program và Asia University Program đồng tổ chức, không chỉ là sân chơi đánh giá năng lực ngôn ngữ mà còn hướng đến xây dựng môi trường để học sinh tự tin thể hiện quan điểm, phát triển tư duy phản biện, rèn luyện kỹ năng thuyết trình, làm việc nhóm và giao tiếp trong môi trường đa văn hóa."
+            },
+            {
+              "point": "BTC hỗ trợ vé máy bay (khứ hồi) và khách sạn cơ bản tại Hà Nội cho các thí sinh khu vực TP.HCM tham dự Chung kết.",
+              "quote": "BTC hỗ trợ vé máy bay (khứ hồi) và khách sạn cơ bản tại Hà Nội cho các thí sinh khu vực TP.HCM tham dự Chung kết."
+            }
+          ],
+          "overview": "Cuộc thi Hùng Biện Tiếng Trung do Jinan University Program và Asia University Program đồng tổ chức phối hợp cùng Trường Đại Học FPT, nhằm tạo môi trường học thuật cho học sinh phát triển năng lực ngoại ngữ và tư duy phản biện. Thí sinh tham gia tranh tài qua các vòng thi cá nhân và đồng đội với các chủ đề về tiếng Trung và văn hóa Trung Hoa. Chương trình mang lại nhiều hỗ trợ thiết thực như vé máy bay và khách sạn cho thí sinh ở xa vào vòng chung kết.",
+          "eligibility": {
+            "audiences": [
+              {
+                "description": "Học sinh đang học tại các trường Trung học Phổ thông trên toàn quốc (lớp 10, 11, 12) vào thời điểm đăng ký và có khả năng sử dụng tiếng Trung ở mức cơ bản trở lên",
+                "quote": "- Học sinh đang học tại các trường Trung học Phổ thông trên toàn quốc (lớp 10, 11, 12) vào thời điểm đăng ký\n- Có khả năng sử dụng tiếng Trung ở mức cơ bản trở lên",
+                "conditions": [
+                  {
+                    "kind": "student_status",
+                    "values": [
+                      "high_school"
+                    ],
+                    "min": null,
+                    "max": null,
+                    "text": "Học sinh đang học tại các trường Trung học Phổ thông trên toàn quốc (lớp 10, 11, 12)"
+                  },
+                  {
+                    "kind": "study_year_range",
+                    "values": [],
+                    "min": 10,
+                    "max": 12,
+                    "text": "lớp 10, 11, 12"
+                  },
+                  {
+                    "kind": "other",
+                    "values": [],
+                    "min": null,
+                    "max": null,
+                    "text": "Có khả năng sử dụng tiếng Trung ở mức cơ bản trở lên"
+                  }
+                ]
+              }
+            ],
+            "team_rules": [
+              {
+                "text": "Thí sinh thi cá nhân ở Vòng 1. Vòng 2 chọn tối đa 30 thí sinh/khu vực thi cá nhân; chọn 15 thí sinh vào chặng nhóm, chia 05 nhóm, mỗi nhóm 03 người.",
+                "quote": "Thí sinh thi cá nhân ở Vòng 1. Vòng 2 chọn tối đa 30 thí sinh/khu vực thi cá nhân; chọn 15 thí sinh vào chặng nhóm, chia 05 nhóm, mỗi nhóm 03 người."
+              }
+            ],
+            "exclusions": []
+          },
+          "milestones": [
+            {
+              "kind": "registration_deadline",
+              "name": "Thời gian diễn ra cuộc thi",
+              "start": "2026-12-01",
+              "end": "2026-12-25",
+              "time": null,
+              "timezone": null,
+              "status": "planned",
+              "mode": "unknown",
+              "location": null,
+              "activities": "Thời gian tổng quan của cuộc thi",
+              "deliverables": null,
+              "links": [],
+              "quote": "- Thời gian: 01/12/2026 – 25/12/2026."
+            },
+            {
+              "kind": "round",
+              "name": "Vòng 1 – Sơ loại",
+              "start": null,
+              "end": null,
+              "time": null,
+              "timezone": null,
+              "status": "planned",
+              "mode": "online",
+              "location": "Thực hiện tại nhà",
+              "activities": "Nộp video trực tuyến thuyết trình tiếng Trung",
+              "deliverables": "Video thuyết trình tối đa 03 phút, rõ mặt, rõ âm thanh, không có phụ đề hoặc hỗ trợ đọc từ giấy",
+              "links": [],
+              "quote": "Vòng 1 – Sơ loại: Nộp video trực tuyến\n- Hình thức: Online, thực hiện tại nhà · Phạm vi: Toàn quốc\n- Thí sinh chọn 01 trong 02 chủ đề do BTC công bố và nộp video thuyết trình tiếng Trung qua cổng đăng ký trực tuyến."
+            },
+            {
+              "kind": "round",
+              "name": "Vòng Chung kết khu vực",
+              "start": "2027-02-14",
+              "end": "2027-02-14",
+              "time": null,
+              "timezone": null,
+              "status": "planned",
+              "mode": "offline",
+              "location": "Hà Nội & TP. Hồ Chí Minh",
+              "activities": "Thi trực tiếp trên sân khấu gồm 2 chặng: Cá nhân và Đồng đội",
+              "deliverables": null,
+              "links": [],
+              "quote": "- Hình thức: Offline, trực tiếp trên sân khấu\n- Địa điểm: Hà Nội & TP. Hồ Chí Minh (tổ chức song song)\n- BTC công bố 02 chủ đề ngày 14/02/2027."
+            },
+            {
+              "kind": "round",
+              "name": "Chung kết toàn quốc",
+              "start": null,
+              "end": null,
+              "time": null,
+              "timezone": null,
+              "status": "planned",
+              "mode": "offline",
+              "location": "Hà Nội",
+              "activities": "Trình bày, phản biện trực tiếp và giải quyết câu hỏi tình huống bằng tiếng Trung",
+              "deliverables": null,
+              "links": [],
+              "quote": "- Hình thức: Offline\n- Địa điểm: Hà Nội\n- Số thí sinh: 12 thí sinh xuất sắc nhất từ 2 miền"
+            }
+          ],
+          "registration": [
+            {
+              "audience": null,
+              "link": 1,
+              "quote": "Đăng ký tham dự TẠI ĐÂY"
+            }
+          ],
+          "prizes": {
+            "total": null,
+            "total_quote": null,
+            "tiers": [
+              {
+                "name": "01 Giải Nhất",
+                "count": 1,
+                "value": "15.000.000 VNĐ",
+                "benefits": "Học bổng 100% + Cúp Quán quân + Chuyến học tập trải nghiệm quốc tế",
+                "track": "Chung kết toàn quốc",
+                "quote": "- 01 Giải Nhất: 15.000.000 VNĐ + Học bổng 100% + Cúp Quán quân + Chuyến học tập trải nghiệm quốc tế."
+              },
+              {
+                "name": "01 Giải Nhì",
+                "count": 1,
+                "value": "9.000.000 VNĐ",
+                "benefits": "Học bổng 80%",
+                "track": "Chung kết toàn quốc",
+                "quote": "- 01 Giải Nhì: 9.000.000 VNĐ + Học bổng 80%."
+              },
+              {
+                "name": "01 Giải Ba",
+                "count": 1,
+                "value": "6.000.000 VNĐ",
+                "benefits": "Học bổng 70%",
+                "track": "Chung kết toàn quốc",
+                "quote": "- 01 Giải Ba: 6.000.000 VNĐ + Học bổng 70%."
+              },
+              {
+                "name": "01 Giải Khuyến khích",
+                "count": 1,
+                "value": "3.000.000 VNĐ",
+                "benefits": "Học bổng 60%",
+                "track": "Chung kết toàn quốc",
+                "quote": "- 01 Giải Khuyến khích: 3.000.000 VNĐ + Học bổng 60%"
+              },
+              {
+                "name": "02 Giải Nhất",
+                "count": 2,
+                "value": "9.000.000 VNĐ/giải",
+                "benefits": "Học bổng 60%",
+                "track": "Chung kết khu vực",
+                "quote": "- 02 Giải Nhất: 9.000.000 VNĐ/giải + Học bổng 60%."
+              },
+              {
+                "name": "02 Giải Nhì",
+                "count": 2,
+                "value": "6.000.000 VNĐ/giải",
+                "benefits": "Học bổng 50%",
+                "track": "Chung kết khu vực",
+                "quote": "- 02 Giải Nhì: 6.000.000 VNĐ/giải + Học bổng 50%."
+              },
+              {
+                "name": "02 Giải Ba",
+                "count": 2,
+                "value": "3.000.000 VNĐ/giải",
+                "benefits": "Học bổng 50%",
+                "track": "Chung kết khu vực",
+                "quote": "- 02 Giải Ba: 3.000.000 VNĐ/giải + Học bổng 50%."
+              }
+            ]
+          },
+          "deliverables": [
+            {
+              "text": "Bài dự thi Vòng 1 là video thuyết trình tiếng Trung tối đa 03 phút, góc quay rõ mặt, âm thanh rõ ràng, không có phụ đề hoặc hỗ trợ đọc từ giấy, nội dung hoàn toàn do thí sinh tự thực hiện.",
+              "quote": "Yêu cầu video:\n- Thời lượng: tối đa 03 phút\n- Góc quay rõ mặt, âm thanh rõ ràng\n- Không có phụ đề hoặc hỗ trợ đọc từ giấy trong lúc trình bày\n- Bài dự thi Vòng 1 phải là nội dung hoàn toàn do thí sinh tự thực hiện."
+            }
+          ],
+          "judging_criteria": [
+            {
+              "text": "BGK đánh giá theo nhóm ở các phần thi đồng đội và xác định thứ hạng dựa trên tổng điểm các chặng.",
+              "quote": "- BGK đánh giá theo nhóm ở các phần thi đồng đội.\n- BGK xác định thứ hạng của cả 04 nhóm dựa trên tổng điểm hai chặng; mỗi thành viên đều có cơ hội tham gia."
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "neu-conqueror-2027",
+      "sha256": "925f5d24599bb84882a48bffe860545cb4ed139a75456d5098b5f4b71487be1f",
+      "scores": {
+        "rules": {
+          "overview_present": true,
+          "overview_coverage": 1.0,
+          "overview_problems": [],
+          "overview_len": 217,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "ineligible",
+              "outcome": "correct"
+            },
+            "ug1_hn": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "eligible",
+              "outcome": "correct"
+            },
+            "tdtu2": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "ineligible",
+              "outcome": "correct"
+            }
+          },
+          "deadline": "correct",
+          "opens": "correct",
+          "round_recall": 1.0,
+          "round_dates_unlabelled": [
+            "2026-12-13",
+            "2026-12-15",
+            "2026-12-22"
+          ],
+          "registration_recall": 1.0
+        },
+        "lead_overview": {
+          "overview_present": true,
+          "overview_coverage": 1.0,
+          "overview_problems": [
+            "repeats_other_sections"
+          ],
+          "overview_len": 165,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "ineligible",
+              "outcome": "correct"
+            },
+            "ug1_hn": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "eligible",
+              "outcome": "correct"
+            },
+            "tdtu2": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "ineligible",
+              "outcome": "correct"
+            }
+          },
+          "deadline": "correct",
+          "opens": "correct",
+          "round_recall": 1.0,
+          "round_dates_unlabelled": [
+            "2026-12-13",
+            "2026-12-15",
+            "2026-12-22"
+          ],
+          "registration_recall": 1.0
+        },
+        "semantic": {
+          "overview_present": true,
+          "overview_coverage": 1.0,
+          "overview_problems": [],
+          "overview_len": 194,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "ineligible",
+              "outcome": "correct"
+            },
+            "ug1_hn": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "eligible",
+              "outcome": "correct"
+            },
+            "tdtu2": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "ineligible",
+              "outcome": "correct"
+            }
+          },
+          "deadline": "correct",
+          "opens": "correct",
+          "round_recall": 1.0,
+          "round_dates_unlabelled": [
+            "2026-12-13",
+            "2026-12-15",
+            "2026-12-22"
+          ],
+          "registration_recall": 0.0
+        },
+        "hybrid": {
+          "overview_present": true,
+          "overview_coverage": 1.0,
+          "overview_problems": [],
+          "overview_len": 194,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "ineligible",
+              "outcome": "correct"
+            },
+            "ug1_hn": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "eligible",
+              "outcome": "correct"
+            },
+            "tdtu2": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "ineligible",
+              "outcome": "correct"
+            }
+          },
+          "deadline": "correct",
+          "opens": "correct",
+          "round_recall": 1.0,
+          "round_dates_unlabelled": [
+            "2026-12-13",
+            "2026-12-15",
+            "2026-12-22"
+          ],
+          "registration_recall": 0.0
+        }
+      },
+      "views": {
+        "rules": {
+          "overview": "The Conqueror – NEU English Olympiad là cuộc thi Tiếng Anh và tìm hiểu kiến thức Kinh tế dành cho sinh viên, do Đoàn Thanh niên Đại học Kinh tế Quốc dân tổ chức và Câu lạc bộ Cộng đồng Tiếng Anh NECo phối hợp tổ chức.",
+          "eligibility": [
+            {
+              "kind": "student_status",
+              "params": {
+                "levels": [
+                  "undergraduate"
+                ]
+              },
+              "raw_text": "Sinh viên từ năm nhất đến năm tư (chưa tốt nghiệp) của các trường đại học, cao đẳng trên địa bàn thành phố Hà Nội",
+              "origin": "official"
+            },
+            {
+              "kind": "city_in",
+              "params": {
+                "cities": [
+                  "Hà Nội"
+                ]
+              },
+              "raw_text": "Sinh viên từ năm nhất đến năm tư (chưa tốt nghiệp) của các trường đại học, cao đẳng trên địa bàn thành phố Hà Nội",
+              "origin": "official"
+            }
+          ],
+          "deadline": "2026-12-12",
+          "opens": "2026-12-03",
+          "round_dates": [
+            "2026-12-13",
+            "2026-12-14",
+            "2026-12-15",
+            "2026-12-21",
+            "2026-12-22",
+            "2026-12-26"
+          ],
+          "rounds": [
+            {
+              "name": "Phase 1",
+              "starts_on": "2026-12-13",
+              "ends_on": "2026-12-14",
+              "mode": "unknown",
+              "instructions": null
+            },
+            {
+              "name": "Phase 2",
+              "starts_on": "2026-12-15",
+              "ends_on": "2026-12-21",
+              "mode": "unknown",
+              "instructions": null
+            },
+            {
+              "name": "Phase 3",
+              "starts_on": "2026-12-22",
+              "ends_on": "2026-12-26",
+              "mode": "unknown",
+              "instructions": null
+            }
+          ],
+          "links": [
+            "https://docs.google.com/forms/d/e/1FAIpQLSfeUfcQop00E-0nkdURcWY-vtahLpq4x1rQDG_lkYJeHzx3ug/viewform"
+          ],
+          "prize_tiers": 0,
+          "deliverables": false,
+          "judging": false
+        },
+        "semantic": {
+          "overview": "The Conqueror – NEU English Olympiad là cuộc thi về tiếng Anh và kiến thức kinh tế, do Đoàn Thanh niên Đại học Kinh tế Quốc dân và Câu lạc bộ Cộng đồng Tiếng Anh NECo tổ chức dành cho sinh viên.",
+          "eligibility": [
+            {
+              "kind": "student_status",
+              "params": {
+                "levels": [
+                  "undergraduate"
+                ]
+              },
+              "raw_text": "Sinh viên từ năm nhất đến năm tư (chưa tốt nghiệp)",
+              "origin": "official"
+            },
+            {
+              "kind": "city_in",
+              "params": {
+                "cities": [
+                  "Hà Nội"
+                ]
+              },
+              "raw_text": "trên địa bàn thành phố Hà Nội",
+              "origin": "official"
+            },
+            {
+              "kind": "study_year_range",
+              "params": {
+                "min": 1,
+                "max": 4
+              },
+              "raw_text": "từ năm nhất đến năm tư",
+              "origin": "official"
+            },
+            {
+              "kind": "other",
+              "params": {
+                "scope": "team"
+              },
+              "raw_text": "Mỗi đội thi gồm 04 thành viên.",
+              "origin": "official"
+            },
+            {
+              "kind": "other",
+              "params": {
+                "scope": "team"
+              },
+              "raw_text": "Thành viên đội thi là sinh viên từ năm nhất đến năm tư (chưa tốt nghiệp), đang theo học tại Đại học Kinh tế Quốc dân và các trường đại học/cao đẳng trên địa bàn thành phố Hà Nội.",
+              "origin": "official"
+            }
+          ],
+          "deadline": "2026-12-12",
+          "opens": "2026-12-03",
+          "round_dates": [
+            "2026-12-13",
+            "2026-12-14",
+            "2026-12-15",
+            "2026-12-21",
+            "2026-12-22",
+            "2026-12-26"
+          ],
+          "rounds": [
+            {
+              "kind": "round",
+              "name": "Phase 1: The Nextgen",
+              "starts_on": "2026-12-13",
+              "ends_on": "2026-12-14",
+              "mode": "unknown",
+              "location": null,
+              "instructions": null,
+              "deliverables": null,
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "planned",
+              "time": null,
+              "timezone": null
+            },
+            {
+              "kind": "round",
+              "name": "Phase 2: The Pioneer",
+              "starts_on": "2026-12-15",
+              "ends_on": "2026-12-21",
+              "mode": "unknown",
+              "location": null,
+              "instructions": null,
+              "deliverables": null,
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "planned",
+              "time": null,
+              "timezone": null
+            },
+            {
+              "kind": "round",
+              "name": "Phase 3: The Conqueror",
+              "starts_on": "2026-12-22",
+              "ends_on": "2026-12-26",
+              "mode": "unknown",
+              "location": null,
+              "instructions": null,
+              "deliverables": null,
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "planned",
+              "time": null,
+              "timezone": null
+            }
+          ],
+          "links": [
+            "https://drive.google.com/file/d/1Z-F2eH-VQzamMDC1K81LbmVlq7L-eWGX/view"
+          ],
+          "prize_tiers": 0,
+          "deliverables": false,
+          "judging": false
+        },
+        "hybrid": {
+          "overview": "The Conqueror – NEU English Olympiad là cuộc thi về tiếng Anh và kiến thức kinh tế, do Đoàn Thanh niên Đại học Kinh tế Quốc dân và Câu lạc bộ Cộng đồng Tiếng Anh NECo tổ chức dành cho sinh viên.",
+          "eligibility": [
+            {
+              "kind": "student_status",
+              "params": {
+                "levels": [
+                  "undergraduate"
+                ]
+              },
+              "raw_text": "Sinh viên từ năm nhất đến năm tư (chưa tốt nghiệp)",
+              "origin": "official"
+            },
+            {
+              "kind": "city_in",
+              "params": {
+                "cities": [
+                  "Hà Nội"
+                ]
+              },
+              "raw_text": "trên địa bàn thành phố Hà Nội",
+              "origin": "official"
+            },
+            {
+              "kind": "study_year_range",
+              "params": {
+                "min": 1,
+                "max": 4
+              },
+              "raw_text": "từ năm nhất đến năm tư",
+              "origin": "official"
+            },
+            {
+              "kind": "other",
+              "params": {
+                "scope": "team"
+              },
+              "raw_text": "Mỗi đội thi gồm 04 thành viên.",
+              "origin": "official"
+            },
+            {
+              "kind": "other",
+              "params": {
+                "scope": "team"
+              },
+              "raw_text": "Thành viên đội thi là sinh viên từ năm nhất đến năm tư (chưa tốt nghiệp), đang theo học tại Đại học Kinh tế Quốc dân và các trường đại học/cao đẳng trên địa bàn thành phố Hà Nội.",
+              "origin": "official"
+            }
+          ],
+          "deadline": "2026-12-12",
+          "opens": "2026-12-03",
+          "round_dates": [
+            "2026-12-13",
+            "2026-12-14",
+            "2026-12-15",
+            "2026-12-21",
+            "2026-12-22",
+            "2026-12-26"
+          ],
+          "rounds": [
+            {
+              "kind": "round",
+              "name": "Phase 1: The Nextgen",
+              "starts_on": "2026-12-13",
+              "ends_on": "2026-12-14",
+              "mode": "unknown",
+              "location": null,
+              "instructions": null,
+              "deliverables": null,
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "planned",
+              "time": null,
+              "timezone": null
+            },
+            {
+              "kind": "round",
+              "name": "Phase 2: The Pioneer",
+              "starts_on": "2026-12-15",
+              "ends_on": "2026-12-21",
+              "mode": "unknown",
+              "location": null,
+              "instructions": null,
+              "deliverables": null,
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "planned",
+              "time": null,
+              "timezone": null
+            },
+            {
+              "kind": "round",
+              "name": "Phase 3: The Conqueror",
+              "starts_on": "2026-12-22",
+              "ends_on": "2026-12-26",
+              "mode": "unknown",
+              "location": null,
+              "instructions": null,
+              "deliverables": null,
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "planned",
+              "time": null,
+              "timezone": null
+            }
+          ],
+          "links": [
+            "https://drive.google.com/file/d/1Z-F2eH-VQzamMDC1K81LbmVlq7L-eWGX/view"
+          ],
+          "prize_tiers": 0,
+          "deliverables": false,
+          "judging": false
+        }
+      },
+      "semantic": {
+        "overview": "The Conqueror – NEU English Olympiad là cuộc thi về tiếng Anh và kiến thức kinh tế, do Đoàn Thanh niên Đại học Kinh tế Quốc dân và Câu lạc bộ Cộng đồng Tiếng Anh NECo tổ chức dành cho sinh viên.",
+        "overview_points": [
+          {
+            "point": "Cuộc thi Tiếng Anh và tìm hiểu kiến thức Kinh tế",
+            "quote": "The Conqueror – NEU English Olympiad là cuộc thi Tiếng Anh và tìm hiểu kiến thức Kinh tế dành cho sinh viên"
+          },
+          {
+            "point": "Do Đoàn Thanh niên Đại học Kinh tế Quốc dân tổ chức và Câu lạc bộ Cộng đồng Tiếng Anh NECo phối hợp tổ chức",
+            "quote": "do Đoàn Thanh niên Đại học Kinh tế Quốc dân tổ chức và Câu lạc bộ Cộng đồng Tiếng Anh NECo phối hợp tổ chức"
+          }
+        ],
+        "audiences": [
+          {
+            "description": "Sinh viên từ năm nhất đến năm tư (chưa tốt nghiệp) của các trường đại học, cao đẳng trên địa bàn thành phố Hà Nội",
+            "quote": "Sinh viên từ năm nhất đến năm tư (chưa tốt nghiệp) của các trường đại học, cao đẳng trên địa bàn thành phố Hà Nội",
+            "conditions": [
+              {
+                "kind": "student_status",
+                "values": [
+                  "undergraduate",
+                  "college"
+                ],
+                "min": null,
+                "max": null,
+                "text": "Sinh viên từ năm nhất đến năm tư (chưa tốt nghiệp)"
+              },
+              {
+                "kind": "city_in",
+                "values": [
+                  "Hà Nội"
+                ],
+                "min": null,
+                "max": null,
+                "text": "trên địa bàn thành phố Hà Nội"
+              },
+              {
+                "kind": "study_year_range",
+                "values": [],
+                "min": 1,
+                "max": 4,
+                "text": "từ năm nhất đến năm tư"
+              }
+            ]
+          }
+        ],
+        "team_rules": [
+          {
+            "text": "Mỗi đội thi gồm 04 thành viên.",
+            "quote": "- Mỗi đội thi gồm 04 thành viên."
+          },
+          {
+            "text": "Thành viên đội thi là sinh viên từ năm nhất đến năm tư (chưa tốt nghiệp), đang theo học tại Đại học Kinh tế Quốc dân và các trường đại học/cao đẳng trên địa bàn thành phố Hà Nội.",
+            "quote": "- Thành viên đội thi là sinh viên từ năm nhất đến năm tư (chưa tốt nghiệp), đang theo học tại Đại học Kinh tế Quốc dân và các trường đại học/cao đẳng trên địa bàn thành phố Hà Nội."
+          }
+        ],
+        "exclusions": [],
+        "milestones": [
+          {
+            "kind": "registration_deadline",
+            "name": "Registration For",
+            "start": "2026-12-03",
+            "end": "2026-12-12",
+            "time": "23:59",
+            "timezone": null,
+            "status": "planned",
+            "mode": "unknown",
+            "location": null,
+            "activities": "Đăng ký tham gia cuộc thi",
+            "deliverables": null,
+            "resources": [],
+            "quote": "Thời gian đăng ký: Từ ngày 03/12 đến 23:59 ngày 12/12/2026"
+          },
+          {
+            "kind": "round",
+            "name": "Phase 1: The Nextgen",
+            "start": "2026-12-13",
+            "end": "2026-12-14",
+            "time": null,
+            "timezone": null,
+            "status": "planned",
+            "mode": "unknown",
+            "location": null,
+            "activities": null,
+            "deliverables": null,
+            "resources": [],
+            "quote": "- Phase 1: The Nextgen (13/12 - 14/12/2026)"
+          },
+          {
+            "kind": "round",
+            "name": "Phase 2: The Pioneer",
+            "start": "2026-12-15",
+            "end": "2026-12-21",
+            "time": null,
+            "timezone": null,
+            "status": "planned",
+            "mode": "unknown",
+            "location": null,
+            "activities": null,
+            "deliverables": null,
+            "resources": [],
+            "quote": "- Phase 2: The Pioneer (15/12 - 21/12/2026)"
+          },
+          {
+            "kind": "round",
+            "name": "Phase 3: The Conqueror",
+            "start": "2026-12-22",
+            "end": "2026-12-26",
+            "time": null,
+            "timezone": null,
+            "status": "planned",
+            "mode": "unknown",
+            "location": null,
+            "activities": null,
+            "deliverables": null,
+            "resources": [],
+            "quote": "- Phase 3: The Conqueror (22/12 -26/12/2026)"
+          }
+        ],
+        "registration": [
+          {
+            "url": "https://drive.google.com/file/d/1Z-F2eH-VQzamMDC1K81LbmVlq7L-eWGX/view",
+            "audience": null,
+            "quote": "Tìm hiểu chi tiết cuộc thi TẠI ĐÂY"
+          }
+        ],
+        "prize_tiers": [],
+        "prize_total": null,
+        "deliverables": [],
+        "judging_criteria": [],
+        "competition_name": "The Conqueror – NEU English Olympiad",
+        "rejected": [],
+        "usage": {
+          "input_tokens": 1949,
+          "output_tokens": 1405,
+          "ms": 4013,
+          "calls": 1
+        },
+        "raw": {
+          "competition_name": "The Conqueror – NEU English Olympiad",
+          "overview_points": [
+            {
+              "point": "Cuộc thi Tiếng Anh và tìm hiểu kiến thức Kinh tế",
+              "quote": "The Conqueror – NEU English Olympiad là cuộc thi Tiếng Anh và tìm hiểu kiến thức Kinh tế dành cho sinh viên"
+            },
+            {
+              "point": "Do Đoàn Thanh niên Đại học Kinh tế Quốc dân tổ chức và Câu lạc bộ Cộng đồng Tiếng Anh NECo phối hợp tổ chức",
+              "quote": "do Đoàn Thanh niên Đại học Kinh tế Quốc dân tổ chức và Câu lạc bộ Cộng đồng Tiếng Anh NECo phối hợp tổ chức"
+            }
+          ],
+          "overview": "The Conqueror – NEU English Olympiad là cuộc thi về tiếng Anh và kiến thức kinh tế, do Đoàn Thanh niên Đại học Kinh tế Quốc dân và Câu lạc bộ Cộng đồng Tiếng Anh NECo tổ chức dành cho sinh viên.",
+          "eligibility": {
+            "audiences": [
+              {
+                "description": "Sinh viên từ năm nhất đến năm tư (chưa tốt nghiệp) của các trường đại học, cao đẳng trên địa bàn thành phố Hà Nội",
+                "quote": "Sinh viên từ năm nhất đến năm tư (chưa tốt nghiệp) của các trường đại học, cao đẳng trên địa bàn thành phố Hà Nội",
+                "conditions": [
+                  {
+                    "kind": "student_status",
+                    "values": [
+                      "undergraduate",
+                      "college"
+                    ],
+                    "min": null,
+                    "max": null,
+                    "text": "Sinh viên từ năm nhất đến năm tư (chưa tốt nghiệp)"
+                  },
+                  {
+                    "kind": "city_in",
+                    "values": [
+                      "Hà Nội"
+                    ],
+                    "min": null,
+                    "max": null,
+                    "text": "trên địa bàn thành phố Hà Nội"
+                  },
+                  {
+                    "kind": "study_year_range",
+                    "values": [],
+                    "min": 1,
+                    "max": 4,
+                    "text": "từ năm nhất đến năm tư"
+                  }
+                ]
+              }
+            ],
+            "team_rules": [
+              {
+                "text": "Mỗi đội thi gồm 04 thành viên.",
+                "quote": "- Mỗi đội thi gồm 04 thành viên."
+              },
+              {
+                "text": "Thành viên đội thi là sinh viên từ năm nhất đến năm tư (chưa tốt nghiệp), đang theo học tại Đại học Kinh tế Quốc dân và các trường đại học/cao đẳng trên địa bàn thành phố Hà Nội.",
+                "quote": "- Thành viên đội thi là sinh viên từ năm nhất đến năm tư (chưa tốt nghiệp), đang theo học tại Đại học Kinh tế Quốc dân và các trường đại học/cao đẳng trên địa bàn thành phố Hà Nội."
+              }
+            ],
+            "exclusions": []
+          },
+          "milestones": [
+            {
+              "kind": "registration_deadline",
+              "name": "Registration For",
+              "start": "2026-12-03",
+              "end": "2026-12-12",
+              "time": "23:59",
+              "timezone": null,
+              "status": "planned",
+              "mode": "unknown",
+              "location": null,
+              "activities": "Đăng ký tham gia cuộc thi",
+              "deliverables": null,
+              "links": [],
+              "quote": "Thời gian đăng ký: Từ ngày 03/12 đến 23:59 ngày 12/12/2026"
+            },
+            {
+              "kind": "round",
+              "name": "Phase 1: The Nextgen",
+              "start": "2026-12-13",
+              "end": "2026-12-14",
+              "time": null,
+              "timezone": null,
+              "status": "planned",
+              "mode": "unknown",
+              "location": null,
+              "activities": null,
+              "deliverables": null,
+              "links": [],
+              "quote": "- Phase 1: The Nextgen (13/12 - 14/12/2026)"
+            },
+            {
+              "kind": "round",
+              "name": "Phase 2: The Pioneer",
+              "start": "2026-12-15",
+              "end": "2026-12-21",
+              "time": null,
+              "timezone": null,
+              "status": "planned",
+              "mode": "unknown",
+              "location": null,
+              "activities": null,
+              "deliverables": null,
+              "links": [],
+              "quote": "- Phase 2: The Pioneer (15/12 - 21/12/2026)"
+            },
+            {
+              "kind": "round",
+              "name": "Phase 3: The Conqueror",
+              "start": "2026-12-22",
+              "end": "2026-12-26",
+              "time": null,
+              "timezone": null,
+              "status": "planned",
+              "mode": "unknown",
+              "location": null,
+              "activities": null,
+              "deliverables": null,
+              "links": [],
+              "quote": "- Phase 3: The Conqueror (22/12 -26/12/2026)"
+            }
+          ],
+          "registration": [
+            {
+              "audience": null,
+              "link": 3,
+              "quote": "Tìm hiểu chi tiết cuộc thi TẠI ĐÂY"
+            }
+          ],
+          "prizes": {
+            "total": null,
+            "total_quote": null,
+            "tiers": []
+          },
+          "deliverables": [],
+          "judging_criteria": []
+        }
+      }
+    },
+    {
+      "key": "gentea-2026",
+      "sha256": "7c8aed5cd2a3c78e0d755eafc9753e6372e71458d46559a570ec76107b056ec6",
+      "scores": {
+        "rules": {
+          "overview_present": false,
+          "overview_coverage": 0.0,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "eligible",
+              "outcome": "correct"
+            },
+            "ug1_hn": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "eligible",
+              "outcome": "correct"
+            },
+            "tdtu2": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "eligible",
+              "outcome": "correct"
+            }
+          },
+          "deadline": "correct",
+          "opens": "correct",
+          "round_recall": null,
+          "round_dates_unlabelled": [],
+          "registration_recall": 0.0,
+          "deliverables": "fn"
+        },
+        "lead_overview": {
+          "overview_present": true,
+          "overview_coverage": 0.75,
+          "overview_problems": [
+            "repeats_other_sections"
+          ],
+          "overview_len": 178,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "eligible",
+              "outcome": "correct"
+            },
+            "ug1_hn": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "eligible",
+              "outcome": "correct"
+            },
+            "tdtu2": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "eligible",
+              "outcome": "correct"
+            }
+          },
+          "deadline": "correct",
+          "opens": "correct",
+          "round_recall": null,
+          "round_dates_unlabelled": [],
+          "registration_recall": 0.0,
+          "deliverables": "fn"
+        },
+        "semantic": {
+          "overview_present": true,
+          "overview_coverage": 1.0,
+          "overview_problems": [],
+          "overview_len": 376,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "eligible",
+              "outcome": "correct"
+            },
+            "ug1_hn": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "eligible",
+              "outcome": "correct"
+            },
+            "tdtu2": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "eligible",
+              "outcome": "correct"
+            }
+          },
+          "deadline": "correct",
+          "opens": "correct",
+          "round_recall": null,
+          "round_dates_unlabelled": [],
+          "registration_recall": 1.0,
+          "deliverables": "tp"
+        },
+        "hybrid": {
+          "overview_present": true,
+          "overview_coverage": 1.0,
+          "overview_problems": [],
+          "overview_len": 376,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "eligible",
+              "outcome": "correct"
+            },
+            "ug1_hn": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "eligible",
+              "outcome": "correct"
+            },
+            "tdtu2": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "eligible",
+              "outcome": "correct"
+            }
+          },
+          "deadline": "correct",
+          "opens": "correct",
+          "round_recall": null,
+          "round_dates_unlabelled": [],
+          "registration_recall": 1.0,
+          "deliverables": "tp"
+        }
+      },
+      "views": {
+        "rules": {
+          "overview": null,
+          "eligibility": [
+            {
+              "kind": "student_status",
+              "params": {
+                "levels": [
+                  "undergraduate"
+                ]
+              },
+              "raw_text": "Thanh niên, giới trẻ, sinh viên toàn quốc độ tuổi 18 – 25",
+              "origin": "official"
+            }
+          ],
+          "deadline": "2026-12-15",
+          "opens": "2026-10-05",
+          "round_dates": [],
+          "rounds": [],
+          "links": [],
+          "prize_tiers": 0,
+          "deliverables": false,
+          "judging": false
+        },
+        "semantic": {
+          "overview": "Cuộc thi Khởi nghiệp ngành Trà “GENTEA 2026 – VỊ XANH VIỆT\" do Tạp chí Doanh nghiệp và Thương hiệu nông thôn và Tạp chí Đầu tư và Thương hiệu tổ chức trong khuôn khổ Lễ hội Trà Quốc tế (World T.E.A Fest 2026). Chương trình tạo môi trường thử thách tư duy, gọi vốn thương mại hóa dự án và cung cấp sự hỗ trợ từ các chuyên gia phát triển khởi nghiệp dành cho giới trẻ toàn quốc.",
+          "eligibility": [
+            {
+              "kind": "student_status",
+              "params": {
+                "levels": [
+                  "graduate",
+                  "high_school",
+                  "undergraduate"
+                ]
+              },
+              "raw_text": "Thanh niên, giới trẻ, sinh viên toàn quốc",
+              "origin": "official"
+            },
+            {
+              "kind": "age_range",
+              "params": {
+                "min": 18,
+                "max": 25
+              },
+              "raw_text": "độ tuổi 18 – 25",
+              "origin": "official"
+            }
+          ],
+          "deadline": "2026-12-15",
+          "opens": "2026-10-05",
+          "round_dates": [],
+          "rounds": [],
+          "links": [
+            "https://docs.google.com/forms/d/e/1FAIpQLSeXB2QL4Xrp0RP4bfgJP7oZZtq1nQMIy1ilxR55zJBi7Mh72g/viewform?usp=header"
+          ],
+          "prize_tiers": 5,
+          "deliverables": true,
+          "judging": false
+        },
+        "hybrid": {
+          "overview": "Cuộc thi Khởi nghiệp ngành Trà “GENTEA 2026 – VỊ XANH VIỆT\" do Tạp chí Doanh nghiệp và Thương hiệu nông thôn và Tạp chí Đầu tư và Thương hiệu tổ chức trong khuôn khổ Lễ hội Trà Quốc tế (World T.E.A Fest 2026). Chương trình tạo môi trường thử thách tư duy, gọi vốn thương mại hóa dự án và cung cấp sự hỗ trợ từ các chuyên gia phát triển khởi nghiệp dành cho giới trẻ toàn quốc.",
+          "eligibility": [
+            {
+              "kind": "student_status",
+              "params": {
+                "levels": [
+                  "graduate",
+                  "high_school",
+                  "undergraduate"
+                ]
+              },
+              "raw_text": "Thanh niên, giới trẻ, sinh viên toàn quốc",
+              "origin": "official"
+            },
+            {
+              "kind": "age_range",
+              "params": {
+                "min": 18,
+                "max": 25
+              },
+              "raw_text": "độ tuổi 18 – 25",
+              "origin": "official"
+            }
+          ],
+          "deadline": "2026-12-15",
+          "opens": "2026-10-05",
+          "round_dates": [],
+          "rounds": [],
+          "links": [
+            "https://docs.google.com/forms/d/e/1FAIpQLSeXB2QL4Xrp0RP4bfgJP7oZZtq1nQMIy1ilxR55zJBi7Mh72g/viewform?usp=header"
+          ],
+          "prize_tiers": 5,
+          "deliverables": true,
+          "judging": false
+        }
+      },
+      "semantic": {
+        "overview": "Cuộc thi Khởi nghiệp ngành Trà “GENTEA 2026 – VỊ XANH VIỆT\" do Tạp chí Doanh nghiệp và Thương hiệu nông thôn và Tạp chí Đầu tư và Thương hiệu tổ chức trong khuôn khổ Lễ hội Trà Quốc tế (World T.E.A Fest 2026). Chương trình tạo môi trường thử thách tư duy, gọi vốn thương mại hóa dự án và cung cấp sự hỗ trợ từ các chuyên gia phát triển khởi nghiệp dành cho giới trẻ toàn quốc.",
+        "overview_points": [
+          {
+            "point": "Thuộc khuôn khổ Lễ hội Trà Quốc tế (World T.E.A Fest 2026).",
+            "quote": "Cuộc thi Khởi nghiệp ngành Trà GENTEA 2026 là một trong những hoạt động trọng điểm thuộc khuôn khổ Lễ hội Trà Quốc tế (World T.E.A Fest 2026)."
+          },
+          {
+            "point": "Do Tạp chí Doanh nghiệp và Thương hiệu nông thôn và Tạp chí Đầu tư và Thương hiệu tổ chức.",
+            "quote": "- Đơn vị tổ chức:\n- Tạp chí Doanh nghiệp và Thương hiệu nông thôn\n- Tạp chí Đầu tư và Thương hiệu"
+          },
+          {
+            "point": "Cung cấp cơ hội đào tạo, gọi vốn để thương mại hóa dự án cũng như cơ hội việc làm và tư vấn từ chuyên gia.",
+            "quote": "Các bạn trẻ sẽ được thử thách tư duy và kỹ năng qua các vòng thi thực chiến cùng cơ hội đào tạo, gọi vốn để thương mại hóa dự án cũng như chạm đến những giải thưởng lớn của cuộc thi."
+          }
+        ],
+        "audiences": [
+          {
+            "description": "Thanh niên, giới trẻ, sinh viên toàn quốc độ tuổi 18 – 25",
+            "quote": "Đối tượng tham gia: Thanh niên, giới trẻ, sinh viên toàn quốc độ tuổi 18 – 25",
+            "conditions": [
+              {
+                "kind": "student_status",
+                "values": [
+                  "any"
+                ],
+                "min": null,
+                "max": null,
+                "text": "Thanh niên, giới trẻ, sinh viên toàn quốc"
+              },
+              {
+                "kind": "age_range",
+                "values": [],
+                "min": 18,
+                "max": 25,
+                "text": "độ tuổi 18 – 25"
+              }
+            ]
+          }
+        ],
+        "team_rules": [],
+        "exclusions": [],
+        "milestones": [
+          {
+            "kind": "registration_deadline",
+            "name": "Thời gian đăng ký",
+            "start": "2026-10-05",
+            "end": "2026-12-15",
+            "time": null,
+            "timezone": null,
+            "status": "planned",
+            "mode": "unknown",
+            "location": null,
+            "activities": "Đăng ký tham gia cuộc thi",
+            "deliverables": null,
+            "resources": [],
+            "quote": "Thời gian đăng ký: 05/10 – 15/12/2026"
+          }
+        ],
+        "registration": [
+          {
+            "url": "https://docs.google.com/forms/d/e/1FAIpQLSeXB2QL4Xrp0RP4bfgJP7oZZtq1nQMIy1ilxR55zJBi7Mh72g/viewform?usp=header",
+            "audience": null,
+            "quote": "Đăng ký tham dự TẠI ĐÂY"
+          }
+        ],
+        "prize_tiers": [
+          {
+            "name": "Quán Quân",
+            "count": null,
+            "value": "30.000.000 VNĐ",
+            "benefits": "Giấy chứng nhận từ Tạp chí Doanh nghiệp & Thương hiệu nông thôn; Quà tặng & voucher từ nhà tài trợ; Bài viết riêng về đội trên báo chí & kênh truyền thông đồng hành; Xuất hiện trong bài viết chung & clip giới thiệu về cuộc thi; Tư vấn, hỗ trợ từ chuyên gia phát triển dự án Start - up; Cơ hội việc làm, gia tăng trải nghiệm & kỹ năng trong môi trường chuyên nghiệp",
+            "track": null,
+            "quote": "Quán Quân\n- 30.000.000 VNĐ tiền mặt\n- Giấy chứng nhận từ Tạp chí Doanh nghiệp & Thương hiệu nông thôn\n- Quà tặng & voucher từ nhà tài trợ\n- Bài viết riêng về đội trên báo chí & kênh truyền thông đồng hành\n- Xuất hiện trong bài viết chung & clip giới thiệu về cuộc thi\n- Tư vấn, hỗ trợ từ chuyên gia phát triển dự án Start - up\n- Cơ hội việc làm, gia tăng trải nghiệm & kỹ năng trong môi trường chuyên"
+          },
+          {
+            "name": "Quý quân 1",
+            "count": 1,
+            "value": "20.000.000 VNĐ",
+            "benefits": "Giấy chứng nhận từ Tạp chí Doanh nghiệp & Thương hiệu nông thôn; Quà tặng & voucher từ nhà tài trợ; Xuất hiện trong bài viết chung về cuộc thi trên báo chí & social; Tư vấn, hỗ trợ từ chuyên gia phát triển dự án Start - up; Cơ hội việc làm & phát triển kỹ năng trong môi trường chuyên nghiệp; Đặc quyền Quý quân 1 - 01 bài viết riêng về đội trên báo chí & kênh truyền thông đồng hành",
+            "track": null,
+            "quote": "Quý Quân\n- Quý quân 1 — 20.000.000 VNĐ\n...\n- Giấy chứng nhận từ Tạp chí Doanh nghiệp & Thương hiệu nông thôn\n- Quà tặng & voucher từ nhà tài trợ\n- Xuất hiện trong bài viết chung về cuộc thi trên báo chí & social\n- Tư vấn, hỗ trợ từ chuyên gia phát triển dự án Start - up\n- Cơ hội việc làm & phát triển kỹ năng trong môi trường chuyên nghiệp\n- Đặc quyền Quý quân 1 - 01 bài viết riêng về đội trên báo "
+          },
+          {
+            "name": "Quý quân 2",
+            "count": null,
+            "value": "10.000.000 VNĐ",
+            "benefits": "Giấy chứng nhận từ Tạp chí Doanh nghiệp & Thương hiệu nông thôn; Quà tặng & voucher từ nhà tài trợ; Xuất hiện trong bài viết chung về cuộc thi trên báo chí & social; Tư vấn, hỗ trợ từ chuyên gia phát triển dự án Start - up; Cơ hội việc làm & phát triển kỹ năng trong môi trường chuyên nghiệp",
+            "track": null,
+            "quote": "Quý Quân\n...\n- Quý quân 2 — 10.000.000 VNĐ\n- Giấy chứng nhận từ Tạp chí Doanh nghiệp & Thương hiệu nông thôn\n- Quà tặng & voucher từ nhà tài trợ\n- Xuất hiện trong bài viết chung về cuộc thi trên báo chí & social\n- Tư vấn, hỗ trợ từ chuyên gia phát triển dự án Start - up\n- Cơ hội việc làm & phát triển kỹ năng trong môi trường chuyên nghiệp"
+          },
+          {
+            "name": "Giải Dự án Khởi nghiệp Chuyển đổi xanh bền vững",
+            "count": null,
+            "value": "5.000.000 VNĐ",
+            "benefits": "Giấy chứng nhận từ Tạp chí Doanh nghiệp & Thương hiệu nông thôn; Xuất hiện trong bài viết chung về cuộc thi; Tư vấn, hỗ trợ từ chuyên gia phát triển dự án Start - up; Cơ hội việc làm & phát triển kỹ năng trong môi trường chuyên nghiệp",
+            "track": null,
+            "quote": "Giải Chuyên Đề\n- 02 hạng mục:\n- Giải Dự án Khởi nghiệp Chuyển đổi xanh bền vững\n- Giải Dự án Khởi nghiệp có Giá trị cộng đồng\n- Mỗi giải: 5.000.000 VNĐ tiền mặt Quyền lợi\n- Giấy chứng nhận từ Tạp chí Doanh nghiệp & Thương hiệu nông thôn\n- Xuất hiện trong bài viết chung về cuộc thi\n- Tư vấn, hỗ trợ từ chuyên gia phát triển dự án Start - up\n- Cơ hội việc làm & phát triển kỹ năng trong môi trường chu"
+          },
+          {
+            "name": "Giải Dự án Khởi nghiệp có Giá trị cộng đồng",
+            "count": null,
+            "value": "5.000.000 VNĐ",
+            "benefits": "Giấy chứng nhận từ Tạp chí Doanh nghiệp & Thương hiệu nông thôn; Xuất hiện trong bài viết chung về cuộc thi; Tư vấn, hỗ trợ từ chuyên gia phát triển dự án Start - up; Cơ hội việc làm & phát triển kỹ năng trong môi trường chuyên nghiệp",
+            "track": null,
+            "quote": "Giải Chuyên Đề\n- 02 hạng mục:\n- Giải Dự án Khởi nghiệp Chuyển đổi xanh bền vững\n- Giải Dự án Khởi nghiệp có Giá trị cộng đồng\n- Mỗi giải: 5.000.000 VNĐ tiền mặt Quyền lợi\n- Giấy chứng nhận từ Tạp chí Doanh nghiệp & Thương hiệu nông thôn\n- Xuất hiện trong bài viết chung về cuộc thi\n- Tư vấn, hỗ trợ từ chuyên gia phát triển dự án Start - up\n- Cơ hội việc làm & phát triển kỹ năng trong môi trường chu"
+          }
+        ],
+        "prize_total": null,
+        "deliverables": [
+          {
+            "text": "Mỗi đội được nộp tối đa 02 dự án. Chấp nhận các dự án từ giai đoạn ý tưởng/nghiên cứu đến triển khai thực tế (ưu tiên dự án đã có Prototype/MVP hoặc bắt đầu đưa sản phẩm ra thị trường).",
+            "quote": "- Mỗi đội được nộp tối đa 02 dự án.\n- Chấp nhận các dự án từ giai đoạn ý tưởng/nghiên cứu đến triển khai thực tế, trong đó ưu tiên những dự án đã có Prototype/MVP hoặc bắt đầu đưa sản phẩm ra thị trường."
+          },
+          {
+            "text": "Bài dự thi là sản phẩm sáng tạo nguyên bản, không sao chép, không vi phạm quyền sở hữu trí tuệ và chưa từng tham gia các cuộc thi khác.",
+            "quote": "- Bài dự thi là sản phẩm sáng tạo nguyên bản, không sao chép hay vi phạm quyền sở hữu trí tuệ và chưa từng tham gia các cuộc thi khác."
+          },
+          {
+            "text": "Nội dung không vi phạm pháp luật Việt Nam, không chứa thông tin nhạy cảm về chính trị, tôn giáo, thuần phong mỹ tục.",
+            "quote": "- Nội dung bài thi không vi phạm pháp luật Việt Nam, không chứa các thông tin nhạy cảm về chính trị, tôn giáo, thuần phong mỹ tục."
+          },
+          {
+            "text": "Bài thi phải tuân thủ đúng định dạng quy định (PPT/PDF, khung hình dọc/ngang đối với video), mở đúng quyền truy cập và các quy định chi tiết cho từng vòng thi.",
+            "quote": "- Bài thi phải tuân thủ đúng định dạng quy định (PPT/PDF, khung hình dọc/ngang đối với video), mở đúng quyền truy cập và các quy định chi tiết cho từng vòng thi."
+          }
+        ],
+        "judging_criteria": [],
+        "competition_name": "Cuộc thi Khởi nghiệp ngành Trà “GENTEA 2026 – VỊ XANH VIỆT\"",
+        "rejected": [],
+        "usage": {
+          "input_tokens": 2336,
+          "output_tokens": 2645,
+          "ms": 6326,
+          "calls": 1
+        },
+        "raw": {
+          "competition_name": "Cuộc thi Khởi nghiệp ngành Trà “GENTEA 2026 – VỊ XANH VIỆT\"",
+          "overview_points": [
+            {
+              "point": "Thuộc khuôn khổ Lễ hội Trà Quốc tế (World T.E.A Fest 2026).",
+              "quote": "Cuộc thi Khởi nghiệp ngành Trà GENTEA 2026 là một trong những hoạt động trọng điểm thuộc khuôn khổ Lễ hội Trà Quốc tế (World T.E.A Fest 2026)."
+            },
+            {
+              "point": "Do Tạp chí Doanh nghiệp và Thương hiệu nông thôn và Tạp chí Đầu tư và Thương hiệu tổ chức.",
+              "quote": "- Đơn vị tổ chức:\n- Tạp chí Doanh nghiệp và Thương hiệu nông thôn\n- Tạp chí Đầu tư và Thương hiệu"
+            },
+            {
+              "point": "Cung cấp cơ hội đào tạo, gọi vốn để thương mại hóa dự án cũng như cơ hội việc làm và tư vấn từ chuyên gia.",
+              "quote": "Các bạn trẻ sẽ được thử thách tư duy và kỹ năng qua các vòng thi thực chiến cùng cơ hội đào tạo, gọi vốn để thương mại hóa dự án cũng như chạm đến những giải thưởng lớn của cuộc thi."
+            }
+          ],
+          "overview": "Cuộc thi Khởi nghiệp ngành Trà “GENTEA 2026 – VỊ XANH VIỆT\" do Tạp chí Doanh nghiệp và Thương hiệu nông thôn và Tạp chí Đầu tư và Thương hiệu tổ chức trong khuôn khổ Lễ hội Trà Quốc tế (World T.E.A Fest 2026). Chương trình tạo môi trường thử thách tư duy, gọi vốn thương mại hóa dự án và cung cấp sự hỗ trợ từ các chuyên gia phát triển khởi nghiệp dành cho giới trẻ toàn quốc.",
+          "eligibility": {
+            "audiences": [
+              {
+                "description": "Thanh niên, giới trẻ, sinh viên toàn quốc độ tuổi 18 – 25",
+                "quote": "Đối tượng tham gia: Thanh niên, giới trẻ, sinh viên toàn quốc độ tuổi 18 – 25",
+                "conditions": [
+                  {
+                    "kind": "student_status",
+                    "values": [
+                      "any"
+                    ],
+                    "min": null,
+                    "max": null,
+                    "text": "Thanh niên, giới trẻ, sinh viên toàn quốc"
+                  },
+                  {
+                    "kind": "age_range",
+                    "values": [],
+                    "min": 18,
+                    "max": 25,
+                    "text": "độ tuổi 18 – 25"
+                  }
+                ]
+              }
+            ],
+            "team_rules": [],
+            "exclusions": []
+          },
+          "milestones": [
+            {
+              "kind": "registration_deadline",
+              "name": "Thời gian đăng ký",
+              "start": "2026-10-05",
+              "end": "2026-12-15",
+              "time": null,
+              "timezone": null,
+              "status": "planned",
+              "mode": "unknown",
+              "location": null,
+              "activities": "Đăng ký tham gia cuộc thi",
+              "deliverables": null,
+              "links": [],
+              "quote": "Thời gian đăng ký: 05/10 – 15/12/2026"
+            }
+          ],
+          "registration": [
+            {
+              "audience": null,
+              "link": 1,
+              "quote": "Đăng ký tham dự TẠI ĐÂY"
+            }
+          ],
+          "prizes": {
+            "total": null,
+            "total_quote": null,
+            "tiers": [
+              {
+                "name": "Quán Quân",
+                "count": 1,
+                "value": "30.000.000 VNĐ",
+                "benefits": "Giấy chứng nhận từ Tạp chí Doanh nghiệp & Thương hiệu nông thôn; Quà tặng & voucher từ nhà tài trợ; Bài viết riêng về đội trên báo chí & kênh truyền thông đồng hành; Xuất hiện trong bài viết chung & clip giới thiệu về cuộc thi; Tư vấn, hỗ trợ từ chuyên gia phát triển dự án Start - up; Cơ hội việc làm, gia tăng trải nghiệm & kỹ năng trong môi trường chuyên nghiệp",
+                "quote": "Quán Quân\n- 30.000.000 VNĐ tiền mặt\n- Giấy chứng nhận từ Tạp chí Doanh nghiệp & Thương hiệu nông thôn\n- Quà tặng & voucher từ nhà tài trợ\n- Bài viết riêng về đội trên báo chí & kênh truyền thông đồng hành\n- Xuất hiện trong bài viết chung & clip giới thiệu về cuộc thi\n- Tư vấn, hỗ trợ từ chuyên gia phát triển dự án Start - up\n- Cơ hội việc làm, gia tăng trải nghiệm & kỹ năng trong môi trường chuyên nghiệp"
+              },
+              {
+                "name": "Quý quân 1",
+                "count": 1,
+                "value": "20.000.000 VNĐ",
+                "benefits": "Giấy chứng nhận từ Tạp chí Doanh nghiệp & Thương hiệu nông thôn; Quà tặng & voucher từ nhà tài trợ; Xuất hiện trong bài viết chung về cuộc thi trên báo chí & social; Tư vấn, hỗ trợ từ chuyên gia phát triển dự án Start - up; Cơ hội việc làm & phát triển kỹ năng trong môi trường chuyên nghiệp; Đặc quyền Quý quân 1 - 01 bài viết riêng về đội trên báo chí & kênh truyền thông đồng hành",
+                "quote": "Quý Quân\n- Quý quân 1 — 20.000.000 VNĐ\n...\n- Giấy chứng nhận từ Tạp chí Doanh nghiệp & Thương hiệu nông thôn\n- Quà tặng & voucher từ nhà tài trợ\n- Xuất hiện trong bài viết chung về cuộc thi trên báo chí & social\n- Tư vấn, hỗ trợ từ chuyên gia phát triển dự án Start - up\n- Cơ hội việc làm & phát triển kỹ năng trong môi trường chuyên nghiệp\n- Đặc quyền Quý quân 1 - 01 bài viết riêng về đội trên báo chí & kênh truyền thông đồng hành"
+              },
+              {
+                "name": "Quý quân 2",
+                "count": 1,
+                "value": "10.000.000 VNĐ",
+                "benefits": "Giấy chứng nhận từ Tạp chí Doanh nghiệp & Thương hiệu nông thôn; Quà tặng & voucher từ nhà tài trợ; Xuất hiện trong bài viết chung về cuộc thi trên báo chí & social; Tư vấn, hỗ trợ từ chuyên gia phát triển dự án Start - up; Cơ hội việc làm & phát triển kỹ năng trong môi trường chuyên nghiệp",
+                "quote": "Quý Quân\n...\n- Quý quân 2 — 10.000.000 VNĐ\n- Giấy chứng nhận từ Tạp chí Doanh nghiệp & Thương hiệu nông thôn\n- Quà tặng & voucher từ nhà tài trợ\n- Xuất hiện trong bài viết chung về cuộc thi trên báo chí & social\n- Tư vấn, hỗ trợ từ chuyên gia phát triển dự án Start - up\n- Cơ hội việc làm & phát triển kỹ năng trong môi trường chuyên nghiệp"
+              },
+              {
+                "name": "Giải Dự án Khởi nghiệp Chuyển đổi xanh bền vững",
+                "count": 1,
+                "value": "5.000.000 VNĐ",
+                "benefits": "Giấy chứng nhận từ Tạp chí Doanh nghiệp & Thương hiệu nông thôn; Xuất hiện trong bài viết chung về cuộc thi; Tư vấn, hỗ trợ từ chuyên gia phát triển dự án Start - up; Cơ hội việc làm & phát triển kỹ năng trong môi trường chuyên nghiệp",
+                "quote": "Giải Chuyên Đề\n- 02 hạng mục:\n- Giải Dự án Khởi nghiệp Chuyển đổi xanh bền vững\n- Giải Dự án Khởi nghiệp có Giá trị cộng đồng\n- Mỗi giải: 5.000.000 VNĐ tiền mặt Quyền lợi\n- Giấy chứng nhận từ Tạp chí Doanh nghiệp & Thương hiệu nông thôn\n- Xuất hiện trong bài viết chung về cuộc thi\n- Tư vấn, hỗ trợ từ chuyên gia phát triển dự án Start - up\n- Cơ hội việc làm & phát triển kỹ năng trong môi trường chuyên nghiệp"
+              },
+              {
+                "name": "Giải Dự án Khởi nghiệp có Giá trị cộng đồng",
+                "count": 1,
+                "value": "5.000.000 VNĐ",
+                "benefits": "Giấy chứng nhận từ Tạp chí Doanh nghiệp & Thương hiệu nông thôn; Xuất hiện trong bài viết chung về cuộc thi; Tư vấn, hỗ trợ từ chuyên gia phát triển dự án Start - up; Cơ hội việc làm & phát triển kỹ năng trong môi trường chuyên nghiệp",
+                "quote": "Giải Chuyên Đề\n- 02 hạng mục:\n- Giải Dự án Khởi nghiệp Chuyển đổi xanh bền vững\n- Giải Dự án Khởi nghiệp có Giá trị cộng đồng\n- Mỗi giải: 5.000.000 VNĐ tiền mặt Quyền lợi\n- Giấy chứng nhận từ Tạp chí Doanh nghiệp & Thương hiệu nông thôn\n- Xuất hiện trong bài viết chung về cuộc thi\n- Tư vấn, hỗ trợ từ chuyên gia phát triển dự án Start - up\n- Cơ hội việc làm & phát triển kỹ năng trong môi trường chuyên nghiệp"
+              }
+            ]
+          },
+          "deliverables": [
+            {
+              "text": "Mỗi đội được nộp tối đa 02 dự án. Chấp nhận các dự án từ giai đoạn ý tưởng/nghiên cứu đến triển khai thực tế (ưu tiên dự án đã có Prototype/MVP hoặc bắt đầu đưa sản phẩm ra thị trường).",
+              "quote": "- Mỗi đội được nộp tối đa 02 dự án.\n- Chấp nhận các dự án từ giai đoạn ý tưởng/nghiên cứu đến triển khai thực tế, trong đó ưu tiên những dự án đã có Prototype/MVP hoặc bắt đầu đưa sản phẩm ra thị trường."
+            },
+            {
+              "text": "Bài dự thi là sản phẩm sáng tạo nguyên bản, không sao chép, không vi phạm quyền sở hữu trí tuệ và chưa từng tham gia các cuộc thi khác.",
+              "quote": "- Bài dự thi là sản phẩm sáng tạo nguyên bản, không sao chép hay vi phạm quyền sở hữu trí tuệ và chưa từng tham gia các cuộc thi khác."
+            },
+            {
+              "text": "Nội dung không vi phạm pháp luật Việt Nam, không chứa thông tin nhạy cảm về chính trị, tôn giáo, thuần phong mỹ tục.",
+              "quote": "- Nội dung bài thi không vi phạm pháp luật Việt Nam, không chứa các thông tin nhạy cảm về chính trị, tôn giáo, thuần phong mỹ tục."
+            },
+            {
+              "text": "Bài thi phải tuân thủ đúng định dạng quy định (PPT/PDF, khung hình dọc/ngang đối với video), mở đúng quyền truy cập và các quy định chi tiết cho từng vòng thi.",
+              "quote": "- Bài thi phải tuân thủ đúng định dạng quy định (PPT/PDF, khung hình dọc/ngang đối với video), mở đúng quyền truy cập và các quy định chi tiết cho từng vòng thi."
+            }
+          ],
+          "judging_criteria": []
+        }
+      }
+    },
+    {
+      "key": "hub-reading-ambassador-2026",
+      "sha256": "26b3ef4032c69c06a0e24f72b426585d60b6e83fd04684a3da148072d883b60f",
+      "scores": {
+        "rules": {
+          "overview_present": false,
+          "overview_coverage": 0.0,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "eligible",
+              "outcome": "false_eligible"
+            },
+            "ug1_hn": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "ineligible",
+              "outcome": "correct"
+            },
+            "tdtu2": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "eligible",
+              "outcome": "false_eligible"
+            }
+          },
+          "deadline": "correct",
+          "round_recall": 0.0,
+          "round_dates_unlabelled": [],
+          "registration_recall": null,
+          "deliverables": "fn",
+          "judging": "fn"
+        },
+        "lead_overview": {
+          "overview_present": true,
+          "overview_coverage": 0.25,
+          "overview_problems": [],
+          "overview_len": 171,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "eligible",
+              "outcome": "false_eligible"
+            },
+            "ug1_hn": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "ineligible",
+              "outcome": "correct"
+            },
+            "tdtu2": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "eligible",
+              "outcome": "false_eligible"
+            }
+          },
+          "deadline": "correct",
+          "round_recall": 0.0,
+          "round_dates_unlabelled": [],
+          "registration_recall": null,
+          "deliverables": "fn",
+          "judging": "fn"
+        },
+        "semantic": {
+          "overview_present": true,
+          "overview_coverage": 1.0,
+          "overview_problems": [],
+          "overview_len": 514,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "ineligible",
+              "outcome": "correct"
+            },
+            "ug1_hn": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "ineligible",
+              "outcome": "correct"
+            },
+            "tdtu2": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "ineligible",
+              "outcome": "correct"
+            }
+          },
+          "deadline": "missed",
+          "round_recall": 1.0,
+          "round_dates_unlabelled": [
+            "2026-07-16"
+          ],
+          "registration_recall": null,
+          "deliverables": "tp",
+          "judging": "tp"
+        },
+        "hybrid": {
+          "overview_present": true,
+          "overview_coverage": 1.0,
+          "overview_problems": [],
+          "overview_len": 514,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "ineligible",
+              "outcome": "correct"
+            },
+            "ug1_hn": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "ineligible",
+              "outcome": "correct"
+            },
+            "tdtu2": {
+              "expected": [
+                "ineligible"
+              ],
+              "got": "ineligible",
+              "outcome": "correct"
+            }
+          },
+          "deadline": "correct",
+          "round_recall": 1.0,
+          "round_dates_unlabelled": [
+            "2026-07-16"
+          ],
+          "registration_recall": null,
+          "deliverables": "tp",
+          "judging": "tp"
+        }
+      },
+      "views": {
+        "rules": {
+          "overview": null,
+          "eligibility": [
+            {
+              "kind": "student_status",
+              "params": {
+                "levels": [
+                  "undergraduate"
+                ]
+              },
+              "raw_text": "Cuộc thi “Đại sứ Văn hóa đọc” cấp Trường năm 2026 đư ợc tổ chức dành cho sinh viên tất cả các hệ, các khóa đào tạo đang học tập tại Trường Đại học Ngân hàng TP.HCM",
+              "origin": "official"
+            },
+            {
+              "kind": "city_in",
+              "params": {
+                "cities": [
+                  "TP.HCM"
+                ]
+              },
+              "raw_text": "Cuộc thi “Đại sứ Văn hóa đọc” cấp Trường năm 2026 đư ợc tổ chức dành cho sinh viên tất cả các hệ, các khóa đào tạo đang học tập tại Trường Đại học Ngân hàng TP.HCM",
+              "origin": "official"
+            }
+          ],
+          "deadline": "2026-07-15",
+          "opens": "2026-07-16",
+          "round_dates": [],
+          "rounds": [],
+          "links": [],
+          "prize_tiers": 8,
+          "deliverables": false,
+          "judging": false
+        },
+        "semantic": {
+          "overview": "Cuộc thi “Đại sứ Văn hóa đọc” cấp Trường năm 2026 do Trung tâm Thông tin - Thư viện thuộc Trường Đại học Ngân hàng TP. Hồ Chí Minh tổ chức. Sự kiện tập trung vào chủ đề văn hóa đọc trong kỷ nguyên số và trí tuệ nhân tạo, yêu cầu sinh viên thực hiện bài viết và sản phẩm truyền thông để chia sẻ trải nghiệm đọc, giới thiệu sách cũng như đề xuất giải pháp phát triển văn hóa đọc trong môi trường học tập. Thí sinh tham gia độc lập bằng cách gửi bài dự thi qua email và qua hệ thống bình chọn trực tuyến của thư viện.",
+          "eligibility": [
+            {
+              "kind": "student_status",
+              "params": {
+                "levels": [
+                  "undergraduate"
+                ]
+              },
+              "raw_text": "sinh viên tất cả các hệ, các khóa đào tạo đang học tập tại Trường Đại học Ngân hàng TP.HCM",
+              "origin": "official"
+            },
+            {
+              "kind": "institution_in",
+              "params": {
+                "institutions": [
+                  "Trường Đại học Ngân hàng TP.HCM"
+                ]
+              },
+              "raw_text": "Trường Đại học Ngân hàng TP.HCM",
+              "origin": "official"
+            },
+            {
+              "kind": "other",
+              "params": {
+                "scope": "team"
+              },
+              "raw_text": "Mỗi thí sinh tham gia gửi bài dự thi độc lập (không làm Bài dự thi theo nhóm)",
+              "origin": "official"
+            }
+          ],
+          "deadline": null,
+          "opens": null,
+          "round_dates": [
+            "2026-07-15",
+            "2026-07-16",
+            "2026-07-20"
+          ],
+          "rounds": [
+            {
+              "kind": "submission",
+              "name": "Hạn chót nộp bài dự thi",
+              "starts_on": null,
+              "ends_on": "2026-07-15",
+              "mode": "online",
+              "location": "daisuvanhoadoc@hub.edu.vn",
+              "instructions": "Thí sinh gửi bài dự thi qua email",
+              "deliverables": "Bài viết và sản phẩm truyền thông số tùy chọn",
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "planned",
+              "time": null,
+              "timezone": null
+            },
+            {
+              "kind": "evaluation",
+              "name": "Thời gian đăng bài bình chọn",
+              "starts_on": "2026-07-16",
+              "ends_on": "2026-07-20",
+              "mode": "online",
+              "location": "Fanpage Thư viện Trường Đại học Ngân hàng Tp. Hồ Chí Minh",
+              "instructions": "Đăng tải toàn bộ bài dự thi để tiến hành bình chọn công khai",
+              "deliverables": null,
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "planned",
+              "time": "08:00",
+              "timezone": null
+            }
+          ],
+          "links": [],
+          "prize_tiers": 7,
+          "deliverables": true,
+          "judging": true
+        },
+        "hybrid": {
+          "overview": "Cuộc thi “Đại sứ Văn hóa đọc” cấp Trường năm 2026 do Trung tâm Thông tin - Thư viện thuộc Trường Đại học Ngân hàng TP. Hồ Chí Minh tổ chức. Sự kiện tập trung vào chủ đề văn hóa đọc trong kỷ nguyên số và trí tuệ nhân tạo, yêu cầu sinh viên thực hiện bài viết và sản phẩm truyền thông để chia sẻ trải nghiệm đọc, giới thiệu sách cũng như đề xuất giải pháp phát triển văn hóa đọc trong môi trường học tập. Thí sinh tham gia độc lập bằng cách gửi bài dự thi qua email và qua hệ thống bình chọn trực tuyến của thư viện.",
+          "eligibility": [
+            {
+              "kind": "student_status",
+              "params": {
+                "levels": [
+                  "undergraduate"
+                ]
+              },
+              "raw_text": "sinh viên tất cả các hệ, các khóa đào tạo đang học tập tại Trường Đại học Ngân hàng TP.HCM",
+              "origin": "official"
+            },
+            {
+              "kind": "institution_in",
+              "params": {
+                "institutions": [
+                  "Trường Đại học Ngân hàng TP.HCM"
+                ]
+              },
+              "raw_text": "Trường Đại học Ngân hàng TP.HCM",
+              "origin": "official"
+            },
+            {
+              "kind": "other",
+              "params": {
+                "scope": "team"
+              },
+              "raw_text": "Mỗi thí sinh tham gia gửi bài dự thi độc lập (không làm Bài dự thi theo nhóm)",
+              "origin": "official"
+            }
+          ],
+          "deadline": "2026-07-15",
+          "opens": "2026-07-16",
+          "round_dates": [
+            "2026-07-15",
+            "2026-07-16",
+            "2026-07-20"
+          ],
+          "rounds": [
+            {
+              "kind": "submission",
+              "name": "Hạn chót nộp bài dự thi",
+              "starts_on": null,
+              "ends_on": "2026-07-15",
+              "mode": "online",
+              "location": "daisuvanhoadoc@hub.edu.vn",
+              "instructions": "Thí sinh gửi bài dự thi qua email",
+              "deliverables": "Bài viết và sản phẩm truyền thông số tùy chọn",
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "planned",
+              "time": null,
+              "timezone": null
+            },
+            {
+              "kind": "evaluation",
+              "name": "Thời gian đăng bài bình chọn",
+              "starts_on": "2026-07-16",
+              "ends_on": "2026-07-20",
+              "mode": "online",
+              "location": "Fanpage Thư viện Trường Đại học Ngân hàng Tp. Hồ Chí Minh",
+              "instructions": "Đăng tải toàn bộ bài dự thi để tiến hành bình chọn công khai",
+              "deliverables": null,
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "planned",
+              "time": "08:00",
+              "timezone": null
+            }
+          ],
+          "links": [],
+          "prize_tiers": 7,
+          "deliverables": true,
+          "judging": true
+        }
+      },
+      "semantic": {
+        "overview": "Cuộc thi “Đại sứ Văn hóa đọc” cấp Trường năm 2026 do Trung tâm Thông tin - Thư viện thuộc Trường Đại học Ngân hàng TP. Hồ Chí Minh tổ chức. Sự kiện tập trung vào chủ đề văn hóa đọc trong kỷ nguyên số và trí tuệ nhân tạo, yêu cầu sinh viên thực hiện bài viết và sản phẩm truyền thông để chia sẻ trải nghiệm đọc, giới thiệu sách cũng như đề xuất giải pháp phát triển văn hóa đọc trong môi trường học tập. Thí sinh tham gia độc lập bằng cách gửi bài dự thi qua email và qua hệ thống bình chọn trực tuyến của thư viện.",
+        "overview_points": [
+          {
+            "point": "Đối tượng tham gia là sinh viên đang học tập tại Trường Đại học Ngân hàng TP.HCM.",
+            "quote": "Đối tượng tham gia Cuộc thi “Đại sứ Văn hóa đọc” cấp Trường năm 2026 đư ợc tổ chức dành cho sinh viên tất cả các hệ, các khóa đào tạo đang học tập tại Trường Đại học Ngân hàng TP.HCM"
+          },
+          {
+            "point": "Chủ đề cuộc thi là “Văn hóa đọc trong kỷ nguyên số và trí tuệ nhân tạo – HUB kiến tạo tương lai”.",
+            "quote": "Chủ đề cuộc thi Cuộc thi “Đại sứ Văn hóa đọc” cấp Trường năm 2026 được tổ chức với chủ đề: “Văn hóa đọc trong kỷ nguyên số và trí tuệ nhân tạo – HUB kiến tạo tương lai”."
+          },
+          {
+            "point": "Cơ quan tổ chức là Trung tâm Thông tin - Thư viện trực thuộc Trường Đại học Ngân hàng TP. Hồ Chí Minh.",
+            "quote": "TRƯỜNG ĐẠI HỌC NGÂN HÀNG\nTP. HỒ CHÍ MINH\nTRUNG TÂM THÔNG TIN - THƯ VIỆN"
+          },
+          {
+            "point": "Nội dung dự thi bao gồm việc trả lời các câu hỏi về trải nghiệm đọc, giới thiệu tài liệu và đề xuất giải pháp phát triển văn hóa đọc trong môi trường số.",
+            "quote": "Nội dung Cá nhân tham dự cuộc thi Đại sứ Văn hóa đọc năm 2026 bằng hình thức làm bài trả lời các câu hỏi, cụ thể:\n- Bài dự thi phải trả lời đầy đủ 02 câu hỏi được đặt ra trong đề thi"
+          }
+        ],
+        "audiences": [
+          {
+            "description": "Sinh viên tất cả các hệ và các khóa đang học tại Trường Đại học Ngân hàng TP.HCM",
+            "quote": "Đối tượng tham gia Cuộc thi “Đại sứ Văn hóa đọc” cấp Trường năm 2026 đư ợc tổ chức dành cho sinh viên tất cả các hệ, các khóa đào tạo đang học tập tại Trường Đại học Ngân hàng TP.HCM",
+            "conditions": [
+              {
+                "kind": "student_status",
+                "values": [
+                  "undergraduate"
+                ],
+                "min": null,
+                "max": null,
+                "text": "sinh viên tất cả các hệ, các khóa đào tạo đang học tập tại Trường Đại học Ngân hàng TP.HCM"
+              },
+              {
+                "kind": "institution_in",
+                "values": [
+                  "Trường Đại học Ngân hàng TP.HCM"
+                ],
+                "min": null,
+                "max": null,
+                "text": "Trường Đại học Ngân hàng TP.HCM"
+              }
+            ]
+          }
+        ],
+        "team_rules": [
+          {
+            "text": "Mỗi thí sinh tham gia gửi bài dự thi độc lập (không làm Bài dự thi theo nhóm)",
+            "quote": "Mỗi thí sinh tham gia gửi bài dự thi độc lập (không làm Bài dự thi theo nhóm)"
+          }
+        ],
+        "exclusions": [],
+        "milestones": [
+          {
+            "kind": "submission_deadline",
+            "name": "Hạn chót nộp bài dự thi",
+            "start": null,
+            "end": "2026-07-15",
+            "time": null,
+            "timezone": null,
+            "status": "planned",
+            "mode": "online",
+            "location": "daisuvanhoadoc@hub.edu.vn",
+            "activities": "Thí sinh gửi bài dự thi qua email",
+            "deliverables": "Bài viết và sản phẩm truyền thông số tùy chọn",
+            "resources": [],
+            "quote": "9. Thời gian nhận bài dự thi: Hạn chót nộp bài dự thi đến hết ngày 15/07/2026"
+          },
+          {
+            "kind": "evaluation",
+            "name": "Thời gian đăng bài bình chọn",
+            "start": "2026-07-16",
+            "end": "2026-07-20",
+            "time": "08:00",
+            "timezone": null,
+            "status": "planned",
+            "mode": "online",
+            "location": "Fanpage Thư viện Trường Đại học Ngân hàng Tp. Hồ Chí Minh",
+            "activities": "Đăng tải toàn bộ bài dự thi để tiến hành bình chọn công khai",
+            "deliverables": null,
+            "resources": [],
+            "quote": " Thời gian đăng bài bình ch ọn: Bắt đầu từ 8h00 ngày 16/07 đến 08h00 ngày 20/07/2026 (đăng đồng loạt tất cả các bài dự thi)."
+          }
+        ],
+        "registration": [],
+        "prize_tiers": [
+          {
+            "name": "Giải Đặc biệt (Chấm điểm của Ban Giám khảo)",
+            "count": 1,
+            "value": "1,500,000đ/Giải",
+            "benefits": null,
+            "track": "Giải chấm điểm của Ban Giám khảo",
+            "quote": "- 01 Giải Đặc biệt: 1,500,000đ/Giải"
+          },
+          {
+            "name": "Giải Nhất (Chấm điểm của Ban Giám khảo)",
+            "count": 2,
+            "value": "1,200,000đ/Giải",
+            "benefits": null,
+            "track": "Giải chấm điểm của Ban Giám khảo",
+            "quote": "- 02 Giải Nhất: 1,200,000đ/Giải"
+          },
+          {
+            "name": "Giải Nhì (Chấm điểm của Ban Giám khảo)",
+            "count": 2,
+            "value": "900,000đ/Giải",
+            "benefits": null,
+            "track": "Giải chấm điểm của Ban Giám khảo",
+            "quote": "- 02 Giải Nhì: 900,000đ/Giải"
+          },
+          {
+            "name": "Giải Ba (Chấm điểm của Ban Giám khảo)",
+            "count": 3,
+            "value": "700,000đ/Giải",
+            "benefits": null,
+            "track": "Giải chấm điểm của Ban Giám khảo",
+            "quote": "- 03 Giải Ba: 700,000đ/Giải"
+          },
+          {
+            "name": "Giải Khuyến khích (Chấm điểm của Ban Giám khảo)",
+            "count": 4,
+            "value": "500,000đ/Giải",
+            "benefits": null,
+            "track": "Giải chấm điểm của Ban Giám khảo",
+            "quote": "- 04 Giải Khuyến khích: 500,000đ/Giải"
+          },
+          {
+            "name": "Giải Nhất (Giải bình chọn)",
+            "count": 1,
+            "value": "500,000đ/Giải",
+            "benefits": "Giấy chứng nhận, quà tặng bằng hiện vật (nếu có)",
+            "track": "Giải bình chọn",
+            "quote": "- 01 Giải Nhất: 500,000đ/Giải"
+          },
+          {
+            "name": "Giải Nhì (Giải bình chọn)",
+            "count": 1,
+            "value": "400,000đ/Giải",
+            "benefits": "Giấy chứng nhận, quà tặng bằng hiện vật (nếu có)",
+            "track": "Giải bình chọn",
+            "quote": "- 01 Giải Nhì: 400,000đ/Giải"
+          }
+        ],
+        "prize_total": null,
+        "deliverables": [
+          {
+            "text": "Bài viết trả lời 02 câu hỏi của đề thi, độ dài không quá 5.000 từ (15 trang đánh máy khổ A4, Kiểu chữ: Time New Roman, Cỡ 13, Line and Paragragh Spaces: 1.5), trình bày bằng tiếng Việt.",
+            "quote": "+ Bài viết: Độ dài không quá 5.000 từ (15 trang đánh máy khổ A4, Kiểu chữ: Time New Roman, Cỡ 13, Line and Paragragh Spaces: 1.5)."
+          },
+          {
+            "text": "Sản phẩm truyền thông số kèm theo tùy chọn (podcast, video, poster số, infographic...). Riêng sản phẩm video có thời lượng từ 05 đến 10 phút, định dạng phổ biến (.mp4, .avi, .mpeg, .mkv, .flv), dung lượng tối đa 2GB, độ phân giải tối thiểu 480px.",
+            "quote": "+ Đối với sản phẩm dự thi bằng video, thời lượng tối thiểu 05 phút, tối đa 10 phút; được phép sử dụng các hiệu ứng, kỹ xảo phù hợp, bảo đảm chất lượng hình ảnh, âm thanh; dung lượng tối đa 2GB, độ phân giải tối thiểu 480px..."
+          }
+        ],
+        "judging_criteria": [
+          {
+            "text": "Nội dung trả lời Câu 1 chiếm 50 điểm.",
+            "quote": "- Nội dung trả lời Câu 1: 50 điểm"
+          },
+          {
+            "text": "Nội dung trả lời Câu 2 chiếm 20 điểm.",
+            "quote": "- Nội dung trả lời Câu 2: 20 điểm"
+          },
+          {
+            "text": "Tính thực tiễn, khả năng áp dụng chiếm 10 điểm.",
+            "quote": "- Tính thực tiễn, khả năng áp dụng: 10 điểm"
+          },
+          {
+            "text": "Văn phong, ngữ pháp, hình thức trình bày chiếm 10 điểm.",
+            "quote": "- Văn phong, ngữ pháp, hình thức trình bày: 10 điểm"
+          },
+          {
+            "text": "Sản phẩm truyền thông số kèm theo chiếm 10 điểm.",
+            "quote": "- Sản phẩm truyền thông số kèm theo: 10 điểm"
+          }
+        ],
+        "competition_name": "Cuộc thi “Đại sứ Văn hóa đọc” cấp Trường năm 2026",
+        "rejected": [
+          {
+            "kind": "milestone",
+            "reason": "date_not_in_quote",
+            "item": {
+              "kind": "event",
+              "name": "Lễ Tổng kết và trao Giải thưởng",
+              "start": null,
+              "end": "2026-08-01",
+              "time": null,
+              "timezone": null,
+              "status": "tentative",
+              "mode": "unknown",
+              "location": null,
+              "activities": "Tổ chức tổng kết và trao giải thưởng",
+              "deliverables": null,
+              "links": [],
+              "quote": "Bước 4: Tổ chức Lễ Tổng kết và trao Giải thưởng dự kiến tổ chức vào tháng 8/2026"
+            }
+          },
+          {
+            "kind": "registration",
+            "reason": "unknown_link",
+            "item": {
+              "audience": "Sinh viên Trường Đại học Ngân hàng TP.HCM",
+              "link": 0,
+              "quote": "Bước 1: Thí sinh gửi bài thi đến địa chỉ email: daisuvanhoadoc@hub.edu.vn"
+            }
+          },
+          {
+            "kind": "prize",
+            "reason": "quote_not_in_page",
+            "item": {
+              "name": "Giải Ba (Giải bình chọn)",
+              "count": 1,
+              "value": "300,000đ/Giải",
+              "benefits": "Giấy chứng nhận, quà tặng bằng hiện vật (nếu có)",
+              "track": "Giải bình chọn",
+              "quote": "- 03 Giải Ba: 300,000đ/Giải"
+            }
+          }
+        ],
+        "usage": {
+          "input_tokens": 4774,
+          "output_tokens": 2952,
+          "ms": 7366,
+          "calls": 1
+        },
+        "raw": {
+          "competition_name": "Cuộc thi “Đại sứ Văn hóa đọc” cấp Trường năm 2026",
+          "overview_points": [
+            {
+              "point": "Đối tượng tham gia là sinh viên đang học tập tại Trường Đại học Ngân hàng TP.HCM.",
+              "quote": "Đối tượng tham gia Cuộc thi “Đại sứ Văn hóa đọc” cấp Trường năm 2026 đư ợc tổ chức dành cho sinh viên tất cả các hệ, các khóa đào tạo đang học tập tại Trường Đại học Ngân hàng TP.HCM"
+            },
+            {
+              "point": "Chủ đề cuộc thi là “Văn hóa đọc trong kỷ nguyên số và trí tuệ nhân tạo – HUB kiến tạo tương lai”.",
+              "quote": "Chủ đề cuộc thi Cuộc thi “Đại sứ Văn hóa đọc” cấp Trường năm 2026 được tổ chức với chủ đề: “Văn hóa đọc trong kỷ nguyên số và trí tuệ nhân tạo – HUB kiến tạo tương lai”."
+            },
+            {
+              "point": "Cơ quan tổ chức là Trung tâm Thông tin - Thư viện trực thuộc Trường Đại học Ngân hàng TP. Hồ Chí Minh.",
+              "quote": "TRƯỜNG ĐẠI HỌC NGÂN HÀNG\nTP. HỒ CHÍ MINH\nTRUNG TÂM THÔNG TIN - THƯ VIỆN"
+            },
+            {
+              "point": "Nội dung dự thi bao gồm việc trả lời các câu hỏi về trải nghiệm đọc, giới thiệu tài liệu và đề xuất giải pháp phát triển văn hóa đọc trong môi trường số.",
+              "quote": "Nội dung Cá nhân tham dự cuộc thi Đại sứ Văn hóa đọc năm 2026 bằng hình thức làm bài trả lời các câu hỏi, cụ thể:\n- Bài dự thi phải trả lời đầy đủ 02 câu hỏi được đặt ra trong đề thi"
+            }
+          ],
+          "overview": "Cuộc thi “Đại sứ Văn hóa đọc” cấp Trường năm 2026 do Trung tâm Thông tin - Thư viện thuộc Trường Đại học Ngân hàng TP. Hồ Chí Minh tổ chức. Sự kiện tập trung vào chủ đề văn hóa đọc trong kỷ nguyên số và trí tuệ nhân tạo, yêu cầu sinh viên thực hiện bài viết và sản phẩm truyền thông để chia sẻ trải nghiệm đọc, giới thiệu sách cũng như đề xuất giải pháp phát triển văn hóa đọc trong môi trường học tập. Thí sinh tham gia độc lập bằng cách gửi bài dự thi qua email và qua hệ thống bình chọn trực tuyến của thư viện.",
+          "eligibility": {
+            "audiences": [
+              {
+                "description": "Sinh viên tất cả các hệ và các khóa đang học tại Trường Đại học Ngân hàng TP.HCM",
+                "quote": "Đối tượng tham gia Cuộc thi “Đại sứ Văn hóa đọc” cấp Trường năm 2026 đư ợc tổ chức dành cho sinh viên tất cả các hệ, các khóa đào tạo đang học tập tại Trường Đại học Ngân hàng TP.HCM",
+                "conditions": [
+                  {
+                    "kind": "student_status",
+                    "values": [
+                      "undergraduate"
+                    ],
+                    "min": null,
+                    "max": null,
+                    "text": "sinh viên tất cả các hệ, các khóa đào tạo đang học tập tại Trường Đại học Ngân hàng TP.HCM"
+                  },
+                  {
+                    "kind": "institution_in",
+                    "values": [
+                      "Trường Đại học Ngân hàng TP.HCM"
+                    ],
+                    "min": null,
+                    "max": null,
+                    "text": "Trường Đại học Ngân hàng TP.HCM"
+                  }
+                ]
+              }
+            ],
+            "team_rules": [
+              {
+                "text": "Mỗi thí sinh tham gia gửi bài dự thi độc lập (không làm Bài dự thi theo nhóm)",
+                "quote": "Mỗi thí sinh tham gia gửi bài dự thi độc lập (không làm Bài dự thi theo nhóm)"
+              }
+            ],
+            "exclusions": []
+          },
+          "milestones": [
+            {
+              "kind": "submission_deadline",
+              "name": "Hạn chót nộp bài dự thi",
+              "start": null,
+              "end": "2026-07-15",
+              "time": null,
+              "timezone": null,
+              "status": "planned",
+              "mode": "online",
+              "location": "daisuvanhoadoc@hub.edu.vn",
+              "activities": "Thí sinh gửi bài dự thi qua email",
+              "deliverables": "Bài viết và sản phẩm truyền thông số tùy chọn",
+              "links": [],
+              "quote": "9. Thời gian nhận bài dự thi: Hạn chót nộp bài dự thi đến hết ngày 15/07/2026"
+            },
+            {
+              "kind": "evaluation",
+              "name": "Thời gian đăng bài bình chọn",
+              "start": "2026-07-16",
+              "end": "2026-07-20",
+              "time": "08:00",
+              "timezone": null,
+              "status": "planned",
+              "mode": "online",
+              "location": "Fanpage Thư viện Trường Đại học Ngân hàng Tp. Hồ Chí Minh",
+              "activities": "Đăng tải toàn bộ bài dự thi để tiến hành bình chọn công khai",
+              "deliverables": null,
+              "links": [],
+              "quote": " Thời gian đăng bài bình ch ọn: Bắt đầu từ 8h00 ngày 16/07 đến 08h00 ngày 20/07/2026 (đăng đồng loạt tất cả các bài dự thi)."
+            },
+            {
+              "kind": "event",
+              "name": "Lễ Tổng kết và trao Giải thưởng",
+              "start": null,
+              "end": "2026-08-01",
+              "time": null,
+              "timezone": null,
+              "status": "tentative",
+              "mode": "unknown",
+              "location": null,
+              "activities": "Tổ chức tổng kết và trao giải thưởng",
+              "deliverables": null,
+              "links": [],
+              "quote": "Bước 4: Tổ chức Lễ Tổng kết và trao Giải thưởng dự kiến tổ chức vào tháng 8/2026"
+            }
+          ],
+          "registration": [
+            {
+              "audience": "Sinh viên Trường Đại học Ngân hàng TP.HCM",
+              "link": 0,
+              "quote": "Bước 1: Thí sinh gửi bài thi đến địa chỉ email: daisuvanhoadoc@hub.edu.vn"
+            }
+          ],
+          "prizes": {
+            "total": null,
+            "total_quote": null,
+            "tiers": [
+              {
+                "name": "Giải Đặc biệt (Chấm điểm của Ban Giám khảo)",
+                "count": 1,
+                "value": "1,500,000đ/Giải",
+                "benefits": null,
+                "track": "Giải chấm điểm của Ban Giám khảo",
+                "quote": "- 01 Giải Đặc biệt: 1,500,000đ/Giải"
+              },
+              {
+                "name": "Giải Nhất (Chấm điểm của Ban Giám khảo)",
+                "count": 2,
+                "value": "1,200,000đ/Giải",
+                "benefits": null,
+                "track": "Giải chấm điểm của Ban Giám khảo",
+                "quote": "- 02 Giải Nhất: 1,200,000đ/Giải"
+              },
+              {
+                "name": "Giải Nhì (Chấm điểm của Ban Giám khảo)",
+                "count": 2,
+                "value": "900,000đ/Giải",
+                "benefits": null,
+                "track": "Giải chấm điểm của Ban Giám khảo",
+                "quote": "- 02 Giải Nhì: 900,000đ/Giải"
+              },
+              {
+                "name": "Giải Ba (Chấm điểm của Ban Giám khảo)",
+                "count": 3,
+                "value": "700,000đ/Giải",
+                "benefits": null,
+                "track": "Giải chấm điểm của Ban Giám khảo",
+                "quote": "- 03 Giải Ba: 700,000đ/Giải"
+              },
+              {
+                "name": "Giải Khuyến khích (Chấm điểm của Ban Giám khảo)",
+                "count": 4,
+                "value": "500,000đ/Giải",
+                "benefits": null,
+                "track": "Giải chấm điểm của Ban Giám khảo",
+                "quote": "- 04 Giải Khuyến khích: 500,000đ/Giải"
+              },
+              {
+                "name": "Giải Nhất (Giải bình chọn)",
+                "count": 1,
+                "value": "500,000đ/Giải",
+                "benefits": "Giấy chứng nhận, quà tặng bằng hiện vật (nếu có)",
+                "track": "Giải bình chọn",
+                "quote": "- 01 Giải Nhất: 500,000đ/Giải"
+              },
+              {
+                "name": "Giải Nhì (Giải bình chọn)",
+                "count": 1,
+                "value": "400,000đ/Giải",
+                "benefits": "Giấy chứng nhận, quà tặng bằng hiện vật (nếu có)",
+                "track": "Giải bình chọn",
+                "quote": "- 01 Giải Nhì: 400,000đ/Giải"
+              },
+              {
+                "name": "Giải Ba (Giải bình chọn)",
+                "count": 1,
+                "value": "300,000đ/Giải",
+                "benefits": "Giấy chứng nhận, quà tặng bằng hiện vật (nếu có)",
+                "track": "Giải bình chọn",
+                "quote": "- 03 Giải Ba: 300,000đ/Giải"
+              }
+            ]
+          },
+          "deliverables": [
+            {
+              "text": "Bài viết trả lời 02 câu hỏi của đề thi, độ dài không quá 5.000 từ (15 trang đánh máy khổ A4, Kiểu chữ: Time New Roman, Cỡ 13, Line and Paragragh Spaces: 1.5), trình bày bằng tiếng Việt.",
+              "quote": "+ Bài viết: Độ dài không quá 5.000 từ (15 trang đánh máy khổ A4, Kiểu chữ: Time New Roman, Cỡ 13, Line and Paragragh Spaces: 1.5)."
+            },
+            {
+              "text": "Sản phẩm truyền thông số kèm theo tùy chọn (podcast, video, poster số, infographic...). Riêng sản phẩm video có thời lượng từ 05 đến 10 phút, định dạng phổ biến (.mp4, .avi, .mpeg, .mkv, .flv), dung lượng tối đa 2GB, độ phân giải tối thiểu 480px.",
+              "quote": "+ Đối với sản phẩm dự thi bằng video, thời lượng tối thiểu 05 phút, tối đa 10 phút; được phép sử dụng các hiệu ứng, kỹ xảo phù hợp, bảo đảm chất lượng hình ảnh, âm thanh; dung lượng tối đa 2GB, độ phân giải tối thiểu 480px..."
+            }
+          ],
+          "judging_criteria": [
+            {
+              "text": "Nội dung trả lời Câu 1 chiếm 50 điểm.",
+              "quote": "- Nội dung trả lời Câu 1: 50 điểm"
+            },
+            {
+              "text": "Nội dung trả lời Câu 2 chiếm 20 điểm.",
+              "quote": "- Nội dung trả lời Câu 2: 20 điểm"
+            },
+            {
+              "text": "Tính thực tiễn, khả năng áp dụng chiếm 10 điểm.",
+              "quote": "- Tính thực tiễn, khả năng áp dụng: 10 điểm"
+            },
+            {
+              "text": "Văn phong, ngữ pháp, hình thức trình bày chiếm 10 điểm.",
+              "quote": "- Văn phong, ngữ pháp, hình thức trình bày: 10 điểm"
+            },
+            {
+              "text": "Sản phẩm truyền thông số kèm theo chiếm 10 điểm.",
+              "quote": "- Sản phẩm truyền thông số kèm theo: 10 điểm"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "sv-startup-vii-2024",
+      "sha256": "37222ee60062cbe06b80be57541fcd66d03b7f315e85cec68431c4db073cb617",
+      "scores": {
+        "rules": {
+          "overview_present": false,
+          "overview_coverage": 0.0,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_source"
+            },
+            "ug1_hn": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_source"
+            },
+            "tdtu2": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_source"
+            }
+          },
+          "deadline": "wrong",
+          "round_recall": 0.0,
+          "round_dates_unlabelled": [],
+          "registration_recall": null,
+          "deliverables": "fn",
+          "judging": "fn"
+        },
+        "lead_overview": {
+          "overview_present": true,
+          "overview_coverage": 0.0,
+          "overview_problems": [],
+          "overview_len": 152,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_source"
+            },
+            "ug1_hn": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_source"
+            },
+            "tdtu2": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "unknown",
+              "outcome": "unknown_source"
+            }
+          },
+          "deadline": "wrong",
+          "round_recall": 0.0,
+          "round_dates_unlabelled": [],
+          "registration_recall": null,
+          "deliverables": "fn",
+          "judging": "fn"
+        },
+        "semantic": {
+          "overview_present": true,
+          "overview_coverage": 1.0,
+          "overview_problems": [],
+          "overview_len": 449,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "eligible",
+              "outcome": "correct"
+            },
+            "ug1_hn": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "eligible",
+              "outcome": "correct"
+            },
+            "tdtu2": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "eligible",
+              "outcome": "correct"
+            }
+          },
+          "deadline": "missed",
+          "round_recall": 1.0,
+          "round_dates_unlabelled": [
+            "2025-03-10",
+            "2025-03-17"
+          ],
+          "registration_recall": null,
+          "deliverables": "tp",
+          "judging": "fn"
+        },
+        "hybrid": {
+          "overview_present": true,
+          "overview_coverage": 1.0,
+          "overview_problems": [],
+          "overview_len": 449,
+          "eligibility": {
+            "ug3_hcm": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "eligible",
+              "outcome": "correct"
+            },
+            "ug1_hn": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "eligible",
+              "outcome": "correct"
+            },
+            "tdtu2": {
+              "expected": [
+                "eligible"
+              ],
+              "got": "eligible",
+              "outcome": "correct"
+            }
+          },
+          "deadline": "wrong",
+          "round_recall": 1.0,
+          "round_dates_unlabelled": [
+            "2025-03-10",
+            "2025-03-17"
+          ],
+          "registration_recall": null,
+          "deliverables": "tp",
+          "judging": "fn"
+        }
+      },
+      "views": {
+        "rules": {
+          "overview": null,
+          "eligibility": [],
+          "deadline": "2025-01-20",
+          "opens": null,
+          "round_dates": [],
+          "rounds": [],
+          "links": [],
+          "prize_tiers": 4,
+          "deliverables": false,
+          "judging": false
+        },
+        "semantic": {
+          "overview": "Cuộc thi do Bộ Giáo dục và Đào tạo tổ chức nhằm thúc đẩy tinh thần khởi nghiệp, trang bị kỹ năng và hỗ trợ thương mại hóa các dự án cho học sinh, sinh viên. Thí sinh tham gia làm việc trên các lĩnh vực như công nghiệp, nông nghiệp, giáo dục y tế văn hóa du lịch, tài chính ngân hàng và kinh doanh tạo tác động xã hội. Chương trình mang lại sự hỗ trợ ươm tạo để từng bước thành lập doanh nghiệp và kết nối cơ hội đầu tư từ các quỹ hỗ trợ khởi nghiệp.",
+          "eligibility": [
+            {
+              "kind": "student_status",
+              "params": {
+                "group": "g1",
+                "group_label": "Sinh viên đang học tại các cơ sở giáo dục đại học, các trường cao đẳng sư phạm",
+                "levels": [
+                  "graduate",
+                  "undergraduate"
+                ]
+              },
+              "raw_text": "Sinh viên đang học tại các cơ sở giáo dục đại học, các trường cao đẳng sư phạm",
+              "origin": "official"
+            },
+            {
+              "kind": "student_status",
+              "params": {
+                "group": "g2",
+                "group_label": "Học sinh các trường trung học phổ thông, trung học cơ sở và trung tâm giáo dục thường xuyên",
+                "levels": [
+                  "high_school"
+                ]
+              },
+              "raw_text": "Học sinh các trường trung học phổ thông, trung học cơ sở và trung tâm giáo dục thường xuyên",
+              "origin": "official"
+            },
+            {
+              "kind": "other",
+              "params": {
+                "scope": "team"
+              },
+              "raw_text": "Đăng ký tham gia nhóm hoặc cá nhân (gọi chung là Đội thi); mỗi cá nhân chỉ được đăng ký tham gia 01 Đội thi; mỗi Đội thi tham gia không quá 05 thành viên; các Đội thi không được thay đổi thành viên khi chính thức nộp và đăng ký gửi dự án về Bộ Giáo dục và Đào tạo",
+              "origin": "official"
+            }
+          ],
+          "deadline": null,
+          "opens": null,
+          "round_dates": [
+            "2025-01-05",
+            "2025-01-20",
+            "2025-03-10",
+            "2025-03-15",
+            "2025-03-17",
+            "2025-03-31"
+          ],
+          "rounds": [
+            {
+              "kind": "submission",
+              "name": "Thời gian nộp hồ sơ dự án về Bộ GDĐT",
+              "starts_on": null,
+              "ends_on": "2025-01-05",
+              "mode": "online",
+              "location": "http://dean1665.vn",
+              "instructions": "Nộp hồ sơ dự án",
+              "deliverables": "Hồ sơ dự án khởi nghiệp",
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "planned",
+              "time": "12:00",
+              "timezone": null
+            },
+            {
+              "kind": "results",
+              "name": "Công bố kết quả Vòng Bán kết",
+              "starts_on": null,
+              "ends_on": "2025-01-20",
+              "mode": "online",
+              "location": "http://dean1665.vn",
+              "instructions": "Công bố kết quả Vòng Bán kết",
+              "deliverables": null,
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "tentative",
+              "time": null,
+              "timezone": null
+            },
+            {
+              "kind": "submission",
+              "name": "Thời gian nộp bài Vòng bình chọn",
+              "starts_on": "2025-03-10",
+              "ends_on": "2025-03-15",
+              "mode": "online",
+              "location": "http://dean1665.vn",
+              "instructions": "Nộp bài dự thi cho Vòng bình chọn",
+              "deliverables": "Bài dự thi",
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "planned",
+              "time": "12:00",
+              "timezone": null
+            },
+            {
+              "kind": "evaluation",
+              "name": "Thời gian bình chọn",
+              "starts_on": "2025-03-17",
+              "ends_on": "2025-03-31",
+              "mode": "online",
+              "location": "http://dean1665.vn",
+              "instructions": "Mở cổng bình chọn cho các dự án",
+              "deliverables": null,
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "planned",
+              "time": "12:00",
+              "timezone": null
+            }
+          ],
+          "links": [
+            "http://dean1665.vn"
+          ],
+          "prize_tiers": 8,
+          "deliverables": true,
+          "judging": false
+        },
+        "hybrid": {
+          "overview": "Cuộc thi do Bộ Giáo dục và Đào tạo tổ chức nhằm thúc đẩy tinh thần khởi nghiệp, trang bị kỹ năng và hỗ trợ thương mại hóa các dự án cho học sinh, sinh viên. Thí sinh tham gia làm việc trên các lĩnh vực như công nghiệp, nông nghiệp, giáo dục y tế văn hóa du lịch, tài chính ngân hàng và kinh doanh tạo tác động xã hội. Chương trình mang lại sự hỗ trợ ươm tạo để từng bước thành lập doanh nghiệp và kết nối cơ hội đầu tư từ các quỹ hỗ trợ khởi nghiệp.",
+          "eligibility": [
+            {
+              "kind": "student_status",
+              "params": {
+                "group": "g1",
+                "group_label": "Sinh viên đang học tại các cơ sở giáo dục đại học, các trường cao đẳng sư phạm",
+                "levels": [
+                  "graduate",
+                  "undergraduate"
+                ]
+              },
+              "raw_text": "Sinh viên đang học tại các cơ sở giáo dục đại học, các trường cao đẳng sư phạm",
+              "origin": "official"
+            },
+            {
+              "kind": "student_status",
+              "params": {
+                "group": "g2",
+                "group_label": "Học sinh các trường trung học phổ thông, trung học cơ sở và trung tâm giáo dục thường xuyên",
+                "levels": [
+                  "high_school"
+                ]
+              },
+              "raw_text": "Học sinh các trường trung học phổ thông, trung học cơ sở và trung tâm giáo dục thường xuyên",
+              "origin": "official"
+            },
+            {
+              "kind": "other",
+              "params": {
+                "scope": "team"
+              },
+              "raw_text": "Đăng ký tham gia nhóm hoặc cá nhân (gọi chung là Đội thi); mỗi cá nhân chỉ được đăng ký tham gia 01 Đội thi; mỗi Đội thi tham gia không quá 05 thành viên; các Đội thi không được thay đổi thành viên khi chính thức nộp và đăng ký gửi dự án về Bộ Giáo dục và Đào tạo",
+              "origin": "official"
+            }
+          ],
+          "deadline": "2025-01-20",
+          "opens": null,
+          "round_dates": [
+            "2025-01-05",
+            "2025-01-20",
+            "2025-03-10",
+            "2025-03-15",
+            "2025-03-17",
+            "2025-03-31"
+          ],
+          "rounds": [
+            {
+              "kind": "submission",
+              "name": "Thời gian nộp hồ sơ dự án về Bộ GDĐT",
+              "starts_on": null,
+              "ends_on": "2025-01-05",
+              "mode": "online",
+              "location": "http://dean1665.vn",
+              "instructions": "Nộp hồ sơ dự án",
+              "deliverables": "Hồ sơ dự án khởi nghiệp",
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "planned",
+              "time": "12:00",
+              "timezone": null
+            },
+            {
+              "kind": "results",
+              "name": "Công bố kết quả Vòng Bán kết",
+              "starts_on": null,
+              "ends_on": "2025-01-20",
+              "mode": "online",
+              "location": "http://dean1665.vn",
+              "instructions": "Công bố kết quả Vòng Bán kết",
+              "deliverables": null,
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "tentative",
+              "time": null,
+              "timezone": null
+            },
+            {
+              "kind": "submission",
+              "name": "Thời gian nộp bài Vòng bình chọn",
+              "starts_on": "2025-03-10",
+              "ends_on": "2025-03-15",
+              "mode": "online",
+              "location": "http://dean1665.vn",
+              "instructions": "Nộp bài dự thi cho Vòng bình chọn",
+              "deliverables": "Bài dự thi",
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "planned",
+              "time": "12:00",
+              "timezone": null
+            },
+            {
+              "kind": "evaluation",
+              "name": "Thời gian bình chọn",
+              "starts_on": "2025-03-17",
+              "ends_on": "2025-03-31",
+              "mode": "online",
+              "location": "http://dean1665.vn",
+              "instructions": "Mở cổng bình chọn cho các dự án",
+              "deliverables": null,
+              "resources": [],
+              "resource_url": null,
+              "schedule_status": "planned",
+              "time": "12:00",
+              "timezone": null
+            }
+          ],
+          "links": [
+            "http://dean1665.vn"
+          ],
+          "prize_tiers": 8,
+          "deliverables": true,
+          "judging": false
+        }
+      },
+      "semantic": {
+        "overview": "Cuộc thi do Bộ Giáo dục và Đào tạo tổ chức nhằm thúc đẩy tinh thần khởi nghiệp, trang bị kỹ năng và hỗ trợ thương mại hóa các dự án cho học sinh, sinh viên. Thí sinh tham gia làm việc trên các lĩnh vực như công nghiệp, nông nghiệp, giáo dục y tế văn hóa du lịch, tài chính ngân hàng và kinh doanh tạo tác động xã hội. Chương trình mang lại sự hỗ trợ ươm tạo để từng bước thành lập doanh nghiệp và kết nối cơ hội đầu tư từ các quỹ hỗ trợ khởi nghiệp.",
+        "overview_points": [
+          {
+            "point": "Participants develop startup projects, ideas, products or services within designated fields including Industry, Agriculture-Forestry-Fishery, Education-Healthcare-Culture-Tourism, Financial-Banking Services, and Social Impact Business.",
+            "quote": "III. LĨNH VỰC DỰ THI\n1. Công nghiệp.\n2. Nông, lâm, ngư nghiệp.\n3. Giáo dục, y tế, văn hóa, du lịch.\n4. Dịch vụ tài chính, ngân hàng.\n5. Kinh doanh tạo tác động xã hội."
+          },
+          {
+            "point": "The competition is organised by the Ministry of Education and Training (Bộ Giáo dục và Đào tạo).",
+            "quote": "THỂ LỆ\nCuộc thi “Học sinh, sinh viên với ý tưởng khởi nghiệp” lần thứ VII\n(SV_STARTUP - LẦN THỨ VII)\n(Ban hành kèm theo Quyết định số        /QĐ - BGDĐT ngày       tháng     năm 2024 của Bộ trưởng Bộ Giáo dục và Đào tạo)"
+          },
+          {
+            "point": "The purpose is to promote entrepreneurial spirit, equip students with startup knowledge and skills, support scientific research, digital transformation, and the commercialization of startup projects in educational institutions, as well as promote STEM education in secondary schools.",
+            "quote": "1. Thúc đẩy tinh thần khởi nghiệp, trang bị kiến thức, kỹ năng về khởi nghiệp cho học sinh, sinh viên ; hỗ trợ hoạt động nghiên c ứu khoa học, chuyển đổi số, thương mại hóa hình thành các dự án khởi nghiệp trong các cơ sở giáo dục đại học;\nđẩy mạnh hoạt động giáo dục STEM ở cấp trung học, nâng cao chất lượng dạy học trong các cơ sở giáo dục trung học gắn việc học tập đi đôi với thực hành."
+          },
+          {
+            "point": "Participants receive incubation support to gradually establish startup enterprises, along with investment opportunities from startup support funds.",
+            "quote": "3. Tìm kiếm các dự án, ý tưởng khởi nghiệp khả thi của học sinh, sinh viên;\nhỗ trợ ươm tạo để từng bước thành lập các doanh nghiệp khởi nghiệp."
+          }
+        ],
+        "audiences": [
+          {
+            "description": "Sinh viên đang học tại các cơ sở giáo dục đại học, các trường cao đẳng sư phạm",
+            "quote": "a) Sinh viên đang học tại các cơ sở giáo dục đại học, các trường cao đẳng sư phạm (gọi chung là cơ sở đào tạo);",
+            "conditions": [
+              {
+                "kind": "student_status",
+                "values": [
+                  "undergraduate",
+                  "graduate"
+                ],
+                "min": null,
+                "max": null,
+                "text": "Sinh viên đang học tại các cơ sở giáo dục đại học, các trường cao đẳng sư phạm"
+              }
+            ]
+          },
+          {
+            "description": "Học sinh các trường trung học phổ thông, trung học cơ sở và trung tâm giáo dục thường xuyên",
+            "quote": "b) Học sinh các trư ờng trung h ọc phổ thông (THPT); khuyến khích h ọc sinh các trư ờng trung h ọc cơ s ở (THCS), Trung tâm  giáo d ục thư ờng xuyên (TTGDTX) tham dự.",
+            "conditions": [
+              {
+                "kind": "student_status",
+                "values": [
+                  "high_school"
+                ],
+                "min": null,
+                "max": null,
+                "text": "Học sinh các trường trung học phổ thông, trung học cơ sở và trung tâm giáo dục thường xuyên"
+              }
+            ]
+          }
+        ],
+        "team_rules": [
+          {
+            "text": "Đăng ký tham gia nhóm hoặc cá nhân (gọi chung là Đội thi); mỗi cá nhân chỉ được đăng ký tham gia 01 Đội thi; mỗi Đội thi tham gia không quá 05 thành viên; các Đội thi không được thay đổi thành viên khi chính thức nộp và đăng ký gửi dự án về Bộ Giáo dục và Đào tạo",
+            "quote": "a) Đăng ký tham gia nhóm hoặc cá nhân (gọi chung là Đội thi); mỗi cá nhân chỉ được đăng ký tham gia 01 Đội thi; mỗi Đội thi tham gia không quá 05 thành viên; các Đội thi không được thay đổi thành viên khi chính thức nộp và đăng ký gửi dự án về Bộ Giáo dục và Đào tạo (GDĐT)."
+          }
+        ],
+        "exclusions": [],
+        "milestones": [
+          {
+            "kind": "submission_deadline",
+            "name": "Thời gian nộp hồ sơ dự án về Bộ GDĐT",
+            "start": null,
+            "end": "2025-01-05",
+            "time": "12:00",
+            "timezone": null,
+            "status": "planned",
+            "mode": "online",
+            "location": "http://dean1665.vn",
+            "activities": "Nộp hồ sơ dự án",
+            "deliverables": "Hồ sơ dự án khởi nghiệp",
+            "resources": [],
+            "quote": "c) Th ời gian n ộp h ồ sơ d ự án v ề Bộ GDĐT: Trước 12h00 phút ngày 05/01/2025.\nd) Địa chỉ nhận hồ sơ dự án: Nộp online trên cổng thông tin Đề án 1665 tại địa chỉ: http://dean1665.vn."
+          },
+          {
+            "kind": "announcement",
+            "name": "Công bố kết quả Vòng Bán kết",
+            "start": null,
+            "end": "2025-01-20",
+            "time": null,
+            "timezone": null,
+            "status": "tentative",
+            "mode": "online",
+            "location": "http://dean1665.vn",
+            "activities": "Công bố kết quả Vòng Bán kết",
+            "deliverables": null,
+            "resources": [],
+            "quote": "Kết quả được Bộ GDĐT dự kiến công bố trước ngày 20/01/2025 tại Cổng TTĐT của Đề án 1665 tại địa chỉ http://dean1665.vn"
+          },
+          {
+            "kind": "submission_deadline",
+            "name": "Thời gian nộp bài Vòng bình chọn",
+            "start": "2025-03-10",
+            "end": "2025-03-15",
+            "time": "12:00",
+            "timezone": null,
+            "status": "planned",
+            "mode": "online",
+            "location": "http://dean1665.vn",
+            "activities": "Nộp bài dự thi cho Vòng bình chọn",
+            "deliverables": "Bài dự thi",
+            "resources": [],
+            "quote": "- Thời gian nộp bài: Từ 12h00 phút ngày 10/3/2025 đến 12h00 phút ngày 15/3/2025."
+          },
+          {
+            "kind": "evaluation",
+            "name": "Thời gian bình chọn",
+            "start": "2025-03-17",
+            "end": "2025-03-31",
+            "time": "12:00",
+            "timezone": null,
+            "status": "planned",
+            "mode": "online",
+            "location": "http://dean1665.vn",
+            "activities": "Mở cổng bình chọn cho các dự án",
+            "deliverables": null,
+            "resources": [],
+            "quote": "- Thời gian bình chọn: Cổng bình chọn cho các dự án được mở trong vòng 15 ngày: Từ 12h00 phút ngày 17/3/2025 đến 12h00 phút ngày 31/3/2025."
+          }
+        ],
+        "registration": [
+          {
+            "url": "http://dean1665.vn",
+            "audience": null,
+            "quote": "d) Địa chỉ nhận hồ sơ dự án: Nộp online trên cổng thông tin Đề án 1665 tại địa chỉ: http://dean1665.vn."
+          }
+        ],
+        "prize_tiers": [
+          {
+            "name": "Giải Nhất (khối sinh viên)",
+            "count": 1,
+            "value": null,
+            "benefits": "Bằng khen của Bộ trưởng Bộ GDĐT, tiền thưởng theo quy định, tiền giải thưởng của nhà tài trợ và cơ hội đầu tư từ các Quỹ hỗ trợ khởi nghiệp.",
+            "track": "Khối sinh viên",
+            "quote": "- 01 Giải Nhất: Bằng khen của Bộ trưởng Bộ GDĐT, tiền thưởng theo quy định;\ntiền giải thưởng của nhà tài trợ và cơ hội đầu tư từ các Quỹ hỗ trợ khởi nghiệp."
+          },
+          {
+            "name": "Giải Nhì (khối sinh viên)",
+            "count": 2,
+            "value": null,
+            "benefits": "Bằng khen của Bộ trưởng Bộ GDĐT, tiền thưởng theo quy định, tiền giải thưởng của nhà tài trợ và cơ hội đầu tư từ các Quỹ hỗ trợ khởi nghiệp.",
+            "track": "Khối sinh viên",
+            "quote": "- 02 Giải Nhì: Bằng khen của Bộ trưởng Bộ GDĐT, tiền thưởng theo quy định;\ntiền giải thưởng của nhà tài trợ và cơ hội đầu tư từ các Quỹ hỗ trợ khởi nghiệp."
+          },
+          {
+            "name": "Giải Ba (khối sinh viên)",
+            "count": 3,
+            "value": null,
+            "benefits": "Bằng khen của Ban Chấp hành Trung ương Đoàn Thanh niên Cộng sản Hồ Chí Minh; Giấy chứng nhận đoạt giải Ba Cuộc thi của Bộ GDĐT; tiền giải thưởng của nhà tài trợ và cơ hội đầu tư từ các Quỹ hỗ trợ khởi nghiệp.",
+            "track": "Khối sinh viên",
+            "quote": "- 03 Giải Ba: Bằng khen của Ban Chấp hành Trung ương Đoàn Thanh niên Cộng sản Hồ Chí Minh; Giấy chứng nhận đoạt giải Ba Cuộc thi của Bộ GDĐT;\ntiền giải thưởng của nhà tài trợ và cơ hội đầu tư từ các Quỹ hỗ trợ khởi nghiệp."
+          },
+          {
+            "name": "Giải Khuyến khích (khối sinh viên)",
+            "count": 4,
+            "value": null,
+            "benefits": "Bằng khen của Trung ương Hội sinh viên Việt Nam, Giấy chứng nhận đoạt giải Khuyến khích Cuộc thi của Bộ GDĐT; tiền giải thưởng của nhà tài trợ và cơ hội đầu tư từ các Quỹ hỗ trợ khởi nghiệp.",
+            "track": "Khối sinh viên",
+            "quote": "- 04 Giải Khuyến khích: Bằng khen c ủa Trung ương H ội sinh viên Vi ệt Nam, Giấy chứng nhận đoạt giải Khuyến khích Cuộc thi của Bộ GDĐT; tiền giải thưởng của nhà tài trợ và cơ hội đầu tư từ các Quỹ hỗ trợ khởi nghiệp."
+          },
+          {
+            "name": "Giải Nhất (khối học sinh)",
+            "count": 1,
+            "value": null,
+            "benefits": "Bằng khen của Bộ trưởng Bộ GDĐT, tiền thưởng theo quy định, tiền giải thưởng của nhà tài trợ và cơ hội đầu tư từ các Quỹ hỗ trợ khởi nghiệp.",
+            "track": "Khối học sinh",
+            "quote": "- 01 Giải Nhất gồm: Bằng khen của Bộ trưởng Bộ GDĐT, tiền thưởng theo quy định, tiền giải thưởng của nhà tài trợ và cơ hội đầu tư từ các Quỹ hỗ trợ khởi nghiệp."
+          },
+          {
+            "name": "Giải Nhì (khối học sinh)",
+            "count": 2,
+            "value": null,
+            "benefits": "Bằng khen của Bộ trưởng Bộ GDĐT, tiền thưởng theo quy định, tiền giải thưởng của nhà tài trợ và cơ hội đầu tư từ các Quỹ hỗ trợ khởi nghiệp.",
+            "track": "Khối học sinh",
+            "quote": "- 02 Giải Nhì gồm: Bằng khen của Bộ trưởng Bộ GDĐT, tiền thưởng theo quy định, tiền giải thưởng của nhà tài trợ và cơ hội đầu tư từ các Quỹ hỗ trợ khởi nghiệp."
+          },
+          {
+            "name": "Giải Ba (khối học sinh)",
+            "count": 3,
+            "value": null,
+            "benefits": "Bằng khen của Ban Chấp hành Trung ương Đoàn Thanh niên Cộng sản Hồ Chí Minh, Giấy chứng nhận đoạt giải Ba Cuộc thi của Bộ GDĐT cùng tiền giải thưởng của nhà tài trợ và cơ hội đầu tư từ các Quỹ hỗ trợ khởi nghiệp.",
+            "track": "Khối học sinh",
+            "quote": "- 03 Giải Ba gồm: Bằng khen của Ban Chấp hành Trung ương Đoàn Thanh niên Cộng sản Hồ Chí Minh, Gi ấy chứng nh ận đo ạt gi ải Ba Cu ộc thi c ủa Bộ GDĐT cùng tiền giải thưởng của nhà tài tr ợ và cơ hội đầu tư từ các Quỹ hỗ trợ khởi nghiệp1."
+          },
+          {
+            "name": "Giải Bình chọn",
+            "count": 1,
+            "value": null,
+            "benefits": "Giấy chứng nhận đoạt giải bình chọn của Bộ GDĐT và tiền giải thưởng.",
+            "track": null,
+            "quote": "c) Giải Bình chọn Đối với hai khối thi (khối sinh viên và khối học sinh), mỗi lĩnh vực dự thi quy định tại mục III được nhận 01 giải bình chọn, đội đoạt giải bình chọn được nhận: Giấy chứng nhận đoạt giải bình chọn của Bộ GDĐT và tiền giải thưởng2."
+          }
+        ],
+        "prize_total": null,
+        "deliverables": [
+          {
+            "text": "Bài dự thi được trình bày bằng Tiếng Việt, tối đa là 10 trang, được đánh máy trên khổ A4, cỡ chữ 14, phông chữ Times New Roman.",
+            "quote": "1. Hình thức Bài dự thi được trình bày b ằng Tiếng Việt, tối đa là 10 trang , được đánh máy trên khổ A4, cỡ chữ 14, phông chữ Times New Roman (Phụ lục 01)."
+          },
+          {
+            "text": "Bản thuyết minh dự án và Video clip thuyết minh dự án.",
+            "quote": "- Bản thuyết minh dự án (Phụ lục 01)\n- Video clip thuyết minh dự án (Phụ lục 02)."
+          }
+        ],
+        "judging_criteria": [],
+        "competition_name": "Cuộc thi “Học sinh, sinh viên với ý tưởng khởi nghiệp” lần thứ VII (SV_STARTUP - LẦN THỨ VII)",
+        "rejected": [
+          {
+            "kind": "milestone",
+            "reason": "date_not_in_quote",
+            "item": {
+              "kind": "round",
+              "name": "Vòng thi Chung kết",
+              "start": null,
+              "end": "2025-04-30",
+              "time": null,
+              "timezone": null,
+              "status": "tentative",
+              "mode": "offline",
+              "location": null,
+              "activities": "Đội thi thuyết trình, trình bày về dự án trực tiếp tại các gian hàng và tham gia phần hỏi đáp với Ban Giám khảo.",
+              "deliverables": "Thuyết trình dự án trực tiếp",
+              "links": [],
+              "quote": "5. Vòng thi Chung kết\na) Thời gian: Dự kiến tháng 4/2025.\nb) Hình thức\n- Đội thi thuyết trình, trình bày về dự án trực tiếp tại các gian hàng trong thời gian tối đa 5 phút. Ban Giám khảo chấm tối đa 10 phút đối với phần hỏi đáp."
+            }
+          }
+        ],
+        "usage": {
+          "input_tokens": 4799,
+          "output_tokens": 3827,
+          "ms": 9096,
+          "calls": 1
+        },
+        "raw": {
+          "competition_name": "Cuộc thi “Học sinh, sinh viên với ý tưởng khởi nghiệp” lần thứ VII (SV_STARTUP - LẦN THỨ VII)",
+          "overview_points": [
+            {
+              "point": "Participants develop startup projects, ideas, products or services within designated fields including Industry, Agriculture-Forestry-Fishery, Education-Healthcare-Culture-Tourism, Financial-Banking Services, and Social Impact Business.",
+              "quote": "III. LĨNH VỰC DỰ THI\n1. Công nghiệp.\n2. Nông, lâm, ngư nghiệp.\n3. Giáo dục, y tế, văn hóa, du lịch.\n4. Dịch vụ tài chính, ngân hàng.\n5. Kinh doanh tạo tác động xã hội."
+            },
+            {
+              "point": "The competition is organised by the Ministry of Education and Training (Bộ Giáo dục và Đào tạo).",
+              "quote": "THỂ LỆ\nCuộc thi “Học sinh, sinh viên với ý tưởng khởi nghiệp” lần thứ VII\n(SV_STARTUP - LẦN THỨ VII)\n(Ban hành kèm theo Quyết định số        /QĐ - BGDĐT ngày       tháng     năm 2024 của Bộ trưởng Bộ Giáo dục và Đào tạo)"
+            },
+            {
+              "point": "The purpose is to promote entrepreneurial spirit, equip students with startup knowledge and skills, support scientific research, digital transformation, and the commercialization of startup projects in educational institutions, as well as promote STEM education in secondary schools.",
+              "quote": "1. Thúc đẩy tinh thần khởi nghiệp, trang bị kiến thức, kỹ năng về khởi nghiệp cho học sinh, sinh viên ; hỗ trợ hoạt động nghiên c ứu khoa học, chuyển đổi số, thương mại hóa hình thành các dự án khởi nghiệp trong các cơ sở giáo dục đại học;\nđẩy mạnh hoạt động giáo dục STEM ở cấp trung học, nâng cao chất lượng dạy học trong các cơ sở giáo dục trung học gắn việc học tập đi đôi với thực hành."
+            },
+            {
+              "point": "Participants receive incubation support to gradually establish startup enterprises, along with investment opportunities from startup support funds.",
+              "quote": "3. Tìm kiếm các dự án, ý tưởng khởi nghiệp khả thi của học sinh, sinh viên;\nhỗ trợ ươm tạo để từng bước thành lập các doanh nghiệp khởi nghiệp."
+            }
+          ],
+          "overview": "Cuộc thi do Bộ Giáo dục và Đào tạo tổ chức nhằm thúc đẩy tinh thần khởi nghiệp, trang bị kỹ năng và hỗ trợ thương mại hóa các dự án cho học sinh, sinh viên. Thí sinh tham gia làm việc trên các lĩnh vực như công nghiệp, nông nghiệp, giáo dục y tế văn hóa du lịch, tài chính ngân hàng và kinh doanh tạo tác động xã hội. Chương trình mang lại sự hỗ trợ ươm tạo để từng bước thành lập doanh nghiệp và kết nối cơ hội đầu tư từ các quỹ hỗ trợ khởi nghiệp.",
+          "eligibility": {
+            "audiences": [
+              {
+                "description": "Sinh viên đang học tại các cơ sở giáo dục đại học, các trường cao đẳng sư phạm",
+                "quote": "a) Sinh viên đang học tại các cơ sở giáo dục đại học, các trường cao đẳng sư phạm (gọi chung là cơ sở đào tạo);",
+                "conditions": [
+                  {
+                    "kind": "student_status",
+                    "values": [
+                      "undergraduate",
+                      "graduate"
+                    ],
+                    "min": null,
+                    "max": null,
+                    "text": "Sinh viên đang học tại các cơ sở giáo dục đại học, các trường cao đẳng sư phạm"
+                  }
+                ]
+              },
+              {
+                "description": "Học sinh các trường trung học phổ thông, trung học cơ sở và trung tâm giáo dục thường xuyên",
+                "quote": "b) Học sinh các trư ờng trung h ọc phổ thông (THPT); khuyến khích h ọc sinh các trư ờng trung h ọc cơ s ở (THCS), Trung tâm  giáo d ục thư ờng xuyên (TTGDTX) tham dự.",
+                "conditions": [
+                  {
+                    "kind": "student_status",
+                    "values": [
+                      "high_school"
+                    ],
+                    "min": null,
+                    "max": null,
+                    "text": "Học sinh các trường trung học phổ thông, trung học cơ sở và trung tâm giáo dục thường xuyên"
+                  }
+                ]
+              }
+            ],
+            "team_rules": [
+              {
+                "text": "Đăng ký tham gia nhóm hoặc cá nhân (gọi chung là Đội thi); mỗi cá nhân chỉ được đăng ký tham gia 01 Đội thi; mỗi Đội thi tham gia không quá 05 thành viên; các Đội thi không được thay đổi thành viên khi chính thức nộp và đăng ký gửi dự án về Bộ Giáo dục và Đào tạo",
+                "quote": "a) Đăng ký tham gia nhóm hoặc cá nhân (gọi chung là Đội thi); mỗi cá nhân chỉ được đăng ký tham gia 01 Đội thi; mỗi Đội thi tham gia không quá 05 thành viên; các Đội thi không được thay đổi thành viên khi chính thức nộp và đăng ký gửi dự án về Bộ Giáo dục và Đào tạo (GDĐT)."
+              }
+            ],
+            "exclusions": []
+          },
+          "milestones": [
+            {
+              "kind": "submission_deadline",
+              "name": "Thời gian nộp hồ sơ dự án về Bộ GDĐT",
+              "start": null,
+              "end": "2025-01-05",
+              "time": "12:00",
+              "timezone": null,
+              "status": "planned",
+              "mode": "online",
+              "location": "http://dean1665.vn",
+              "activities": "Nộp hồ sơ dự án",
+              "deliverables": "Hồ sơ dự án khởi nghiệp",
+              "links": [],
+              "quote": "c) Th ời gian n ộp h ồ sơ d ự án v ề Bộ GDĐT: Trước 12h00 phút ngày 05/01/2025.\nd) Địa chỉ nhận hồ sơ dự án: Nộp online trên cổng thông tin Đề án 1665 tại địa chỉ: http://dean1665.vn."
+            },
+            {
+              "kind": "announcement",
+              "name": "Công bố kết quả Vòng Bán kết",
+              "start": null,
+              "end": "2025-01-20",
+              "time": null,
+              "timezone": null,
+              "status": "tentative",
+              "mode": "online",
+              "location": "http://dean1665.vn",
+              "activities": "Công bố kết quả Vòng Bán kết",
+              "deliverables": null,
+              "links": [],
+              "quote": "Kết quả được Bộ GDĐT dự kiến công bố trước ngày 20/01/2025 tại Cổng TTĐT của Đề án 1665 tại địa chỉ http://dean1665.vn"
+            },
+            {
+              "kind": "submission_deadline",
+              "name": "Thời gian nộp bài Vòng bình chọn",
+              "start": "2025-03-10",
+              "end": "2025-03-15",
+              "time": "12:00",
+              "timezone": null,
+              "status": "planned",
+              "mode": "online",
+              "location": "http://dean1665.vn",
+              "activities": "Nộp bài dự thi cho Vòng bình chọn",
+              "deliverables": "Bài dự thi",
+              "links": [],
+              "quote": "- Thời gian nộp bài: Từ 12h00 phút ngày 10/3/2025 đến 12h00 phút ngày 15/3/2025."
+            },
+            {
+              "kind": "evaluation",
+              "name": "Thời gian bình chọn",
+              "start": "2025-03-17",
+              "end": "2025-03-31",
+              "time": "12:00",
+              "timezone": null,
+              "status": "planned",
+              "mode": "online",
+              "location": "http://dean1665.vn",
+              "activities": "Mở cổng bình chọn cho các dự án",
+              "deliverables": null,
+              "links": [],
+              "quote": "- Thời gian bình chọn: Cổng bình chọn cho các dự án được mở trong vòng 15 ngày: Từ 12h00 phút ngày 17/3/2025 đến 12h00 phút ngày 31/3/2025."
+            },
+            {
+              "kind": "round",
+              "name": "Vòng thi Chung kết",
+              "start": null,
+              "end": "2025-04-30",
+              "time": null,
+              "timezone": null,
+              "status": "tentative",
+              "mode": "offline",
+              "location": null,
+              "activities": "Đội thi thuyết trình, trình bày về dự án trực tiếp tại các gian hàng và tham gia phần hỏi đáp với Ban Giám khảo.",
+              "deliverables": "Thuyết trình dự án trực tiếp",
+              "links": [],
+              "quote": "5. Vòng thi Chung kết\na) Thời gian: Dự kiến tháng 4/2025.\nb) Hình thức\n- Đội thi thuyết trình, trình bày về dự án trực tiếp tại các gian hàng trong thời gian tối đa 5 phút. Ban Giám khảo chấm tối đa 10 phút đối với phần hỏi đáp."
+            }
+          ],
+          "registration": [
+            {
+              "audience": null,
+              "link": 0,
+              "quote": "d) Địa chỉ nhận hồ sơ dự án: Nộp online trên cổng thông tin Đề án 1665 tại địa chỉ: http://dean1665.vn."
+            }
+          ],
+          "prizes": {
+            "total": null,
+            "total_quote": null,
+            "tiers": [
+              {
+                "name": "Giải Nhất (khối sinh viên)",
+                "count": 1,
+                "value": null,
+                "benefits": "Bằng khen của Bộ trưởng Bộ GDĐT, tiền thưởng theo quy định, tiền giải thưởng của nhà tài trợ và cơ hội đầu tư từ các Quỹ hỗ trợ khởi nghiệp.",
+                "track": "Khối sinh viên",
+                "quote": "- 01 Giải Nhất: Bằng khen của Bộ trưởng Bộ GDĐT, tiền thưởng theo quy định;\ntiền giải thưởng của nhà tài trợ và cơ hội đầu tư từ các Quỹ hỗ trợ khởi nghiệp."
+              },
+              {
+                "name": "Giải Nhì (khối sinh viên)",
+                "count": 2,
+                "value": null,
+                "benefits": "Bằng khen của Bộ trưởng Bộ GDĐT, tiền thưởng theo quy định, tiền giải thưởng của nhà tài trợ và cơ hội đầu tư từ các Quỹ hỗ trợ khởi nghiệp.",
+                "track": "Khối sinh viên",
+                "quote": "- 02 Giải Nhì: Bằng khen của Bộ trưởng Bộ GDĐT, tiền thưởng theo quy định;\ntiền giải thưởng của nhà tài trợ và cơ hội đầu tư từ các Quỹ hỗ trợ khởi nghiệp."
+              },
+              {
+                "name": "Giải Ba (khối sinh viên)",
+                "count": 3,
+                "value": null,
+                "benefits": "Bằng khen của Ban Chấp hành Trung ương Đoàn Thanh niên Cộng sản Hồ Chí Minh; Giấy chứng nhận đoạt giải Ba Cuộc thi của Bộ GDĐT; tiền giải thưởng của nhà tài trợ và cơ hội đầu tư từ các Quỹ hỗ trợ khởi nghiệp.",
+                "track": "Khối sinh viên",
+                "quote": "- 03 Giải Ba: Bằng khen của Ban Chấp hành Trung ương Đoàn Thanh niên Cộng sản Hồ Chí Minh; Giấy chứng nhận đoạt giải Ba Cuộc thi của Bộ GDĐT;\ntiền giải thưởng của nhà tài trợ và cơ hội đầu tư từ các Quỹ hỗ trợ khởi nghiệp."
+              },
+              {
+                "name": "Giải Khuyến khích (khối sinh viên)",
+                "count": 4,
+                "value": null,
+                "benefits": "Bằng khen của Trung ương Hội sinh viên Việt Nam, Giấy chứng nhận đoạt giải Khuyến khích Cuộc thi của Bộ GDĐT; tiền giải thưởng của nhà tài trợ và cơ hội đầu tư từ các Quỹ hỗ trợ khởi nghiệp.",
+                "track": "Khối sinh viên",
+                "quote": "- 04 Giải Khuyến khích: Bằng khen c ủa Trung ương H ội sinh viên Vi ệt Nam, Giấy chứng nhận đoạt giải Khuyến khích Cuộc thi của Bộ GDĐT; tiền giải thưởng của nhà tài trợ và cơ hội đầu tư từ các Quỹ hỗ trợ khởi nghiệp."
+              },
+              {
+                "name": "Giải Nhất (khối học sinh)",
+                "count": 1,
+                "value": null,
+                "benefits": "Bằng khen của Bộ trưởng Bộ GDĐT, tiền thưởng theo quy định, tiền giải thưởng của nhà tài trợ và cơ hội đầu tư từ các Quỹ hỗ trợ khởi nghiệp.",
+                "track": "Khối học sinh",
+                "quote": "- 01 Giải Nhất gồm: Bằng khen của Bộ trưởng Bộ GDĐT, tiền thưởng theo quy định, tiền giải thưởng của nhà tài trợ và cơ hội đầu tư từ các Quỹ hỗ trợ khởi nghiệp."
+              },
+              {
+                "name": "Giải Nhì (khối học sinh)",
+                "count": 2,
+                "value": null,
+                "benefits": "Bằng khen của Bộ trưởng Bộ GDĐT, tiền thưởng theo quy định, tiền giải thưởng của nhà tài trợ và cơ hội đầu tư từ các Quỹ hỗ trợ khởi nghiệp.",
+                "track": "Khối học sinh",
+                "quote": "- 02 Giải Nhì gồm: Bằng khen của Bộ trưởng Bộ GDĐT, tiền thưởng theo quy định, tiền giải thưởng của nhà tài trợ và cơ hội đầu tư từ các Quỹ hỗ trợ khởi nghiệp."
+              },
+              {
+                "name": "Giải Ba (khối học sinh)",
+                "count": 3,
+                "value": null,
+                "benefits": "Bằng khen của Ban Chấp hành Trung ương Đoàn Thanh niên Cộng sản Hồ Chí Minh, Giấy chứng nhận đoạt giải Ba Cuộc thi của Bộ GDĐT cùng tiền giải thưởng của nhà tài trợ và cơ hội đầu tư từ các Quỹ hỗ trợ khởi nghiệp.",
+                "track": "Khối học sinh",
+                "quote": "- 03 Giải Ba gồm: Bằng khen của Ban Chấp hành Trung ương Đoàn Thanh niên Cộng sản Hồ Chí Minh, Gi ấy chứng nh ận đo ạt gi ải Ba Cu ộc thi c ủa Bộ GDĐT cùng tiền giải thưởng của nhà tài tr ợ và cơ hội đầu tư từ các Quỹ hỗ trợ khởi nghiệp1."
+              },
+              {
+                "name": "Giải Bình chọn",
+                "count": 1,
+                "value": null,
+                "benefits": "Giấy chứng nhận đoạt giải bình chọn của Bộ GDĐT và tiền giải thưởng.",
+                "track": null,
+                "quote": "c) Giải Bình chọn Đối với hai khối thi (khối sinh viên và khối học sinh), mỗi lĩnh vực dự thi quy định tại mục III được nhận 01 giải bình chọn, đội đoạt giải bình chọn được nhận: Giấy chứng nhận đoạt giải bình chọn của Bộ GDĐT và tiền giải thưởng2."
+              }
+            ]
+          },
+          "deliverables": [
+            {
+              "text": "Bài dự thi được trình bày bằng Tiếng Việt, tối đa là 10 trang, được đánh máy trên khổ A4, cỡ chữ 14, phông chữ Times New Roman.",
+              "quote": "1. Hình thức Bài dự thi được trình bày b ằng Tiếng Việt, tối đa là 10 trang , được đánh máy trên khổ A4, cỡ chữ 14, phông chữ Times New Roman (Phụ lục 01)."
+            },
+            {
+              "text": "Bản thuyết minh dự án và Video clip thuyết minh dự án.",
+              "quote": "- Bản thuyết minh dự án (Phụ lục 01)\n- Video clip thuyết minh dự án (Phụ lục 02)."
+            }
+          ],
+          "judging_criteria": []
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,609 @@
+{
+  "queries": 36,
+  "methods": {
+    "lexical": {
+      "recall@5": 0.709,
+      "recall@10": 0.767,
+      "mrr": 0.898,
+      "ndcg@10": 0.793,
+      "no_answer_returned_any": 0.4,
+      "no_answer_results": 6.2,
+      "p50_ms": 20.7,
+      "p95_ms": 46.3,
+      "mean_ms": 23.8
+    },
+    "trigram": {
+      "recall@5": 0.644,
+      "recall@10": 0.706,
+      "mrr": 0.875,
+      "ndcg@10": 0.75,
+      "no_answer_returned_any": 0.8,
+      "no_answer_results": 1.0,
+      "p50_ms": 13.0,
+      "p95_ms": 18.7,
+      "mean_ms": 13.6
+    },
+    "dense": {
+      "recall@5": 0.282,
+      "recall@10": 0.282,
+      "mrr": 0.452,
+      "ndcg@10": 0.322,
+      "no_answer_returned_any": 0.4,
+      "no_answer_results": 2.0,
+      "p50_ms": 73.1,
+      "p95_ms": 87.6,
+      "mean_ms": 73.8
+    },
+    "hybrid_nodense": {
+      "recall@5": 0.712,
+      "recall@10": 0.773,
+      "mrr": 0.914,
+      "ndcg@10": 0.806,
+      "no_answer_returned_any": 0.4,
+      "no_answer_results": 6.2,
+      "p50_ms": 26.2,
+      "p95_ms": 54.8,
+      "mean_ms": 29.9
+    },
+    "hybrid": {
+      "recall@5": 0.728,
+      "recall@10": 0.789,
+      "mrr": 0.962,
+      "ndcg@10": 0.834,
+      "no_answer_returned_any": 0.4,
+      "no_answer_results": 6.6,
+      "p50_ms": 101.2,
+      "p95_ms": 144.5,
+      "mean_ms": 102.5
+    }
+  },
+  "per_type": {
+    "lexical": {
+      "vi": {
+        "recall@5": 0.759,
+        "recall@10": 0.822,
+        "mrr": 0.969,
+        "ndcg@10": 0.856
+      },
+      "vi_no_diacritics": {
+        "recall@5": 0.775,
+        "recall@10": 0.875,
+        "mrr": 0.875,
+        "ndcg@10": 0.84
+      },
+      "en": {
+        "recall@5": 0.558,
+        "recall@10": 0.608,
+        "mrr": 0.812,
+        "ndcg@10": 0.665
+      },
+      "constraint": {
+        "recall@5": 0.625,
+        "recall@10": 0.625,
+        "mrr": 0.667,
+        "ndcg@10": 0.598
+      },
+      "abbreviation": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr": 1.0,
+        "ndcg@10": 1.0
+      }
+    },
+    "trigram": {
+      "vi": {
+        "recall@5": 0.674,
+        "recall@10": 0.757,
+        "mrr": 0.883,
+        "ndcg@10": 0.774
+      },
+      "vi_no_diacritics": {
+        "recall@5": 0.725,
+        "recall@10": 0.775,
+        "mrr": 1.0,
+        "ndcg@10": 0.817
+      },
+      "en": {
+        "recall@5": 0.558,
+        "recall@10": 0.583,
+        "mrr": 0.875,
+        "ndcg@10": 0.699
+      },
+      "constraint": {
+        "recall@5": 0.4,
+        "recall@10": 0.5,
+        "mrr": 0.5,
+        "ndcg@10": 0.495
+      },
+      "abbreviation": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr": 1.0,
+        "ndcg@10": 1.0
+      }
+    },
+    "dense": {
+      "vi": {
+        "recall@5": 0.285,
+        "recall@10": 0.285,
+        "mrr": 0.406,
+        "ndcg@10": 0.305
+      },
+      "vi_no_diacritics": {
+        "recall@5": 0.0,
+        "recall@10": 0.0,
+        "mrr": 0.0,
+        "ndcg@10": 0.0
+      },
+      "en": {
+        "recall@5": 0.375,
+        "recall@10": 0.375,
+        "mrr": 0.625,
+        "ndcg@10": 0.446
+      },
+      "constraint": {
+        "recall@5": 0.425,
+        "recall@10": 0.425,
+        "mrr": 0.75,
+        "ndcg@10": 0.485
+      },
+      "abbreviation": {
+        "recall@5": 0.333,
+        "recall@10": 0.333,
+        "mrr": 1.0,
+        "ndcg@10": 0.556
+      }
+    },
+    "hybrid_nodense": {
+      "vi": {
+        "recall@5": 0.766,
+        "recall@10": 0.834,
+        "mrr": 0.938,
+        "ndcg@10": 0.848
+      },
+      "vi_no_diacritics": {
+        "recall@5": 0.775,
+        "recall@10": 0.875,
+        "mrr": 1.0,
+        "ndcg@10": 0.892
+      },
+      "en": {
+        "recall@5": 0.558,
+        "recall@10": 0.608,
+        "mrr": 0.875,
+        "ndcg@10": 0.707
+      },
+      "constraint": {
+        "recall@5": 0.625,
+        "recall@10": 0.625,
+        "mrr": 0.667,
+        "ndcg@10": 0.598
+      },
+      "abbreviation": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr": 1.0,
+        "ndcg@10": 1.0
+      }
+    },
+    "hybrid": {
+      "vi": {
+        "recall@5": 0.766,
+        "recall@10": 0.834,
+        "mrr": 0.969,
+        "ndcg@10": 0.862
+      },
+      "vi_no_diacritics": {
+        "recall@5": 0.775,
+        "recall@10": 0.875,
+        "mrr": 1.0,
+        "ndcg@10": 0.892
+      },
+      "en": {
+        "recall@5": 0.621,
+        "recall@10": 0.671,
+        "mrr": 1.0,
+        "ndcg@10": 0.785
+      },
+      "constraint": {
+        "recall@5": 0.625,
+        "recall@10": 0.625,
+        "mrr": 0.667,
+        "ndcg@10": 0.598
+      },
+      "abbreviation": {
+        "recall@5": 1.0,
+        "recall@10": 1.0,
+        "mrr": 1.0,
+        "ndcg@10": 1.0
+      }
+    }
+  },
+  "per_query": [
+    {
+      "q": "khởi nghiệp",
+      "recall@5": 0.6,
+      "recall@10": 1.0,
+      "mrr": 1.0,
+      "ndcg@10": 0.953,
+      "top5": [
+        "cuoc-thi-khoi-nghiep-sinh-vien-van-hien-nam-2026-vhe-startup-challenge",
+        "cuoc-thi-du-an-khoi-nghiep-tiem-nang-dai-hoc-can-tho-nam-2026-ctu-startup-2026",
+        "cuoc-thi-tim-kiem-y-tuong-khoi-nghiep-sinh-vien-mo-rong-tdtu-nam-hoc-2026-2027-tdtu-s-inno",
+        "startup-challenge-2027",
+        "asia-pacific-youth-aigc-creative-innovation-competition-2026"
+      ]
+    },
+    {
+      "q": "khoi nghiep",
+      "recall@5": 0.6,
+      "recall@10": 1.0,
+      "mrr": 1.0,
+      "ndcg@10": 0.927,
+      "top5": [
+        "cuoc-thi-khoi-nghiep-sinh-vien-van-hien-nam-2026-vhe-startup-challenge",
+        "cuoc-thi-du-an-khoi-nghiep-tiem-nang-dai-hoc-can-tho-nam-2026-ctu-startup-2026",
+        "cuoc-thi-tim-kiem-y-tuong-khoi-nghiep-sinh-vien-mo-rong-tdtu-nam-hoc-2026-2027-tdtu-s-inno",
+        "asia-pacific-youth-aigc-creative-innovation-competition-2026",
+        "chinh-thuc-mo-don-dang-ky-tham-gia-chung-ket-mien-bac-vsic-2026"
+      ]
+    },
+    {
+      "q": "startup",
+      "recall@5": 0.6,
+      "recall@10": 1.0,
+      "mrr": 1.0,
+      "ndcg@10": 0.982,
+      "top5": [
+        "startup-challenge-2027",
+        "cuoc-thi-khoi-nghiep-sinh-vien-van-hien-nam-2026-vhe-startup-challenge",
+        "cuoc-thi-du-an-khoi-nghiep-tiem-nang-dai-hoc-can-tho-nam-2026-ctu-startup-2026",
+        "cuoc-thi-tim-kiem-y-tuong-khoi-nghiep-sinh-vien-mo-rong-tdtu-nam-hoc-2026-2027-tdtu-s-inno",
+        "asia-pacific-youth-aigc-creative-innovation-competition-2026"
+      ]
+    },
+    {
+      "q": "cuộc thi khởi nghiệp online",
+      "recall@5": 0.25,
+      "recall@10": 0.25,
+      "mrr": 0.333,
+      "ndcg@10": 0.195,
+      "top5": [
+        "cuoc-thi-tim-kiem-y-tuong-khoi-nghiep-sinh-vien-mo-rong-tdtu-nam-hoc-2026-2027-tdtu-s-inno",
+        "asia-pacific-youth-aigc-creative-innovation-competition-2026",
+        "startup-challenge-2027",
+        "doc-sach-det-uoc-mo-mua-11-2026"
+      ]
+    },
+    {
+      "q": "hackathon",
+      "recall@5": 0.333,
+      "recall@10": 0.333,
+      "mrr": 1.0,
+      "ndcg@10": 0.726,
+      "top5": [
+        "registration-for-the-asian-hackathon-for-green-future-2026"
+      ]
+    },
+    {
+      "q": "AI",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "mrr": 1.0,
+      "ndcg@10": 1.0,
+      "top5": [
+        "cuoc-thi-ai-agents-in-action-2027",
+        "asia-pacific-youth-aigc-creative-innovation-competition-2026",
+        "cuoc-thi-doi-moi-sang-tao-cong-nghe-cap-thanh-pho-innox-vuot-gioi-han-cham-tuong-lai-2026",
+        "sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-2026"
+      ]
+    },
+    {
+      "q": "trí tuệ nhân tạo",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "mrr": 1.0,
+      "ndcg@10": 0.951,
+      "top5": [
+        "cuoc-thi-ai-agents-in-action-2027",
+        "cuoc-thi-doi-moi-sang-tao-cong-nghe-cap-thanh-pho-innox-vuot-gioi-han-cham-tuong-lai-2026",
+        "asia-pacific-youth-aigc-creative-innovation-competition-2026",
+        "sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-2026"
+      ]
+    },
+    {
+      "q": "tri tue nhan tao",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "mrr": 1.0,
+      "ndcg@10": 1.0,
+      "top5": [
+        "asia-pacific-youth-aigc-creative-innovation-competition-2026",
+        "cuoc-thi-ai-agents-in-action-2027",
+        "cuoc-thi-doi-moi-sang-tao-cong-nghe-cap-thanh-pho-innox-vuot-gioi-han-cham-tuong-lai-2026",
+        "sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-2026"
+      ]
+    },
+    {
+      "q": "cuộc thi ảnh",
+      "recall@5": 0.5,
+      "recall@10": 1.0,
+      "mrr": 1.0,
+      "ndcg@10": 0.832,
+      "top5": [
+        "cuoc-thi-anh-22nd-wildlife-2026",
+        "co-hoi-nhan-giay-chung-nhan-va-tham-gia-thi-toeic-quoc-te-tai-hoi-thi-olympic-tieng-anh-ho-2026",
+        "vietnam-track-cuoc-thi-chia-se-anh-dip-tet-2018",
+        "cuoc-thi-viet-nhung-dau-chan-xanh-2017",
+        "cuoc-thi-thiet-ke-tranh-co-dong-tuyen-truyen-phong-chong-ma-tuy-2026"
+      ]
+    },
+    {
+      "q": "photography contest",
+      "recall@5": 0.5,
+      "recall@10": 0.5,
+      "mrr": 1.0,
+      "ndcg@10": 0.613,
+      "top5": [
+        "cuoc-thi-anh-22nd-wildlife-2026"
+      ]
+    },
+    {
+      "q": "thiết kế đồ họa",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "mrr": 1.0,
+      "ndcg@10": 0.817,
+      "top5": [
+        "cuoc-thi-minh-hoa-huion-illustration-2026",
+        "cuoc-thi-thiet-ke-tranh-co-dong-tuyen-truyen-phong-chong-ma-tuy-2026",
+        "cuoc-thi-sang-tao-nghe-thuat-2027",
+        "cuoc-thi-the-15th-international-poster-triennial-in-toyama-2027",
+        "ideas4wood-2026-2027-design-contest"
+      ]
+    },
+    {
+      "q": "thiet ke do hoa",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "mrr": 1.0,
+      "ndcg@10": 0.817,
+      "top5": [
+        "cuoc-thi-minh-hoa-huion-illustration-2026",
+        "cuoc-thi-thiet-ke-tranh-co-dong-tuyen-truyen-phong-chong-ma-tuy-2026",
+        "cuoc-thi-sang-tao-nghe-thuat-2027",
+        "cuoc-thi-the-15th-international-poster-triennial-in-toyama-2027",
+        "ideas4wood-2026-2027-design-contest"
+      ]
+    },
+    {
+      "q": "poster",
+      "recall@5": 0.333,
+      "recall@10": 0.333,
+      "mrr": 1.0,
+      "ndcg@10": 0.556,
+      "top5": [
+        "cuoc-thi-the-15th-international-poster-triennial-in-toyama-2027"
+      ]
+    },
+    {
+      "q": "minh họa",
+      "recall@5": 0.5,
+      "recall@10": 0.5,
+      "mrr": 1.0,
+      "ndcg@10": 0.826,
+      "top5": [
+        "cuoc-thi-minh-hoa-huion-illustration-2026",
+        "co-hoi-nhan-2-000-000-vnd-tai-cuoc-thi-viet-doc-mot-cuon-sach-hay-hieu-mot-net-van-hoa-do-2026",
+        "cuoc-thi-tim-kiem-y-tuong-khoi-nghiep-sinh-vien-mo-rong-tdtu-nam-hoc-2026-2027-tdtu-s-inno",
+        "cuoc-thi-du-an-khoi-nghiep-tiem-nang-dai-hoc-can-tho-nam-2026-ctu-startup-2026",
+        "cuoc-thi-thiet-ke-tranh-co-dong-tuyen-truyen-phong-chong-ma-tuy-2026"
+      ]
+    },
+    {
+      "q": "viết truyện",
+      "recall@5": 0.8,
+      "recall@10": 0.8,
+      "mrr": 1.0,
+      "ndcg@10": 0.899,
+      "top5": [
+        "cuoc-thi-viet-truyen-dai-ky-dong-van-2027",
+        "co-hoi-nhan-2-000-000-vnd-tai-cuoc-thi-viet-doc-mot-cuon-sach-hay-hieu-mot-net-van-hoa-do-2026",
+        "co-hoi-nhan-giay-chung-nhan-va-tham-gia-thi-toeic-quoc-te-tai-hoi-thi-olympic-tieng-anh-ho-2026",
+        "cuoc-thi-viet-nhung-dau-chan-xanh-2017",
+        "cuoc-thi-viet-online-toi-tre-toi-ngam-2016"
+      ]
+    },
+    {
+      "q": "cuộc thi viết",
+      "recall@5": 0.6,
+      "recall@10": 0.8,
+      "mrr": 1.0,
+      "ndcg@10": 0.924,
+      "top5": [
+        "cuoc-thi-viet-nhung-dau-chan-xanh-2017",
+        "co-hoi-nhan-2-000-000-vnd-tai-cuoc-thi-viet-doc-mot-cuon-sach-hay-hieu-mot-net-van-hoa-do-2026",
+        "cuoc-thi-viet-truyen-dai-ky-dong-van-2027",
+        "cuoc-thi-nang-cao-nhan-thuc-ve-giai-phap-do-thi-xanh-tai-viet-nam-competition-raising-awar-2017",
+        "co-hoi-nhan-giay-chung-nhan-va-tham-gia-thi-toeic-quoc-te-tai-hoi-thi-olympic-tieng-anh-ho-2026"
+      ]
+    },
+    {
+      "q": "writing competition",
+      "recall@5": 0.2,
+      "recall@10": 0.2,
+      "mrr": 1.0,
+      "ndcg@10": 0.483,
+      "top5": [
+        "cuoc-thi-new-media-writing-2027"
+      ]
+    },
+    {
+      "q": "video",
+      "recall@5": 0.75,
+      "recall@10": 0.75,
+      "mrr": 1.0,
+      "ndcg@10": 0.832,
+      "top5": [
+        "sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-2026",
+        "cuoc-thi-video-chon-nghe-chon-tuong-lai-2026",
+        "cuoc-thi-sang-tac-video-clip-va-infographic-ve-phong-chong-tac-hai-thuoc-la-tren-tiktok-2026",
+        "registration-for-the-asian-hackathon-for-green-future-2026"
+      ]
+    },
+    {
+      "q": "phim ngắn",
+      "recall@5": 0.333,
+      "recall@10": 0.333,
+      "mrr": 1.0,
+      "ndcg@10": 0.726,
+      "top5": [
+        "cuoc-thi-phim-ngan-quoc-te-2026-2026-international-micro-short-drama-competition"
+      ]
+    },
+    {
+      "q": "tiếng Anh",
+      "recall@5": 0.5,
+      "recall@10": 0.5,
+      "mrr": 1.0,
+      "ndcg@10": 0.613,
+      "top5": [
+        "co-hoi-nhan-giay-chung-nhan-va-tham-gia-thi-toeic-quoc-te-tai-hoi-thi-olympic-tieng-anh-ho-2026",
+        "co-hoi-nhan-2-000-000-vnd-tai-cuoc-thi-viet-doc-mot-cuon-sach-hay-hieu-mot-net-van-hoa-do-2026",
+        "cuoc-thi-new-media-writing-2027",
+        "cuoc-thi-vi-sao-toi-hoc-tieng-trung-2026"
+      ]
+    },
+    {
+      "q": "olympic tieng anh",
+      "recall@5": 0.5,
+      "recall@10": 0.5,
+      "mrr": 1.0,
+      "ndcg@10": 0.826,
+      "top5": [
+        "co-hoi-nhan-giay-chung-nhan-va-tham-gia-thi-toeic-quoc-te-tai-hoi-thi-olympic-tieng-anh-ho-2026"
+      ]
+    },
+    {
+      "q": "đọc sách",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "mrr": 1.0,
+      "ndcg@10": 1.0,
+      "top5": [
+        "co-hoi-nhan-2-000-000-vnd-tai-cuoc-thi-viet-doc-mot-cuon-sach-hay-hieu-mot-net-van-hoa-do-2026",
+        "doc-sach-det-uoc-mo-mua-11-2026"
+      ]
+    },
+    {
+      "q": "liên minh huyền thoại",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "mrr": 1.0,
+      "ndcg@10": 1.0,
+      "top5": [
+        "dau-truong-esports-lien-minh-huyen-thoai-2026"
+      ]
+    },
+    {
+      "q": "esports",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "mrr": 1.0,
+      "ndcg@10": 1.0,
+      "top5": [
+        "dau-truong-esports-lien-minh-huyen-thoai-2026"
+      ]
+    },
+    {
+      "q": "môi trường",
+      "recall@5": 0.667,
+      "recall@10": 0.667,
+      "mrr": 0.5,
+      "ndcg@10": 0.423,
+      "top5": [
+        "cuoc-thi-doi-moi-sang-tao-cong-nghe-cap-thanh-pho-innox-vuot-gioi-han-cham-tuong-lai-2026",
+        "cuoc-thi-nang-cao-nhan-thuc-ve-giai-phap-do-thi-xanh-tai-viet-nam-competition-raising-awar-2017",
+        "cuoc-thi-tim-kiem-y-tuong-khoi-nghiep-sinh-vien-mo-rong-tdtu-nam-hoc-2026-2027-tdtu-s-inno",
+        "dau-truong-esports-lien-minh-huyen-thoai-2026",
+        "cuoc-thi-viet-nhung-dau-chan-xanh-2017"
+      ]
+    },
+    {
+      "q": "supply chain",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "mrr": 1.0,
+      "ndcg@10": 1.0,
+      "top5": [
+        "scmission-contest-2018-planning-in-fmcg-supply-chain"
+      ]
+    },
+    {
+      "q": "nấu ăn",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "mrr": 1.0,
+      "ndcg@10": 1.0,
+      "top5": [
+        "cuoc-thi-am-thuc-nau-ngon-chuan-chef-cung-ichiban-2026",
+        "co-hoi-nhan-2-000-000-vnd-tai-cuoc-thi-viet-doc-mot-cuon-sach-hay-hieu-mot-net-van-hoa-do-2026",
+        "cuoc-thi-khoi-nghiep-sinh-vien-van-hien-nam-2026-vhe-startup-challenge",
+        "cuoc-thi-nang-cao-nhan-thuc-ve-giai-phap-do-thi-xanh-tai-viet-nam-competition-raising-awar-2017",
+        "cuoc-thi-tim-kiem-y-tuong-khoi-nghiep-sinh-vien-mo-rong-tdtu-nam-hoc-2026-2027-tdtu-s-inno"
+      ]
+    },
+    {
+      "q": "cuộc thi thiết kế miễn phí",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "mrr": 1.0,
+      "ndcg@10": 1.0,
+      "top5": [
+        "cuoc-thi-thiet-ke-tranh-co-dong-tuyen-truyen-phong-chong-ma-tuy-2026",
+        "cuoc-thi-minh-hoa-huion-illustration-2026",
+        "ideas4wood-2026-2027-design-contest",
+        "cuoc-thi-the-15th-international-poster-triennial-in-toyama-2027",
+        "cuoc-thi-sang-tao-nghe-thuat-2027"
+      ]
+    },
+    {
+      "q": "design contest",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "mrr": 1.0,
+      "ndcg@10": 0.921,
+      "top5": [
+        "ideas4wood-2026-2027-design-contest",
+        "cuoc-thi-thiet-ke-tranh-co-dong-tuyen-truyen-phong-chong-ma-tuy-2026",
+        "cuoc-thi-minh-hoa-huion-illustration-2026",
+        "cuoc-thi-sang-tao-nghe-thuat-2027",
+        "cuoc-thi-the-15th-international-poster-triennial-in-toyama-2027"
+      ]
+    },
+    {
+      "q": "phòng chống ma túy",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "mrr": 1.0,
+      "ndcg@10": 1.0,
+      "top5": [
+        "cuoc-thi-thiet-ke-tranh-co-dong-tuyen-truyen-phong-chong-ma-tuy-2026",
+        "cuoc-thi-sang-tac-video-clip-va-infographic-ve-phong-chong-tac-hai-thuoc-la-tren-tiktok-2026"
+      ]
+    },
+    {
+      "q": "lịch sử kháng chiến",
+      "recall@5": 1.0,
+      "recall@10": 1.0,
+      "mrr": 1.0,
+      "ndcg@10": 1.0,
+      "top5": [
+        "sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-2026",
+        "cuoc-thi-am-thuc-nau-ngon-chuan-chef-cung-ichiban-2026"
+      ]
+    }
+  ],
+  "corpus_size": 37,
+  "missing_from_corpus": []
+}

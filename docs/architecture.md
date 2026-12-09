@@ -22,6 +22,19 @@ There is a single database and no external broker. The job queue is a Postgres t
 index for deduplication, exponential backoff, a dead-letter state, and recovery of stale locks. At this scale
 (hundreds of sources, thousands of documents) Redis or Celery would add operational weight without benefit.
 
+- The dedupe index covers queued and running jobs only, so periodic work (deadline reminders, housekeeping) is
+  keyed by the hour and enqueued only if that key was never used (`jobs.enqueue_periodic`). Before 2026-12-05 a
+  finished periodic job was enqueued again on every one-minute scheduler tick. A transaction-level advisory lock
+  lets one worker schedule at a time.
+- A stale lock (worker killed or asleep for 15 minutes) requeues the job, or marks it dead if it had used its last
+  attempt. Housekeeping deletes successful jobs after 14 days and failures after 60.
+- `python -m conexus.worker --drain` processes what is due and exits, for deployments without an always-on worker
+  (see the README, "Deployment").
+- E-mail does not wait for the worker: the request that queues a message delivers it right after the response
+  (FastAPI background task), and the queued `email.send` job only retries a failure. A row lock on the outbox
+  keeps the two paths from sending concurrently. Delivery is at-least-once (a crash between SMTP acceptance and the
+  commit sends a duplicate), and on serverless hosts the after-response path is best-effort; the job covers it. Delivered messages keep no usable token (`token=[đã ẩn]`).
+
 | Layer | Choice | Why |
 |---|---|---|
 | API | Python 3.12, FastAPI, SQLAlchemy 2, Alembic, psycopg 3 | Same language as the extraction, NLP and optimisation code; typed request models |
@@ -90,6 +103,29 @@ as `rejected`, so the same image is not suggested again. Images are loaded from 
 16:9 box, lazily and without a referrer. There is no image proxy, because an optimiser open to arbitrary hosts
 would be an abuse surface. Downloading approved images into our own storage is deferred.
 
+**Evidence-grounded reading** (`ingestion/semantic.py`, off unless `CONEXUS_SEMANTIC_READING=on`). After the rules
+extraction, the page's public text (never user data) goes to the configured LLM once, with structured output. The
+answer proposes an overview, audiences with conditions (alternative groups, team rules, exclusions), milestones with
+activities, deliverables, resources and schedule status, registration links per audience, prize tiers,
+deliverables and judging criteria, each with a quote. The validator keeps only what the page supports (quote on the
+page; dates, amounts and numbers inside their quote; institutions named on the page; links that are the page's own
+and usable). `apply` merges the result into the extraction under `DEFAULT_POLICY`; the merged values then go through
+`reconcile` like any other reading, so moderator and organiser values stay. Dates are never taken from the reading:
+a reading-only deadline or a disagreement with the rules becomes a review item. A link found only by the reading is
+shown but cannot by itself publish a competition. Eligibility is still decided by the deterministic engine
+(`matching/eligibility.py`): one group of an audience must be met in full; alumni, nationality and similar
+conditions a profile cannot decide are shown for the person to check. The answer is stored on the document keyed by
+reader version and content hash; an unchanged page is never read twice, and the current validator is re-run on the
+stored answer when the page is reprocessed. Provider failures fall back to the rules extraction.
+
+**Catalog enrichment** (`ingestion/enrich.py`, job `catalog.enrich`, daily from the scheduler when the reading is
+on, or `python -m conexus.cli catalog-gaps [--dry-run] [--limit N]`). Finds live competitions, lists their gaps, and
+queues their documents for `document.process` (fresh fetch when the copy is older than 3 days), plus official pages
+the dossier already links to on a registered official source. Bounds: a per-run limit, the daily provider-call
+budget (`CONEXUS_SEMANTIC_DAILY_CALLS`), a 7-day cooldown after an empty reading and 2 hours after a provider
+failure, and one queued job per document and reader version. A linked page must resolve to the competition that
+links to it, or it goes to review. The plan (queued, skipped with reason, discovered) is stored on the job.
+
 ## Search
 
 `search/query.py` turns a query into structured filters shown as removable chips: mode/city ("online", "ở
@@ -131,10 +167,8 @@ scoring for comparison.
 Each rule result also carries `requirement` (what it asks for, in a few words) and `gap` for an unknown one:
 `profile` (the person can add the fact), `source` (conditions not stated) or `organizer` (a condition rules
 cannot evaluate). The verdict's `basis` is `verified` only when every met condition was checked on verified data;
-one declared fact makes it `declared`. The competition page shows the conclusion first, one line per condition
-(Đạt / Không đạt / Chưa rõ), only the failed ones for an ineligible verdict, and the next step for an unknown
-one. Source quotes stay in the page's Sources section, except for conditions rules cannot evaluate, whose wording
-is the condition itself.
+one declared fact makes it `declared`. How the verdict is shown is described in "Detail page, eligibility and
+search (2026-12-08)".
 
 ## Skill intelligence
 
@@ -293,6 +327,21 @@ are dropped at discovery; logos, event photos and previous editions still need a
 (`eval/images.py`). Classifying candidates with a vision model was not built: it would send images with no right
 to use them yet to an outside provider, and no local OCR or vision model is installed.
 
+**Relevance and permission are separate questions** (`competitions/image_relevance.py`, 2026-12-06). The moderator
+sees, next to each candidate, a guess from the image address alone: the site's default thumbnail (the same URL on
+several competitions, or names like logo/thumbnail), a camera file name on a news site (event photo), an
+illustration named as AI-generated, a Canva design, a file named poster/banner or after the competition, or a path
+dated years before the edition. Nothing is downloaded or sent anywhere for this, and it never grants anything.
+
+Permission can be recorded once for a whole source instead of image by image: an admin sets `image_policy =
+reuse_granted` on a source, with the evidence (who granted it, when, the document or link) in
+`image_policy_note`. It is accepted only for a source whose reliability is `official` (the organiser's own site),
+and covers only pages and images on that site's domain; images from anywhere else still need a moderator. Granting
+applies to candidates already found there and to new ones; revoking returns those images to review. Every displayed
+image records why in `image_rights_basis` (`organizer`, `moderator` or `source_policy:<key>`), and
+`python -m conexus.cli poster-report` counts live competitions as official / approved / auto_approved / pending /
+declined / unavailable. No source has a recorded permission today, so no image is shown yet.
+
 **Resized copies** (`competitions/posters.py`). Declared posters measured 101 KB median and up to 1.5 MB, for a
 96 px frame. When an image becomes displayable, the worker fetches it once through the crawler's Fetcher (public
 addresses only, before and after connecting and on every redirect; robots.txt; 8 MB cap), checks it decodes as
@@ -302,11 +351,82 @@ URL, cached for a week) and fall back to the original until the copies exist. Th
 copies of displayable images; it never fetches, so it is not an image proxy. Changing or removing the image drops
 the copies.
 
+## Admin portal
+
+`/admin` is a separate area with its own sign-in (`/admin/login`), layout and navigation; it does not use the
+student header. Student pages live in the `(site)` route group with the header and footer; the root layout holds
+only `<html>`, `<body>` and providers. `src/proxy.ts` sends a visitor without a session cookie to the admin sign-in
+with a same-site `?next=` limited to `/admin/…`. The real checks are on the server: `app/admin/(portal)/layout.tsx`
+asks the API who the session belongs to before rendering anything (no session: sign-in; signed in but not staff:
+a 403 page), admin-only pages check again, and every admin API endpoint enforces the role. Hiding menu items is
+not access control.
+
+| | Moderator | Admin |
+|---|---|---|
+| Dashboard, review queue, competitions (edit, publish, merge, split, images), reports and organiser claims, sources (view, sync), operations (retry jobs) | yes | yes |
+| Pause or enable a source, record source-level image permission | no | yes |
+| Analytics, users and roles, audit log | no | yes |
+
+The dashboard lists only what needs a decision, each linking to where it is resolved: critical conflicts,
+auto-published competitions nobody has checked, the rest of the review queue with its oldest item, competitions
+waiting to be published, disputes, reports and claims, failing sources, dead jobs, stale records, images without a
+recorded right, and a stopped worker. The review queue is ordered by priority (a disputed deadline, eligibility or
+registration fact first; then decisions that change what is published; then "is this a competition at all"), then
+by waiting time; filters and paging are in the URL. A conflict shows each distinct value side by side with the
+quotes and sources behind it, and a decision note goes to the audit log.
+
+**Worker health** comes from `worker_heartbeats`: every worker upserts its row every 30 s and once on stop (jobs
+succeeded and failed). Running = a loop worker seen within 2 minutes; scheduled = a `--drain` run within 2 hours;
+otherwise stopped or never seen. The API answering says nothing about the worker. Queue failures in the last 24
+hours are grouped by their first error line.
+
+## Product analytics
+
+Two kinds of numbers, kept apart (`conexus/analytics.py`, `GET /api/admin/analytics`, admin only):
+
+* **Business events** come from the tables that already record them: watches, teams created (not by staff),
+  invitations sent and accepted, members who joined someone else's team, review items created and resolved.
+* **Interest signals** only the browser sees are sent to `POST /api/events`: a competition page actually shown, a
+  click on the organiser's registration or rules link, a search shown (empty or not, and the category filter). A
+  registration click is not a registration; what happens on the organiser's site is unknown, and the analytics page
+  says so next to the number.
+
+Stored per event: name, competition, time, whether the visitor was signed in, whether it was staff. Not stored:
+user id, IP address, user agent, URL, referrer, search text, CV or chat content; no fingerprinting, no session
+recording, no third-party script. The browser sends a random id per tab (sessionStorage), used only to count one view
+of a competition per tab or account per day (keyed hash, `dedupe_key`). Crawlers, link previews, headless browsers,
+router prefetches and automated browsers (`navigator.webdriver`) are not counted; staff traffic is flagged and
+excluded from every figure. The endpoint always answers 204 and is rate-limited per address and tab. Events are
+deleted after `CONEXUS_ANALYTICS_RETENTION_DAYS` (180) by the hourly housekeeping job. Counting started on
+2026-12-06, so there is no history before that date.
+
+## Publication policy
+
+`pipeline.decide_publication` publishes an ingested competition when it has a way to take part (a deadline, or a
+registration link with an event date), comes from an official, semi-official or aggregator source, is classified
+with a score of at least 6, and has no conflict on a critical field. `pipeline.publication_risks` adds what that
+policy does not look at: an edition from years ago, a call already closed, a registration link that hides its
+destination (http, a URL shortener, an IP address), and no official or semi-official page behind it.
+`CONEXUS_PUBLICATION_POLICY` chooses: `baseline`; `shadow` (default: the same decisions, and a log line for each
+competition the stricter policy would hold); `risk_hold` (an old edition or an unusual link goes to review instead).
+Closed calls and aggregator-only listings are reported but never block. The policy only applies when a document is
+processed; it never changes competitions already published (`eval/publication.py` replays it read-only).
+
+## Deployment region
+
+A competition page costs one API call per render, and the API makes 11 (anonymous) to 16 (signed-in) sequential SQL
+statements for it. Every statement pays the round trip between the function and the database, so their regions
+matter more than any code change measured here: with 400 ms added per API request the page went from about 100 ms
+to over 500 ms LCP locally. Recommendation: run the Vercel functions in the region closest to the Supabase database
+(project Settings, Functions, or `"regions"` in `vercel.json`; the Supabase pooler region is shown in its connection
+string). This could not be checked here without access to the Vercel and Supabase projects.
+
 ## Security and privacy
 
 - **Auth**: argon2id passwords. Opaque session cookies are stored as SHA-256 in the database, `HttpOnly`,
   `SameSite=Lax`, and `Secure` behind HTTPS. Email verification, password reset, and student verification by
   institution email domain.
+- **Sign in with Google**: optional OpenID Connect, see the section of that name.
 - **CSRF**: state-changing requests need `X-Requested-With: conexus` and a same-origin `Origin`. The API exposes
   no CORS.
 - **IDOR**: every object is loaded through access checks (team membership, profile visibility, ownership).
@@ -356,3 +476,117 @@ the copies.
 
 The product was renamed from SkillBridge to CoNexus during the work. Identifiers, environment variables, package
 names and UI use `conexus` / `CONEXUS_` throughout.
+
+## Competition detail and ingress identity (2026-12-06)
+
+Overview and applicant-specific forms use the existing accepted-field ledger. The displayed award rows are parsed from the accepted prize description, retaining counts, conditions and original currency. Rounds, submission deadlines and result announcements can carry instructions and a resource. Organizers and moderators can edit these in the existing editor. The public page requests `?compact=true` to load documents and disputed claims. The original detail and provenance endpoints still support audit clients. The frontend fetches viewer-specific details per request.
+
+Run `python -m eval.detail_replay` from the backend for a rolled-back preview. `--apply` commits eligible changes to the local database. The replay selects single-source published records backed by identical cached bytes and skips human scalar edits. It preserves prior field claims and refreshes the index. Multi-source changes go through normal document reconciliation. Migrations preserve existing round and eligibility edits recorded in the audit log.
+
+CoNexus startup commands disable Uvicorn proxy-header rewriting. With the default empty `CONEXUS_TRUSTED_INGRESS_NETWORKS`, rate limits use the transport peer. For an isolated gateway that overwrites `X-Real-IP` from a verified client address, configure only the CIDR of that gateway. Duplicate, malformed or chained values fall back to the peer. The local Next rewrite preserves client headers and is unsuitable as a trusted gateway. Anonymous requests over this path can share a bucket. Before enabling the option on a deployment, verify the backend peer, header overwrite and direct-backend isolation on that deployment. Vercel documents header handling at its own ingress. [Vercel request headers](https://vercel.com/docs/headers/request-headers#x-real-ip)
+
+**Detail page layout (2026-12-07).** Overview, then eligibility, then the timeline. Eligibility lists conditions for
+everyone, then "Thuộc một trong các nhóm sau" with one block per audience, then team rules and exclusions apart; a
+signed-in student sees the verdict and the group it was decided on, with links to add missing profile facts. The
+registration forms sit in the "Mở đăng ký" milestone (the deadline milestone when no opening date is known) inside a
+native-button disclosure; the header's "Chọn biểu mẫu đăng ký" scrolls there, opens it and moves focus, and a link
+to `#registration-forms` does the same. Each milestone shows its activities, what to submit, its resources and a
+past / upcoming / tentative / rescheduled state computed in Vietnam time. The prize breakdown is a list of tiers with
+count, value and benefits. Sources stay in one disclosure with "Kiểm tra lần cuối" and "Báo thông tin sai".
+
+## Detail page, eligibility and search (2026-12-08)
+
+**Eligibility verdict.** Every surface (competition page, assistant cards, recommendations, team composer, team page)
+shows one of three verdicts with the same words: "Đủ điều kiện", "Không đủ điều kiện", "Chưa đủ thông tin"
+(`frontend/src/components/eligibility-verdict.tsx`, `VERDICT`). Signed out, loading and a failed request are page
+states, never a verdict. `check_person` decides it:
+
+- Alternative audiences are OR groups, conditions inside a group are AND, common conditions apply to every group. One
+  failed group does not make a person ineligible while another group is still open.
+- Team-level conditions (size, cross-university, `scope: team`) never decide a person's verdict; they are shown apart
+  and checked on the team.
+- An exclusion ("không áp dụng cho …") is inverted when it is structured (meeting the excluded condition fails), and
+  stays "Chưa đủ thông tin" when it is only text ("Cần tự xác nhận bạn không thuộc trường hợp này"). It applies to
+  every group.
+- A competition whose eligibility fields are in conflict between sources (`field_values.state = 'conflict'`) is
+  "Chưa đủ thông tin" with that reason first, whatever the profile says (`disputed_competitions`).
+- A missing profile fact or a condition rules cannot read keeps the verdict open; it never becomes eligible.
+
+The panel states the verdict and one line of why (the group decided on, the failed requirement, or what is missing
+with a link to the profile), and puts every condition, team rule, exclusion and the organiser's wording in one
+"Xem chi tiết điều kiện" disclosure. Recommendation cards say in a few words what to check.
+
+**Overview.** The main column starts with "Tổng quan": the introduction, then prizes, then "Yêu cầu bài thi"
+(deliverables and judging criteria that apply to every round; a round's own requirements stay in its milestone). The
+aside holds "Thông tin chính" (key facts) and eligibility. Nothing is shown that the sources do not state: prize tiers
+come from the record, and consecutive tiers with the same benefits are written once. A short activity note with no
+deliverable is not treated as a requirement. The timeline keeps its rules (no "Đã qua" label, "Sắp tới" on the next
+milestone only, "Dự kiến" and "Đã dời lịch"). On a phone the primary action has its own row and the secondary ones
+share the next.
+
+**Instant search.** The search box on Discover searches as the visitor types (`useLiveQuery` in
+`frontend/src/components/discovery-controls.tsx`): 300 ms after the last keystroke (1000 ms while an IME is
+composing, so Vietnamese Telex input is not cut mid-word) the query is written to the URL and the server-rendered
+results update; Enter searches at once. The first update of a typing run pushes a history entry, the rest replace
+it, and a run ends after 1.5 s of quiet or on Enter, so Back returns to the previous search, not the previous
+letter. Back and forward put the URL's query back in the box. Filters and the category stay; the page resets to 1.
+Responses that arrive after a newer query are ignored. While results load the list dims slightly after 200 ms
+without blocking input. Analytics records a search only when its results stay on screen for 1.5 s (whether it was empty and the category, never the text), so intermediate results while typing are not counted. Measured on the dev
+corpus: one request per typing run, 356–444 ms from the last key to results, search API p50 130 ms and p95 155 ms
+(n=42); query embedding takes about 5 ms, so no cache was added.
+
+## Sign in with Google (2026-12-08)
+
+Optional, enabled when the API has `CONEXUS_GOOGLE_OAUTH_CLIENT_ID` and `CONEXUS_GOOGLE_OAUTH_CLIENT_SECRET`
+(`GET /api/auth/providers` tells the web app whether to show the button; it never returns the settings). It ends in
+the same opaque session cookie as password sign-in, so the rest of the app does not know how a user signed in.
+Code: `backend/conexus/services/google_signin.py`, routes in `api/auth.py`, tests in `tests/test_google_signin.py`.
+
+**Flow.** Authorization code flow with PKCE (S256), server side:
+
+1. `GET /api/auth/google/start?next=&intent=login|link` stores an `oauth_flows` row (hash of a random `state`,
+   `nonce`, the PKCE verifier encrypted with the token key, the intent, the starting user for a link, a sanitised
+   return path, 10-minute expiry), sets the raw `state` in an `HttpOnly`, `SameSite=Lax` cookie scoped to the callback
+   path, and redirects to Google with scopes `openid email profile` and `prompt=select_account`.
+2. `GET /api/auth/google/callback` requires the `state` parameter to equal the cookie (constant-time) and consumes
+   the row in one `UPDATE ... WHERE used_at IS NULL AND expires_at > now() RETURNING`, so a replay, a forged state or a
+   callback in another browser finds nothing. The row is stored server-side so any API instance can finish the flow.
+3. The code is exchanged server-to-server with the client secret and verifier. The ID token's RS256 signature is
+   checked against Google's JWKS (cached an hour), then `iss` (either Google issuer form), `aud`, `exp`/`iat` with 60 s
+   leeway, `nonce`, and `azp` when present. Access and refresh tokens are discarded; nothing from Google is logged
+   (access logs show callbacks without their query string).
+4. Every outcome redirects the browser to a page that explains it (`/login?google=<code>`, or the Settings "Đăng nhập"
+   section for a link), never to a JSON error.
+
+**Accounts.** A Google account is identified by `sub` in `user_identities` (unique per provider and subject, and one
+Google account per user). E-mail is never the key:
+
+- First sign-in with a new `sub` creates a student account without a password, but only when Google says the e-mail is
+  verified. The CoNexus e-mail counts as verified only where Google is authoritative for it (gmail.com, or a Workspace
+  account with `hd`). Student status is never inferred; it keeps its own verification.
+- If the e-mail already belongs to a CoNexus account, sign-in is refused with `account_exists` and the page explains
+  how to link. Proving control of a Google account with the same address does not prove control of that CoNexus
+  account (the address may be unverified there, or reassigned), so there is no automatic merge.
+- Linking happens only from Settings by a signed-in user; the callback must be finished by the same user who started
+  it. A Google account linked elsewhere is refused (`taken`).
+- Google sign-in never sets a role. Moderator and admin accounts keep password sign-in only (`staff`); suspended
+  accounts are refused (`inactive`).
+- A concurrent first sign-in with the same Google account resolves to the one account that won (unique constraint).
+
+**Passwordless accounts.** `users.password_hash` is nullable. Password sign-in on such an account fails like a wrong
+password (a dummy hash is checked to keep timing the same). Google cannot be unlinked while it is the only way in;
+"Quên mật khẩu" sets a password through the e-mail. Deleting the account asks for the e-mail typed back and a session
+created within 15 minutes, otherwise `reauth_required` (sign in with Google again). Export lists linked identities
+without secrets; deletion cascades them. Expired `oauth_flows` rows are removed by housekeeping.
+
+**Verification status.** The flow is tested end to end against a fake Google (a locally generated RSA key signs the
+ID tokens and the token endpoint is stubbed): success, sign-up, linking, collisions, unverified e-mail, bad signature,
+issuer, audience, expiry, `azp`, nonce, missing or forged state, replay, login CSRF, expired attempt, cancellation,
+provider errors and timeouts, suspended and staff accounts, the race, open redirects and the passwordless lifecycle.
+It has **not** been run against Google itself, because no OAuth client exists for this project yet. After the owner
+configures one, check once by hand: sign-up, sign-in, link and unlink, and a cancelled consent screen.
+
+**Rejected.** Matching accounts by e-mail (account takeover risk above). Google Identity Services one-tap with a
+JavaScript ID-token callback (adds a third-party script to every page and a second verification path; the redirect
+flow needs none). Storing Google refresh tokens (no Google API is called after sign-in).
+

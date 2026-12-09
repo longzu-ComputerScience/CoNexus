@@ -36,6 +36,8 @@ _REG_WORDS = (
     "register",
     "registration",
     "apply",
+    "enter competition",
+    "enter the competition",
     "sign up",
     "link dang ky",
     "form dang ky",
@@ -49,6 +51,7 @@ _RULES_WORDS = ("the le", "rules", "quy che", "dieu le", "booklet", "guideline",
 class Link:
     url: str
     text: str
+    context: str = ""
 
 
 @dataclass
@@ -114,14 +117,21 @@ def _classify_links(tree, base_url: str) -> tuple[list[Link], list[Link], list[L
             continue
         seen.add(url)
         text = squash_ws(a.text_content() or "")[:200]
-        link = Link(url=url, text=text)
+        blocks = a.xpath("ancestor::*[self::p or self::li or self::td][1]")
+        context = squash_ws(blocks[0].text_content()) if blocks and len(blocks[0].xpath(".//a[@href]")) == 1 else ""
+        link = Link(url=url, text=text, context=context if len(context) <= 280 else "")
         all_links.append(link)
         ftext, furl = fold(text), url.lower()
         # A registration *word* only counts in a short call-to-action anchor ("Đăng ký tại đây"); a long anchor
         # is a headline of some other post ("Chính thức mở đơn đăng ký ...") and must not become a form URL.
         if any(h in furl for h in _REG_HOSTS) or (len(text) <= 60 and any(w in ftext for w in _REG_WORDS)):
             reg.append(link)
-        if furl.endswith(".pdf") or any(w in ftext for w in _RULES_WORDS):
+        rules_context = fold(context) if len(context) <= 200 else ""
+        if (
+            any(w in ftext for w in _RULES_WORDS)
+            or re.match(r"^(?:the le|quy che|official rules)\b", rules_context)
+            or (furl.endswith(".pdf") and re.search(r"(?:the[-_]le|rules|handbook)", furl))
+        ):
             rules.append(link)
     return all_links, reg, rules
 

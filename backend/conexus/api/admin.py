@@ -7,14 +7,15 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import case, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from conexus import jobs
 from conexus.api.deps import audit, require_role
+from conexus.competitions import image_relevance
 from conexus.competitions.editing import CompetitionEdit, apply_edit
-from conexus.competitions.service import refresh_search
+from conexus.competitions.service import CRITICAL_FIELDS, refresh_search
 from conexus.competitions.views import card, detail, provenance
 from conexus.db import get_db, utcnow
 from conexus.errors import AppError, not_found
@@ -81,6 +82,8 @@ def _source_payload(s: Source) -> dict:
         "reliability": s.reliability,
         "permission": s.permission,
         "permission_note": s.permission_note,
+        "image_policy": s.image_policy,
+        "image_policy_note": s.image_policy_note,
         "status": s.status,
         "crawl_delay_s": s.crawl_delay_s,
         "update_interval_hours": s.update_interval_hours,
@@ -115,6 +118,36 @@ class SourcePatch(BaseModel):
         | None
     ) = None
     permission_note: str | None = Field(default=None, max_length=2000)
+    # Reuse permission for the images on the organiser's own site, with the evidence (who granted it, when, where).
+    image_policy: Literal["none", "reuse_granted"] | None = None
+    image_policy_note: str | None = Field(default=None, max_length=2000)
+
+
+def _apply_image_policy(db: Session, src: Source) -> int:
+    """Bring existing images in line with the source's policy: revoking returns images approved on its basis to
+    review; granting approves candidates already found on that site (the same scope as for new pages)."""
+    from conexus.competitions import posters
+    from conexus.ingestion.pipeline import image_policy_granted
+
+    basis = f"source_policy:{src.key}"
+    changed = 0
+    if src.image_policy != "reuse_granted":
+        for comp in db.scalars(select(Competition).where(Competition.image_rights_basis == basis)):
+            comp.image_rights, comp.image_rights_basis = "unreviewed", None
+            posters.schedule(db, comp)
+            changed += 1
+        return changed
+    for comp in db.scalars(select(Competition).where(Competition.image_rights == "unreviewed")):
+        if (
+            comp.image_url
+            and comp.image_source_url
+            and image_policy_granted(src, comp.image_url, comp.image_source_url)
+        ):
+            comp.image_rights, comp.image_rights_basis = "permission_granted", basis
+            comp.image_alt = comp.image_alt or f"Ảnh giới thiệu {comp.title}"[:300]
+            posters.schedule(db, comp)
+            changed += 1
+    return changed
 
 
 @router.patch("/sources/{source_id}")
@@ -129,8 +162,21 @@ def update_source(
     if src is None:
         raise not_found()
     data = body.model_dump(exclude_unset=True)
+    if data.get("image_policy") == "reuse_granted":
+        if src.reliability != "official":
+            raise AppError(
+                422, "not_official", "Chỉ ghi nhận quyền dùng ảnh cho nguồn là website chính thức của ban tổ chức."
+            )
+        if len((data.get("image_policy_note") or src.image_policy_note or "").strip()) < 20:
+            raise AppError(
+                422,
+                "evidence_required",
+                "Ghi rõ căn cứ cấp quyền (ai cấp, khi nào, văn bản hoặc đường dẫn) trước khi bật.",
+            )
     for k, v in data.items():
         setattr(src, k, v)
+    if "image_policy" in data:
+        data["images_changed"] = _apply_image_policy(db, src)
     audit(db, request, user, "source.updated", "source", str(src.id), data)
     db.commit()
     return _source_payload(src)
@@ -221,19 +267,48 @@ def _review_payload(db: Session, r: ReviewItem) -> dict:
     }
 
 
+def review_priority():
+    """1 = a disputed deadline/eligibility/registration fact that students act on, 2 = decisions that change what is
+    published (other conflicts, duplicates, contributions, claims, reports), 3 = is this page a competition at all."""
+    critical = (ReviewItem.kind == "field_conflict") & ReviewItem.payload["field"].astext.in_(sorted(CRITICAL_FIELDS))
+    return case(
+        (critical, 1),
+        (ReviewItem.kind.in_(("field_conflict", "duplicate_candidate", "submission", "organizer_claim", "report")), 2),
+        else_=3,
+    )
+
+
+PRIORITY_NAME = {1: "high", 2: "normal", 3: "low"}
+
+
 @router.get("/review")
 def review_queue(
     _: User = Depends(moderator),
     db: Session = Depends(get_db),
     status: str = "open",
     kind: str | None = None,
+    priority: Literal["high", "normal", "low"] | None = None,
     limit: int = Query(default=50, le=200),
+    offset: int = Query(default=0, ge=0),
 ):
-    q = select(ReviewItem).where(ReviewItem.status == status)
+    """Highest priority first, then the item that has waited longest."""
+    prio = review_priority()
+    base = select(ReviewItem.id).where(ReviewItem.status == status)
     if kind:
-        q = q.where(ReviewItem.kind == kind)
-    rows = db.scalars(q.order_by(ReviewItem.created_at.desc()).limit(limit)).all()
-    return {"items": [_review_payload(db, r) for r in rows]}
+        base = base.where(ReviewItem.kind == kind)
+    counts = {
+        PRIORITY_NAME[p]: n
+        for p, n in db.execute(select(prio, func.count()).where(ReviewItem.id.in_(base)).group_by(prio)).all()
+    }
+    q = select(ReviewItem, prio).where(ReviewItem.id.in_(base))
+    if priority:
+        q = q.where(prio == {v: k for k, v in PRIORITY_NAME.items()}[priority])
+    rows = db.execute(q.order_by(prio, ReviewItem.created_at.asc()).offset(offset).limit(limit)).all()
+    return {
+        "items": [{**_review_payload(db, r), "priority": PRIORITY_NAME[p]} for r, p in rows],
+        "counts": counts,
+        "total": sum(counts.values()) if not priority else counts.get(priority, 0),
+    }
 
 
 class ResolveIn(BaseModel):
@@ -316,16 +391,25 @@ def admin_competitions(
     _: User = Depends(moderator),
     db: Session = Depends(get_db),
     state: str | None = None,
+    verification: str | None = None,
+    origin: str | None = None,
+    image_rights: str | None = None,
     q: str | None = Query(default=None, max_length=200),
     limit: int = Query(default=100, le=300),
 ):
     stmt = select(Competition)
     if state:
         stmt = stmt.where(Competition.publication_state == state)
+    if verification:
+        stmt = stmt.where(Competition.verification == verification)
+    if origin:
+        stmt = stmt.where(Competition.data_origin == origin)
+    if image_rights:
+        stmt = stmt.where(Competition.image_rights == image_rights)
     if q:
         stmt = stmt.where(func.lower(func.unaccent(Competition.title)).contains(func.lower(func.unaccent(q))))
     rows = db.scalars(stmt.order_by(Competition.updated_at.desc()).limit(limit)).all()
-    return {"items": [card(c) for c in rows]}
+    return {"items": [{**card(c), "verification": c.verification, "image_rights": c.image_rights} for c in rows]}
 
 
 @router.get("/competitions/{comp_id}")
@@ -344,7 +428,14 @@ def admin_competition(comp_id: uuid.UUID, _: User = Depends(moderator), db: Sess
             "source_url": comp.image_source_url,
             "origin": comp.image_origin,
             "rights": comp.image_rights,
+            "rights_basis": comp.image_rights_basis,
             "updated_at": comp.image_updated_at.isoformat() if comp.image_updated_at else None,
+            "assessment": image_relevance.assess(
+                comp.image_url,
+                title=comp.title,
+                edition_year=comp.edition_year,
+                shared_by=db.scalar(select(func.count()).where(Competition.image_url == comp.image_url)) or 1,
+            ).as_dict(),
         }
         if comp.image_url
         else None,

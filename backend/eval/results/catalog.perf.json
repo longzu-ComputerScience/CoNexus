@@ -1,0 +1,53 @@
+{
+  "setting": "local FastAPI, warmed sequential anonymous GET",
+  "metrics": [
+    {
+      "slug": "cuoc-thi-du-an-khoi-nghiep-tiem-nang-dai-hoc-can-tho-nam-2026-ctu-startup-2026",
+      "mode": "full",
+      "n": 20,
+      "bytes": 50318,
+      "p50_ms": 32.2,
+      "p95_ms": 49.3
+    },
+    {
+      "slug": "cuoc-thi-du-an-khoi-nghiep-tiem-nang-dai-hoc-can-tho-nam-2026-ctu-startup-2026",
+      "mode": "compact",
+      "n": 20,
+      "bytes": 12174,
+      "p50_ms": 21.2,
+      "p95_ms": 32.2
+    },
+    {
+      "slug": "14th-phodar-biennial-series-awards-traces-remain-2026",
+      "mode": "full",
+      "n": 20,
+      "bytes": 31815,
+      "p50_ms": 21.1,
+      "p95_ms": 30.5
+    },
+    {
+      "slug": "14th-phodar-biennial-series-awards-traces-remain-2026",
+      "mode": "compact",
+      "n": 20,
+      "bytes": 3919,
+      "p50_ms": 14,
+      "p95_ms": 24.1
+    },
+    {
+      "slug": "cuoc-thi-the-15th-international-poster-triennial-in-toyama-2027",
+      "mode": "full",
+      "n": 20,
+      "bytes": 39742,
+      "p50_ms": 31.3,
+      "p95_ms": 40.1
+    },
+    {
+      "slug": "cuoc-thi-the-15th-international-poster-triennial-in-toyama-2027",
+      "mode": "compact",
+      "n": 20,
+      "bytes": 5208,
+      "p50_ms": 14.2,
+      "p95_ms": 26.9
+    }
+  ]
+}

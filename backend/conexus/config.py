@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import AliasChoices, Field
+from pydantic import AliasChoices, Field, IPvAnyNetwork
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 LLMProvider = Literal["none", "anthropic", "openai", "gemini", "openai_compatible"]
@@ -11,11 +11,24 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="CONEXUS_", env_file=".env", extra="ignore")
 
     env: Literal["development", "test", "production"] = "development"
+    # Product analytics events (no personal data) are deleted after this many days.
+    analytics_retention_days: int = Field(default=180, ge=7)
+    # Measurement only (scripts/perf.mjs): add a Server-Timing header with SQL statement count and time per request.
+    server_timing: bool = False
     database_url: str = "postgresql+psycopg://conexus:conexus_dev_password@127.0.0.1:5433/conexus"
+    # Connection pool per process. A long-running API or worker keeps the defaults. A serverless function behind a
+    # transaction-mode pooler (Supabase/Supavisor port 6543, PgBouncer) should keep one or two connections per
+    # instance (pool size 0 opens a connection per checkout) and turn prepared statements off, which such poolers
+    # do not support.
+    db_pool_size: int = Field(default=10, ge=0)
+    db_max_overflow: int = Field(default=10, ge=0)
+    db_prepared_statements: bool = True
     public_web_url: str = "http://localhost:3010"
     # Secret used to encrypt third-party access tokens at rest (Fernet key, urlsafe base64, 32 bytes).
     token_encryption_key: str | None = None
 
+    # Only list ingress peers which overwrite X-Real-IP from their authenticated transport.
+    trusted_ingress_networks: list[IPvAnyNetwork] = Field(default_factory=list)
     rate_limits_enabled: bool = True
     session_ttl_days: int = 30
     session_cookie_name: str = "conexus_session"
@@ -41,6 +54,11 @@ class Settings(BaseSettings):
     github_token: str | None = Field(default=None, description="Server token for public GitHub API reads")
     github_oauth_client_id: str | None = None
     github_oauth_client_secret: str | None = None
+    # Sign-in with Google (OpenID Connect, authorization code flow with PKCE). Both values come from a "Web application"
+    # OAuth client in Google Cloud whose authorised redirect URI is {public_web_url}/api/auth/google/callback. The
+    # sign-in option is offered only when both are set.
+    google_oauth_client_id: str | None = None
+    google_oauth_client_secret: str | None = None
     # Assistant LLM. Provider and model are both required to enable it; nothing is assumed. The base URL of each
     # provider is fixed here (operators may set one for "openai_compatible"); clients can never choose it.
     llm_provider: LLMProvider = "none"
@@ -65,6 +83,14 @@ class Settings(BaseSettings):
     embedding_model: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
     embedding_cache_dir: str | None = None
 
+    # Auto-publication: "baseline" (pipeline.decide_publication as evaluated), "shadow" (same decisions, and logs the
+    # ones the risk checks in publication_risks would hold back), "risk_hold" (those go to review instead).
+    publication_policy: Literal["baseline", "shadow", "risk_hold"] = "shadow"
+    # Evidence-grounded reading of competition pages with the configured LLM (ingestion/semantic.py). Only public
+    # page text is sent. "off": rules only. "on": validated claims are merged into the rules extraction.
+    semantic_reading: Literal["off", "on"] = "off"
+    semantic_daily_calls: int = 80  # provider calls per local day across all workers; over budget = rules only
+    semantic_timeout_s: float = 120.0
     worker_poll_interval_s: float = 2.0
     scheduler_enabled: bool = True
 

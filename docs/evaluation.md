@@ -354,10 +354,210 @@ The rules were derived on this same set, so these are development figures. Image
 statements. Per open chat tab the client makes 15 requests per minute while active, 5 after a quiet minute and
 none while hidden. Delivery delay is at most one poll interval plus a request.
 
+## 12. Navigation to a competition page (2026-12-06)
+
+`npm run e2e -- --perf` (`scripts/perf.mjs`): production build, isolated stack, Edge, medians of repeated runs, local
+database. "+400 ms" adds that delay to every API request (`CONEXUS_PERF_ADDED_LATENCY_MS`) to stand in for a
+distant database. Feedback = time from the click on a card to a visible change (URL or a pending indicator);
+content = the competition facts on screen. Results: `backend/eval/results/web-perf.2026-12-06.json`.
+
+| Variant | Cold LCP | CLS | Click → feedback | Click → content |
+|---|---|---|---|---|
+| Before | 104 ms | 0 | 98 ms | 107 ms |
+| `loading.tsx` skeleton | 384 ms | 0.046 | 55 ms | 375 ms |
+| `loading.tsx`, +400 ms | 800 ms | 0.046 | 51 ms | 884 ms |
+| Pending bar on the clicked card (kept) | 100 ms | 0 | 30 ms | 119 ms |
+| Pending bar, +400 ms | 524 ms | 0 | 27 ms | 852 ms |
+
+The skeleton made the first paint of a cold load slower and shifted layout, so it was not kept; the pending bar on
+the clicked link gives feedback in about 30 ms without either cost (JS 324 KB vs 327 KB before). The API makes one
+call per render (metadata and page share it), 11 SQL statements anonymous and 16 signed in, all distinct (no N+1).
+With a remote database the statement round trips dominate, hence the region recommendation in architecture.md.
+
+## 13. Evidence-grounded LLM extraction (experiment, not integrated)
+
+`eval/llm_extract.py`, model `gemini:gemini-3.5-flash-lite`, on the labelled competition pages of section 2 (6 fields each). The
+model must give a verbatim quote for every value; a value is dropped unless the quote is on the page and states it
+(day and month of a date, digits of a time or size, a mode or fee keyword). The prompt was written and frozen on the
+dev file, then the held-out file was run once. Hybrid = the rules' value when they found one, else the LLM's
+verified value.
+
+| | Dev precision | Dev recall | Dev wrong or invented | Held-out precision | Held-out recall | Held-out wrong or invented |
+|---|---|---|---|---|---|---|
+| Rules (pipeline) | 0.98 | 0.875 | 1 | 0.875 | 0.808 | 3 |
+| LLM with quote check | 0.897 | 0.625 | 4 | 0.947 | 0.692 | 1 |
+| Hybrid | 0.912 | 0.929 | 5 | 0.885 | 0.885 | 3 |
+
+20 dev and 9 held-out pages were scored (2 held-out pages could not be fetched or answered).
+Quote checks dropped 4 dev values and 1 held-out values. Tokens: 30317 in / 2819 out (dev),
+12425 / 1219 (held-out); p50 latency 1413 ms per page. Every "invented" deadline on dev was the end of an
+online quiz's participation window with a real quote ("đến hết 24h00 ngày 10/12/2026"); the labels say a
+participation window is not a registration deadline, so this is a disagreement on the definition rather than a made-up
+value. The rules were written while this dev set was visible, which favours them on dev. Conclusion: the quote check
+works (no unsupported value survived it), and the hybrid raised recall on both files, but 32 pages are too few to
+change the pipeline; the next step would be to store LLM values as candidates for review, not as accepted facts.
+
+## 14. Auto-publication replay (shadow, read-only)
+
+`eval/publication.py` over the 51 ingested competitions on 2026-12-06: 34 were published without a moderator having
+checked them; 2 of those later had a moderator correction or a field conflict. Risks the baseline does not look at:
+aggregator listing only 30, registration already closed 18, an edition from years ago 5. The stricter policy
+(`risk_hold`) would have held 5: all five are 2016–2018 contests that ended long ago (5 of 5 correct holds on this
+sample, which is far too small to estimate a rate). It is therefore off by default (`shadow` logs instead), and the
+five already published were left for an admin to archive. Holding every aggregator-only listing would have held all
+34, which is why that risk is reported but does not block.
+
+## 15. Data audit (2026-12-06)
+
+`eval/data_audit.py` (results: `data_audit.2026-12-06.json`), 36 live competitions: registration deadline 32,
+target participants 29, organiser 28, fee 23, structured eligibility rules 19, participation mode 19, registration
+link 18 (present, not checked for reachability), prize 13, team size 9, official page 4, rules document 1,
+deliverables 0, judging criteria 0. 18 of the 36 are closed or ended. 32 come from aggregator pages only. Every record
+was re-checked within 14 days; no duplicate editions were found. Images: 33 candidates pending, 3 with none, 0 shown;
+by the address-only assessment, 3 likely posters, 13 possible posters, 3 AI-generated illustrations, 1 event photo,
+1 site default, 12 without a signal.
+
+Search and matching were re-run on 2026-12-06 without code changes to them: search MRR 0.887 and nDCG@10 0.801 (0.903
+and 0.807 when last committed; the ranking prefers open calls, so results move with the date and with corrected
+records); matching quality unchanged.
+
+## 16. Evidence-grounded competition reading (2026-12-07)
+
+`eval/semantic_dossier.py` with the gold file `eval/gold/semantic_dossier.json`: 22 cached competition pages (dev 5,
+validation 12, held-out 5; one more page could not be fetched, DNS failure) and three personas (year-3 student at
+HCMUS in TP.HCM, year-1 at HUST in Hà Nội, year-2 at TDTU). Model `gemini-3.5-flash-lite`, one structured-output call
+per page plus at most one repair call when the overview is rejected. Every claim must carry a quote that is on the
+page; `ingestion/semantic.py` drops claims whose quote is missing, whose date (day and month together), amount or
+number is not in the quote, whose institution is not named on the page, or whose link is not one of the page's own
+links. The model never decides eligibility: it only proposes conditions, which the deterministic engine evaluates.
+
+Methods: **rules** (pipeline as before), **lead overview** (first paragraph, extractive baseline), **hybrid** (rules
+plus the validated reading under `DEFAULT_POLICY`). The prompt was changed on dev and validation only (v1 → v2:
+how to use "other" conditions); the held-out labels were written before its single run, with prompt v2 frozen.
+Adoption gates, set before the held-out run: zero false "eligible", no more false "ineligible" than the rules,
+deadlines no worse than the rules, at least 70% of overviews publishable with no factual error on reading, no wrong
+links.
+
+| | Rules | Hybrid |
+|---|---|---|
+| Overview publishable, dev / validation / held-out | 2/5, 0/12, 1/5 | 5/5, 11/12, 5/5 |
+| Overview coverage of labelled points (lead baseline 0.48 / 0.50 / 0.55) | 0.27, 0.02, 0.20 | 0.95, 0.79, 1.00 |
+| Eligibility (persona × page) correct, validation | 16 of 36 | 27 of 36 |
+| False eligible / false ineligible, validation | 0 / 2 | 0 / 0 |
+| Eligibility correct, held-out | 7 of 15 (2 false eligible, 6 unknown for want of a source rule) | 15 of 15 |
+| Deadline correct, held-out | 4 of 5 (1 wrong) | 4 of 5 (same wrong one, now a review item) |
+| Round recall, validation / held-out | 0.40, 0.33 | 1.00, 1.00 |
+| Registration link recall, validation / held-out | 0.00, 0.33 | 0.75, 0.67 |
+| Prize tiers exactly right, validation | 0 of 6 | 5 of 6 |
+
+Remaining "unknown" answers in the hybrid are conditions a profile cannot decide (alumni status, nationality,
+"any field of study" wording); they are shown as "Cần tự đối chiếu" with the organiser's wording, not as failures.
+
+What the held-out run found, reported as is:
+- **Deadlines failed the gate as first configured** (`dates: "fill"`): on one page the reading supplied a deadline
+  the rules did not have, from a participation window the labels leave unset. Following the gate, dates are no
+  longer taken from the reading (`dates: "off"`): a reading-only deadline or a disagreement with the rules becomes a
+  moderator review item (`deadline_suggestion`, `deadline_disagreement`). Re-scoring the stored answers under the
+  final policy, with no new model calls (`--reuse`), gives the table above (`semantic_dossier.{split}.final.json`).
+- One round date was attached to the wrong event (a topic-announcement date read as a regional final); the quote
+  contains the date, so the validator cannot catch it.
+- Two overview sentences are imprecise on manual reading (voting "through an online system" where the page says the
+  fan page; "distant contestants" generalised from finalists in TP.HCM). No invented names, amounts or dates.
+
+Corrections found later on the live catalog, re-checked on all three splits without changes to their scores:
+day and month must now appear together in a quote, link markers (`[L2]`) are stripped before matching a quote, and
+site-internal links (Cloudflare `/cdn-cgi/` e-mail protection) are not registration links.
+
+Artifacts: `semantic_dossier.dev.v1.json`, `dev.v2`, `dev.v4`, `validation.json` (v1), `validation.v2`–`v4`,
+`heldout.json` (the single held-out run), `*.final.json` (re-scored under the final validator and policy).
+Cost of the benchmark runs: roughly 60 calls, about 0.2 M input and 0.15 M output tokens.
+
+### On the local catalog through the worker
+
+`catalog.enrich` (scheduled daily when `CONEXUS_SEMANTIC_READING=on`, or `python -m conexus.cli catalog-gaps`) chose
+documents of live competitions, the worker re-read them through `document.process`, and `reconcile` kept every
+moderator and organiser value. 26 documents were read (29 provider calls, 6 transient "unavailable" failures retried
+after the 2-hour window; 62 k input and 43 k output tokens for the stored readings). 3 catalog runs and 136
+document jobs succeeded, none failed. Coverage of the 38 visible competitions (`catalog.semantic.before.json` →
+`catalog.semantic.after.json`): grounded overview 0 → 11 (any overview 8 → 16), milestones 8 → 15, round details
+2 → 9, registration resource 19 → 23, deliverables 4 → 12, judging 1 → 3, prize breakdown 0 → 11, structured
+eligibility 23 → 26, alternative audience groups 0 → 2. Deadlines unchanged at 34 (by policy).
+
+Two problems surfaced on the live run and were fixed before the counts above were taken:
+- The first readings filled 3 deadlines (under the earlier `fill` policy) and took 2 Cloudflare e-mail links as
+  registration links; with those, 5 competitions moved from review to published. All five were returned to review
+  through the admin API (audited), the values were withdrawn by re-validating the stored answers, and a link found
+  only by the reading can no longer satisfy the auto-publication rule (`link_from_reading`).
+- A rules PDF discovered through a competition's own link resolved to a new record with a letterhead title. That
+  record (never public) was archived through the admin API, and a linked document must now resolve to the
+  competition that links to it, or it goes to review (`linked_document_identity`).
+
+Regression checks after the run (`search.2026-12-07.json`, `recommendation.2026-12-07.json`): search hybrid MRR
+0.925 and nDCG@10 0.816 (0.887 and 0.801 on 2026-12-06); recommendations unchanged (dev nDCG@5 0.767, test 0.915,
+no ineligible competition in any top 10).
+
 ## 11. Functional tests
+
+### Competition Intelligence, 06/12/2026
+
+Đối chiếu hai lần audit trên PostgreSQL local trong cùng ngày. Cột sau gồm 36 hồ sơ đã công bố và một hồ sơ có tranh chấp đang hiển thị. Có thêm một cuộc thi, nên mẫu số thay đổi. Các chỉ số đếm hồ sơ có dữ liệu. Độ chính xác cần được đo riêng.
+
+| Dữ liệu hiển thị | Trước (36) | Sau (37) |
+|---|---:|---:|
+| Nguồn chính thức hoặc bán chính thức tốt nhất | 4 | 5 |
+| Chỉ có nguồn tổng hợp | 32 | 32 |
+| Hạn đăng ký / đối tượng tham gia | 32 / 29 | 33 / 30 |
+| Có quy tắc điều kiện đã cấu trúc | 19 | 22 |
+| Đường dẫn thể lệ | 1 | 5 |
+| Mô tả giải thưởng | 13 | 16 |
+| Sản phẩm phải nộp / tiêu chí chấm | 0 / 0 | 1 / 0 |
+| Hết hạn hoặc kết thúc | 18 | 19 |
+
+Các chỉ số mới gồm 15/37 hồ sơ có hạng giải được nhận diện, 8/37 có tổng quan trích từ nguồn, 2/37 có hướng dẫn gắn với vòng và 19/37 có đường đăng ký chung hoặc theo nhóm đối tượng. Trường URL đăng ký chung riêng lẻ có 18/37. Audit đếm sự hiện diện của đường dẫn. 33 hồ sơ có ứng viên ảnh đang chờ xét, 4 hồ sơ thiếu ảnh, 0 poster đủ quyền hiển thị. [Audit trước](../backend/eval/results/data_audit.2026-12-06.json) · [Audit sau](../backend/eval/results/data_audit.detail.json)
+
+| Câu hỏi kiểm chứng | Phương pháp và kết quả |
+|---|---|
+| Bổ sung cách đọc thể lệ có làm hỏng các trường đã đánh giá? | Đọc lại 40 tài liệu held-out đã cache, gồm 11 trường hợp dương tính. Đọc thành công cả 40. Độ chính xác các trường cũ bằng lần chạy trước. Với quyết định nhận bài, precision 0,833 và recall 0,909 trên mẫu. Các trường tổng quan, giải và hướng dẫn vòng mới có kiểm tra từng trường hợp thực trên tập phát triển. Chưa có nhãn held-out riêng để ước lượng precision cho chúng. [Kết quả](../backend/eval/results/documents.detail-heldout.json) |
+| Thể lệ chính thức bổ sung có làm thay đổi chất lượng tìm kiếm? | So sánh trước/sau khi thêm một PDF vào hồ sơ Asian Hackathon, cùng 37 slug, 36 truy vấn, ngày xếp hạng 30/11/2026 và mô hình embedding local. Hybrid MRR 0,962 và nDCG@10 0,834 ở cả hai lần. Việc làm mới vector cho các hồ sơ cũ diễn ra sau cặp phép đo này. [Trước](../backend/eval/results/search.detail-before-rulebook.json) · [Sau](../backend/eval/results/search.detail-after-rulebook.json) |
+| Trợ lý trả lời đúng dữ kiện người dùng cần hay chỉ chọn đúng công cụ? | 11/11 ca phát triển đạt ở chế độ trực tiếp, gồm kiểm tra nội dung câu trả lời trên ba hồ sơ, hai liên kết cần so sánh, thiếu một hồ sơ và câu hỏi tiếp nối. Chạy bằng `python -m eval.detail_answers`. Chưa đo Gemini live hoặc chất lượng hội thoại mở trong đợt này. [Các ca và kết quả](../backend/eval/results/assistant.detail-direct.json) |
+| Có đủ cơ sở để tự động giữ bài hoặc chấp nhận dữ kiện do mô hình đề xuất? | Replay đánh dấu 5/35 hồ sơ từng tự công bố là ấn bản cũ. Hàng đợi có 6 xung đột trường, trước đó có 4. Giữ chế độ shadow và dùng dữ kiện có bằng chứng. Chưa đo số phút kiểm duyệt hay tỷ lệ giữ nhầm trên mẫu độc lập. [Replay](../backend/eval/results/publication.detail.json) |
+| OCR có đọc tốt nội dung tiếng Việt với công cụ sẵn có? | Windows OCR local chỉ có gói en-US. Trên ba dòng chữ thử nghiệm tương phản cao, nhận đúng 3/3 ngày và khớp nguyên văn 1/3 dòng. Hai dòng tiếng Việt sai dấu. Chưa đủ cơ sở bật OCR cho poster thực. |
+
+**Hiệu năng.** Trên riêng Startup Challenge, 20 lần gọi ấm cho mỗi biến thể của cùng API. Phản hồi đầy đủ 41.921 byte, p50/p95 42,8/60,1 ms. Phản hồi mà trang công khai sử dụng 7.064 byte, p50/p95 29,1/39,4 ms. Phép đo toàn trang riêng trên bản build local, Edge, năm slug, ghi nhận một lần gọi detail mỗi lần render. API đầy đủ có trung vị 10 câu SQL khi ẩn danh, 15 khi đăng nhập. Trên 10 lượt chuyển trang, p50 phản hồi click 51,7 ms, p50/p95 hiện nội dung 152,5/211,7 ms. Cold LCP ẩn danh p50/p95 116/248 ms, CLS 0. Khi đăng nhập, CLS p95 là 0,035. Các trung vị điều hướng tăng so với lần đo lịch sử (30 và 119 ms). Chưa đo độ trễ production hoặc mạng di động thực. [Chi tiết phép đo](../backend/eval/results/web-perf.detail.json)
+
+**Kiểm thử.** 183 bài backend, 20/20 bài E2E trên stack cô lập, frontend lint, typecheck, build production local và phạm vi Ruff của CI đều đạt. Ba trang thực đã được mở ở 1365×900 và 390×844. Hai biểu mẫu của Startup Challenge và bốn hạng giải InnoStartup hiển thị trên điện thoại, cả ba trang vừa chiều ngang. Đây là walkthrough của nhóm phát triển. Chưa tổ chức thử nghiệm với sinh viên độc lập.
+
+### Kiểm chứng bổ sung hồ sơ dự thi
+
+So sánh cùng 17 câu phát triển trên bốn hồ sơ local trước và sau khi cập nhật bộ trích xuất và bộ trả lời trực tiếp. Bản `425f2b0` với dữ liệu trước khi đọc lại PDF đạt 12/17. Bản cập nhật đạt 17/17. Sáu câu thêm kiểm tra giải và hồ sơ CTU, hai yêu cầu ở sơ khảo Asian Hackathon, biểu mẫu riêng, lịch dự kiến và trường hợp thiếu mốc. Đây là kết quả chung của cả dữ liệu và routing. Chạy lại bản mới bằng `python -m eval.detail_answers` trong backend. Chưa đo Gemini live hoặc dùng bộ câu hỏi này làm held-out. [Trước](../backend/eval/results/assistant.detail-dossier-before.json) · [Sau](../backend/eval/results/assistant.detail-dossier.json)
+
+Đã chạy xem trước rồi cho worker xử lý lại hai tài liệu theo quy trình ingestion. Cả hai job thành công ngay lần đầu, không tạo hồ sơ mới. Số cuộc thi có yêu cầu bài dự thi tăng từ 1/37 lên 2/37. Lần chạy held-out gồm 40 tài liệu cho kết quả giống lần trước ở các trường cũ, không có lỗi tải. Bộ này chưa có nhãn riêng để đo chất lượng hồ sơ dự thi. Backend đạt 189 bài, E2E cô lập đạt 20/20 trên build production local. Lint và typecheck đạt. Hai trang local ở 390×844 giữ đúng số dòng nội dung và vừa chiều ngang.
+
+### Protocol for independent catalog evaluation
+
+Freeze the ingestion code before looking up evaluation editions. Select the first eligible distinct public calls from three independent organizer channels (Vietnamese university, international creative competition, and technical competition), up to two per channel. Select by publication order where a feed has dates and by organizer listing order otherwise. Keep discovery misses, redirects and fetch or parse failures in the denominator. Exclude editions in the initial catalog, the existing development examples and the previous assistant benchmarks. For each selected edition, record a source and label the available facts before submitting it to the pipeline. Mark unavailable or inapplicable fields separately. Run normal classification and resolution with no forced matching and no provider calls.
+
+For each label, score exact or semantically equivalent, missing, contradicted, or unverified. Split coverage from grounded correctness. Score overview, eligibility, milestones, form, prizes, dossier, requirements per round, judging and date semantics separately. Record publication and duplicate outcomes, seconds spent checking documents, elapsed processing time, retries and explicit provider cost. Probe the read-only assistant with fact questions on the resulting records, including an unavailable fact, and count unsupported answers. Record any evidence gaps and the sample size. Keep this result fixed if later changes use these records for development.
+
+### Kiểm chứng độc lập trên catalog mới
+
+Chọn năm URL, gồm một trường đại học, hai đơn vị tổ chức cuộc thi ảnh và hai trang thử thách kỹ thuật. Ghi nhãn trước khi nạp và xử lý lần đầu bằng `python -m eval.catalog_unseen --out catalog.unseen.json`. Mỗi job dùng worker handler chuẩn, cache tải tắt, database PostgreSQL local riêng. Không ép ghép hồ sơ, không áp dụng vào catalog đang phục vụ. Đây là phép đo mẫu nhỏ do cùng nhóm phát triển gán nhãn, trước bản bổ sung bộ đọc cửa sổ nộp online của Toyama. [Nhãn cố định](../backend/eval/gold/catalog_unseen.json) · [Kết quả gốc](../backend/eval/results/catalog.unseen.json)
+
+- **Đầu vào và xuất bản.** Đọc được bốn URL. Hackster lỗi HTTP 403 và vẫn tính trong năm ca. Có hai hồ sơ mới, một công khai (Sony Youth), một chờ duyệt (USSH). World Press Photo và Hack Club dừng ở hàng đợi. Chưa quan sát hồ sơ trùng trong năm đầu vào, cỡ mẫu chưa đủ ước lượng tỷ lệ trùng. Thời gian một job 5,20–11,55 giây, mỗi job một lần gọi. Có ba hồ sơ hoặc tài liệu cần rà soát, chưa bấm giờ công việc của người duyệt.
+- **Dữ kiện.** 19 nhãn có giá trị nguồn, ba nhãn kiểm tra thiếu dữ kiện. So khớp chuỗi cho ra 3 khớp, 14 thiếu và 2 cần kiểm tra. Đối chiếu lại phát hiện một ca khớp chuỗi vẫn sai ngữ nghĩa. USSH đọc nhầm mốc chấm hồ sơ tháng 11 vào ngày bán kết tháng 12. Còn 2/19 nhãn có dữ kiện đạt sau kiểm tra, 14 thiếu, 3 sai hoặc thiếu một phần giá trị kỳ vọng. Một ca Sony đọc lẫn bảng giải vào điều kiện đối tượng, một ca giữ giờ GMT như giờ Việt Nam. Ba kiểm tra thiếu dữ kiện không có giá trị phát sinh. Các nhóm như giải theo hạng, bài nộp từng vòng và reconciliation từ thông báo đổi lịch vẫn thiếu ca dương tính độc lập đủ mạnh.
+- **Trợ lý.** 4 câu hỏi được chấm. Ba hồ sơ chưa công khai, một câu trên Sony chạy được nhưng không có nội dung đạt. Trong ca chạy được không quan sát thấy dữ kiện bịa. Chưa thể suy ra tỷ lệ trả lời chính xác hay tỷ lệ bịa trên catalog. Chi phí suy luận bằng 0 vì dùng chế độ trực tiếp. Kết quả 17/17 trên bộ phát triển vẫn đạt, được ghi riêng.
+
+**Hiệu năng và giao diện.** 20 GET ấm cho mỗi biến thể trên ba trang local. P95 API compact 24,1–32,2 ms, API đầy đủ 30,5–49,3 ms. Đã mở CTU, PHODAR, Toyama, New Media Writing và Ideas4Wood ở 390 px và 1365 px, không thấy tràn ngang. [Số đo](../backend/eval/results/catalog.perf.json)
+
+**Regression.** Backend 201 bài đạt, gồm xác minh đúng ấn bản, giữ chỉnh sửa của người kiểm duyệt, nhận diện biểu mẫu và đọc múi giờ ở cửa sổ nộp trực tuyến. Một lần PHODAR ban đầu đọc năm 2027 thành một phần ngày tháng và ghi hạn sai. Worker đã sửa thành 01/01/2027 và đánh dấu giá trị sai là đã thay thế. Hai bài queue từng chạy lỗi vì job tức thời dùng giờ máy ứng dụng khi tạo và giờ PostgreSQL khi claim. Cả hai bước nay dùng giờ PostgreSQL cho job tức thời, với một test mô phỏng lệch đồng hồ. Frontend lint, typecheck, build production local và 20 E2E cô lập đạt. [Lịch sử claim và kết quả worker](../backend/eval/results/catalog.jobs.json)
+
+### Historical functional suites
 
 | Suite | Command | Result (2026-12-03) |
 |---|---|---|
+| 2026-12-06 | `pytest`, `npm run e2e` (isolated stack), ruff, eslint, tsc | Backend 169 passed (new: admin dashboard/operations/analytics access by role, event dedupe, bot and prefetch drop, staff flagged, no search text kept, worker heartbeat states, retention, review priority order, image relevance, source-level image permission scope and evidence, grant and revoke, publication risks and policy modes). End-to-end 20 passed (new: admin sign-in keeps the requested page, separate shell, axe scan of the dashboard, analytics definitions, sign-out; a student gets the 403 page and a 403 from the API). Lint and types clean |
+| Backend, 2026-12-05 update | `uv run pytest` | 146 passed. New: the job lifecycle (dedupe while active, SKIP LOCKED claims from two sessions, backoff then dead, permanent failure, unknown kind, operator retry, stale locks requeued or buried, once-per-hour periodic jobs, pruning, `--drain`), pooler settings checked against `pg_prepared_statements`, e-mail delivered once after the response with the worker as retry path and links redacted, the GitHub OAuth callback outcomes. The harness now ignores `backend/.env` (a configured LLM had made one test fail on the developer machine) and refuses non-local database hosts |
 | Backend unit and API tests | `uv run pytest` | 127 passed (112 before the completion update, 90 before the assistant update, 83 before the 2026-12-03 product update). New in the assistant update: empty rule lists are unknown, eligibility-first recommendations and "personalisation off", the assistant loop with a scripted provider, unknown tools and smuggled ids refused, injected source text stays data, provider fallback order and bounded rounds, OpenAI and Anthropic adapter parsing and error mapping (mocked transports), recruitment drafts for leaders only, role coverage access, role notes kept, team chat access, history from joining, idempotent sends and revocation, message reports, accepting an old invitation after a block or a disband, members-only teams never recommended to outsiders, CV field suggestions. New in the completion update: eligibility requirement and gap per rule and a verdict basis that is "verified" only when every met condition is, place fit and cold start in recommendations, context routing in the assistant, tool-less text generation, recruitment drafts per role with leader-typed preferences and conflict-safe saving, profile suggestions from own evidence, chat through join requests, removal and rejoining, poster rendering and serving. Covers extraction, matching optimality vs exhaustive, API security (IDOR, privacy, CSRF, rate limits), 4-way concurrent acceptance for 1 seat, and the ingestion pipeline |
 | Lint | `ruff check`, `ruff format --check`, `eslint`, `tsc --noEmit` | clean |
+| End-to-end, 2026-12-05 | same | 16 of 18 passed on the developer stack. Not regressions: the recruitment test expects the fixed template, but that stack had Gemini configured, so the draft was a model rewrite (its one extra sentence came from the team's work mode, a given fact); the journeys test's clean-up could not leave a team the fixture owner now leads after a demo recording. Run against a stack without an LLM provider and with fresh fixtures |
 | End-to-end (Playwright, Edge) | `PW_CHANNEL=msedge npm run test:e2e` | 18 passed in 1.3 min (16 before the completion update; new: poster frame, header expand and collapse, reduced motion and a broken image; a role recruitment note drafted, edited, saved and kept through a roles edit), with the API started with `CONEXUS_RATE_LIMITS_ENABLED=false` as `playwright.config.ts` says (13 before the assistant update; new: the assistant answering from the database with real links and an axe scan, eligibility from a competition page, and two signed-in browsers chatting in one team room until one leaves). Earlier: the phone test goes through the filter sheet. Desktop: search and provenance, empty results, filters, axe WCAG 2.2 AA scans on 5 pages, registration → onboarding without GitHub, compose → optimise → invite → accept, protected pages. Pixel 7: menu, filters, signed-in pages without horizontal overflow |

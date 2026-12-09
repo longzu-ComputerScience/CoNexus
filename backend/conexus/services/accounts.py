@@ -33,6 +33,7 @@ from conexus.models import (
     TeamApplication,
     TeamMember,
     User,
+    UserIdentity,
     UserSession,
     UserSkill,
     Watch,
@@ -89,6 +90,10 @@ def create_user(
 def authenticate(db: Session, email: str, password: str) -> User:
     user = db.scalar(select(User).where(User.email == email.strip().lower()))
     if user is None:
+        verify_password(DUMMY_HASH, password)
+        raise AppError(401, "invalid_credentials", "Email hoặc mật khẩu không đúng.")
+    if user.password_hash is None:
+        # An account that only signs in with Google: same answer and timing as a wrong password.
         verify_password(DUMMY_HASH, password)
         raise AppError(401, "invalid_credentials", "Email hoặc mật khẩu không đúng.")
     if not verify_password(user.password_hash, password):
@@ -162,6 +167,18 @@ def queue_email(db: Session, to: str, subject: str, body: str) -> None:
     db.add(mail)
     db.flush()
     jobs.enqueue(db, "email.send", {"outbox_id": str(mail.id)}, priority=10)
+    # Request handlers pass these to deliver_mail_after_response once the transaction has committed.
+    db.info.setdefault("outbox_ids", []).append(mail.id)
+
+
+def deliver_mail_after_response(db: Session, background) -> None:
+    """Send the messages this request queued right after the response (same timing whether or not a message was
+    queued, so forgot-password stays silent about which accounts exist). The worker job remains the retry path."""
+    ids = db.info.pop("outbox_ids", [])
+    if ids:
+        from conexus.tasks import deliver_after_response
+
+        background.add_task(deliver_after_response, ids)
 
 
 def send_verification(db: Session, user: User) -> str:
@@ -270,6 +287,7 @@ def export_user_data(db: Session, user: User) -> dict:
         "evidence": rows(SkillEvidence, SkillEvidence.user_id == user.id),
         "projects": rows(Project, Project.user_id == user.id),
         "connected_accounts": rows(ConnectedAccount, ConnectedAccount.user_id == user.id),
+        "sign_in_identities": rows(UserIdentity, UserIdentity.user_id == user.id),
         "github_repos": rows(GithubRepo, GithubRepo.user_id == user.id),
         "competition_interests": rows(CompetitionInterest, CompetitionInterest.user_id == user.id),
         "watchlist": rows(Watch, Watch.user_id == user.id),

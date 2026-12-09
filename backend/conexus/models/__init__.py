@@ -30,11 +30,13 @@ from conexus.models.identity import (
     ConnectedAccount,
     EmailOutbox,
     Institution,
+    OAuthFlow,
     Profile,
     User,
+    UserIdentity,
     UserSession,
 )
-from conexus.models.ops import AuditEvent, Job, RateLimitBucket, ReviewItem
+from conexus.models.ops import AnalyticsEvent, AuditEvent, Job, RateLimitBucket, ReviewItem, WorkerHeartbeat
 from conexus.models.skills import GithubRepo, Project, Skill, SkillAlias, SkillEvidence, SkillRelation, UserSkill
 
 __all__ = [
@@ -61,6 +63,8 @@ __all__ = [
     "Profile",
     "Project",
     "RateLimitBucket",
+    "AnalyticsEvent",
+    "WorkerHeartbeat",
     "Report",
     "ReviewItem",
     "Skill",
@@ -77,6 +81,8 @@ __all__ = [
     "TeamRole",
     "User",
     "UserSession",
+    "UserIdentity",
+    "OAuthFlow",
     "UserSkill",
     "Watch",
 ]

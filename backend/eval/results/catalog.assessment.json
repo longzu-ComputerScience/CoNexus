@@ -1,0 +1,190 @@
+{
+  "scope": "Coverage audited for all published and disputed records. Status notes distinguish primary-source checks from remaining gaps.",
+  "rows": [
+    {
+      "slug": "14th-phodar-biennial-series-awards-traces-remain-2026",
+      "assessment": "enriched",
+      "note": "PHODAR xác nhận hạn 01/01/2027 và bộ 8–20 ảnh. Trang nhập bài có trong thể lệ, URL hành động cũ vẫn là trang chủ."
+    },
+    {
+      "slug": "asia-pacific-youth-aigc-creative-innovation-competition-2026",
+      "assessment": "unverified",
+      "note": "Đợt đã đóng, nguồn giữ lại trong catalog là bài tổng hợp. Chưa đối chiếu thêm thể lệ đúng ấn bản."
+    },
+    {
+      "slug": "chinh-thuc-mo-don-dang-ky-tham-gia-chung-ket-mien-bac-vsic-2026",
+      "assessment": "classification_review",
+      "note": "Lời mời tham gia chung kết có dấu hiệu dành cho khán giả. Các kiểm tra phân loại cũ đã ghi nhận đây là ca false accept. Cần quyết định kiểm duyệt trước khi đổi trạng thái."
+    },
+    {
+      "slug": "chinh-thuc-mo-don-vong-1-cuoc-thi-mastermind-2026",
+      "assessment": "unverified",
+      "note": "Đã đóng, còn bài thông báo vòng 1. Chưa có nguồn đủ để dựng các vòng sau hoặc tiêu chí."
+    },
+    {
+      "slug": "co-hoi-nhan-2-000-000-vnd-tai-cuoc-thi-viet-doc-mot-cuon-sach-hay-hieu-mot-net-van-hoa-do-2026",
+      "assessment": "source_not_found",
+      "note": "Có form đi kèm bài Ybox. Tìm theo tên cuộc thi và nhà tổ chức chưa thấy một trang thể lệ đúng ấn bản."
+    },
+    {
+      "slug": "co-hoi-nhan-giay-chung-nhan-va-tham-gia-thi-toeic-quoc-te-tai-hoi-thi-olympic-tieng-anh-ho-2026",
+      "assessment": "enriched",
+      "note": "Trang Trung ương Hội Sinh viên xác nhận đối tượng, form và thể lệ. Hạn thi sơ loại là cửa sổ dự thi, cần phân biệt với hạn mở tài khoản."
+    },
+    {
+      "slug": "cuoc-thi-ai-agents-in-action-2027",
+      "assessment": "source_not_found",
+      "note": "Bài tổng hợp có giải thưởng. Tìm theo tên và hạn 03/01 chưa tìm được trang trực tiếp khớp ấn bản."
+    },
+    {
+      "slug": "cuoc-thi-am-thuc-nau-ngon-chuan-chef-cung-ichiban-2026",
+      "assessment": "unverified",
+      "note": "Hồ sơ đã đóng và có mô tả giải. Chưa đối chiếu nguồn chính thức cho đầu bài và từng vòng."
+    },
+    {
+      "slug": "cuoc-thi-anh-22nd-wildlife-2026",
+      "assessment": "fetch_blocked",
+      "note": "Có URL thể lệ FIO. Worker client nhận HTTP 403, chưa thể trích dẫn có hệ thống."
+    },
+    {
+      "slug": "cuoc-thi-doi-moi-sang-tao-cong-nghe-cap-thanh-pho-innox-vuot-gioi-han-cham-tuong-lai-2026",
+      "assessment": "unverified",
+      "note": "Có PDF của Văn Hiến; đã kết thúc. Các trường chưa có trong catalog gồm yêu cầu bài và tiêu chí chấm, chưa đối chiếu lại toàn bộ PDF."
+    },
+    {
+      "slug": "cuoc-thi-du-an-khoi-nghiep-tiem-nang-dai-hoc-can-tho-nam-2026-ctu-startup-2026",
+      "assessment": "enriched",
+      "note": "PDF ghi lịch cũ, bài tổng kết CTU xác nhận chung kết ngày 13/09. Giữ bốn hạng được công bố, số thực trao là thông tin khác."
+    },
+    {
+      "slug": "cuoc-thi-geoid-discovery-mua-xiii-2026",
+      "assessment": "source_not_found",
+      "note": "Có Google Form qua Ybox. Tìm tên mùa XIII chưa có thông báo chính thức có thể đối chiếu."
+    },
+    {
+      "slug": "cuoc-thi-khoi-nghiep-sinh-vien-van-hien-nam-2026-vhe-startup-challenge",
+      "assessment": "unverified",
+      "note": "Có thể lệ Văn Hiến đúng năm và timeline; mục bài thi và tiêu chí cần đối chiếu tài liệu gốc."
+    },
+    {
+      "slug": "cuoc-thi-minh-hoa-huion-illustration-2026",
+      "assessment": "fetch_blocked",
+      "note": "MediBang trả HTTP 202 không có nội dung trích xuất. Bài Huion tiếng Trung tìm thấy nêu một hạn khác nên chưa xác nhận cùng ấn bản."
+    },
+    {
+      "slug": "cuoc-thi-nang-cao-nhan-thuc-ve-giai-phap-do-thi-xanh-tai-viet-nam-competition-raising-awar-2017",
+      "assessment": "historical",
+      "note": "Ấn bản năm 2017. Giữ lịch sử, không suy từ thể lệ cùng chủ đề của năm mới."
+    },
+    {
+      "slug": "cuoc-thi-new-media-writing-2027",
+      "assessment": "enriched",
+      "note": "FAQ chính thức bổ sung tiêu chí chấm và liên kết tới biểu mẫu theo ấn bản. Hạn 23:59 GMT ngày 01/02 hiển thị chính xác thành 06:59 ngày 02/02 tại Việt Nam."
+    },
+    {
+      "slug": "cuoc-thi-phim-ngan-quoc-te-2026-2026-international-micro-short-drama-competition",
+      "assessment": "unverified",
+      "note": "Đã đóng. Chưa bổ sung điều kiện kỹ thuật cho file phim hoặc thể lệ trực tiếp."
+    },
+    {
+      "slug": "cuoc-thi-sang-tac-video-clip-va-infographic-ve-phong-chong-tac-hai-thuoc-la-tren-tiktok-2026",
+      "assessment": "fetch_blocked",
+      "note": "Tìm được thông báo Trung ương Đoàn, crawler bị robots chặn. Chưa đưa thông tin tường thuật vào các trường tự động."
+    },
+    {
+      "slug": "cuoc-thi-sang-tao-nghe-thuat-2027",
+      "assessment": "source_not_found",
+      "note": "Tìm theo tên dịch, thời hạn và đơn vị từ Ybox chưa cho văn bản chính thức xác định được đúng ấn bản."
+    },
+    {
+      "slug": "cuoc-thi-the-15th-international-poster-triennial-in-toyama-2027",
+      "assessment": "enriched",
+      "note": "Trang bảo tàng xác nhận cửa sổ trực tuyến 14/01–12/03, hạn 16h Việt Nam. PDF vẫn là thể lệ. Trang chính thức thông báo form sẽ xuất hiện khi mở đăng ký."
+    },
+    {
+      "slug": "cuoc-thi-thiet-ke-tranh-co-dong-tuyen-truyen-phong-chong-ma-tuy-2026",
+      "assessment": "unverified",
+      "note": "Đã đóng; còn bài tổng hợp với cơ cấu giải. Chưa có văn bản chính thức để đối chiếu đầu bài."
+    },
+    {
+      "slug": "cuoc-thi-thi-nhan-vong-nguyet",
+      "assessment": "source_not_found",
+      "note": "Kết quả tìm thấy là bài Youth+ mùa 2 và Google Form. Chưa có căn cứ xác định hạn qua nguồn ban tổ chức."
+    },
+    {
+      "slug": "cuoc-thi-tim-kiem-y-tuong-khoi-nghiep-sinh-vien-mo-rong-tdtu-nam-hoc-2026-2027-tdtu-s-inno",
+      "assessment": "unchanged_verified",
+      "note": "CECS đã xác minh trong lượt trước và lần sync tìm lại cùng một tài liệu. Chưa có thông báo lịch thay thế."
+    },
+    {
+      "slug": "cuoc-thi-video-chon-nghe-chon-tuong-lai-2026",
+      "assessment": "unverified",
+      "note": "Đã đóng. Phần tiêu chí chấm và yêu cầu file chưa được xác minh độc lập."
+    },
+    {
+      "slug": "cuoc-thi-viet-nhung-dau-chan-xanh-2017",
+      "assessment": "historical",
+      "note": "Ấn bản 2017, trạng thái đã kết thúc. Không lấy thông tin ấn bản khác."
+    },
+    {
+      "slug": "cuoc-thi-viet-online-toi-tre-toi-ngam-2016",
+      "assessment": "historical",
+      "note": "Ấn bản 2016. Điều kiện và tài liệu gốc không có trong snapshot; không suy diễn."
+    },
+    {
+      "slug": "cuoc-thi-viet-truyen-dai-ky-dong-van-2027",
+      "assessment": "source_not_found",
+      "note": "Tìm tên Kỳ Đồng Văn và hạn theo bài tổng hợp chưa thu được thể lệ trực tiếp đủ căn cứ cho ấn bản này."
+    },
+    {
+      "slug": "cuoc-thi-vi-sao-toi-hoc-tieng-trung-2026",
+      "assessment": "unverified",
+      "note": "Đã đóng; còn form và hạn. Chưa đối chiếu các trường thực chất với văn bản nguồn."
+    },
+    {
+      "slug": "dau-truong-esports-lien-minh-huyen-thoai-2026",
+      "assessment": "unverified",
+      "note": "Đợt đã kết thúc. Có timeline và giải từ nguồn lưu, chưa xác minh kết quả thực tế hoặc lịch thay đổi."
+    },
+    {
+      "slug": "doc-sach-det-uoc-mo-mua-11-2026",
+      "assessment": "unverified",
+      "note": "Hết hạn. Còn timeline và giải trong nguồn hiện có; chưa tìm tài liệu gốc cho tiêu chí chấm."
+    },
+    {
+      "slug": "ideas4wood-2026-2027-design-contest",
+      "assessment": "enriched",
+      "note": "TABU bổ sung form tạo tài khoản và yêu cầu ZIP theo dự án. Trang Bando tiếng Ý đã gắn làm tài liệu gốc; trường rules_url chưa đổi tự động."
+    },
+    {
+      "slug": "registration-for-the-asian-hackathon-for-green-future-2026",
+      "assessment": "enriched",
+      "note": "Gắn trang phát động của ban tổ chức, thay trang HaUI trong official_url. Hai URL đăng ký chính thức khác nhau đang có mục đối chiếu; giữ nguyên đề xuất và video trong PDF."
+    },
+    {
+      "slug": "sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-2026",
+      "assessment": "source_not_found",
+      "note": "Tìm được bài Tiền Phong xác nhận cuộc thi và Google Form đã có trong catalog. Chưa có thể lệ trực tiếp đủ căn cứ để bổ sung cấu trúc vòng và tiêu chí."
+    },
+    {
+      "slug": "scmission-contest-2018-planning-in-fmcg-supply-chain",
+      "assessment": "historical",
+      "note": "Ấn bản 2018 đã kết thúc, thiếu nguồn trực tiếp cùng ấn bản."
+    },
+    {
+      "slug": "speak-2017",
+      "assessment": "historical",
+      "note": "Ấn bản 2017 kết thúc. Thông tin giải và các vòng hiện từ dữ liệu lưu."
+    },
+    {
+      "slug": "startup-challenge-2027",
+      "assessment": "unchanged_verified",
+      "note": "Còn hai nhóm biểu mẫu từ Ybox. Tìm lại theo khoa và hạn 28/02 chưa có thông báo trực tiếp đúng ấn bản; InnoStartup là cuộc thi khác."
+    },
+    {
+      "slug": "vietnam-track-cuoc-thi-chia-se-anh-dip-tet-2018",
+      "assessment": "historical",
+      "note": "Tên ghi 2018 nhưng catalog thiếu ngày kết thúc. Cần rà soát lịch sử, không coi trạng thái chưa rõ là đang mở."
+    }
+  ]
+}

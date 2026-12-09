@@ -1,0 +1,47 @@
+import base64
+
+import httpx
+import pytest
+
+from conexus.ingestion import fetch
+from conexus.ingestion.fetch import Fetcher, FetchError, strip_inline_data
+
+
+def _fetcher(monkeypatch, body: bytes, ctype: str, max_bytes: int) -> Fetcher:
+    monkeypatch.setattr(fetch, "assert_public_url", lambda url: None)
+    f = Fetcher(max_bytes=max_bytes)
+    reply = httpx.Response(200, content=body, headers={"content-type": ctype})
+    f._client = httpx.Client(transport=httpx.MockTransport(lambda req: reply))
+    return f
+
+
+def _page(image_bytes: int) -> bytes:
+    img = base64.b64encode(b"\x89PNG" + b"\0" * image_bytes).decode()
+    html = f'<html><body><h1>Cuộc thi</h1><img src="data:image/png;base64,{img}"><p>Hạn đăng ký 30/12</p></body></html>'
+    return html.encode()
+
+
+def test_strip_inline_data_keeps_text_and_small_uris():
+    small = b'<img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">'
+    page = _page(10_000) + small
+    out = strip_inline_data(page)
+    assert "Hạn đăng ký 30/12".encode() in out and small in out
+    assert len(out) < 300
+
+
+def test_html_heavy_with_inline_images_is_read_without_them(monkeypatch):
+    f = _fetcher(monkeypatch, _page(40_000), "text/html; charset=utf-8", max_bytes=20_000)
+    res = f._raw_get("https://example.org/a", check_robots=False, delay=0)
+    assert "Hạn đăng ký 30/12" in res.text and "base64," not in res.text
+
+
+def test_oversized_html_text_and_other_types_still_fail(monkeypatch):
+    f = _fetcher(monkeypatch, b"<p>" + b"x" * 30_000 + b"</p>", "text/html", max_bytes=20_000)
+    with pytest.raises(FetchError, match="too large"):
+        f._raw_get("https://example.org/a", check_robots=False, delay=0)
+    f = _fetcher(monkeypatch, _page(100_000), "text/html", max_bytes=20_000)  # beyond the 4x hard cap
+    with pytest.raises(FetchError, match="too large"):
+        f._raw_get("https://example.org/a", check_robots=False, delay=0)
+    f = _fetcher(monkeypatch, b"\0" * 30_000, "application/pdf", max_bytes=20_000)
+    with pytest.raises(FetchError, match="too large"):
+        f._raw_get("https://example.org/a.pdf", check_robots=False, delay=0)
