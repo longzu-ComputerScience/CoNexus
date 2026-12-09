@@ -165,3 +165,60 @@ test("header text keeps WCAG AA contrast over any poster, in light and dark", as
     await api(page.request, "PATCH", `/api/admin/competitions/${target!.id}`, { image: null });
   }
 });
+
+test("a card's poster moves into the competition header, and not under reduced motion", async ({ page, browser }) => {
+  await apiLogin(page.request, "admin@example.com");
+  const list = await api<{ items: { id: string; slug: string }[] }>(page.request, "GET", "/api/competitions?page_size=50&status=all");
+  let target: Admin | null = null;
+  for (const c of list.items) {
+    const rec = await api<Admin>(page.request, "GET", `/api/admin/competitions/${c.id}`);
+    if (!rec.image_record?.url) {
+      target = { ...rec, slug: c.slug, id: c.id };
+      break;
+    }
+  }
+  test.skip(!target, "every competition has an image record; nothing safe to use");
+  try {
+    await api(page.request, "PATCH", `/api/admin/competitions/${target!.id}`, {
+      image: { url: HOST + "landscape-light.svg", alt: "Ảnh thử nghiệm", rights: "permission_granted", source_url: HOST + "README" },
+    });
+    for (const reducedMotion of ["no-preference", "reduce"] as const) {
+      const ctx = await browser.newContext({ reducedMotion });
+      await ctx.route(HOST + "**", (route) =>
+        route.fulfill({ contentType: "image/svg+xml", body: fs.readFileSync(path.join(DIR, route.request().url().slice(HOST.length))) }),
+      );
+      // Record each view transition and how long its poster group animates.
+      await ctx.addInitScript(() => {
+        const w = window as unknown as { __vt: string[] };
+        w.__vt = [];
+        const start = document.startViewTransition?.bind(document);
+        if (!start) return;
+        document.startViewTransition = ((arg: Parameters<typeof start>[0]) => {
+          const t = start(arg);
+          t.ready.then(() => {
+            const groups = document.getAnimations().filter((a) => String((a.effect as KeyframeEffect)?.pseudoElement).startsWith("::view-transition-group(poster-"));
+            w.__vt.push(groups.map((a) => `${a.effect?.getTiming().duration}`).join(",") || "no-poster-animation");
+          }).catch(() => w.__vt.push("skipped"));
+          return t;
+        }) as typeof document.startViewTransition;
+      });
+      const p = await ctx.newPage();
+      await p.goto(`/?q=${encodeURIComponent(target!.slug.split("-").slice(0, 3).join(" "))}&status=all`);
+      const link = p.locator(`article a.card-link[href="/competitions/${target!.slug}"]`);
+      await link.hover(); // intent: the page is prefetched, so it renders in the same commit and the poster can move
+      await p.waitForTimeout(400);
+      await link.click();
+      await expect(p.getByRole("heading", { level: 1 })).toBeVisible();
+      await p.waitForTimeout(500);
+      const vt = await p.evaluate(() => (window as unknown as { __vt: string[] }).__vt);
+      if (reducedMotion === "reduce") expect(vt.every((v) => v === "no-poster-animation" || v === "0" || v === "skipped")).toBe(true);
+      else expect(vt).toContain("280");
+      // Whatever the motion, focus is not lost to the transition and the header control works.
+      await p.getByRole("button", { name: "Xem poster" }).click();
+      await expect(p.getByRole("button", { name: "Thu gọn poster" })).toBeFocused();
+      await ctx.close();
+    }
+  } finally {
+    await api(page.request, "PATCH", `/api/admin/competitions/${target!.id}`, { image: null });
+  }
+});

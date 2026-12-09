@@ -42,7 +42,15 @@ export type CompetitionCard = {
   teams_recruiting: number | null;
   pool_size: number | null;
   /** Only present when there is a recorded right to show it (organizer-provided or permission granted). */
-  image: { url: string; alt: string; origin: "organizer" | "moderator"; thumb_url?: string | null; full_url?: string | null } | null;
+  image: {
+    url: string;
+    alt: string;
+    origin: "organizer" | "moderator" | "source";
+    rights?: "organizer_provided" | "permission_granted" | "source_preview";
+    source_url?: string | null;
+    thumb_url?: string | null;
+    full_url?: string | null;
+  } | null;
   matched_by?: string[];
   unconfirmed?: string[];
   reasons?: string[];

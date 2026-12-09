@@ -5,7 +5,8 @@ import type { ReactNode } from "react";
 
 import { CATEGORY_LABEL, daysUntil, formatDate, formatVND, MODE_LABEL, relativeDeadline, STATUS_LABEL, teamSize, timeAgo, todayVN } from "@/lib/format";
 import type { CompetitionCard as Card, CompetitionStatus } from "@/lib/types";
-import { PosterThumb, PosterTint } from "./cover-image";
+import { posterMorphName } from "@/lib/motion";
+import { PosterBand } from "./cover-image";
 import { IntentLink } from "./intent-link";
 import { LinkPending } from "./link-pending";
 
@@ -116,7 +117,8 @@ function DeadlineLine({ c }: { c: Card }) {
   );
 }
 
-export function CompetitionCard({ c, priority, children }: { c: Card; priority?: boolean; children?: ReactNode }) {
+/** morph: this card's poster moves into the competition page's header on opening (unique names: one list per page). */
+export function CompetitionCard({ c, priority, morph, children }: { c: Card; priority?: boolean; morph?: boolean; children?: ReactNode }) {
   const size = teamSize(c.team_min, c.team_max);
   const prize = c.prize_total_vnd ? formatVND(c.prize_total_vnd) : null;
   const where = c.participation_mode === "unknown" ? c.venue_city : [MODE_LABEL[c.participation_mode], c.venue_city].filter(Boolean).join(" · ");
@@ -136,11 +138,9 @@ export function CompetitionCard({ c, priority, children }: { c: Card; priority?:
         "has-[.card-link:focus-visible]:outline-2 has-[.card-link:focus-visible]:outline-offset-2 has-[.card-link:focus-visible]:outline-[var(--focus)]",
       )}
     >
-      {c.image && <PosterTint src={c.image.thumb_url ?? c.image.url} className="inset-x-0 top-0 h-36" />}
-      {c.image && <PosterThumb image={c.image} priority={priority} className="absolute right-4 top-4 h-24 w-[72px] shadow-sm" />}
+      {c.image && <PosterBand image={c.image} priority={priority} morph={morph ? posterMorphName(c.slug) : undefined} className="h-32 border-b border-line" />}
       <div className="relative flex flex-1 flex-col p-4">
-        {/* With a poster, the top block keeps clear of the 72x96 frame and is at least as tall as it. */}
-        <div className={clsx(c.image && "min-h-24 pr-[84px]")}>
+        <div>
         <div className="flex items-center gap-3">
           <DeadlineTile c={c} />
           <div className="min-w-0">
