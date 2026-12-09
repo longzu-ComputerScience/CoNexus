@@ -36,18 +36,33 @@ test("a cleared poster shows whole on the card and opens from the header; broken
     });
     const p = await ctx.newPage();
     await p.goto(`/competitions/${target!.slug}`);
-    const toggle = p.getByRole("button", { name: "Xem poster" }).first();
+    const stage = p.locator("#poster-stage");
+    const toggle = p.getByRole("button", { name: "Xem poster" });
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await expect(p.locator("#poster-panel")).toHaveAttribute("inert", "");
+    // Compact: the band above the title holds the poster, and nothing large is requested until it is opened.
+    await expect(stage.getByRole("img", { name: "Ảnh thử nghiệm" })).toHaveCount(0);
+    const title = p.getByRole("heading", { level: 1 });
+    const compact = (await stage.boundingBox())!;
+    const titleTop = (await title.boundingBox())!.y;
     await toggle.click();
-    await expect(p.getByRole("button", { name: "Thu gọn poster" }).first()).toHaveAttribute("aria-expanded", "true");
-    await expect(p.getByRole("figure", { name: "Poster cuộc thi" }).getByRole("img", { name: "Ảnh thử nghiệm" })).toBeVisible();
-    // Reduced motion: the panel opens without a transition.
-    // (globals.css shortens every transition to 0.01 ms under prefers-reduced-motion)
-    expect(parseFloat(await p.locator("#poster-panel").evaluate((el) => getComputedStyle(el).transitionDuration))).toBeLessThan(0.01);
+    // One control in both states: focus stays on it while its name and state change.
+    const collapse = p.getByRole("button", { name: "Thu gọn poster" });
+    await expect(collapse).toHaveAttribute("aria-expanded", "true");
+    await expect(collapse).toBeFocused();
+    await expect(stage.getByRole("img", { name: "Ảnh thử nghiệm" })).toBeVisible();
+    // The poster opens in the header, above the title: the band grows and the title moves down by as much.
+    const open = (await stage.boundingBox())!;
+    expect(open.y).toBeCloseTo(compact.y, 0);
+    expect(open.height).toBeGreaterThan(compact.height + 150);
+    expect((await title.boundingBox())!.y - titleTop).toBeCloseTo(open.height - compact.height, 0);
+    await expect(stage.getByRole("link", { name: "Mở ảnh gốc" })).toBeVisible();
+    // Reduced motion: the poster appears without its fade (globals.css shortens every transition to 0.01 ms).
+    expect(parseFloat(await stage.locator("figure").evaluate((el) => getComputedStyle(el).transitionDuration))).toBeLessThan(0.01);
     await p.keyboard.press("Escape");
-    await expect(p.getByRole("button", { name: "Xem poster" }).first()).toHaveAttribute("aria-expanded", "false");
-    // The main actions stay right under the title, above the poster panel.
+    await expect(p.getByRole("button", { name: "Xem poster" })).toHaveAttribute("aria-expanded", "false");
+    await expect(p.getByRole("button", { name: "Xem poster" })).toBeFocused();
+    expect((await stage.boundingBox())!.height).toBeCloseTo(compact.height, 0);
+    // The main actions stay right under the title.
     await expect(p.getByRole("button", { name: /Theo dõi/ })).toBeInViewport();
 
     // A broken image leaves its frame in place: the card's height does not change.
@@ -66,6 +81,86 @@ test("a cleared poster shows whole on the card and opens from the header; broken
     const after = (await card.boundingBox())?.height;
     if (before && after) expect(Math.abs(after - before)).toBeLessThanOrEqual(1);
     await ctx.close();
+  } finally {
+    await api(page.request, "PATCH", `/api/admin/competitions/${target!.id}`, { image: null });
+  }
+});
+
+/** For every visible text in the header's text area, the lowest contrast over any poster: the translucent surface
+ *  composited over a black and over a white pixel, unless the text sits on its own opaque background. */
+async function worstHeaderContrast(p: import("@playwright/test").Page) {
+  return p.evaluate(() => {
+    const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+    const rgba = (css: string) => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = "#000";
+      ctx.fillStyle = css;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+      return { rgb: [r, g, b], a: a / 255 };
+    };
+    const lum = (c: number[]) => {
+      const f = (v: number) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
+    };
+    const ratio = (x: number[], y: number[]) => {
+      const [hi, lo] = [lum(x), lum(y)].sort((m, n) => n - m);
+      return (hi + 0.05) / (lo + 0.05);
+    };
+    const out: { text: string; ratio: number; need: number }[] = [];
+    for (const zone of document.querySelectorAll<HTMLElement>("[data-poster-text]")) {
+      const z = rgba(getComputedStyle(zone).backgroundColor);
+      const over = (k: number) => z.rgb.map((v) => v * z.a + k * (1 - z.a));
+      const walker = document.createTreeWalker(zone, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        const el = node.parentElement!;
+        if (!node.textContent?.trim() || !el.checkVisibility() || el.closest(".sr-only")) continue;
+        let bgs = [over(0), over(255)];
+        for (let e: HTMLElement | null = el; e && e !== zone; e = e.parentElement) {
+          const c = rgba(getComputedStyle(e).backgroundColor);
+          if (c.a === 1) { bgs = [c.rgb]; break; }
+        }
+        const style = getComputedStyle(el);
+        const size = parseFloat(style.fontSize);
+        const large = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700);
+        out.push({ text: node.textContent.trim().slice(0, 40), ratio: Math.min(...bgs.map((bg) => ratio(rgba(style.color).rgb, bg))), need: large ? 3 : 4.5 });
+      }
+    }
+    return out;
+  });
+}
+
+test("header text keeps WCAG AA contrast over any poster, in light and dark", async ({ page, browser }) => {
+  await apiLogin(page.request, "admin@example.com");
+  const list = await api<{ items: { id: string; slug: string }[] }>(page.request, "GET", "/api/competitions?page_size=50&status=all");
+  let target: Admin | null = null;
+  for (const c of list.items) {
+    const rec = await api<Admin>(page.request, "GET", `/api/admin/competitions/${c.id}`);
+    if (!rec.image_record?.url) {
+      target = { ...rec, slug: c.slug, id: c.id };
+      break;
+    }
+  }
+  test.skip(!target, "every competition has an image record; nothing safe to use");
+  try {
+    await api(page.request, "PATCH", `/api/admin/competitions/${target!.id}`, {
+      image: { url: HOST + "portrait-busy.svg", alt: "Ảnh thử nghiệm", rights: "permission_granted", source_url: HOST + "README" },
+    });
+    for (const colorScheme of ["light", "dark"] as const) {
+      const ctx = await browser.newContext({ colorScheme });
+      await ctx.route(HOST + "**", (route) =>
+        route.fulfill({ contentType: "image/svg+xml", body: fs.readFileSync(path.join(DIR, route.request().url().slice(HOST.length))) }),
+      );
+      const p = await ctx.newPage();
+      await p.goto(`/competitions/${target!.slug}`);
+      await p.getByRole("button", { name: "Xem poster" }).click();
+      const texts = await worstHeaderContrast(p);
+      expect(texts.length).toBeGreaterThan(3);
+      const failing = texts.filter((t) => t.ratio < t.need);
+      expect(failing, `${colorScheme}: ${JSON.stringify(failing)}`).toEqual([]);
+      await ctx.close();
+    }
   } finally {
     await api(page.request, "PATCH", `/api/admin/competitions/${target!.id}`, { image: null });
   }

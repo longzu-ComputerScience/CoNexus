@@ -9,8 +9,8 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
  * above the fold. Every box has a fixed size, so loading or failing never moves the layout.
  *
  * Layout choice (see docs/architecture.md, "Competition posters"): the whole poster is shown at its own aspect ratio
- * (object-contain) in a small fixed frame next to the title, never cropped; a faint, blurred tint of the poster sits
- * behind the top of the card or header for identity. Text never sits on the poster itself, so contrast does not
+ * (object-contain), never cropped: in a small fixed frame on cards, and in a band above the title on the competition
+ * page (PosterHeader), over a blurred copy of itself. Text never sits on the poster itself, so contrast does not
  * depend on the image.
  */
 
@@ -41,8 +41,9 @@ function Raw({ src, alt, priority, className, onError }: { src: string; alt: str
   );
 }
 
-/** Blurred colour wash of the poster behind a top area; decorative, so hidden from assistive technology. */
-export function PosterTint({ src, className, softSides }: { src: string; className?: string; softSides?: boolean }) {
+/** Blurred colour wash of the poster behind an area (`full`: the whole area, at full strength); decorative, so hidden
+ *  from assistive technology. */
+export function PosterTint({ src, className, softSides, full }: { src: string; className?: string; softSides?: boolean; full?: boolean }) {
   const [failed, setFailed] = useState(false);
   if (failed) return null;
   return (
@@ -50,13 +51,15 @@ export function PosterTint({ src, className, softSides }: { src: string; classNa
       aria-hidden
       className={clsx(
         "pointer-events-none absolute overflow-hidden",
-        softSides
-          ? "[mask-composite:intersect] [mask-image:linear-gradient(to_bottom,black,transparent),linear-gradient(to_right,transparent,black_15%,black_85%,transparent)]"
-          : "[mask-image:linear-gradient(to_bottom,black,transparent)]",
+        full
+          ? null
+          : softSides
+            ? "[mask-composite:intersect] [mask-image:linear-gradient(to_bottom,black,transparent),linear-gradient(to_right,transparent,black_15%,black_85%,transparent)]"
+            : "[mask-image:linear-gradient(to_bottom,black,transparent)]",
         className,
       )}
     >
-      <Raw src={src} alt="" onError={() => setFailed(true)} className="size-full scale-125 object-cover opacity-30 blur-2xl saturate-150 dark:opacity-25" />
+      <Raw src={src} alt="" onError={() => setFailed(true)} className={clsx("size-full scale-125 object-cover blur-2xl saturate-150", full ? "opacity-90" : "opacity-30 dark:opacity-25")} />
     </div>
   );
 }
@@ -78,68 +81,91 @@ const ORIGIN_NOTE: Record<string, string> = {
 };
 
 /**
- * Competition header with its poster. Compact by default; "Xem poster" opens the full poster right below the header
- * and "Thu gọn" (or Esc) closes it. An explicit control rather than a scroll or pull gesture: it is discoverable,
- * keyboard-accessible, and does not compete with page scrolling or pull-to-refresh.
+ * Competition header with its poster as the background. A band above the title shows the poster, blurred, with the
+ * whole poster in a small frame; "Xem poster" grows that band, above the title, until the whole poster shows at its
+ * own aspect ratio, and "Thu gọn poster" (or Esc) shrinks it back. Nothing opens below the header.
+ *
+ * - Readability: text never sits on the image. Below the band the poster is covered by the surface at 96 % opacity,
+ *   which keeps every text colour of the header at WCAG AA over any poster, black or white (checked in e2e/poster).
+ * - One explicit control, the same button in both states, so focus stays on it; no scroll or wheel gesture.
+ * - The band has a fixed height in each state, so neither image can move the layout as it loads. The large copy is
+ *   requested only when the poster is opened. With reduced motion the poster appears without its fade.
  */
 export function PosterHeader({ image, children, actions }: { image: Img | null; children: ReactNode; actions: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const [failed, setFailed] = useState(false);
+  // Height over width of the poster, read from the small copy already on screen, so the open band fits the poster
+  // before the large copy arrives (a landscape poster on a phone needs far less than a portrait one).
+  const [ratio, setRatio] = useState<number | null>(null);
   const toggle = useRef<HTMLButtonElement>(null);
-  const figure = useRef<HTMLElement>(null);
   if (!image) return <>{children}{actions}</>;
 
-  function show(next: boolean) {
-    setOpen(next);
-    requestAnimationFrame(() => (next ? figure.current?.focus({ preventScroll: true }) : toggle.current?.focus()));
+  function flip() {
+    const thumb = toggle.current?.querySelector("img");
+    if (!open && thumb?.naturalWidth) setRatio(thumb.naturalHeight / thumb.naturalWidth);
+    setOpen(!open);
   }
+  const thumb = image.thumb_url ?? image.url;
 
   return (
-    <div className="relative">
-      <PosterTint src={image.thumb_url ?? image.url} softSides className="-inset-x-4 -top-14 h-60 sm:-inset-x-6" />
-      <div className="relative flex items-start gap-6">
-        <div className="min-w-0 flex-1">{children}</div>
-        <button
-          ref={toggle}
-          type="button"
-          onClick={() => show(!open)}
-          aria-expanded={open}
-          aria-controls="poster-panel"
-          className="group hidden shrink-0 flex-col items-center gap-1.5 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--focus)] sm:flex"
-        >
-          <PosterThumb image={image} priority className="h-[124px] w-[93px] shadow-sm transition-transform duration-150 group-hover:-translate-y-0.5 motion-reduce:transition-none" />
-          <span className="text-[13px] text-brand-ink group-hover:underline">{open ? "Thu gọn poster" : "Xem poster"}</span>
-        </button>
-      </div>
-      <button
-        type="button"
-        onClick={() => show(!open)}
-        aria-expanded={open}
-        aria-controls="poster-panel"
-        className="relative mt-3 inline-flex items-center gap-2.5 rounded-md text-sm text-brand-ink focus-visible:outline-2 focus-visible:outline-[var(--focus)] sm:hidden"
-      >
-        <PosterThumb image={{ ...image, alt: "" }} className="h-11 w-8" />
-        {open ? "Thu gọn poster" : "Xem poster"}
-      </button>
-      {actions}
+    <div
+      className="@container relative overflow-hidden rounded-xl border border-line bg-surface"
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && open) {
+          setOpen(false);
+          toggle.current?.focus();
+        }
+      }}
+    >
+      <PosterTint src={thumb} full className="inset-0" />
       <div
-        id="poster-panel"
-        className="grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none"
-        style={{ gridTemplateRows: open ? "1fr" : "0fr" }}
-        inert={!open}
-        onKeyDown={(e) => e.key === "Escape" && show(false)}
+        id="poster-stage"
+        className={clsx(
+          // --chrome: the figure's insets, 1rem on top plus the caption row (two lines on a phone).
+          "relative bg-gradient-to-b from-surface/10 to-surface/30 [--chrome:5.5rem] sm:[--chrome:4rem]",
+          open ? "h-[min(68vh,680px)] min-h-56" : "h-28",
+        )}
+        // The figure is inset by 1rem on each side, so it is 2rem narrower than the header.
+        style={open && ratio ? { height: `min(68vh, 680px, calc(${ratio.toFixed(4)} * (100cqw - 2rem) + var(--chrome)))` } : undefined}
       >
-        <div className="min-h-0 overflow-hidden">
-          <figure ref={figure} tabIndex={-1} aria-label="Poster cuộc thi" className="relative mt-5 rounded-lg border border-line bg-surface-2 p-3 focus:outline-none">
-            <Raw src={image.full_url ?? image.url} alt={image.alt} className="mx-auto max-h-[75vh] w-auto max-w-full object-contain" />
-            <figcaption className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[12.5px] text-ink-3">
-              <span>
-                {ORIGIN_NOTE[image.origin ?? ""] ?? ORIGIN_NOTE.moderator} ·{" "}
-                <a href={image.url} target="_blank" rel="noopener noreferrer" className="link">Mở ảnh gốc</a>
-              </span>
-              <button type="button" onClick={() => show(false)} className="rounded px-2 py-1 text-ink-2 hover:bg-surface-3 hover:text-ink">Thu gọn</button>
-            </figcaption>
+        {open && !failed && (
+          <figure className="absolute inset-x-0 top-0 bottom-[calc(var(--chrome)-1rem)] flex justify-center px-4 pt-4 transition-[opacity,scale] duration-200 ease-out starting:scale-[0.98] starting:opacity-0">
+            <Raw
+              src={image.full_url ?? image.url}
+              alt={image.alt}
+              priority
+              onError={() => setFailed(true)}
+              className="size-full rounded-md object-contain drop-shadow-lg"
+            />
           </figure>
+        )}
+        <div className="absolute inset-x-3 bottom-3 flex items-end justify-between gap-3 sm:inset-x-4">
+          {open ? (
+            <p data-poster-text className="rounded-md bg-surface px-2 py-1 text-[12.5px] text-ink-2 shadow-sm">
+              {ORIGIN_NOTE[image.origin ?? ""] ?? ORIGIN_NOTE.moderator} ·{" "}
+              <a href={image.url} target="_blank" rel="noopener noreferrer" className="link">Mở ảnh gốc</a>
+            </p>
+          ) : (
+            <span />
+          )}
+          <button
+            ref={toggle}
+            type="button"
+            onClick={flip}
+            aria-expanded={open}
+            aria-controls="poster-stage"
+            className="group flex shrink-0 items-end gap-2.5 rounded-md text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus)]"
+          >
+            {!open && <PosterThumb image={{ ...image, alt: "" }} priority className="h-[88px] w-[66px] shadow-md transition-transform duration-150 group-hover:-translate-y-0.5" />}
+            <span data-poster-text className="rounded-md border border-line bg-surface px-2.5 py-1 text-brand-ink shadow-sm group-hover:bg-surface-2">
+              {open ? "Thu gọn poster" : "Xem poster"}
+            </span>
+          </button>
         </div>
+      </div>
+      <div data-poster-text className="relative bg-surface/96 px-4 pb-5 pt-4 sm:px-6">
+        {children}
+        {actions}
       </div>
     </div>
   );

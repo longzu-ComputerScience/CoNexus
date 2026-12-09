@@ -307,19 +307,31 @@ address, phone and other personal data are never extracted. The CV is not stored
 
 ## Competition posters
 
-Cards and the competition header show a poster only with a recorded right to show it. Layout, chosen after
-comparing it with a 16:9 cover band in the browser on portrait, landscape, square, dark, light and busy test posters
-(`frontend/e2e/fixtures/posters`, synthetic): the whole poster in a small fixed frame (72x96 on cards, 93x124 in
-the header), never cropped, plus a faint blurred tint of it behind the top of the card or header. The cover band
-cropped portrait posters to the point of cutting their titles and made cards with a poster almost half as tall
-again as cards without, leaving rows unbalanced; the frame keeps card heights equal and text on a plain surface.
-A failed image leaves its frame empty (also when it fails before hydration), so nothing moves.
+Cards and the competition header show a poster only with a recorded right to show it. Cards, chosen after
+comparing them with a 16:9 cover band in the browser on portrait, landscape, square, dark, light and busy test
+posters (`frontend/e2e/fixtures/posters`, synthetic): the whole poster in a small fixed frame (72x96), never
+cropped, plus a faint blurred tint of it behind the top of the card. The cover band cropped portrait posters to the
+point of cutting their titles and made cards with a poster almost half as tall again as cards without, leaving rows
+unbalanced; the frame keeps card heights equal and text on a plain surface. A failed image leaves its frame empty
+(also when it fails before hydration), so nothing moves.
 
-The header opens the full poster below the title and actions with "Xem poster", and closes with "Thu gọn" or Esc;
-the panel is inert when closed and has no transition under reduced motion. A scroll- or pull-driven reveal was
-considered and not used: pulling at the top of a page is pull-to-refresh on phones, `overscroll-behavior` (which
-could disable it) is not Baseline, scroll-driven animations (`animation-timeline`) only became Baseline in October
-2026, and a gesture is not discoverable or keyboard-accessible; wheel or touch handlers would hijack scrolling.
+**Header (2026-12-09).** On the competition page the poster is the header's background (`PosterHeader`): a 112 px
+band above the title shows it blurred, with the whole poster in a small frame and "Xem poster". Opening grows that
+band, above the title, until the whole poster shows at its own aspect ratio over its blurred copy (height from the
+small copy's aspect ratio, so the band does not change size when the large copy arrives; at most 68vh); "Thu gọn
+poster", the same button, or Esc shrinks it. Nothing opens below the header, and the large copy is requested only on
+opening. Text never sits on the image: below the band the poster is covered by the surface at 96 % opacity, which
+is what keeps every header text colour at WCAG AA over any poster. At 90 % the amber status text drops to
+about 4:1 over a black poster; `e2e/posters.spec.ts` checks every visible header text against the cover composited
+over a black and a white pixel, in light and dark. The button keeps focus in both states; under reduced motion the
+poster appears without its fade.
+
+A scroll- or pull-driven reveal was considered and not used: pulling at the top of a page is pull-to-refresh on
+phones, `overscroll-behavior` (which could disable it) is not Baseline, scroll-driven animations (`animation-timeline`)
+only became Baseline in October 2026, and a gesture is not discoverable or keyboard-accessible; wheel or touch
+handlers would hijack scrolling. Growing the band upward in the literal sense (keeping the title fixed on screen)
+happens on its own when the header is partly scrolled out (browser scroll anchoring); at the top of the page the
+title moves down by the band's growth.
 
 Declared images (og:image, JSON-LD) found while crawling are only candidates for a moderator (see "Cover images"
 above). Two URL patterns that are never a competition's own poster (a site-wide `thumbnail.png`, news-photo crops)
