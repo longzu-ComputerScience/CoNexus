@@ -2,7 +2,6 @@ import clsx from "clsx";
 import { AlertTriangle, CheckCircle2, CircleHelp, Info, Loader2, XCircle } from "lucide-react";
 import Link from "next/link";
 import type {
-  ButtonHTMLAttributes,
   ComponentProps,
   InputHTMLAttributes,
   ReactNode,
@@ -11,53 +10,12 @@ import type {
 } from "react";
 import { forwardRef } from "react";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger" | "link";
-type Size = "sm" | "md" | "lg";
+import { buttonClass, type Size, type Variant } from "./button-class";
 
-// Response: a press shows in the first frame (a 1 px drop, compositor-only `translate`), colours follow within the
-// press token. Not on a disabled button, and not on text links.
-const base =
-  "inline-flex items-center justify-center gap-2 rounded-md font-medium whitespace-nowrap " +
-  "transition-[color,background-color,border-color,translate] duration-(--motion-press) ease-(--motion-ease-out) " +
-  "disabled:opacity-50 disabled:cursor-not-allowed select-none";
-const press = "enabled:active:translate-y-px [a&]:active:translate-y-px";
-const variants: Record<Variant, string> = {
-  primary: "bg-brand-strong text-white hover:bg-[var(--brand-strong-hover)]",
-  secondary: "bg-surface text-ink border border-line-strong hover:bg-surface-2",
-  ghost: "text-ink-2 hover:bg-surface-2 hover:text-ink",
-  danger: "bg-surface text-bad border border-line-strong hover:bg-bad-soft",
-  link: "text-brand-ink underline underline-offset-4 hover:decoration-2 px-0",
-};
-const sizes: Record<Size, string> = {
-  sm: "h-8 px-3 text-[13px]",
-  md: "h-10 px-4 text-sm",
-  lg: "h-11 px-5 text-[15px]",
-};
-
-export function buttonClass(variant: Variant = "primary", size: Size = "md", className?: string) {
-  return clsx(base, variants[variant], variant !== "link" && [sizes[size], press], className);
-}
-
-type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size; loading?: boolean };
-
-export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = "primary", size = "md", loading, className, children, disabled, type = "button", ...rest },
-  ref,
-) {
-  return (
-    <button
-      ref={ref}
-      type={type}
-      className={buttonClass(variant, size, className)}
-      disabled={disabled || loading}
-      aria-busy={loading || undefined}
-      {...rest}
-    >
-      {loading && <Loader2 className="size-4 animate-spin" aria-hidden />}
-      {children}
-    </button>
-  );
-});
+// The button itself needs state (a pending onClick), so it lives in a client module; this module stays usable from
+// server components.
+export { Button } from "./button";
+export { buttonClass };
 
 export function ButtonLink({
   variant = "primary",

@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { CompetitionCard } from "@/components/competition-card";
-import { DiscoveryControls, DiscoveryProvider, Pagination, ResultsRegion } from "@/components/discovery-controls";
+import { DiscoveryControls, DiscoveryProvider, Pagination, ResultsRegion, ResultsStatus } from "@/components/discovery-controls";
 import { Recommendations } from "@/components/recommendations";
 import { TrackSearch } from "@/components/track";
 import { ButtonLink, EmptyState, Note } from "@/components/ui";
@@ -71,7 +71,12 @@ export default async function DiscoveryPage(props: PageProps<"/">) {
           categoryCounts={data?.category_counts ?? null}
           total={data ? data.total + suggested.length : null}
         />
-        {data?.suggestions && <Recommendations items={suggested} />}
+        {/* Suggestions belong to the same answer as the list: they dim with it while a change loads. */}
+        {data?.suggestions && (
+          <ResultsRegion>
+            <Recommendations items={suggested} />
+          </ResultsRegion>
+        )}
         {data && filtered && (
           <TrackSearch
             signature={query.replace(/(^|&)page=\d+/, "")}
@@ -91,7 +96,7 @@ export default async function DiscoveryPage(props: PageProps<"/">) {
                 "Kết quả"
               )}
             </h2>
-            {data && data.total > 0 && <span className="text-[13px] text-ink-3">{order}</span>}
+            <ResultsStatus order={data && data.total > 0 ? order : null} />
           </div>
           <ResultsRegion>
             {failed && (

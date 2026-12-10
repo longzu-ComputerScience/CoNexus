@@ -4,7 +4,7 @@ import clsx from "clsx";
 import { Loader2, Search, SlidersHorizontal, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { createContext, type ReactNode, type TransitionStartFunction, useContext, useEffect, useRef, useState, useTransition } from "react";
+import { createContext, type ReactNode, useContext, useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 
 import { CATEGORY_LABEL, MODE_LABEL } from "@/lib/format";
 import { Sheet } from "./overlay";
@@ -22,12 +22,24 @@ const STATUS_OPTIONS: [string, string][] = [
 ];
 const SIZE_OPTIONS: [string, string][] = [["1", "Thi cá nhân"], ["2", "Đội 2 người"], ["3", "Đội 3 người"], ["4", "Đội 4 người"], ["5", "Đội 5 người"]];
 
-// Filter changes are URL navigations inside one transition, so the results can show that they are updating.
-const Pending = createContext<{ pending: boolean; start: TransitionStartFunction }>({ pending: false, start: (fn) => fn() });
+/** What started the update in progress: typing in the search box (its icon spins) or a control (the results say so). */
+type Source = "query" | "filter";
+
+// Filter, search and page changes are URL navigations inside one transition, so the page can show they are updating.
+const Pending = createContext<{ pending: boolean; source: Source; start: (fn: () => void, source: Source) => void }>({
+  pending: false,
+  source: "filter",
+  start: (fn) => fn(),
+});
 
 export function DiscoveryProvider({ children }: { children: ReactNode }) {
-  const [pending, start] = useTransition();
-  return <Pending.Provider value={{ pending, start }}>{children}</Pending.Provider>;
+  const [pending, startTransition] = useTransition();
+  const [source, setSource] = useState<Source>("filter");
+  const start = (fn: () => void, from: Source) => {
+    setSource(from);
+    startTransition(fn);
+  };
+  return <Pending.Provider value={{ pending, source, start }}>{children}</Pending.Provider>;
 }
 
 // While new results load, the current ones stay readable and clickable; they only dim if the wait is noticeable.
@@ -40,32 +52,77 @@ export function ResultsRegion({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * Beside the results heading: "Đang cập nhật" while a filter, a cleared filter or another page is loading (after the
+ * same short delay as the dimming, so a fast answer shows nothing), otherwise the sort order. Typing has its own
+ * indicator in the search box, so a search shows only that one.
+ */
+export function ResultsStatus({ order }: { order: string | null }) {
+  const { pending, source } = useContext(Pending);
+  if (pending && source === "filter") {
+    return (
+      <span role="status" className="glance-reveal inline-flex items-center gap-1.5 text-[13px] font-medium text-brand-ink">
+        <span className="size-1.5 rounded-full bg-brand" aria-hidden />
+        Đang cập nhật kết quả…
+      </span>
+    );
+  }
+  return order ? <span className="text-[13px] text-ink-3">{order}</span> : null;
+}
+
 function useFilters() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const { pending, start } = useContext(Pending);
+  const { pending, source, start } = useContext(Pending);
+  const committed = params.toString();
+  // The controls show what was asked for at once, not what the server has answered so far: a chip turns on when it
+  // is pressed, even if the new results take a second. They fall back to the URL when the navigation ends.
+  const [shown, show] = useOptimistic(committed);
+  // The URL updates only when a navigation lands, so a second change made before that builds on the first one.
+  const asked = useRef<string | null>(null);
+  useEffect(() => {
+    if (!pending) asked.current = null; // settled: the URL is the base again, whatever navigation set it
+  }, [committed, pending]);
+  useEffect(() => {
+    const forget = () => (asked.current = null); // Back/Forward: the page the browser returns to is the base again
+    window.addEventListener("popstate", forget);
+    return () => window.removeEventListener("popstate", forget);
+  }, []);
 
   // `replace` keeps one history entry for a run of typing instead of one per pause.
-  function update(mutate: (sp: URLSearchParams) => void, history: "push" | "replace" = "push") {
-    const sp = new URLSearchParams(window.location.search);
+  function update(mutate: (sp: URLSearchParams) => void, history: "push" | "replace" = "push", from: Source = "filter") {
+    const sp = new URLSearchParams(asked.current ?? window.location.search);
     mutate(sp);
     sp.delete("page");
     const s = sp.toString();
-    start(() => router[history](s ? `${pathname}?${s}` : pathname, { scroll: false }));
+    asked.current = s;
+    start(() => {
+      show(s);
+      router[history](s ? `${pathname}?${s}` : pathname, { scroll: false });
+    }, from);
   }
 
-  const cats = params.getAll("category");
-  const status = params.get("status") ?? "active";
-  const mode = params.get("mode") ?? "";
-  const size = params.get("team_size") ?? "";
-  const free = Boolean(params.get("free"));
-  const recruiting = Boolean(params.get("recruiting"));
-  const set = (key: string, value: string | null, history: "push" | "replace" = "push") =>
-    update((sp) => (value ? sp.set(key, value) : sp.delete(key)), history);
+  const view = new URLSearchParams(shown);
+  const cats = view.getAll("category");
+  const status = view.get("status") ?? "active";
+  const mode = view.get("mode") ?? "";
+  const size = view.get("team_size") ?? "";
+  const free = Boolean(view.get("free"));
+  const recruiting = Boolean(view.get("recruiting"));
+  const set = (key: string, value: string | null, history: "push" | "replace" = "push", from: Source = "filter") =>
+    update((sp) => (value ? sp.set(key, value) : sp.delete(key)), history, from);
+  // Every filter off, the search words kept.
+  const clear = () =>
+    update((sp) => {
+      const words = sp.get("q");
+      for (const k of [...sp.keys()]) sp.delete(k);
+      if (words) sp.set("q", words);
+    });
   const toggleCategory = (c: string) =>
     update((sp) => {
-      const next = cats.includes(c) ? cats.filter((x) => x !== c) : [...cats, c];
+      const now = sp.getAll("category");
+      const next = now.includes(c) ? now.filter((x) => x !== c) : [...now, c];
       sp.delete("category");
       next.forEach((x) => sp.append("category", x));
     });
@@ -82,7 +139,7 @@ function useFilters() {
   const q = params.get("q") ?? "";
   const urlQuery = q;
   const clearHref = q ? `/?q=${encodeURIComponent(q)}` : "/";
-  return { update, set, toggleCategory, cats, status, mode, size, free, recruiting, active, clearHref, pending, urlQuery };
+  return { update, set, clear, toggleCategory, cats, status, mode, size, free, recruiting, active, clearHref, pending, source, urlQuery };
 }
 
 type Filters = ReturnType<typeof useFilters>;
@@ -115,7 +172,7 @@ export function DiscoveryControls({
       >
         <label htmlFor="q" className="sr-only">Tìm cuộc thi</label>
         <div className="relative flex-1">
-          {f.pending ? (
+          {f.pending && f.source === "query" ? (
             <Loader2 className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 animate-spin text-ink-3" aria-hidden />
           ) : (
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-3" aria-hidden />
@@ -178,7 +235,7 @@ export function DiscoveryControls({
           <Toggle label="Có đội đang tuyển" on={f.recruiting} onChange={(v) => f.set("recruiting", v ? "true" : null)} />
           <Toggle label="Miễn phí" on={f.free} onChange={(v) => f.set("free", v ? "true" : null)} />
           {f.active.length > 0 && (
-            <Link href={f.clearHref} className="ml-1 text-[13px] text-ink-3 underline underline-offset-4 hover:text-ink">Xóa bộ lọc</Link>
+            <Link href={f.clearHref} data-own-pending onNavigate={(e) => { e.preventDefault(); f.clear(); }} className="ml-1 text-[13px] text-ink-3 underline underline-offset-4 hover:text-ink">Xóa bộ lọc</Link>
           )}
         </div>
       </div>
@@ -198,7 +255,7 @@ export function DiscoveryControls({
               <X className="size-3.5" aria-hidden />
             </button>
           ))}
-          <Link href={f.clearHref} className="px-1.5 text-[13px] text-ink-3 underline underline-offset-4">Xóa tất cả</Link>
+          <Link href={f.clearHref} data-own-pending onNavigate={(e) => { e.preventDefault(); f.clear(); }} className="px-1.5 text-[13px] text-ink-3 underline underline-offset-4">Xóa tất cả</Link>
         </div>
       )}
       <Sheet
@@ -208,7 +265,7 @@ export function DiscoveryControls({
         footer={
           <div className="flex gap-2">
             {f.active.length > 0 && (
-              <Link href={f.clearHref} onClick={() => setSheet(false)} className="inline-flex h-11 items-center px-3 text-sm text-ink-2 underline underline-offset-4">Xóa tất cả</Link>
+              <Link href={f.clearHref} data-own-pending onNavigate={(e) => { e.preventDefault(); f.clear(); }} className="inline-flex h-11 items-center px-3 text-sm text-ink-2 underline underline-offset-4">Xóa tất cả</Link>
             )}
             <Button size="lg" className="flex-1" loading={f.pending} onClick={() => setSheet(false)}>
               {total === null ? "Xem kết quả" : `Xem ${total} cuộc thi`}
@@ -276,7 +333,7 @@ function useLiveQuery(initial: string, f: Filters) {
     const current = new URLSearchParams(window.location.search).get("q") ?? "";
     if (query !== current) {
       setSent((list) => [...list.slice(-9), query]);
-      f.set("q", query || null, typing.current ? "replace" : "push");
+      f.set("q", query || null, typing.current ? "replace" : "push", "query");
       typing.current = true;
     }
     if (endOfRun) typing.current = false;
@@ -394,6 +451,13 @@ function Toggle({ label, on, onChange }: { label: string; on: boolean; onChange:
 export function Pagination({ page, pageSize, total }: { page: number; pageSize: number; total: number }) {
   const params = useSearchParams();
   const pathname = usePathname();
+  const router = useRouter();
+  const { start } = useContext(Pending);
+  // Through the results' own update (dimmed list, "Đang cập nhật"), not a bare navigation that shows nothing.
+  const go = (to: string) => (e: { preventDefault: () => void }) => {
+    e.preventDefault();
+    start(() => router.push(to), "filter");
+  };
   const pages = Math.ceil(total / pageSize);
   const href = (p: number) => {
     const sp = new URLSearchParams(params.toString());
@@ -404,9 +468,9 @@ export function Pagination({ page, pageSize, total }: { page: number; pageSize: 
   };
   return (
     <nav className="mt-8 flex items-center justify-between border-t border-line pt-4 text-sm" aria-label="Phân trang">
-      {page > 1 ? <Link className="link" href={href(page - 1)}>← Trang trước</Link> : <span />}
+      {page > 1 ? <Link className="link" data-own-pending href={href(page - 1)} onNavigate={go(href(page - 1))}>← Trang trước</Link> : <span />}
       <span className="tabular text-ink-3">Trang {page}/{pages}</span>
-      {page < pages ? <Link className="link" href={href(page + 1)}>Trang sau →</Link> : <span />}
+      {page < pages ? <Link className="link" data-own-pending href={href(page + 1)} onNavigate={go(href(page + 1))}>Trang sau →</Link> : <span />}
     </nav>
   );
 }

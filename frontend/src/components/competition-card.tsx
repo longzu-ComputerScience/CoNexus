@@ -149,7 +149,7 @@ export function CompetitionCard({ c, priority, morph, children }: { c: Card; pri
           </div>
         </div>
         <h3 className="mt-3 line-clamp-3 text-[16px] font-semibold leading-snug text-ink">
-          <IntentLink href={href} className="card-link after:absolute after:inset-0 focus-visible:outline-none group-hover:underline decoration-1 underline-offset-4">
+          <IntentLink href={href} data-own-pending className="card-link after:absolute after:inset-0 focus-visible:outline-none group-hover:underline decoration-1 underline-offset-4">
             {c.title}
             <LinkPending wait="Đang mở cuộc thi…" />
           </IntentLink>

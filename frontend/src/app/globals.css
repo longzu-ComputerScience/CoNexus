@@ -345,6 +345,22 @@
   }
 }
 
+/* NavProgress: the window-wide bar shows only when a navigation outlasts a glance. The delay is not a minimum: the bar
+   is removed the moment the page lands. With reduced motion the bar fills the width and stays still. */
+.nav-progress {
+  animation: fade-only 120ms ease-out 150ms both;
+}
+/* Same idea for a status line: it appears only if the wait outlasts a glance (Discover's "Đang cập nhật"). */
+.glance-reveal {
+  animation: fade-only 120ms ease-out 200ms both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nav-progress .link-pending-bar {
+    width: 100%;
+    opacity: 0.75;
+  }
+}
+
 /* LoaderMark: nodes light up in turn along the outline of the network (top, left, lower left, bottom, right). */
 .logo-loader g:first-child {
   opacity: 0.45;
