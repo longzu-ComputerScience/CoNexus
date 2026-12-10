@@ -69,6 +69,18 @@ def _names(text: str) -> list[str] | None:
             "tracks",
             False,
         ),
+        # Challenge groups written inline after a lead-in sentence.
+        (
+            "Các ý tưởng tập trung vào 3 nhóm thách thức: năng lượng tái tạo và giao thông phát thải thấp; chất lượng"
+            " không khí đô thị; tài nguyên nước và nông nghiệp thích ứng với biến đổi khí hậu.",
+            [
+                "năng lượng tái tạo và giao thông phát thải thấp",
+                "chất lượng không khí đô thị",
+                "tài nguyên nước và nông nghiệp thích ứng với biến đổi khí hậu",
+            ],
+            "tracks",
+            False,
+        ),
         # A PDF that split syllables ("Kh ởi") gives the name as written.
         (
             "Lĩnh vực dự thi:\n1. Nhóm Kh ởi nghiệp sáng t ạo\n2. Nhóm Công ngh ệ số\n",
@@ -109,13 +121,25 @@ def test_topic_domains_from_names():
     assert topic_domains("Water Resources and Climate-Resilient Agriculture") == ["sustainability", "agriculture"]
     assert topic_domains("Công nghiệp văn hóa & sáng tạo") == ["culture"]  # not manufacturing
     assert topic_domains("Trinh thám, Phá án") == []
+    assert topic_domains("Hạng mục bổ trợ – Thiết kế trực quan") == ["visual_art"]
+    assert topic_domains("Lan tỏa bản sắc Trung Hoa") == ["culture"]
+    assert topic_domains("Năng lực cạnh tranh của doanh nghiệp") == []  # "tranh" here is not a painting
 
 
-def _competition(team_max=4, categories=("startup",), topics=TRACKS) -> str:
+def test_every_domain_name_reads_back_as_that_domain():
+    # A CoNexus direction is stored under its domain's name; plans and team roles read the domain from that name.
+    from conexus.skills.taxonomy import load_taxonomy
+
+    for d in load_taxonomy().topic_domains:
+        assert topic_domains(d.name_vi) == [d.key], d.key
+
+
+def _competition(team_max=4, categories=("startup",), topics=TRACKS, title="Cuộc thi lĩnh vực", overview=None) -> str:
     with session_factory()() as db:
         c = Competition(
             slug=f"topic-{uuid.uuid4().hex[:8]}",
-            title="Cuộc thi lĩnh vực",
+            title=title,
+            overview=overview,
             data_origin="moderator",
             publication_state="published",
             categories=list(categories),
@@ -173,7 +197,8 @@ def test_role_plan_endpoint(anon):
     assert custom["topic"]["source"] == "custom" and "tourism" in custom["domains"]
     assert anon.get(f"/api/competitions/{slug}/role-plan", params={"topic": "khong-co"}).status_code == 422
     detail = anon.get(f"/api/competitions/{slug}").json()
-    assert detail["topics"]["items"][0]["name"] == "Y tế" and detail["role_plan"]["topic"] is None
+    # The page opens on its default topic, never a blank general choice.
+    assert detail["topics"]["items"][0]["name"] == "Y tế" and detail["role_plan"]["topic"]["key"] == "y-te"
 
 
 def test_team_created_with_topic_and_the_leaders_role(make_user):
@@ -360,3 +385,51 @@ def test_pages_read_before_the_topic_rule_get_topics_through_the_worker():
         for change_id in db.scalars(select(CompetitionChange.id).where(CompetitionChange.competition_id == comp.id)):
             notified = Job.payload["change_ids"].astext.contains(str(change_id))
             assert not db.scalar(select(Job.id).where(Job.kind == "notify.changes", notified))
+
+
+def test_default_topic_follows_the_viewers_skills_else_the_organizers_order(anon, make_user):
+    slug = _competition()
+    # No viewer: the organizer's first topic, not claimed as a recommendation; its plan is the page's plan.
+    guest = anon.get(f"/api/competitions/{slug}").json()
+    assert guest["topic_options"]["default"] == "y-te" and guest["topic_options"]["basis"] == "order"
+    assert [o["source"] for o in guest["topic_options"]["options"]] == ["official"] * 3
+    assert guest["role_plan"]["topic"]["key"] == "y-te"
+    # A viewer whose evidence fits one topic gets that topic first, the rest in the organizer's order.
+    shop = make_user("Người bán hàng")
+    sid = shop.get("/api/skills?q=e-commerce").json()["items"][0]["id"]
+    shop.post("/api/me/skills", json={"skill_id": sid, "self_level": "advanced"})
+    mine = shop.get(f"/api/competitions/{slug}").json()
+    assert mine["topic_options"]["basis"] == "profile"
+    assert [o["key"] for o in mine["topic_options"]["options"]] == ["thuong-mai-dien-tu", "y-te", "giao-duc-va-dao-tao"]
+    assert mine["role_plan"]["topic"]["key"] == "thuong-mai-dien-tu"
+    # Personalisation off: no profile basis.
+    shop.patch("/api/me/profile", json={"personalization_enabled": False})
+    assert shop.get(f"/api/competitions/{slug}").json()["topic_options"]["basis"] == "order"
+    # An open track is the default when nothing personal decides.
+    open_list = {**TRACKS, "open": True, "items": [*TRACKS["items"], {"name": "Open Track", "detail": None}]}
+    other = anon.get(f"/api/competitions/{_competition(topics=open_list)}").json()["topic_options"]
+    assert (other["default"], other["basis"]) == ("open-track", "open")
+
+
+def test_competitions_without_a_list_get_directions_only_from_evidence(anon, make_user):
+    slug = _competition(topics=None, title="Hackathon Y tế số 2027", overview="Giải pháp cho bệnh viện.")
+    body = anon.get(f"/api/competitions/{slug}").json()
+    assert body["topic_options"]["options"] == [{"key": "conexus:health", "name": "Y tế", "source": "conexus"}]
+    assert body["topic_options"]["basis"] == "competition"
+    assert any(r["key"] == "topic:health" for r in body["role_plan"]["roles"])
+    plan = anon.get(f"/api/competitions/{slug}/role-plan", params={"topic": "conexus:health"}).json()
+    assert plan["topic"] == {"key": "conexus:health", "name": "Y tế", "source": "conexus"}
+    assert anon.get(f"/api/competitions/{slug}/role-plan", params={"topic": "conexus:none"}).status_code == 422
+    # A team keeps the direction it was created with.
+    owner = make_user("Trưởng nhóm")
+    r = owner.post(
+        "/api/teams", json={"competition_slug": slug, "name": "Đội", "max_members": 3, "topic_key": "conexus:health"}
+    )
+    assert r.status_code == 201, r.text
+    team = r.json()
+    assert team["topic"]["source"] == "conexus" and any(x["title"].startswith("Chuyên môn") for x in team["roles"])
+    # One passing mention is prose, not a direction; then no topic is offered and the plan follows the rules.
+    quiet = _competition(topics=None, title="Cuộc thi ý tưởng", overview="Kết nối cộng đồng sinh viên.")
+    body = anon.get(f"/api/competitions/{quiet}").json()
+    assert body["topic_options"] == {"options": [], "default": None, "basis": None}
+    assert body["role_plan"]["topic"] is None

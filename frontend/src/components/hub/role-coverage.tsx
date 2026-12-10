@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import useSWR from "swr";
 
-import { choiceQuery, TopicPicker, type TopicChoice } from "@/components/hub/topic-picker";
+import { choiceQuery, effectiveChoice, planMatches, planSummary, TopicPicker, type TopicChoice } from "@/components/hub/topic-picker";
 import { ButtonLink, Note, Skeleton } from "@/components/ui";
 import type { CompetitionDetail, RolePlan, Topic } from "@/lib/types";
 
@@ -20,7 +20,7 @@ const pct = (v: number) => `${Math.round(v * 100)}%`;
 const LEADER = "Trưởng nhóm đảm nhận vai trò này";
 
 /**
- * Roles a team for this competition needs, in one place. Without a team: the plan for a chosen topic (or none), as
+ * Roles a team for this competition needs, in one place. Without a team: the plan for the chosen or default topic, as
  * axes and key skills, no coverage drawn. With a team: the team's own coverage from the API (same computation as the
  * optimiser), with the role its leader holds marked.
  */
@@ -53,9 +53,15 @@ export function RoleSection({ competition: c }: { competition: CompetitionDetail
 
 function PlanView({ c, failed }: { c: CompetitionDetail; failed: boolean }) {
   const [choice, setChoice] = useState<TopicChoice>(null);
-  const q = choiceQuery(choice);
-  const { data, error, isLoading } = useSWR<RolePlan>(q ? `/api/competitions/${c.slug}/role-plan?${q}` : null, { keepPreviousData: true });
-  const plan = (q ? data : null) ?? c.role_plan!;
+  const eff = effectiveChoice(choice, c.topic_options);
+  const q = choiceQuery(eff);
+  // The page already holds the default topic's plan; other choices are fetched. While one loads, the last plan stays
+  // visible but dimmed and marked busy, never presented as the plan for the new choice.
+  const server = planMatches(c.role_plan, eff);
+  const { data, error } = useSWR<RolePlan>(server ? null : `/api/competitions/${c.slug}/role-plan?${q}`, { keepPreviousData: true });
+  const fresh = server ? c.role_plan! : planMatches(data, eff) ? data : undefined;
+  const plan = fresh ?? data ?? c.role_plan!;
+  const stale = !fresh;
   const individual = c.team_max === 1;
   const axes: Axis[] = plan.roles.map((r) => ({ key: r.key, label: r.title, value: null }));
   const canCreate = !c.me?.team && !["closed", "ended", "cancelled"].includes(c.status);
@@ -64,43 +70,33 @@ function PlanView({ c, failed }: { c: CompetitionDetail; failed: boolean }) {
     <div className="rounded-lg border border-line bg-surface p-4">
       {failed && <p className="mb-2 text-[13px] text-bad">Chưa tải được độ phủ của đội bạn. Tải lại trang để thử lại.</p>}
       {!individual && (
-        <div className="mb-3 space-y-1">
-          <TopicPicker topics={c.topics} value={choice} onChange={setChoice} />
-          <p className="text-[12.5px] text-ink-3">Chỉ để gợi ý vai trò; đăng ký lĩnh vực vẫn theo thể lệ.</p>
+        <div className="mb-3">
+          <TopicPicker topics={c.topics} options={c.topic_options} value={choice} onChange={setChoice} />
         </div>
       )}
-      {q && error && <Note tone="bad">Chưa tải được vai trò cho lĩnh vực này. Thử chọn lại.</Note>}
-      <p className="text-[13px] text-ink-2">
-        {individual
-          ? "Thi cá nhân: một người đảm nhận cả vai trò dưới đây."
-          : plan.size
-            ? <>Đội {plan.size} người, tính cả trưởng nhóm: {plan.roles.length} vai trò{plan.open_seats ? `, ${plan.open_seats} chỗ linh hoạt` : ""}.</>
-            : <>Thể lệ chưa nêu số người; {plan.roles.length} vai trò gợi ý.</>}
-      </p>
-      <div aria-busy={Boolean(q && isLoading)} className={`${axes.length >= 3 ? "mt-3 grid items-center gap-4 sm:grid-cols-[minmax(0,300px)_1fr]" : "mt-3"} transition-opacity duration-[var(--motion-reveal)] ${q && isLoading ? "opacity-60" : ""}`}>
-        {axes.length >= 3 && <Radar axes={axes} />}
-        <ul className="space-y-2.5">
-          {plan.roles.map((r) => {
-            const key = r.skills.filter((s) => s.importance !== "nice").map((s) => s.name);
-            return (
-              <li key={r.key} className="text-sm">
-                <p className="font-medium text-ink">
-                  {r.title}
-                  {r.from_topic && <span className="ml-1.5 text-[12.5px] font-normal text-brand-ink">theo lĩnh vực</span>}
-                </p>
-                {key.length > 0 && <p className="text-[13px] text-ink-3">{key.join(" · ")}</p>}
-              </li>
-            );
-          })}
-        </ul>
+      {!fresh && error && <Note tone="bad">Chưa tải được vai trò cho lĩnh vực này. Thử chọn lại.</Note>}
+      <div aria-busy={stale && !error} className={`transition-opacity duration-[var(--motion-reveal)] ${stale ? "opacity-60" : ""}`}>
+        <p className="text-[13px] text-ink-2">{individual ? "Thi cá nhân" : planSummary(plan)}</p>
+        {/* A new set of roles fades in (no movement under reduced motion); the axes never carry values here. */}
+        <div key={axes.map((a) => a.key).join("|")} className={`animate-in ${axes.length >= 3 ? "mt-3 grid items-center gap-4 sm:grid-cols-[minmax(0,300px)_1fr]" : "mt-3"}`}>
+          {axes.length >= 3 && <Radar axes={axes} />}
+          <ul className="space-y-2.5">
+            {plan.roles.map((r) => {
+              const key = r.skills.filter((s) => s.importance !== "nice").map((s) => s.name);
+              return (
+                <li key={r.key} className="text-sm">
+                  <p className="font-medium text-ink">
+                    {r.title}
+                    {r.slots > 1 && <span className="tabular ml-1.5 text-[12.5px] font-normal text-ink-3">× {r.slots}</span>}
+                    {r.from_topic && <span className="ml-1.5 text-[12.5px] font-normal text-brand-ink">theo lĩnh vực</span>}
+                  </p>
+                  {key.length > 0 && <p className="text-[13px] text-ink-3">{key.join(" · ")}</p>}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
       </div>
-      <details className="mt-3 text-[12.5px] text-ink-3">
-        <summary className="cursor-pointer select-none hover:text-ink">Cách CoNexus gợi ý</summary>
-        <p className="mt-1.5 leading-relaxed">
-          Vai trò lấy từ thể loại cuộc thi và kỹ năng thể lệ yêu cầu; lĩnh vực đã chọn thêm chuyên môn tương ứng. Trưởng nhóm cũng
-          đảm nhận một vai trò, nên đội N người có tối đa N vai trò. Đây là gợi ý, không phải yêu cầu của ban tổ chức.
-        </p>
-      </details>
       {canCreate && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <ButtonLink href={`/teams/new?competition=${c.slug}${q ? `&${q}` : ""}`} variant="secondary" size="sm">Tạo đội với các vai trò này</ButtonLink>
@@ -187,13 +183,20 @@ export function Radar({ axes }: { axes: Axis[] }) {
   });
   const minY = Math.min(-R, ...labels.map((l) => l.top - (l.crown && l.anchor === "middle" ? 28 : 12))) - 4;
   const maxY = Math.max(...axes.map((_, i) => at(i, R)[1]), ...labels.map((l) => l.top + (l.lines.length - 1) * 13 + 4)) + 4;
+  // Widen the box for long side labels ("Chuyên môn môi trường & năng lượng") instead of clipping them; ~6.6px a character.
+  const spans = labels.map((l) => {
+    const w = Math.max(...l.lines.map((t) => t.length)) * 6.6;
+    return l.anchor === "start" ? [l.x - (l.crown ? 16 : 0), l.x + w] : l.anchor === "end" ? [l.x - w, l.x + (l.crown ? 16 : 0)] : [l.x - w / 2, l.x + w / 2];
+  });
+  const minX = Math.min(0, ...spans.map(([a]) => a - 4));
+  const maxX = Math.max(W, ...spans.map(([, b]) => b + 4));
   const lead = (a: Axis) => (a.crown ? " (trưởng nhóm)" : "");
   const label = valued
     ? `Biểu đồ độ phủ theo vai trò: ${axes.map((a) => `${a.label}${lead(a)} ${pct(a.value ?? 0)}`).join(", ")}`
     : `Các vai trò gợi ý: ${axes.map((a) => a.label).join(", ")}`;
 
   return (
-    <svg viewBox={`0 ${minY} ${W} ${maxY - minY}`} className="mx-auto w-full max-w-[340px]" role="img" aria-label={label}>
+    <svg viewBox={`${minX} ${minY} ${maxX - minX} ${maxY - minY}`} className="mx-auto w-full max-w-[340px]" role="img" aria-label={label}>
       {[0.25, 0.5, 0.75, 1].map((f) => (
         <polygon key={f} points={ring(f)} fill="none" stroke="var(--line)" strokeWidth={1} />
       ))}

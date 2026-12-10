@@ -117,7 +117,9 @@ export type CompetitionDetail = CompetitionCard & {
   eligibility_rules: { kind: string; params: Record<string, unknown>; raw_text: string | null; origin: string }[];
   /** Topics the page lists (tracks, fields, categories), read with provenance; null when it lists none. */
   topics?: TopicList | null;
-  /** Roles for a team of the rules' maximum size with no topic chosen. */
+  /** Topics to offer for a team, the default first; see TopicOptions. */
+  topic_options?: TopicOptions;
+  /** Roles for a team of the rules' maximum size on the default topic (none when nothing is offered). */
   role_plan?: RolePlan;
   suggested_roles: { role_key: string; name: string; name_en: string; origin: string; rationale: string | null; skills: { slug: string; name: string; importance: string }[] }[];
   skill_requirements: { skill_id: number; name: string; importance: string; origin: string; evidence: string | null }[];
@@ -135,8 +137,16 @@ export type CompetitionDetail = CompetitionCard & {
 };
 
 export type TopicList = { kind: "tracks" | "suggested"; open: boolean; items: { key: string; name: string; detail: string | null }[] };
-/** A team's topic. "official": a listed track; "suggested": a direction the organizer only recommends; "custom": the team's own. */
-export type Topic = { key: string; name: string; source: "official" | "suggested" | "custom" };
+/**
+ * A team's topic. "official": a listed track; "suggested": a direction the organizer only recommends; "conexus": a
+ * direction CoNexus read from a competition that lists none; "custom": the team's own.
+ */
+export type Topic = { key: string; name: string; source: "official" | "suggested" | "conexus" | "custom" };
+/**
+ * Why the first option is the default. "profile": it fits the viewer's skills or major; "competition": the
+ * competition's title or overview names it; "open": an open track; "order": nothing decided, the organizer's first.
+ */
+export type TopicOptions = { options: Topic[]; default: string | null; basis: "profile" | "competition" | "open" | "order" | null };
 export type PlannedRole = {
   key: string; role_key: string | null; title: string; slots: number; from_topic: boolean; why: string[];
   skills: { skill_id: number; name: string | null; importance: string }[];

@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import useSWR from "swr";
 
-import { choiceQuery, TopicPicker, type TopicChoice } from "@/components/hub/topic-picker";
+import { choiceQuery, effectiveChoice, planMatches, planSummary, TopicPicker, type TopicChoice } from "@/components/hub/topic-picker";
 import { RequireLogin } from "@/components/require-login";
 import { Button, Checkbox, EmptyState, Field, Input, Note, Panel, Select, Textarea } from "@/components/ui";
 import { apiSend } from "@/lib/api";
@@ -19,13 +19,18 @@ function NewTeam() {
   const { data: comp, error } = useSWR<CompetitionDetail>(slug ? `/api/competitions/${slug}` : null);
   const [formState, setForm] = useState({ name: "", idea: "", looking_for: "", max_members: null as number | null, visibility: "public", preferred_work_mode: "any", use_suggested_roles: true });
   const form = { ...formState, max_members: formState.max_members ?? comp?.team_max ?? 4 };
-  // The topic chosen on the competition page comes along; the plan follows topic and size as they change.
-  const [topic, setTopic] = useState<TopicChoice>(() => (params.get("topic") ? { key: params.get("topic")! } : params.get("custom") ? { custom: params.get("custom")! } : null));
+  // The topic chosen on the competition page comes along; opened directly, the competition's default applies. A key
+  // the competition no longer offers falls back to the default instead of an empty select.
+  const [picked, setTopic] = useState<TopicChoice>(() => (params.get("topic") ? { key: params.get("topic")! } : params.get("custom") ? { custom: params.get("custom")! } : null));
+  const known = !picked || !("key" in picked) || Boolean(comp?.topic_options?.options.some((o) => o.key === picked.key));
+  const topic = comp?.team_max === 1 ? null : effectiveChoice(known ? picked : null, comp?.topic_options);
   const [ownerRole, setOwnerRole] = useState("");
   const q = choiceQuery(topic);
   const { data: plan } = useSWR<RolePlan>(slug && comp && form.use_suggested_roles ? `/api/competitions/${slug}/role-plan?size=${form.max_members}${q ? `&${q}` : ""}` : null, { keepPreviousData: true });
+  // While the plan for a new topic or size loads, the last one is shown dimmed and cannot be submitted.
+  const planReady = planMatches(plan, topic) && plan.size === (comp?.team_max === 1 ? 1 : form.max_members);
   const planRoles = plan?.roles ?? [];
-  const ownerRoleValid = planRoles.some((r) => r.key === ownerRole);
+  const ownerRoleValid = planReady && planRoles.some((r) => r.key === ownerRole);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -87,26 +92,24 @@ function NewTeam() {
           </div>
           {comp && comp.team_max !== 1 && (
             <div className="space-y-1.5">
-              <TopicPicker stacked topics={comp.topics} value={topic} onChange={setTopic} />
-              <p className="text-[13px] text-ink-3">Thành viên thấy lĩnh vực này; chỉ bạn đổi được. Đăng ký lĩnh vực với ban tổ chức vẫn theo thể lệ.</p>
+              <TopicPicker stacked topics={comp.topics} options={comp.topic_options} value={known ? picked : null} onChange={setTopic} />
+              <p className="text-[13px] text-ink-3">Cả đội thấy, chỉ bạn đổi được. Không thay cho đăng ký với ban tổ chức.</p>
             </div>
           )}
-          <Checkbox checked={form.use_suggested_roles} onChange={(e) => setForm({ ...formState, use_suggested_roles: e.target.checked })} label="Bắt đầu với vai trò gợi ý cho cuộc thi" description="Bạn có thể chỉnh sửa vai trò và kỹ năng cần tuyển sau khi tạo đội." />
+          <Checkbox checked={form.use_suggested_roles} onChange={(e) => setForm({ ...formState, use_suggested_roles: e.target.checked })} label="Bắt đầu với vai trò gợi ý" description="Sửa được sau khi tạo đội." />
           {form.use_suggested_roles && planRoles.length > 0 && (
-            <div className="rounded-md border border-line p-3">
-              <p className="text-[13px] text-ink-2">
-                {planRoles.length} vai trò cho đội {form.max_members} người, tính cả bạn{plan?.open_seats ? `; ${plan.open_seats} chỗ để linh hoạt` : ""}:
-              </p>
-              <p className="mb-3 mt-1 text-sm text-ink">{planRoles.map((r) => r.title).join(" · ")}</p>
-              <Field label="Vai trò của bạn" htmlFor="own" optional hint="Trưởng nhóm cũng đảm nhận một vai trò. Có thể đổi sau trong trang đội.">
-                <Select id="own" value={ownerRoleValid ? ownerRole : ""} onChange={(e) => setOwnerRole(e.target.value)}>
+            <div aria-busy={!planReady} className={`rounded-md border border-line p-3 transition-opacity duration-[var(--motion-reveal)] ${planReady ? "" : "opacity-60"}`}>
+              <p className="text-[13px] text-ink-2">{planSummary(plan!)}, tính cả bạn:</p>
+              <p className="mb-3 mt-1 text-sm text-ink">{planRoles.map((r) => (r.slots > 1 ? `${r.title} × ${r.slots}` : r.title)).join(" · ")}</p>
+              <Field label="Vai trò của bạn" htmlFor="own" optional hint="Đổi được trong trang đội.">
+                <Select id="own" value={ownerRoleValid ? ownerRole : ""} disabled={!planReady} onChange={(e) => setOwnerRole(e.target.value)}>
                   <option value="">Chưa chọn</option>
                   {planRoles.map((r) => <option key={r.key} value={r.key}>{r.title}</option>)}
                 </Select>
               </Field>
             </div>
           )}
-          <div className="flex justify-end"><Button type="submit" loading={busy} disabled={!form.name.trim()}>Tạo đội</Button></div>
+          <div className="flex justify-end"><Button type="submit" loading={busy} disabled={!form.name.trim() || (form.use_suggested_roles && !planReady)}>Tạo đội</Button></div>
         </form>
       </Panel>
     </div>

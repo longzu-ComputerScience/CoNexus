@@ -162,7 +162,7 @@ def get_detail(
     slug: str, compact: bool = False, db: Session = Depends(get_db), viewer: User | None = Depends(optional_user)
 ):
     c = get_competition(db, slug, viewer)
-    out = detail(db, c, compact=compact)
+    out = detail(db, c, compact=compact, viewer_id=viewer.id if viewer else None)
     if viewer:
         interest = db.get(CompetitionInterest, (viewer.id, c.id))
         watch = db.get(Watch, (viewer.id, c.id))

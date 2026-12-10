@@ -173,15 +173,28 @@ def plan_payload(plan: Plan, names: dict[int, str], importance_of: dict[float, s
 CUSTOM_MAX = 80
 
 
+def _item_key(item: dict) -> str:
+    return item.get("key") or topic_key(item["name"])  # lists read before "Open Track" got a key
+
+
+CONEXUS = "conexus:"  # key prefix of a direction CoNexus reads from the competition (topic_options)
+
+
 def resolve_topic(comp: Competition, key: str | None = None, custom: str | None = None) -> dict | None:
     """A team topic from the competition's listed topics (by key) or the user's own wording; None for no topic.
 
     Listed topics keep their kind: an organizer's track is "official", a direction it only suggests is "suggested".
-    Choosing one records what the team works on; it does not mean the team registered for that track.
+    Choosing one records what the team works on; it does not mean the team registered for that track. A CoNexus
+    direction ("conexus:<domain>", from topic_options) is named after its domain, so the plan reads the same domain.
     """
+    if key and key.startswith(CONEXUS):
+        dom = next((d for d in load_taxonomy().topic_domains if d.key == key[len(CONEXUS) :]), None)
+        if dom is None:
+            raise AppError(422, "unknown_topic", "Cuộc thi không có lĩnh vực này.")
+        return {"key": key, "name": dom.name_vi, "source": "conexus"}
     if key:
         listed = comp.topics or {}
-        item = next((i for i in listed.get("items", []) if i.get("key") == key), None)
+        item = next((i for i in listed.get("items", []) if _item_key(i) == key), None)
         if item is None:
             raise AppError(422, "unknown_topic", "Cuộc thi không có lĩnh vực này.")
         source = "suggested" if listed.get("kind") == "suggested" else "official"
@@ -197,7 +210,121 @@ def resolve_topic(comp: Competition, key: str | None = None, custom: str | None 
 IMPORTANCE_OF = {3.0: "critical", 2.0: "important", 1.0: "nice"}
 
 
-def plan_json(db: Session, comp: Competition, topic: dict | None, size: int | None = None) -> dict:
-    plan = plan_roles(db, comp, topic=topic["name"] if topic else None, size=size)
+def plan_json(
+    db: Session, comp: Competition, topic: dict | None, size: int | None = None, reqs: list | None = None
+) -> dict:
+    plan = plan_roles(db, comp, topic=topic["name"] if topic else None, size=size, reqs=reqs)
     names = skill_names(db, {s for p in plan.roles for s in p.role.skills})
     return {"topic": topic, **plan_payload(plan, names, IMPORTANCE_OF)}
+
+
+# ------------------------------------------------------------------------------------------------ default topic
+# A team page opens on one topic instead of a blank "general" choice. Which listed topic, from evidence only:
+#   profile      the viewer's skill evidence or major fits one topic's domains better than any other;
+#   open         else an open track, which commits to nothing;
+#   order        else the organizer's first topic, not presented as a recommendation.
+# The competition's own text does not rank listed topics: an organizer presents its tracks as equals, and on the
+# catalog the only track it singled out came from "Bộ Giáo dục và Đào tạo", the ministry, not an education track.
+# A competition without a topic list gets CoNexus directions: the domains its title names or its overview mentions
+# three times or more (deliverables and judging describe formats, not subjects). They are CoNexus's reading, never
+# official tracks, and none are offered when nothing qualifies; the plan then follows the rules alone.
+
+MAX_DIRECTIONS = 4
+_FIELDS = (("title", 3), ("overview", 1))  # the summary mostly repeats the overview: counting both doubles a sentence
+
+
+def _count(text: str, word: str) -> int:
+    w = _words(word.rstrip("*")).strip()
+    return text.count(f" {w}") if word.endswith("*") else text.count(f" {w} ")
+
+
+def _mentions(text: str, dom: TopicDomain) -> int:
+    t = _words(text)
+    for u in dom.unless:  # "cạnh tranh" is not a painting: drop the phrase, keep the rest of the text
+        t = t.replace(f" {_words(u).strip()} ", " ")
+    return sum(_count(t, w) for w in dom.words)
+
+
+def _emphasis(comp: Competition) -> dict[str, tuple[int, int]]:
+    """Per domain: (weighted mentions, title mentions) in the competition's own descriptive text."""
+    out = {}
+    for d in load_taxonomy().topic_domains:
+        per = {f: _mentions(getattr(comp, f) or "", d) for f, _ in _FIELDS}
+        score = sum(per[f] * w for f, w in _FIELDS)
+        if score:
+            out[d.key] = (score, per["title"])
+    return out
+
+
+def _profile_fit(db: Session, user_id) -> dict[str, float]:
+    """Per domain: how well the viewer's skill evidence (weight 0.35-1) and stated major fit it. Empty when the viewer
+    turned personalisation off."""
+    from conexus.models import Profile
+    from conexus.skills.profile import summarize
+
+    prof = db.get(Profile, user_id)
+    if prof is None or not prof.personalization_enabled:
+        return {}
+    tax = load_taxonomy()
+    have = {s.skill.slug: s.weight for s in summarize(db, user_id, include_hidden=False)}
+    major = _words(prof.major or "")
+    fit = {}
+    for d in tax.topic_domains:
+        slugs = [s for s, i in d.skills.items() if i != "nice"]
+        if not slugs and d.role in tax.roles:
+            slugs = [s for s, i in tax.roles[d.role].skills.items() if i == "critical"]
+        score = max((have.get(s, 0.0) for s in slugs), default=0.0)
+        if major.strip() and not any(_has(major, u) for u in d.unless) and any(_has(major, w) for w in d.words):
+            score += 0.6
+        if score:
+            fit[d.key] = score
+    return fit
+
+
+def _best(scores: list[float]) -> int | None:
+    """Index of the single highest positive score, or None on a tie or when nothing scores."""
+    top = max(scores, default=0)
+    return scores.index(top) if top > 0 and scores.count(top) == 1 else None
+
+
+def topic_options(db: Session, comp: Competition, viewer_id=None) -> dict:
+    """The topics to offer for a team on `comp`, the default first, and why it is the default (see above)."""
+    listed = comp.topics or {}
+    items = listed.get("items") or []
+    fit = _profile_fit(db, viewer_id) if viewer_id else {}
+    if items:
+        source = "suggested" if listed.get("kind") == "suggested" else "official"
+        opts = [{"key": _item_key(i), "name": i["name"], "source": source} for i in items]
+        doms = [topic_domains(o["name"]) for o in opts]
+        default, basis = None, None
+        for name, scores in (
+            ("profile", [max((fit.get(d, 0.0) for d in ds), default=0.0) for ds in doms]),
+            ("open", [1.0 if "open track" in fold(o["name"]) else 0.0 for o in opts]),
+        ):
+            default = _best(scores)
+            if default is not None:
+                basis = name
+                break
+        if default is None and opts:
+            default, basis = 0, "order"
+    else:
+        if comp.team_max == 1:
+            return {"options": [], "default": None, "basis": None}  # one person's craft; a topic adds no role
+        by_key = {d.key: d for d in load_taxonomy().topic_domains}
+        emph = _emphasis(comp)
+        # Named in the title, or mentioned three times in the overview ("cộng đồng" twice in a photo contest is prose).
+        found = [(score, k) for k, (score, title) in emph.items() if title or score >= 3]
+        found.sort(key=lambda x: (-x[0], list(by_key).index(x[1])))
+        found = found[:MAX_DIRECTIONS]
+        opts = [{"key": f"{CONEXUS}{k}", "name": by_key[k].name_vi, "source": "conexus"} for _, k in found]
+        default, basis = None, None
+        if opts:
+            default = _best([fit.get(k, 0.0) for _, k in found])
+            if default is not None:
+                basis = "profile"
+            else:
+                default = 0
+                basis = "competition" if _best([s for s, _ in found]) == 0 else "order"
+    if default is not None:
+        opts.insert(0, opts.pop(default))
+    return {"options": opts, "default": opts[0]["key"] if default is not None else None, "basis": basis}
