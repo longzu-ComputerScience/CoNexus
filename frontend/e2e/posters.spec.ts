@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { expect, test } from "@playwright/test";
 
-import { api, apiLogin } from "./helpers";
+import { api, staffLogin } from "./helpers";
 
 const HOST = "https://qa-posters.example/";
 const DIR = path.join(__dirname, "fixtures", "posters");
@@ -11,7 +11,7 @@ const DIR = path.join(__dirname, "fixtures", "posters");
 type Admin = { id: string; slug: string; image_record: { url: string | null } | null };
 
 test("a cleared poster shows whole on the card and opens from the header; broken images keep the layout", async ({ page, browser }) => {
-  await apiLogin(page.request, "admin@example.com");
+  await staffLogin(page.request, "admin@example.com");
   const list = await api<{ items: { id: string; slug: string }[] }>(page.request, "GET", "/api/competitions?page_size=50&status=all");
   // Only a competition with no image record at all, so removing the test poster restores it exactly.
   let target: Admin | null = null;
@@ -133,7 +133,7 @@ async function worstHeaderContrast(p: import("@playwright/test").Page) {
 }
 
 test("header text keeps WCAG AA contrast over any poster, in light and dark", async ({ page, browser }) => {
-  await apiLogin(page.request, "admin@example.com");
+  await staffLogin(page.request, "admin@example.com");
   const list = await api<{ items: { id: string; slug: string }[] }>(page.request, "GET", "/api/competitions?page_size=50&status=all");
   let target: Admin | null = null;
   for (const c of list.items) {
@@ -168,7 +168,7 @@ test("header text keeps WCAG AA contrast over any poster, in light and dark", as
 });
 
 test("a card's poster moves into the competition header, and not under reduced motion", async ({ page, browser }) => {
-  await apiLogin(page.request, "admin@example.com");
+  await staffLogin(page.request, "admin@example.com");
   const list = await api<{ items: { id: string; slug: string }[] }>(page.request, "GET", "/api/competitions?page_size=50&status=all");
   let target: Admin | null = null;
   for (const c of list.items) {

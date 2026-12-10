@@ -267,7 +267,7 @@ def test_composer_and_optimizer_endpoints(make_user, competition):
 
 def test_admin_endpoints_require_role(make_user):
     student = make_user("Student")
-    assert student.get("/api/admin/overview").status_code == 403
+    assert student.get("/api/admin/overview").status_code == 401  # a site session is not a portal session
     mod = make_user("Mod", role="moderator")
     assert mod.get("/api/admin/overview").status_code == 200
     assert mod.get("/api/admin/users").status_code == 403  # admin only

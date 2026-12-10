@@ -103,31 +103,43 @@ def authenticate(db: Session, email: str, password: str) -> User:
     return user
 
 
-def start_session(db: Session, user: User, user_agent: str | None) -> str:
+def _lifetimes(realm: str) -> tuple[timedelta, timedelta | None]:
+    """(idle lifetime, absolute lifetime) of a session. Staff sessions are short and capped; site sessions slide."""
+    s = get_settings()
+    if realm == "staff":
+        return timedelta(hours=s.staff_session_idle_hours), timedelta(hours=s.staff_session_max_hours)
+    return timedelta(days=s.session_ttl_days), None
+
+
+def start_session(db: Session, user: User, user_agent: str | None, realm: str = "user") -> str:
     token = new_token()
     db.add(
         UserSession(
             token_hash=token_hash(token),
             user_id=user.id,
             user_agent=(user_agent or "")[:300],
-            expires_at=utcnow() + timedelta(days=get_settings().session_ttl_days),
+            expires_at=utcnow() + _lifetimes(realm)[0],
+            realm=realm,
         )
     )
     return token
 
 
-def end_session(db: Session, token: str) -> None:
-    db.execute(delete(UserSession).where(UserSession.token_hash == token_hash(token)))
+def end_session(db: Session, token: str, realm: str = "user") -> None:
+    """Ends that one session, and only if it belongs to the realm whose cookie carried it."""
+    db.execute(delete(UserSession).where(UserSession.token_hash == token_hash(token), UserSession.realm == realm))
 
 
-def user_for_session(db: Session, token: str) -> User | None:
+def user_for_session(db: Session, token: str, realm: str = "user") -> User | None:
+    """The account behind a live session of this realm. A token of the other realm is not a session here."""
     sess = db.get(UserSession, token_hash(token))
     now = utcnow()
-    if sess is None or sess.expires_at < now:
+    if sess is None or sess.realm != realm or sess.expires_at < now:
         return None
+    idle, cap = _lifetimes(realm)
     if now - sess.last_seen_at > timedelta(minutes=10):
         sess.last_seen_at = now
-        sess.expires_at = now + timedelta(days=get_settings().session_ttl_days)
+        sess.expires_at = now + idle if cap is None else min(now + idle, sess.created_at + cap)
         db.commit()
     user = db.get(User, sess.user_id)
     return user if user and user.status == "active" else None

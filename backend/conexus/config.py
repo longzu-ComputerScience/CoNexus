@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     rate_limits_enabled: bool = True
     session_ttl_days: int = 30
     session_cookie_name: str = "conexus_session"
+    # The admin portal signs in separately (its own cookie and session realm), for less time.
+    staff_session_cookie_name: str = "conexus_staff"
+    staff_session_idle_hours: int = 4
+    staff_session_max_hours: int = 24
     cookie_secure: bool = False
 
     # Whether actions that reach other people (team invitations, the teammate pool, submissions, organizer claims) wait

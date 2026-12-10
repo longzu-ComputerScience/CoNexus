@@ -16,6 +16,12 @@ export async function apiLogin(request: APIRequestContext, email: string) {
   expect(r.ok()).toBeTruthy();
 }
 
+/** Signs in to the admin portal (its own session, separate from the site's) for staff API calls. */
+export async function staffLogin(request: APIRequestContext, email: string) {
+  const r = await request.post("/api/admin/auth/login", { headers: API, data: { email, password: FIXTURE_PASSWORD } });
+  expect(r.ok()).toBeTruthy();
+}
+
 export async function api<T>(request: APIRequestContext, method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE", path: string, data?: unknown): Promise<T> {
   const r = await request.fetch(path, { method, headers: API, data });
   expect(r.ok(), `${method} ${path} -> ${r.status()} ${await r.text()}`).toBeTruthy();

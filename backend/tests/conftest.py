@@ -116,6 +116,11 @@ def make_user(app):
             with session_factory()() as db:
                 db.get(User, uuid.UUID(api.user["id"])).role = role
                 db.commit()
+            if role in ("moderator", "admin"):
+                # Staff work in the admin portal, which has its own sign-in; the same client keeps both sessions,
+                # like one browser signed in to the site and the portal.
+                r = api.client.post("/api/admin/auth/login", json={"email": api.email, "password": PASSWORD})
+                assert r.status_code == 200, r.text
         return api
 
     return _make

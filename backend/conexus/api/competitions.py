@@ -11,7 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from conexus.api.deps import ROLE_RANK, current_user, optional_user, verification_pending, verified_user
+from conexus.api.deps import current_user, optional_staff, optional_user, verification_pending, verified_user
 from conexus.competitions.views import card, counts, detail, poster_version, provenance
 from conexus.db import get_db
 from conexus.errors import AppError, not_found
@@ -42,14 +42,14 @@ from conexus.skills.taxonomy import load_taxonomy
 router = APIRouter(prefix="/api", tags=["competitions"])
 
 
-def get_competition(db: Session, slug: str, viewer: User | None = None) -> Competition:
+def get_competition(db: Session, slug: str, viewer: User | None = None, staff: User | None = None) -> Competition:
+    """A public competition, or an unpublished one for its organizer (site session) or a staff member previewing it
+    (the admin portal's session, passed only by read endpoints)."""
     c = db.scalar(select(Competition).where(Competition.slug == slug))
     if c is None:
         raise not_found("Không tìm thấy cuộc thi")
     if c.publication_state not in ("published", "disputed"):
-        privileged = viewer is not None and (
-            ROLE_RANK[viewer.role] >= ROLE_RANK["moderator"] or c.managed_by_user_id == viewer.id
-        )
+        privileged = staff is not None or (viewer is not None and c.managed_by_user_id == viewer.id)
         if not privileged:
             raise not_found("Không tìm thấy cuộc thi")
     return c
@@ -159,9 +159,13 @@ def list_competitions(
 
 @router.get("/competitions/{slug}")
 def get_detail(
-    slug: str, compact: bool = False, db: Session = Depends(get_db), viewer: User | None = Depends(optional_user)
+    slug: str,
+    compact: bool = False,
+    db: Session = Depends(get_db),
+    viewer: User | None = Depends(optional_user),
+    staff: User | None = Depends(optional_staff),
 ):
-    c = get_competition(db, slug, viewer)
+    c = get_competition(db, slug, viewer, staff)
     out = detail(db, c, compact=compact, viewer_id=viewer.id if viewer else None)
     if viewer:
         interest = db.get(CompetitionInterest, (viewer.id, c.id))
@@ -231,19 +235,24 @@ def role_plan(
     size: int | None = Query(default=None, ge=1, le=20),
     db: Session = Depends(get_db),
     viewer: User | None = Depends(optional_user),
+    staff: User | None = Depends(optional_staff),
 ):
     """Roles for a team on one of the listed topics, the viewer's own topic, or none (the general plan)."""
-    c = get_competition(db, slug, viewer)
+    c = get_competition(db, slug, viewer, staff)
     if size and c.team_max and size > c.team_max:
         size = c.team_max
     return plan_json(db, c, resolve_topic(c, topic, custom), size)
 
 
 @router.get("/competitions/{slug}/provenance")
-def get_provenance(slug: str, db: Session = Depends(get_db), viewer: User | None = Depends(optional_user)):
-    c = get_competition(db, slug, viewer)
-    full = viewer is not None and ROLE_RANK[viewer.role] >= ROLE_RANK["moderator"]
-    return {"fields": provenance(db, c, include_candidates=full)}
+def get_provenance(
+    slug: str,
+    db: Session = Depends(get_db),
+    viewer: User | None = Depends(optional_user),
+    staff: User | None = Depends(optional_staff),
+):
+    c = get_competition(db, slug, viewer, staff)
+    return {"fields": provenance(db, c, include_candidates=staff is not None)}
 
 
 @router.get("/competitions/{slug}/eligibility")

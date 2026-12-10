@@ -61,8 +61,14 @@ class User(Base):
     profile: Mapped["Profile"] = relationship(back_populates="user", uselist=False, cascade="all, delete-orphan")
 
 
+# Two sign-in realms on the same accounts: the site ("user") and the admin portal ("staff"). A session belongs to one
+# realm, with its own cookie; a token from one is never accepted by the other.
+SESSION_REALMS = ("user", "staff")
+
+
 class UserSession(Base):
     __tablename__ = "user_sessions"
+    __table_args__ = (choice("realm", SESSION_REALMS),)
 
     # SHA-256 of the opaque cookie token; the raw token never touches the database.
     token_hash: Mapped[bytes] = mapped_column(LargeBinary(32), primary_key=True)
@@ -71,6 +77,7 @@ class UserSession(Base):
     last_seen_at: Mapped[datetime] = ts_created()
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     user_agent: Mapped[str | None] = mapped_column(String(300))
+    realm: Mapped[str] = mapped_column(String(8), default="user", server_default="user")
 
 
 IDENTITY_PROVIDERS = ("google",)

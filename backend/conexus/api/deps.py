@@ -41,8 +41,27 @@ def verified_user(user: User = Depends(current_user)) -> User:
     return user
 
 
+STAFF = "moderator"  # the lowest role that may use the admin portal
+
+
+def optional_staff(request: Request, db: Session = Depends(get_db)) -> User | None:
+    """The staff member signed in to the admin portal: a live session of the staff realm, from the portal's own cookie,
+    whose account still holds a staff role. Never the site session, whoever it belongs to."""
+    token = request.cookies.get(get_settings().staff_session_cookie_name)
+    if not token:
+        return None
+    user = user_for_session(db, token, realm="staff")
+    return user if user is not None and ROLE_RANK[user.role] >= ROLE_RANK[STAFF] else None
+
+
 def require_role(minimum: str) -> Callable[[User], User]:
-    def dep(user: User = Depends(current_user)) -> User:
+    """Admin API guard: the portal's staff session, at least `minimum`. A site session is not accepted."""
+    if ROLE_RANK[minimum] < ROLE_RANK[STAFF]:
+        raise ValueError("require_role is for staff roles")
+
+    def dep(user: User | None = Depends(optional_staff)) -> User:
+        if user is None:
+            raise AppError(401, "unauthorized", "Vui lòng đăng nhập trang quản trị.")
         if ROLE_RANK[user.role] < ROLE_RANK[minimum]:
             raise forbidden()
         return user

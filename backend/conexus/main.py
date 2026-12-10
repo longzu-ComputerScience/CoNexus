@@ -92,6 +92,7 @@ def _origin(url: str) -> str:
 for module in (auth, me, reference, competitions, teams, social, github, organizer, admin, insights, assistant):
     app.include_router(module.router)
 app.include_router(insights.public)
+app.include_router(auth.staff_router)
 
 if get_settings().server_timing:
     if get_settings().env == "production":

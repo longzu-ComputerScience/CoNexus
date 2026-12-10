@@ -7,14 +7,27 @@ import type { Me } from "./types";
 const API = process.env.CONEXUS_API_INTERNAL_URL ?? "http://127.0.0.1:8010";
 const RANK = { student: 0, organizer: 1, moderator: 2, admin: 3 } as const;
 
-/** The signed-in user as the API sees them, or null (no cookie, expired or revoked session). */
-export async function currentUser(): Promise<Me | null> {
-  const session = (await cookies()).get("conexus_session")?.value;
-  if (!session) return null;
-  const res = await fetch(`${API}/api/auth/me`, { headers: { cookie: `conexus_session=${session}` }, cache: "no-store" });
+/** Cookie names of the two sign-in realms; the API never accepts one realm's token in the other's place. */
+export const SITE_COOKIE = "conexus_session";
+export const STAFF_COOKIE = "conexus_staff";
+
+async function whoAmI(cookie: string, path: string): Promise<Me | null> {
+  const token = (await cookies()).get(cookie)?.value;
+  if (!token) return null;
+  const res = await fetch(`${API}${path}`, { headers: { cookie: `${cookie}=${token}` }, cache: "no-store" });
   if (res.status === 401) return null;
-  if (!res.ok) throw new Error(`API /api/auth/me failed with ${res.status}`);
+  if (!res.ok) throw new Error(`API ${path} failed with ${res.status}`);
   return ((await res.json()) as { user: Me }).user;
+}
+
+/** The person signed in to the site, or null (no cookie, expired or revoked session). */
+export function currentUser(): Promise<Me | null> {
+  return whoAmI(SITE_COOKIE, "/api/auth/me");
+}
+
+/** The staff member signed in to the admin portal (its own session, independent of the site's), or null. */
+export function currentStaff(): Promise<Me | null> {
+  return whoAmI(STAFF_COOKIE, "/api/admin/auth/me");
 }
 
 export function atLeast(me: Me | null, role: Me["role"]): boolean {
