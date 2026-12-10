@@ -1,0 +1,1092 @@
+{
+  "split": "validation",
+  "method": "rules-topics-v1",
+  "summary": {
+    "rules": {
+      "pages": 12,
+      "positive_pages": 8,
+      "detected": 8,
+      "false_lists_on_negative_pages": 0,
+      "items": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 36,
+        "fp": 0,
+        "fn": 0
+      },
+      "exact_lists": 8,
+      "kind_correct": 8,
+      "open_correct": 8
+    },
+    "semantic_quotes": {
+      "pages": 12,
+      "positive_pages": 8,
+      "detected": 2,
+      "false_lists_on_negative_pages": 0,
+      "items": {
+        "precision": 0.7,
+        "recall": 0.194,
+        "f1": 0.304,
+        "tp": 7,
+        "fp": 3,
+        "fn": 29
+      },
+      "exact_lists": 1,
+      "kind_correct": 2,
+      "open_correct": 2
+    },
+    "hybrid": {
+      "pages": 12,
+      "positive_pages": 8,
+      "detected": 8,
+      "false_lists_on_negative_pages": 0,
+      "items": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 36,
+        "fp": 0,
+        "fn": 0
+      },
+      "exact_lists": 8,
+      "kind_correct": 8,
+      "open_correct": 8
+    }
+  },
+  "domains": {
+    "items": 36,
+    "exact": 32,
+    "labels": {
+      "precision": 0.968,
+      "recall": 0.909,
+      "f1": 0.937,
+      "tp": 30,
+      "fp": 1,
+      "fn": 3
+    },
+    "misses": [
+      {
+        "key": "apac-aigc-2026",
+        "item": "Văn hóa châu Á – Thái Bình Dương và sức sống mới từ AI",
+        "gold": [
+          "culture",
+          "video"
+        ],
+        "pred": [
+          "culture"
+        ]
+      },
+      {
+        "key": "apac-aigc-2026",
+        "item": "Đổi mới công nghiệp và sức sáng tạo của thanh niên",
+        "gold": [
+          "manufacturing",
+          "video"
+        ],
+        "pred": [
+          "manufacturing"
+        ]
+      },
+      {
+        "key": "fio-wildlife-2027",
+        "item": "Birds in Their Environment",
+        "gold": [],
+        "pred": [
+          "sustainability"
+        ]
+      },
+      {
+        "key": "chon-nghe-video-2026",
+        "item": "Dịch vụ hiện đại và chăm sóc con người",
+        "gold": [
+          "health",
+          "tourism"
+        ],
+        "pred": [
+          "health"
+        ]
+      }
+    ]
+  },
+  "errors": [],
+  "rows": [
+    {
+      "key": "apac-aigc-2026",
+      "found": {
+        "rules": {
+          "kind": "tracks",
+          "open": false,
+          "items": [
+            {
+              "key": "van-hoa-chau-a-thai-binh-duong-va-suc-song-moi-tu-ai",
+              "name": "Văn hóa châu Á – Thái Bình Dương và sức sống mới từ AI",
+              "detail": "(亚太文脉 · AI焕新):Hình thức sản phẩm: Phim ngắn AI, hoạt hình, truyện ngắn AI, bộ ảnh sáng tạo và các sản phẩm truyền thông văn hóa."
+            },
+            {
+              "key": "doi-moi-cong-nghiep-va-suc-sang-tao-cua-thanh-nien",
+              "name": "Đổi mới công nghiệp và sức sáng tạo của thanh niên",
+              "detail": "(产业智变 · 青创赋能): Hình thức sản phẩm: Video quảng bá công nghệ, phim hoạt hình khoa học, mô phỏng kỹ thuật số và các sản phẩm sáng tạo công nghiệp."
+            },
+            {
+              "key": "ai-dong-hanh-cung-doi-song-cong-dong",
+              "name": "AI đồng hành cùng đời sống cộng đồng",
+              "detail": "(民生普惠 · AI同行): Hình thức sản phẩm: Video ngắn, poster, truyện tranh AI, sản phẩm truyền thông và các giải pháp sáng tạo vì cộng đồng."
+            }
+          ]
+        },
+        "semantic_quotes": {
+          "kind": "tracks",
+          "open": false,
+          "items": [
+            {
+              "key": "van-hoa-chau-a-thai-binh-duong-va-suc-song-moi-tu-ai",
+              "name": "Văn hóa châu Á – Thái Bình Dương và sức sống mới từ AI",
+              "detail": "(亚太文脉 · AI焕新):Hình thức sản phẩm: Phim ngắn AI, hoạt hình, truyện ngắn AI, bộ ảnh sáng tạo và các sản phẩm truyền thông văn hóa."
+            },
+            {
+              "key": "doi-moi-cong-nghiep-va-suc-sang-tao-cua-thanh-nien",
+              "name": "Đổi mới công nghiệp và sức sáng tạo của thanh niên",
+              "detail": "(产业智变 · 青创赋能): Hình thức sản phẩm: Video quảng bá công nghệ, phim hoạt hình khoa học, mô phỏng kỹ thuật số và các sản phẩm sáng tạo công nghiệp."
+            },
+            {
+              "key": "ai-dong-hanh-cung-doi-song-cong-dong",
+              "name": "AI đồng hành cùng đời sống cộng đồng",
+              "detail": "(民生普惠 · AI同行): Hình thức sản phẩm: Video ngắn, poster, truyện tranh AI, sản phẩm truyền thông và các giải pháp sáng tạo vì cộng đồng."
+            },
+            {
+              "key": "don-vi-to-chuc",
+              "name": "Đơn vị tổ chức",
+              "detail": "Hiệp hội Phát triển Thanh niên Châu Á – Thái Bình Dương (APYDA)."
+            },
+            {
+              "key": "co-co-hoi-nhan-giay-xac-nhan-hoat-dong-thuc-tien-tu-dai-hoc-",
+              "name": "Có cơ hội nhận giấy xác nhận hoạt động thực tiễn từ Đại học Hebron Malawi",
+              "detail": null
+            },
+            {
+              "key": "tac-pham-co-co-hoi-duoc-gioi-thieu-va-trung-bay-tren-cac-ken",
+              "name": "Tác phẩm có cơ hội được giới thiệu và trưng bày trên các kênh truyền thông chính thức của APYDA",
+              "detail": null
+            }
+          ]
+        },
+        "hybrid": {
+          "kind": "tracks",
+          "open": false,
+          "items": [
+            {
+              "key": "van-hoa-chau-a-thai-binh-duong-va-suc-song-moi-tu-ai",
+              "name": "Văn hóa châu Á – Thái Bình Dương và sức sống mới từ AI",
+              "detail": "(亚太文脉 · AI焕新):Hình thức sản phẩm: Phim ngắn AI, hoạt hình, truyện ngắn AI, bộ ảnh sáng tạo và các sản phẩm truyền thông văn hóa."
+            },
+            {
+              "key": "doi-moi-cong-nghiep-va-suc-sang-tao-cua-thanh-nien",
+              "name": "Đổi mới công nghiệp và sức sáng tạo của thanh niên",
+              "detail": "(产业智变 · 青创赋能): Hình thức sản phẩm: Video quảng bá công nghệ, phim hoạt hình khoa học, mô phỏng kỹ thuật số và các sản phẩm sáng tạo công nghiệp."
+            },
+            {
+              "key": "ai-dong-hanh-cung-doi-song-cong-dong",
+              "name": "AI đồng hành cùng đời sống cộng đồng",
+              "detail": "(民生普惠 · AI同行): Hình thức sản phẩm: Video ngắn, poster, truyện tranh AI, sản phẩm truyền thông và các giải pháp sáng tạo vì cộng đồng."
+            }
+          ]
+        }
+      },
+      "evidence": "Cuộc thi gồm 3 lĩnh vực sáng tạo chính: - Văn hóa châu Á – Thái Bình Dương và sức sống mới từ AI (亚太文脉 · AI焕新):Hình thức sản phẩm: Phim ngắn AI, hoạt hình, truyện ngắn AI, bộ ảnh sáng tạo và các sản phẩm truyền thông văn hóa. - Đổi mới công nghiệp và sức sáng tạo của thanh niên (",
+      "scores": {
+        "rules": {
+          "has": true,
+          "found": true,
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "exact": true,
+          "primary": true,
+          "kind_ok": true,
+          "open_ok": true
+        },
+        "semantic_quotes": {
+          "has": true,
+          "found": true,
+          "tp": 3,
+          "fp": 3,
+          "fn": 0,
+          "exact": false,
+          "primary": true,
+          "kind_ok": true,
+          "open_ok": true
+        },
+        "hybrid": {
+          "has": true,
+          "found": true,
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "exact": true,
+          "primary": true,
+          "kind_ok": true,
+          "open_ok": true
+        }
+      }
+    },
+    {
+      "key": "ai-agents-in-action-2027",
+      "found": {
+        "rules": {
+          "kind": "tracks",
+          "open": true,
+          "items": [
+            {
+              "key": "y-te-va-suc-khoe",
+              "name": "Y tế và Sức khỏe",
+              "detail": "Phát triển AI Agent hỗ trợ phân tích hình ảnh y khoa, dữ liệu bệnh lý và chẩn đoán đa phương thức."
+            },
+            {
+              "key": "tai-chinh-va-kinh-doanh",
+              "name": "Tài chính và Kinh doanh",
+              "detail": "Ứng dụng AI trong nghiên cứu thị trường, kiểm tra hồ sơ, giám sát giao dịch và tự động hóa quy trình nghiệp vụ."
+            },
+            {
+              "key": "giao-duc-va-van-hoa-sang-tao",
+              "name": "Giáo dục và Văn hóa sáng tạo",
+              "detail": "Phát triển sách tương tác đa ngôn ngữ, video giáo dục bằng AI, thiết kế bài giảng thông minh và sáng tạo nội dung văn hóa."
+            },
+            {
+              "name": "Open Track",
+              "detail": null
+            }
+          ]
+        },
+        "semantic_quotes": {
+          "kind": "tracks",
+          "open": true,
+          "items": [
+            {
+              "key": "y-te-va-suc-khoe",
+              "name": "Y tế và Sức khỏe",
+              "detail": "Phát triển AI Agent hỗ trợ phân tích hình ảnh y khoa, dữ liệu bệnh lý và chẩn đoán đa phương thức."
+            },
+            {
+              "key": "tai-chinh-va-kinh-doanh",
+              "name": "Tài chính và Kinh doanh",
+              "detail": "Ứng dụng AI trong nghiên cứu thị trường, kiểm tra hồ sơ, giám sát giao dịch và tự động hóa quy trình nghiệp vụ."
+            },
+            {
+              "key": "giao-duc-va-van-hoa-sang-tao",
+              "name": "Giáo dục và Văn hóa sáng tạo",
+              "detail": "Phát triển sách tương tác đa ngôn ngữ, video giáo dục bằng AI, thiết kế bài giảng thông minh và sáng tạo nội dung văn hóa."
+            },
+            {
+              "name": "Open Track",
+              "detail": null
+            }
+          ]
+        },
+        "hybrid": {
+          "kind": "tracks",
+          "open": true,
+          "items": [
+            {
+              "key": "y-te-va-suc-khoe",
+              "name": "Y tế và Sức khỏe",
+              "detail": "Phát triển AI Agent hỗ trợ phân tích hình ảnh y khoa, dữ liệu bệnh lý và chẩn đoán đa phương thức."
+            },
+            {
+              "key": "tai-chinh-va-kinh-doanh",
+              "name": "Tài chính và Kinh doanh",
+              "detail": "Ứng dụng AI trong nghiên cứu thị trường, kiểm tra hồ sơ, giám sát giao dịch và tự động hóa quy trình nghiệp vụ."
+            },
+            {
+              "key": "giao-duc-va-van-hoa-sang-tao",
+              "name": "Giáo dục và Văn hóa sáng tạo",
+              "detail": "Phát triển sách tương tác đa ngôn ngữ, video giáo dục bằng AI, thiết kế bài giảng thông minh và sáng tạo nội dung văn hóa."
+            },
+            {
+              "name": "Open Track",
+              "detail": null
+            }
+          ]
+        }
+      },
+      "evidence": "3. Bảng thi Cuộc thi tập trung vào ba lĩnh vực: - Y tế và Sức khỏe: Phát triển AI Agent hỗ trợ phân tích hình ảnh y khoa, dữ liệu bệnh lý và chẩn đoán đa phương thức. - Tài chính và Kinh doanh: Ứng dụng AI trong nghiên cứu thị trường, kiểm tra hồ sơ, giám sát giao dịch và tự động",
+      "scores": {
+        "rules": {
+          "has": true,
+          "found": true,
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "exact": true,
+          "primary": true,
+          "kind_ok": true,
+          "open_ok": true
+        },
+        "semantic_quotes": {
+          "has": true,
+          "found": true,
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "exact": true,
+          "primary": true,
+          "kind_ok": true,
+          "open_ok": true
+        },
+        "hybrid": {
+          "has": true,
+          "found": true,
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "exact": true,
+          "primary": true,
+          "kind_ok": true,
+          "open_ok": true
+        }
+      }
+    },
+    {
+      "key": "fio-wildlife-2027",
+      "found": {
+        "rules": {
+          "kind": "tracks",
+          "open": false,
+          "items": [
+            {
+              "key": "bird-portraits",
+              "name": "Bird Portraits",
+              "detail": null
+            },
+            {
+              "key": "birds-in-their-environment",
+              "name": "Birds in Their Environment",
+              "detail": null
+            },
+            {
+              "key": "birds-in-action",
+              "name": "Birds in Action",
+              "detail": null
+            },
+            {
+              "key": "artistic-vision-of-birds",
+              "name": "Artistic Vision of Birds",
+              "detail": null
+            },
+            {
+              "key": "young-photographers",
+              "name": "Young Photographers",
+              "detail": "(under 18)."
+            }
+          ]
+        },
+        "semantic_quotes": null,
+        "hybrid": {
+          "kind": "tracks",
+          "open": false,
+          "items": [
+            {
+              "key": "bird-portraits",
+              "name": "Bird Portraits",
+              "detail": null
+            },
+            {
+              "key": "birds-in-their-environment",
+              "name": "Birds in Their Environment",
+              "detail": null
+            },
+            {
+              "key": "birds-in-action",
+              "name": "Birds in Action",
+              "detail": null
+            },
+            {
+              "key": "artistic-vision-of-birds",
+              "name": "Artistic Vision of Birds",
+              "detail": null
+            },
+            {
+              "key": "young-photographers",
+              "name": "Young Photographers",
+              "detail": "(under 18)."
+            }
+          ]
+        }
+      },
+      "evidence": "- Categories: - C1 – Bird Portraits. - C2 – Birds in Their Environment. - C3 – Birds in Action.",
+      "scores": {
+        "rules": {
+          "has": true,
+          "found": true,
+          "tp": 5,
+          "fp": 0,
+          "fn": 0,
+          "exact": true,
+          "primary": true,
+          "kind_ok": true,
+          "open_ok": true
+        },
+        "semantic_quotes": {
+          "has": true,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 5,
+          "exact": false,
+          "primary": true
+        },
+        "hybrid": {
+          "has": true,
+          "found": true,
+          "tp": 5,
+          "fp": 0,
+          "fn": 0,
+          "exact": true,
+          "primary": true,
+          "kind_ok": true,
+          "open_ok": true
+        }
+      }
+    },
+    {
+      "key": "vhe-startup-2026",
+      "found": {
+        "rules": {
+          "kind": "tracks",
+          "open": true,
+          "items": [
+            {
+              "key": "cong-nghe-giao-duc",
+              "name": "Công nghệ giáo dục",
+              "detail": null
+            },
+            {
+              "key": "cong-nghe-thong-tin-chuyen-doi-so",
+              "name": "Công nghệ thông tin & Chuyển đổi số",
+              "detail": null
+            },
+            {
+              "key": "y-te-cham-soc-suc-khoe",
+              "name": "Y tế & Chăm sóc sức khỏe",
+              "detail": null
+            },
+            {
+              "key": "nong-nghiep-cong-nghe-cao",
+              "name": "Nông nghiệp công nghệ cao",
+              "detail": null
+            },
+            {
+              "key": "cong-nghiep-che-tao-san-xuat",
+              "name": "Công nghiệp – Chế tạo sản xuất",
+              "detail": null
+            },
+            {
+              "key": "moi-truong-phat-trien-ben-vung",
+              "name": "Môi trường & Phát triển bền vững",
+              "detail": null
+            },
+            {
+              "key": "du-lich-dich-vu",
+              "name": "Du lịch – Dịch vụ",
+              "detail": null
+            },
+            {
+              "key": "kinh-doanh-tao-tac-dong-xa-hoi",
+              "name": "Kinh doanh tạo tác động xã hội",
+              "detail": null
+            },
+            {
+              "key": "cong-nghiep-van-hoa-sang-tao",
+              "name": "Công nghiệp văn hóa & sáng tạo",
+              "detail": null
+            }
+          ]
+        },
+        "semantic_quotes": null,
+        "hybrid": {
+          "kind": "tracks",
+          "open": true,
+          "items": [
+            {
+              "key": "cong-nghe-giao-duc",
+              "name": "Công nghệ giáo dục",
+              "detail": null
+            },
+            {
+              "key": "cong-nghe-thong-tin-chuyen-doi-so",
+              "name": "Công nghệ thông tin & Chuyển đổi số",
+              "detail": null
+            },
+            {
+              "key": "y-te-cham-soc-suc-khoe",
+              "name": "Y tế & Chăm sóc sức khỏe",
+              "detail": null
+            },
+            {
+              "key": "nong-nghiep-cong-nghe-cao",
+              "name": "Nông nghiệp công nghệ cao",
+              "detail": null
+            },
+            {
+              "key": "cong-nghiep-che-tao-san-xuat",
+              "name": "Công nghiệp – Chế tạo sản xuất",
+              "detail": null
+            },
+            {
+              "key": "moi-truong-phat-trien-ben-vung",
+              "name": "Môi trường & Phát triển bền vững",
+              "detail": null
+            },
+            {
+              "key": "du-lich-dich-vu",
+              "name": "Du lịch – Dịch vụ",
+              "detail": null
+            },
+            {
+              "key": "kinh-doanh-tao-tac-dong-xa-hoi",
+              "name": "Kinh doanh tạo tác động xã hội",
+              "detail": null
+            },
+            {
+              "key": "cong-nghiep-van-hoa-sang-tao",
+              "name": "Công nghiệp văn hóa & sáng tạo",
+              "detail": null
+            }
+          ]
+        }
+      },
+      "evidence": "IV. LĨNH VỰC DỰ THI",
+      "scores": {
+        "rules": {
+          "has": true,
+          "found": true,
+          "tp": 9,
+          "fp": 0,
+          "fn": 0,
+          "exact": true,
+          "primary": true,
+          "kind_ok": true,
+          "open_ok": true
+        },
+        "semantic_quotes": {
+          "has": true,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 9,
+          "exact": false,
+          "primary": true
+        },
+        "hybrid": {
+          "has": true,
+          "found": true,
+          "tp": 9,
+          "fp": 0,
+          "fn": 0,
+          "exact": true,
+          "primary": true,
+          "kind_ok": true,
+          "open_ok": true
+        }
+      }
+    },
+    {
+      "key": "new-media-writing-2027",
+      "found": {
+        "rules": null,
+        "semantic_quotes": null,
+        "hybrid": null
+      },
+      "evidence": null,
+      "scores": {
+        "rules": {
+          "has": false,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "semantic_quotes": {
+          "has": false,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "hybrid": {
+          "has": false,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        }
+      }
+    },
+    {
+      "key": "thap-truc-trai-art-2027",
+      "found": {
+        "rules": {
+          "kind": "tracks",
+          "open": false,
+          "items": [
+            {
+              "key": "hoi-hoa",
+              "name": "Hội họa",
+              "detail": null
+            },
+            {
+              "key": "thu-phap",
+              "name": "Thư pháp",
+              "detail": null
+            },
+            {
+              "key": "nghe-thuat-ky-thuat-so",
+              "name": "Nghệ thuật kỹ thuật số",
+              "detail": null
+            },
+            {
+              "key": "tac-pham-ba-chieu",
+              "name": "Tác phẩm ba chiều",
+              "detail": null
+            }
+          ]
+        },
+        "semantic_quotes": null,
+        "hybrid": {
+          "kind": "tracks",
+          "open": false,
+          "items": [
+            {
+              "key": "hoi-hoa",
+              "name": "Hội họa",
+              "detail": null
+            },
+            {
+              "key": "thu-phap",
+              "name": "Thư pháp",
+              "detail": null
+            },
+            {
+              "key": "nghe-thuat-ky-thuat-so",
+              "name": "Nghệ thuật kỹ thuật số",
+              "detail": null
+            },
+            {
+              "key": "tac-pham-ba-chieu",
+              "name": "Tác phẩm ba chiều",
+              "detail": null
+            }
+          ]
+        }
+      },
+      "evidence": "3. Các hạng mục tác phẩm Chương trình tiếp nhận 4 nhóm tác phẩm chính: A. Hội họa - Tranh Trung Quốc: Tranh nhân vật, tranh phong cảnh, tranh hoa điểu; khuyến khích sử dụng bút pháp hội họa truyền thống. Kích thước không vượt quá 46 × 69 cm. - Hội họa tổng hợp: Hoạt hình, tranh m",
+      "scores": {
+        "rules": {
+          "has": true,
+          "found": true,
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "exact": true,
+          "primary": true,
+          "kind_ok": true,
+          "open_ok": true
+        },
+        "semantic_quotes": {
+          "has": true,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 4,
+          "exact": false,
+          "primary": true
+        },
+        "hybrid": {
+          "has": true,
+          "found": true,
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "exact": true,
+          "primary": true,
+          "kind_ok": true,
+          "open_ok": true
+        }
+      }
+    },
+    {
+      "key": "anti-drug-poster-2026",
+      "found": {
+        "rules": null,
+        "semantic_quotes": null,
+        "hybrid": null
+      },
+      "evidence": null,
+      "scores": {
+        "rules": {
+          "has": false,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "semantic_quotes": {
+          "has": false,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "hybrid": {
+          "has": false,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        }
+      }
+    },
+    {
+      "key": "chon-nghe-video-2026",
+      "found": {
+        "rules": {
+          "kind": "tracks",
+          "open": false,
+          "items": [
+            {
+              "key": "cong-nghe-so-va-sang-tao-so",
+              "name": "Công nghệ số và sáng tạo số",
+              "detail": null
+            },
+            {
+              "key": "ky-thuat-cong-nghe-va-san-xuat-xanh-thong-minh",
+              "name": "Kỹ thuật, công nghệ và sản xuất xanh - thông minh",
+              "detail": null
+            },
+            {
+              "key": "dich-vu-hien-dai-va-cham-soc-con-nguoi",
+              "name": "Dịch vụ hiện đại và chăm sóc con người",
+              "detail": null
+            }
+          ]
+        },
+        "semantic_quotes": null,
+        "hybrid": {
+          "kind": "tracks",
+          "open": false,
+          "items": [
+            {
+              "key": "cong-nghe-so-va-sang-tao-so",
+              "name": "Công nghệ số và sáng tạo số",
+              "detail": null
+            },
+            {
+              "key": "ky-thuat-cong-nghe-va-san-xuat-xanh-thong-minh",
+              "name": "Kỹ thuật, công nghệ và sản xuất xanh - thông minh",
+              "detail": null
+            },
+            {
+              "key": "dich-vu-hien-dai-va-cham-soc-con-nguoi",
+              "name": "Dịch vụ hiện đại và chăm sóc con người",
+              "detail": null
+            }
+          ]
+        }
+      },
+      "evidence": "4. Các hạng mục thi - Công nghệ số và sáng tạo số - Kỹ thuật, công nghệ và sản xuất xanh - thông minh - Dịch vụ hiện đại và chăm sóc con người",
+      "scores": {
+        "rules": {
+          "has": true,
+          "found": true,
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "exact": true,
+          "primary": true,
+          "kind_ok": true,
+          "open_ok": true
+        },
+        "semantic_quotes": {
+          "has": true,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 3,
+          "exact": false,
+          "primary": true
+        },
+        "hybrid": {
+          "has": true,
+          "found": true,
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "exact": true,
+          "primary": true,
+          "kind_ok": true,
+          "open_ok": true
+        }
+      }
+    },
+    {
+      "key": "dong-van-serial-2027",
+      "found": {
+        "rules": {
+          "kind": "tracks",
+          "open": false,
+          "items": [
+            {
+              "key": "trinh-tham-pha-an",
+              "name": "Trinh thám, Phá án",
+              "detail": null
+            },
+            {
+              "key": "linh-di-va-huyen-ao",
+              "name": "Linh dị và Huyền ảo",
+              "detail": null
+            },
+            {
+              "key": "lich-su-va-da-su",
+              "name": "Lịch sử và Dã sử",
+              "detail": null
+            },
+            {
+              "key": "tinh-cam-va-tam-ly-xa-hoi",
+              "name": "Tình cảm và Tâm lý xã hội",
+              "detail": null
+            }
+          ]
+        },
+        "semantic_quotes": null,
+        "hybrid": {
+          "kind": "tracks",
+          "open": false,
+          "items": [
+            {
+              "key": "trinh-tham-pha-an",
+              "name": "Trinh thám, Phá án",
+              "detail": null
+            },
+            {
+              "key": "linh-di-va-huyen-ao",
+              "name": "Linh dị và Huyền ảo",
+              "detail": null
+            },
+            {
+              "key": "lich-su-va-da-su",
+              "name": "Lịch sử và Dã sử",
+              "detail": null
+            },
+            {
+              "key": "tinh-cam-va-tam-ly-xa-hoi",
+              "name": "Tình cảm và Tâm lý xã hội",
+              "detail": null
+            }
+          ]
+        }
+      },
+      "evidence": "3. Các bảng thi Cuộc thi chia thành 04 bảng nội dung: - Bảng 1: Trinh thám, Phá án - Bảng 2: Linh dị và Huyền ảo - Bảng 3: Lịch sử và Dã sử",
+      "scores": {
+        "rules": {
+          "has": true,
+          "found": true,
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "exact": true,
+          "primary": true,
+          "kind_ok": true,
+          "open_ok": true
+        },
+        "semantic_quotes": {
+          "has": true,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 4,
+          "exact": false,
+          "primary": true
+        },
+        "hybrid": {
+          "has": true,
+          "found": true,
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "exact": true,
+          "primary": true,
+          "kind_ok": true,
+          "open_ok": true
+        }
+      }
+    },
+    {
+      "key": "doc-sach-det-uoc-mo-11",
+      "found": {
+        "rules": null,
+        "semantic_quotes": null,
+        "hybrid": null
+      },
+      "evidence": null,
+      "scores": {
+        "rules": {
+          "has": false,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "semantic_quotes": {
+          "has": false,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "hybrid": {
+          "has": false,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        }
+      }
+    },
+    {
+      "key": "tam-nhin-thuong-hieu-2026",
+      "found": {
+        "rules": null,
+        "semantic_quotes": null,
+        "hybrid": null
+      },
+      "evidence": null,
+      "scores": {
+        "rules": {
+          "has": false,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "semantic_quotes": {
+          "has": false,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "hybrid": {
+          "has": false,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        }
+      }
+    },
+    {
+      "key": "innox-2026",
+      "found": {
+        "rules": {
+          "kind": "tracks",
+          "open": false,
+          "items": [
+            {
+              "key": "nhom-cong-nghe-tri-tue-nhan-tao-vi-mach-ban-dan-va-ky-thuat-",
+              "name": "Nhóm Công nghệ trí tuệ nhân tạo, Vi mạch bán dẫn và Kỹ thuật điện tử viễn thông",
+              "detail": "(Công nghệ AI, Machine Learning, Lập trình nhúng, Big Data, Blockchain, IoT, Robot và tự động hóa,…) trong quản lý và sản xuất; Giải pháp cho đô thị thông minh: giao thông, năng lượng, an ninh; Công nghệ phục vụ đời sống hàng ngày: nhà thông minh, thương mại điện tử, dịch vụ số."
+            },
+            {
+              "key": "nhom-cong-nghe-sinh-hoc-y-hoc-y-sinh-va-nong-nghiep",
+              "name": "Nhóm Công nghệ sinh học, Y học, Y sinh và Nông nghiệp",
+              "detail": "(Công nghệ sinh học, Công nghệ Nano, Công nghệ thực phẩm, Công nghệ vật liệu mới, Nông nghi ệp thông minh, Công nghệ kỹ thuật tiên tiến, Công nghệ Y học số,…)."
+            },
+            {
+              "key": "nhom-cong-nghe-trong-giao-duc-va-ung-dung-cong-nghe-vao-phat",
+              "name": "Nhóm Công nghệ trong giáo dục và Ứng dụng công nghệ vào phát tri ển bền vững",
+              "detail": "(Năng lượng tái tạo, Bảo vệ môi trường và Ứng phó với biến đổi Khí hậu, Hệ thống học trực tuyến, gamification, Công nghệ học tập,…)."
+            },
+            {
+              "key": "nhom-khoi-nghiep-sang-tao",
+              "name": "Nhóm Khởi nghiệp sáng tạo",
+              "detail": "gồm ý tư ởng khởi nghiệp công nghệ mới, tiềm năng thương mại hóa; Sản phẩm/dịch vụ công nghệ mang tính đột phá, khác bi ệt; Giải pháp giúp doanh nghiệp nhỏ và vừa nâng cao năng lực cạnh tranh."
+            }
+          ]
+        },
+        "semantic_quotes": null,
+        "hybrid": {
+          "kind": "tracks",
+          "open": false,
+          "items": [
+            {
+              "key": "nhom-cong-nghe-tri-tue-nhan-tao-vi-mach-ban-dan-va-ky-thuat-",
+              "name": "Nhóm Công nghệ trí tuệ nhân tạo, Vi mạch bán dẫn và Kỹ thuật điện tử viễn thông",
+              "detail": "(Công nghệ AI, Machine Learning, Lập trình nhúng, Big Data, Blockchain, IoT, Robot và tự động hóa,…) trong quản lý và sản xuất; Giải pháp cho đô thị thông minh: giao thông, năng lượng, an ninh; Công nghệ phục vụ đời sống hàng ngày: nhà thông minh, thương mại điện tử, dịch vụ số."
+            },
+            {
+              "key": "nhom-cong-nghe-sinh-hoc-y-hoc-y-sinh-va-nong-nghiep",
+              "name": "Nhóm Công nghệ sinh học, Y học, Y sinh và Nông nghiệp",
+              "detail": "(Công nghệ sinh học, Công nghệ Nano, Công nghệ thực phẩm, Công nghệ vật liệu mới, Nông nghi ệp thông minh, Công nghệ kỹ thuật tiên tiến, Công nghệ Y học số,…)."
+            },
+            {
+              "key": "nhom-cong-nghe-trong-giao-duc-va-ung-dung-cong-nghe-vao-phat",
+              "name": "Nhóm Công nghệ trong giáo dục và Ứng dụng công nghệ vào phát tri ển bền vững",
+              "detail": "(Năng lượng tái tạo, Bảo vệ môi trường và Ứng phó với biến đổi Khí hậu, Hệ thống học trực tuyến, gamification, Công nghệ học tập,…)."
+            },
+            {
+              "key": "nhom-khoi-nghiep-sang-tao",
+              "name": "Nhóm Khởi nghiệp sáng tạo",
+              "detail": "gồm ý tư ởng khởi nghiệp công nghệ mới, tiềm năng thương mại hóa; Sản phẩm/dịch vụ công nghệ mang tính đột phá, khác bi ệt; Giải pháp giúp doanh nghiệp nhỏ và vừa nâng cao năng lực cạnh tranh."
+            }
+          ]
+        }
+      },
+      "evidence": "2. Lĩnh vực dự thi Cuộc thi tập trung vào một số lĩnh vực công nghệ như sau: 2.1. Nhóm Công nghệ trí tuệ nhân tạo, Vi mạch bán dẫn và Kỹ thuật điện tử viễn thông (Công nghệ AI, Machine Learning, L ập trình nhúng, Big Data, Blockchain, IoT, Robot và t ự động hóa,…) trong quản lý v",
+      "scores": {
+        "rules": {
+          "has": true,
+          "found": true,
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "exact": true,
+          "primary": true,
+          "kind_ok": true,
+          "open_ok": true
+        },
+        "semantic_quotes": {
+          "has": true,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 4,
+          "exact": false,
+          "primary": true
+        },
+        "hybrid": {
+          "has": true,
+          "found": true,
+          "tp": 4,
+          "fp": 0,
+          "fn": 0,
+          "exact": true,
+          "primary": true,
+          "kind_ok": true,
+          "open_ok": true
+        }
+      }
+    }
+  ]
+}

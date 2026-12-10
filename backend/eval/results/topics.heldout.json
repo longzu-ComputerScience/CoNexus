@@ -1,0 +1,347 @@
+{
+  "split": "heldout",
+  "method": "rules-topics-v1",
+  "summary": {
+    "rules": {
+      "pages": 5,
+      "positive_pages": 1,
+      "detected": 1,
+      "false_lists_on_negative_pages": 0,
+      "items": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 5,
+        "fp": 0,
+        "fn": 0
+      },
+      "exact_lists": 1,
+      "kind_correct": 1,
+      "open_correct": 1
+    },
+    "semantic_quotes": {
+      "pages": 5,
+      "positive_pages": 1,
+      "detected": 1,
+      "false_lists_on_negative_pages": 0,
+      "items": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 5,
+        "fp": 0,
+        "fn": 0
+      },
+      "exact_lists": 1,
+      "kind_correct": 1,
+      "open_correct": 1
+    },
+    "hybrid": {
+      "pages": 5,
+      "positive_pages": 1,
+      "detected": 1,
+      "false_lists_on_negative_pages": 0,
+      "items": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 5,
+        "fp": 0,
+        "fn": 0
+      },
+      "exact_lists": 1,
+      "kind_correct": 1,
+      "open_correct": 1
+    }
+  },
+  "domains": {
+    "items": 5,
+    "exact": 5,
+    "labels": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "tp": 8,
+      "fp": 0,
+      "fn": 0
+    },
+    "misses": []
+  },
+  "errors": [],
+  "rows": [
+    {
+      "key": "fpt-chinese-speaking-2027",
+      "found": {
+        "rules": null,
+        "semantic_quotes": null,
+        "hybrid": null
+      },
+      "evidence": null,
+      "scores": {
+        "rules": {
+          "has": false,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "semantic_quotes": {
+          "has": false,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "hybrid": {
+          "has": false,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        }
+      }
+    },
+    {
+      "key": "neu-conqueror-2027",
+      "found": {
+        "rules": null,
+        "semantic_quotes": null,
+        "hybrid": null
+      },
+      "evidence": null,
+      "scores": {
+        "rules": {
+          "has": false,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "semantic_quotes": {
+          "has": false,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "hybrid": {
+          "has": false,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        }
+      }
+    },
+    {
+      "key": "gentea-2026",
+      "found": {
+        "rules": null,
+        "semantic_quotes": null,
+        "hybrid": null
+      },
+      "evidence": null,
+      "scores": {
+        "rules": {
+          "has": false,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "semantic_quotes": {
+          "has": false,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "hybrid": {
+          "has": false,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        }
+      }
+    },
+    {
+      "key": "hub-reading-ambassador-2026",
+      "found": {
+        "rules": null,
+        "semantic_quotes": null,
+        "hybrid": null
+      },
+      "evidence": null,
+      "scores": {
+        "rules": {
+          "has": false,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "semantic_quotes": {
+          "has": false,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "hybrid": {
+          "has": false,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        }
+      }
+    },
+    {
+      "key": "sv-startup-vii-2024",
+      "found": {
+        "rules": {
+          "kind": "tracks",
+          "open": false,
+          "items": [
+            {
+              "key": "cong-nghiep",
+              "name": "Công nghiệp",
+              "detail": null
+            },
+            {
+              "key": "nong-lam-ngu-nghiep",
+              "name": "Nông, lâm, ngư nghiệp",
+              "detail": null
+            },
+            {
+              "key": "giao-duc-y-te-van-hoa-du-lich",
+              "name": "Giáo dục, y tế, văn hóa, du lịch",
+              "detail": null
+            },
+            {
+              "key": "dich-vu-tai-chinh-ngan-hang",
+              "name": "Dịch vụ tài chính, ngân hàng",
+              "detail": null
+            },
+            {
+              "key": "kinh-doanh-tao-tac-dong-xa-hoi",
+              "name": "Kinh doanh tạo tác động xã hội",
+              "detail": null
+            }
+          ]
+        },
+        "semantic_quotes": {
+          "kind": "tracks",
+          "open": false,
+          "items": [
+            {
+              "key": "cong-nghiep",
+              "name": "Công nghiệp",
+              "detail": null
+            },
+            {
+              "key": "nong-lam-ngu-nghiep",
+              "name": "Nông, lâm, ngư nghiệp",
+              "detail": null
+            },
+            {
+              "key": "giao-duc-y-te-van-hoa-du-lich",
+              "name": "Giáo dục, y tế, văn hóa, du lịch",
+              "detail": null
+            },
+            {
+              "key": "dich-vu-tai-chinh-ngan-hang",
+              "name": "Dịch vụ tài chính, ngân hàng",
+              "detail": null
+            },
+            {
+              "key": "kinh-doanh-tao-tac-dong-xa-hoi",
+              "name": "Kinh doanh tạo tác động xã hội",
+              "detail": null
+            }
+          ]
+        },
+        "hybrid": {
+          "kind": "tracks",
+          "open": false,
+          "items": [
+            {
+              "key": "cong-nghiep",
+              "name": "Công nghiệp",
+              "detail": null
+            },
+            {
+              "key": "nong-lam-ngu-nghiep",
+              "name": "Nông, lâm, ngư nghiệp",
+              "detail": null
+            },
+            {
+              "key": "giao-duc-y-te-van-hoa-du-lich",
+              "name": "Giáo dục, y tế, văn hóa, du lịch",
+              "detail": null
+            },
+            {
+              "key": "dich-vu-tai-chinh-ngan-hang",
+              "name": "Dịch vụ tài chính, ngân hàng",
+              "detail": null
+            },
+            {
+              "key": "kinh-doanh-tao-tac-dong-xa-hoi",
+              "name": "Kinh doanh tạo tác động xã hội",
+              "detail": null
+            }
+          ]
+        }
+      },
+      "evidence": "III. LĨNH VỰC DỰ THI 1. Công nghiệp. 2. Nông, lâm, ngư nghiệp. 3. Giáo dục, y tế, văn hóa, du lịch.",
+      "scores": {
+        "rules": {
+          "has": true,
+          "found": true,
+          "tp": 5,
+          "fp": 0,
+          "fn": 0,
+          "exact": true,
+          "primary": true,
+          "kind_ok": true,
+          "open_ok": true
+        },
+        "semantic_quotes": {
+          "has": true,
+          "found": true,
+          "tp": 5,
+          "fp": 0,
+          "fn": 0,
+          "exact": true,
+          "primary": true,
+          "kind_ok": true,
+          "open_ok": true
+        },
+        "hybrid": {
+          "has": true,
+          "found": true,
+          "tp": 5,
+          "fp": 0,
+          "fn": 0,
+          "exact": true,
+          "primary": true,
+          "kind_ok": true,
+          "open_ok": true
+        }
+      }
+    }
+  ]
+}

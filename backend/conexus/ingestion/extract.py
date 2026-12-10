@@ -13,12 +13,15 @@ from typing import Any
 
 from conexus.competitions.awards import award_tiers
 from conexus.ingestion.parse import ParsedDocument
+from conexus.ingestion.topics import METHOD as TOPICS_METHOD
+from conexus.ingestion.topics import read_topics
 from conexus.text import CueSet, fold, is_accented, keep_norm, nfc, squash_ws, strip_diacritics
 
 METHOD = "rules-v1"
 ACTUAL_FINAL_METHOD = "official-final-actual-v1"
 # v2 keeps "cá nhân hoặc nhóm 3–5" as a team range plus individual entry (v1 widened it to 1–5, admitting pairs).
 TEAM_SIZE_METHOD = "rules-team-size-v2"
+READ_WITH = {"team_size": TEAM_SIZE_METHOD, "topics": TOPICS_METHOD}
 
 
 @dataclass
@@ -54,6 +57,8 @@ class Extraction:
             "eligibility": self.eligibility,
             "skill_mentions": self.skill_mentions,
             "notes": self.notes,
+            # Rules whose version this reading reflects; re-reads use it to find pages read before a rule existed.
+            "read_with": dict(READ_WITH),
         }
 
 
@@ -1605,7 +1610,14 @@ def extract_all(
     extract_categories(doc, ex)
     extract_links(doc, ex)
     extract_skills(doc, ex)
+    extract_topics(doc, ex)
     return ex
+
+
+def extract_topics(doc: ParsedDocument, ex: Extraction) -> None:
+    found = read_topics(doc.text)
+    if found:
+        ex.set("topics", found[0], found[1], 0.8, TOPICS_METHOD)
 
 
 # --------------------------------------------------------------------------------------------- letterhead titles

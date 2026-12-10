@@ -1,0 +1,183 @@
+{
+  "assessment": "AGENT ASSESSMENT, not gold: the developing agent judged each list the reader returned on catalog documents outside eval/gold/topics.json (fetch cache, 2026-12-10), and labelled the domains of those items before conexus/matching/topics.py existed. One annotator; indicative only.",
+  "documents_scanned": 58,
+  "lists_found": 9,
+  "lists_judged_correct": 9,
+  "first_pass_false_lists": 4,
+  "first_pass_note": "The first reader version returned 12 lists, 4 wrong (bulleted eligibility sentences mentioning categories; a comma list of disciplines). The two rules that fixed them are in conexus/ingestion/topics.py; dev/validation stayed at 1.0.",
+  "misses_seen": [
+    "registration page of the Asian Hackathon: '3 nhóm thách thức:' (no cue word; the same competition's other documents were read)",
+    "a 2017 photo contest whose themes follow a 'Thể lệ' line"
+  ],
+  "not_topics_correctly_skipped": [
+    "audience divisions (Robocon age groups, HackAIthon knowledge levels, Ideas4Wood professional/student)",
+    "exam knowledge areas (Accounting Challenge)",
+    "single themes"
+  ],
+  "found": [
+    {
+      "slug": "co-hoi-nhan-giai-thuong-6-000-usd-tu-cuoc-thi-nhiep-anh-istanbul-photo-2027",
+      "kind": "tracks",
+      "open": false,
+      "items": [
+        "Single News – Ảnh đơn tin tức",
+        "Story News – Bộ ảnh tin tức",
+        "Single Sports – Ảnh đơn thể thao",
+        "Story Sports – Bộ ảnh thể thao",
+        "Single Nature & Environment – Ảnh đơn thiên nhiên và môi trường",
+        "Story Nature & Environment – Bộ ảnh thiên nhiên và môi trường",
+        "Single Daily Life – Ảnh đơn đời sống thường nhật",
+        "Story Daily Life – Bộ ảnh đời sống thường nhật",
+        "Single Portrait – Ảnh đơn chân dung",
+        "Story Portrait – Bộ ảnh chân dung"
+      ]
+    },
+    {
+      "slug": "cuoc-thi-doi-moi-sang-tao-cong-nghe-cap-thanh-pho-innox-vuot-gioi-han-cham-tuong-lai-2026",
+      "kind": "tracks",
+      "open": false,
+      "items": [
+        "Nhóm Công nghệ trí tuệ nhân tạo, Vi mạch bán dẫn và Kỹ thuật điện tử viễn thông",
+        "Nhóm Công nghệ sinh học, Y học, Y sinh và Nông nghiệp",
+        "Nhóm Công nghệ trong giáo dục và Ứng dụng công nghệ vào phát tri ển bền vững",
+        "Nhóm Khởi nghiệp sáng tạo"
+      ]
+    },
+    {
+      "slug": "cuoc-thi-du-an-tinh-nguyen-gen-impact-2026-2027",
+      "kind": "tracks",
+      "open": false,
+      "items": [
+        "Hạng mục chính – Sáng kiến Giải pháp",
+        "Hạng mục bổ trợ – Phim ngắn",
+        "Hạng mục bổ trợ – Thiết kế trực quan"
+      ]
+    },
+    {
+      "slug": "cuoc-thi-phim-ngan-quoc-te-2026-2026-international-micro-short-drama-competition",
+      "kind": "tracks",
+      "open": false,
+      "items": [
+        "Tư tưởng Trung Quốc - Tiếng nói thời đại",
+        "Chung sức Châu Á - Thái Bình Dương, cùng thắng với APEC",
+        "Hơi thở đời sống - Lan tỏa bản sắc Trung Hoa",
+        "Văn minh cùng tồn tại - Giao lưu và hòa nhập",
+        "Kịch bản gốc - Đưa câu chuyện vươn ra thế giới"
+      ]
+    },
+    {
+      "slug": "cuoc-thi-quoc-te-lan-thu-ix-hay-ke-cho-the-gioi-nghe-ve-to-quoc-cua-ban-2027",
+      "kind": "tracks",
+      "open": false,
+      "items": [
+        "Hạng mục “Trang trình chiếu - Hãy kể cho thế giới về Tổ quốc của bạn”",
+        "Hạng mục ''Video - Hãy kể cho thế giới về Tổ quốc của bạn''",
+        "Hạng mục ''Tranh Vẽ - Hãy kể cho thế giới về Tổ quốc của bạn''"
+      ]
+    },
+    {
+      "slug": "ideas4wood-2026-2027-design-contest",
+      "kind": "tracks",
+      "open": false,
+      "items": [
+        "Thiết kế họa tiết trên veneer gỗ nhiều lớp",
+        "Thiết kế họa tiết khảm gỗ bằng veneer tự nhiên nhuộm màu hoặc veneer nhiều lớp",
+        "Thiết kế bề mặt gỗ ba chiều bằng kỹ thuật dập nổi hoặc chạm nổi",
+        "Thiết kế sàn gỗ với các dạng thanh hoặc hình học sáng tạo"
+      ]
+    },
+    {
+      "slug": "registration-for-the-asian-hackathon-for-green-future-2026",
+      "kind": "tracks",
+      "open": false,
+      "items": [
+        "Renewable energy and low-emission transportation",
+        "Urban air quality and climate resilience",
+        "Water resources and climate-adaptive agriculture"
+      ]
+    },
+    {
+      "slug": "registration-for-the-asian-hackathon-for-green-future-2026",
+      "kind": "tracks",
+      "open": false,
+      "items": [
+        "Renewable Energy and Low-Carbon Mobility",
+        "Urban Air Quality and Climate Resilience",
+        "Water Resources and Climate-Resilient Agriculture"
+      ]
+    },
+    {
+      "slug": "sang-tao-video-ban-do-so-hanh-trinh-ky-uc-toan-quoc-khang-chien-2026",
+      "kind": "suggested",
+      "open": false,
+      "items": [
+        "Quyết định phát động kháng chiến",
+        "Hiệu lệnh nổ súng đêm 19/12",
+        "60 ngày đêm bảo vệ Thủ đô"
+      ]
+    }
+  ],
+  "domains": {
+    "items": 28,
+    "exact": 21,
+    "labels": {
+      "precision": 0.667,
+      "recall": 0.444,
+      "f1": 0.533,
+      "tp": 4,
+      "fp": 2,
+      "fn": 5
+    },
+    "misses": [
+      {
+        "item": "Single Nature & Environment – Ảnh đơn thiên nhiên và môi trường",
+        "agent_label": [],
+        "pred": [
+          "sustainability"
+        ]
+      },
+      {
+        "item": "Story Nature & Environment – Bộ ảnh thiên nhiên và môi trường",
+        "agent_label": [],
+        "pred": [
+          "sustainability"
+        ]
+      },
+      {
+        "item": "Hạng mục bổ trợ – Thiết kế trực quan",
+        "agent_label": [
+          "visual_art"
+        ],
+        "pred": []
+      },
+      {
+        "item": "Hơi thở đời sống - Lan tỏa bản sắc Trung Hoa",
+        "agent_label": [
+          "culture"
+        ],
+        "pred": []
+      },
+      {
+        "item": "Văn minh cùng tồn tại - Giao lưu và hòa nhập",
+        "agent_label": [
+          "culture"
+        ],
+        "pred": []
+      },
+      {
+        "item": "Thiết kế họa tiết trên veneer gỗ nhiều lớp",
+        "agent_label": [
+          "visual_art"
+        ],
+        "pred": []
+      },
+      {
+        "item": "Thiết kế họa tiết khảm gỗ bằng veneer tự nhiên nhuộm màu hoặc veneer nhiều lớp",
+        "agent_label": [
+          "visual_art"
+        ],
+        "pred": []
+      }
+    ]
+  }
+}

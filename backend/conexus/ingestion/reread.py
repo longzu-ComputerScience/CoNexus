@@ -1,8 +1,9 @@
-"""Re-read chosen fields of resolved documents after the rule that reads them was corrected.
+"""Re-read chosen fields of resolved documents after the rule that reads them was corrected or added.
 
-A corrected rule otherwise reaches the catalog only when a page changes. Here a daily, model-free job finds the
-accepted values that an older version of a field's rule produced, on competitions still worth showing, and sends
-each such document back through extraction and `reconcile`, limited to those fields. Everything else on the page is
+A changed rule otherwise reaches the catalog only when a page changes. Here a daily, model-free job finds, on
+competitions still worth showing, the accepted values that an older version of a field's rule produced, and the
+pages read before a field's rule existed (their stored reading has no `read_with` mark for it), and sends each such
+document back through extraction and `reconcile`, limited to those fields. Everything else on the page is
 left to the normal processing, so a page that changed meanwhile cannot move a deadline through this path.
 
 Organizer and moderator values stay (reconcile keeps them and opens a review item when the source now disagrees).
@@ -16,7 +17,7 @@ import hashlib
 import uuid
 from datetime import UTC, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from conexus import jobs
@@ -24,14 +25,17 @@ from conexus.competitions.service import FIELD_NAMES, build_summary
 from conexus.competitions.status import local_now
 from conexus.db import utcnow
 from conexus.ingestion import semantic
-from conexus.ingestion.extract import TEAM_SIZE_METHOD, extract_all
+from conexus.ingestion.extract import READ_WITH, extract_all
 from conexus.ingestion.fetch import BlockedByPolicy, FetchError
 from conexus.ingestion.parse import parse
 from conexus.ingestion.reconcile import reconcile
 from conexus.models import AuditEvent, Competition, FieldValue, SourceDocument
 
-# Field -> the method its current rule records. A field appears here when its rule changes meaning.
-CURRENT_METHODS = {"team_size": TEAM_SIZE_METHOD}
+# Field -> the method its current rule records. A field appears here when its rule changes meaning or is new.
+CURRENT_METHODS = READ_WITH
+# Fields older readings never looked for: a page without a mark for them is read once for them.
+NEW_FIELDS = {"topics"}
+PER_RUN = 40  # documents queued per daily run; the rest follow on later days
 LIVE_STATES = ("published", "disputed", "review")
 RECENT = timedelta(days=60)  # editions that ended this long ago are history, not worth a re-read
 
@@ -54,16 +58,33 @@ def stale(db: Session) -> dict[uuid.UUID, set[str]]:
             )
         ).all()
         for doc_id, comp in rows:
-            end = comp.event_ends_on or comp.registration_deadline_on
-            if end is None or end >= today - RECENT:
+            if _recent(comp, today):
+                out.setdefault(doc_id, set()).add(name)
+    for name in NEW_FIELDS & CURRENT_METHODS.keys():
+        rows = db.execute(
+            select(SourceDocument.id, Competition)
+            .join(Competition, Competition.id == SourceDocument.competition_id)
+            .where(
+                SourceDocument.state == "resolved",
+                func.coalesce(SourceDocument.extraction["read_with"][name].astext, "") != CURRENT_METHODS[name],
+                Competition.publication_state.in_(LIVE_STATES),
+            )
+        ).all()
+        for doc_id, comp in rows:
+            if _recent(comp, today):
                 out.setdefault(doc_id, set()).add(name)
     return out
+
+
+def _recent(comp: Competition, today) -> bool:
+    end = comp.event_ends_on or comp.registration_deadline_on
+    return end is None or end >= today - RECENT
 
 
 def plan(db: Session) -> dict:
     queued = 0
     work = stale(db)
-    for doc_id, fields in work.items():
+    for doc_id, fields in sorted(work.items(), key=lambda kv: str(kv[0]))[:PER_RUN]:
         queued += jobs.enqueue(
             db,
             "document.reread",
@@ -72,7 +93,7 @@ def plan(db: Session) -> dict:
             priority=80,
         )
     db.commit()
-    return {"documents": len(work), "queued": queued}
+    return {"documents": len(work), "queued": queued, "per_run": PER_RUN}
 
 
 def reread(db: Session, doc_id: uuid.UUID, fields: set[str], f=None) -> dict:
@@ -119,6 +140,13 @@ def reread(db: Session, doc_id: uuid.UUID, fields: set[str], f=None) -> dict:
             for r in rows:
                 if r.extraction_method != CURRENT_METHODS[name]:
                     r.state = "superseded"
+    # This page has now been read for these fields by their current rules, whether or not it states them.
+    stored = dict(doc.extraction or {})
+    stored["read_with"] = {
+        **stored.get("read_with", {}),
+        **{n: CURRENT_METHODS[n] for n in fields & CURRENT_METHODS.keys()},
+    }
+    doc.extraction = stored
     significant = [c for c in result.changes if c.is_significant]
     if significant and comp.publication_state in ("published", "disputed"):
         db.flush()

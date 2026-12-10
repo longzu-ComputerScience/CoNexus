@@ -9,6 +9,7 @@ from conexus.competitions.awards import award_tiers
 from conexus.competitions.service import CATEGORY_LABELS_VI
 from conexus.competitions.status import status_of
 from conexus.ingestion.extract import ACTUAL_FINAL_METHOD
+from conexus.matching.topics import plan_json
 from conexus.models import (
     Competition,
     CompetitionChange,
@@ -319,6 +320,8 @@ def detail(db: Session, c: Competition, *, compact: bool = False) -> dict:
             for r in c.eligibility_rules
         ],
         "suggested_roles": roles,
+        "topics": c.topics,
+        "role_plan": plan_json(db, c, None),
         "skill_requirements": skill_reqs,
         "sources": sources,
         "changes": [

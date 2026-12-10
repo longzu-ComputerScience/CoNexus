@@ -107,8 +107,9 @@ def cmd_reprocess(args) -> None:
 
 
 def cmd_reread_fields(_args) -> None:
-    """Queue the re-read of values an older version of a field's rule produced (see ingestion/reread.py). The worker
-    runs the same plan daily; this queues it now. Model-free; organizer and moderator values are kept."""
+    """Queue the re-read of values an older version of a field's rule produced, and of pages read before a field's
+    rule existed (see ingestion/reread.py). The worker runs the same plan daily; this queues it now. Model-free;
+    organizer and moderator values are kept."""
     from conexus.ingestion.reread import plan
 
     with session_factory()() as db:

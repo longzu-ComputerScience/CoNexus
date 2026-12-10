@@ -239,6 +239,11 @@ def get_competition_details(ctx: Ctx, a: SlugArgs) -> ToolResult:
         "eligibility_rules_quoted": [r.raw_text or r.kind for r in c.eligibility_rules],
         # Alternative audiences: a person needs to meet one whole group. Team rules and exclusions are separate.
         "eligibility_groups": _eligibility_groups(c),
+        # Topics the page lists. "suggested" ones are directions the organizer only recommends; choosing a topic in
+        # CoNexus is the team's own note, not a registration for an official track.
+        "topics": {"kind": c.topics["kind"], "open": c.topics["open"], "names": [i["name"] for i in c.topics["items"]]}
+        if c.topics
+        else None,
         "suggested_roles": [
             tax.roles[k].name_vi
             for k in ctx.db.scalars(

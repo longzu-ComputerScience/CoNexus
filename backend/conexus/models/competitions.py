@@ -130,6 +130,8 @@ class Competition(Base):
     lifecycle_flag: Mapped[str] = mapped_column(String(16), default="none")
     deliverables: Mapped[str | None] = mapped_column(Text)
     judging_criteria: Mapped[str | None] = mapped_column(Text)
+    # {"kind": "tracks" | "suggested", "open", "items": [{"key", "name", "detail"}]} (conexus/ingestion/topics.py)
+    topics: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
     prize_text: Mapped[str | None] = mapped_column(Text)
     prize_breakdown: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))  # {"total", "tiers": [...]}
     prize_total_vnd: Mapped[int | None] = mapped_column(BigInteger)

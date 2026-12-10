@@ -47,6 +47,7 @@ SCALAR_COLUMNS = {
     "disciplines": "disciplines",
     "deliverables": "deliverables",
     "judging_criteria": "judging_criteria",
+    "topics": "topics",
     "official_url": "official_url",
 }
 DATE_COLUMNS = {

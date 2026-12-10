@@ -19,6 +19,7 @@ from conexus.ingestion import pipeline
 from conexus.matching.build import competition_rules, disputed_competitions, person_facts
 from conexus.matching.eligibility import check_person
 from conexus.matching.recommend import recommend_competitions, recommend_teams
+from conexus.matching.topics import CUSTOM_MAX, plan_json, resolve_topic
 from conexus.models import (
     Competition,
     CompetitionInterest,
@@ -220,6 +221,22 @@ def poster(
 
 
 POSTER_CACHE = "private, max-age=86400"
+
+
+@router.get("/competitions/{slug}/role-plan")
+def role_plan(
+    slug: str,
+    topic: str | None = Query(default=None, max_length=80),
+    custom: str | None = Query(default=None, max_length=CUSTOM_MAX * 2),
+    size: int | None = Query(default=None, ge=1, le=20),
+    db: Session = Depends(get_db),
+    viewer: User | None = Depends(optional_user),
+):
+    """Roles for a team on one of the listed topics, the viewer's own topic, or none (the general plan)."""
+    c = get_competition(db, slug, viewer)
+    if size and c.team_max and size > c.team_max:
+        size = c.team_max
+    return plan_json(db, c, resolve_topic(c, topic, custom), size)
 
 
 @router.get("/competitions/{slug}/provenance")
