@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 import type { CompetitionDetail } from "../src/lib/types";
-import { api, apiLogin } from "./helpers";
+import { api, staffLogin } from "./helpers";
 
 type Detail = { id: string; slug: string; opens_on: string | null; entry_forms: { label: string; url: string }[]; status: string };
 
@@ -12,7 +12,7 @@ type Detail = { id: string; slug: string; opens_on: string | null; entry_forms: 
  * competition of the isolated E2E database through the moderator API, and the competition is restored afterwards.
  */
 test("the header button opens the registration forms inside the registration milestone", async ({ page, request }) => {
-  await apiLogin(request, "admin@example.com");
+  await staffLogin(request, "admin@example.com"); // admin powers come from the staff portal session only
   const list = await api<{ items: { slug: string }[] }>(request, "GET", "/api/competitions?page_size=50");
   let target: Detail | null = null;
   for (const item of list.items) {
@@ -63,7 +63,7 @@ test("the header button opens the registration forms inside the registration mil
 });
 
 test("registration routes by distinct form count, date availability, and competition status", async ({ page, request }) => {
-  await apiLogin(request, "admin@example.com");
+  await staffLogin(request, "admin@example.com"); // admin powers come from the staff portal session only
   const c = await api<CompetitionDetail>(request, "GET", "/api/competitions/startup-challenge-2027");
   const endpoint = `/api/admin/competitions/${c.id}`;
   const url = "https://example.com/register";
