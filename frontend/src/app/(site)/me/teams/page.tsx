@@ -18,11 +18,8 @@ type MyTeam = {
   name: string;
   status: string;
   is_owner: boolean;
-  my_role: string | null;
   members: number;
   max_members: number;
-  recruitment_open: boolean;
-  open_roles: string[];
   pending_requests: number;
   chat_unread: number;
   competition: CompetitionCard;
@@ -69,7 +66,7 @@ function MyTeams() {
     <div className="mx-auto max-w-4xl px-4 pb-16 pt-8 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h1 className="text-[26px] font-semibold tracking-tight">Đội của tôi</h1>
-        <Link href="/me/invitations" className="link text-sm">Tất cả lời mời và yêu cầu</Link>
+        <Link href="/me/invitations" className="link text-sm">Lời mời và yêu cầu</Link>
       </div>
 
       {nothing ? (
@@ -131,17 +128,18 @@ function MyTeams() {
               <section className="mt-10" aria-labelledby="seeking">
                 <h2 id="seeking" className="text-[17px] font-semibold tracking-tight">Đang tìm đội</h2>
                 <p className="mt-1 text-[13px] text-ink-3">Bạn đang hiển thị trong danh sách tìm đội của các cuộc thi này.</p>
-                <ul className="mt-3 divide-y divide-line rounded-lg border border-line bg-surface">
+                <ul className={LIST}>
                   {seeking.map((c) => (
-                    <li key={c.id} className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-center sm:gap-4">
-                      <div className="min-w-0 flex-1">
-                        <Link href={`/competitions/${c.slug}`} className="text-[15px] font-medium hover:underline">{c.title}</Link>
-                        <p className="mt-0.5 flex flex-wrap gap-x-3 text-[13px]">
-                          <StatusLabel status={c.status} />
-                          {c.deadline && <span className="tabular text-ink-3">Hạn {formatDeadline(c.deadline)}</span>}
-                        </p>
+                    <li key={c.id} className={ROW}>
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                        {/* The row opens the competition's list of recruiting teams (TeammateTabs opens that tab). */}
+                        <Link href={`/competitions/${c.slug}#teammates`} className={ROW_LINK}>{c.title}</Link>
+                        {c.teams_recruiting ? <span className="tabular text-[13px] text-ink-3">{c.teams_recruiting} đội đang tuyển</span> : null}
                       </div>
-                      <Link href={`/competitions/${c.slug}#teammates`} className="link shrink-0 text-sm">Xem đội đang tuyển</Link>
+                      <p className="mt-1 flex flex-wrap gap-x-3 text-[13px]">
+                        <StatusLabel status={c.status} />
+                        {c.deadline && <span className="tabular text-ink-3">Hạn {formatDeadline(c.deadline)}</span>}
+                      </p>
                     </li>
                   ))}
                 </ul>
@@ -176,46 +174,46 @@ function Pending({ app, kind, onDone, children }: { app: ApplicationView; kind: 
   );
 }
 
+// Rows that open one place each: the name is the link and stretches over the whole row, so a click anywhere on it,
+// Enter on it, Ctrl-click and "open in new tab" all behave as a link. Nothing else in a row is interactive.
+const LIST = "mt-3 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface";
+const ROW =
+  "relative px-4 py-4 transition-colors duration-(--motion-press) hover:bg-surface-2 " +
+  "has-[a:focus-visible]:outline-2 has-[a:focus-visible]:-outline-offset-2 has-[a:focus-visible]:outline-brand";
+const ROW_LINK = "min-w-0 text-[16px] font-semibold text-ink outline-none after:absolute after:inset-0";
+
 function TeamList({ teams, quiet }: { teams: MyTeam[]; quiet?: boolean }) {
   return (
-    <ul className="mt-3 divide-y divide-line rounded-lg border border-line bg-surface">
+    <ul className={LIST}>
       {teams.map((t) => {
         const full = t.status === "complete" || t.members >= t.max_members;
         return (
-          <li key={t.id} className="px-4 py-3.5">
+          <li key={t.id} className={ROW}>
             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <Link href={`/teams/${t.id}`} className="text-[16px] font-semibold hover:underline">{t.name}</Link>
-              <span className="inline-flex items-center gap-1 text-[13px] text-ink-2">
-                {t.is_owner ? <><Crown className="size-3.5 text-accent" aria-hidden /> Trưởng nhóm</> : t.my_role ?? "Thành viên"}
+              <Link href={`/teams/${t.id}`} className={ROW_LINK}>{t.name}</Link>
+              <span className="tabular text-[13px] text-ink-3">
+                {t.members}/{t.max_members} thành viên{full ? " · đủ người" : ""}
               </span>
             </div>
             <p className="mt-1 text-[13px] text-ink-2">
-              <Link href={`/competitions/${t.competition.slug}`} className="hover:underline">{t.competition.title}</Link>
+              {t.is_owner && <Crown className="mr-1 inline size-3.5 align-[-2px] text-accent" aria-label="Trưởng nhóm" />}
+              {t.competition.title}
             </p>
             <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
               <StatusLabel status={t.competition.status} />
-              {!quiet && t.competition.deadline && <span className="tabular text-ink-3">Hạn {formatDeadline(t.competition.deadline)}</span>}
-              <span className="tabular text-ink-3">{t.members}/{t.max_members} thành viên</span>
-              {!quiet && (
-                <span className="text-ink-3">
-                  {full ? "Đủ người" : !t.recruitment_open ? "Đóng tuyển" : t.open_roles.length > 0 ? `Đang tuyển: ${t.open_roles.join(", ")}` : "Đang tuyển"}
+              {t.competition.deadline && <span className="tabular text-ink-3">Hạn {formatDeadline(t.competition.deadline)}</span>}
+              {/* What waits inside the team; the team page opens on it from its tabs. */}
+              {!quiet && t.pending_requests > 0 && (
+                <span className="inline-flex items-center gap-1 font-medium text-brand-ink">
+                  <UserPlus className="size-3.5" aria-hidden /> {t.pending_requests} người xin vào
+                </span>
+              )}
+              {!quiet && t.chat_unread > 0 && (
+                <span className="inline-flex items-center gap-1 font-medium text-brand-ink">
+                  <MessageSquare className="size-3.5" aria-hidden /> {t.chat_unread} tin nhắn mới
                 </span>
               )}
             </p>
-            {!quiet && (t.pending_requests > 0 || t.chat_unread > 0) && (
-              <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px]">
-                {t.pending_requests > 0 && (
-                  <Link href={`/teams/${t.id}?tab=applications`} className="inline-flex items-center gap-1.5 font-medium text-brand-ink hover:underline">
-                    <UserPlus className="size-3.5" aria-hidden /> {t.pending_requests} người xin vào đội
-                  </Link>
-                )}
-                {t.chat_unread > 0 && (
-                  <Link href={`/teams/${t.id}?tab=chat`} className="inline-flex items-center gap-1.5 font-medium text-brand-ink hover:underline">
-                    <MessageSquare className="size-3.5" aria-hidden /> {t.chat_unread} tin nhắn mới
-                  </Link>
-                )}
-              </p>
-            )}
           </li>
         );
       })}
