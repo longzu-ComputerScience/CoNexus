@@ -1,6 +1,6 @@
 "use client";
 
-import { Lock, Share2, Unlock } from "lucide-react";
+import { Crown, Lock, Share2, Unlock } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -16,6 +16,7 @@ import { TeamChat } from "@/components/team/chat";
 import { MemberList } from "@/components/team/members";
 import { RecruitmentDialog } from "@/components/team/recruitment";
 import { RolesEditor } from "@/components/team/roles-editor";
+import { TeamTopic } from "@/components/team/topic";
 import { useToast } from "@/components/toast";
 import { Badge, Button, EmptyState, Field, Note, SectionTitle, Select, Skeleton, Textarea } from "@/components/ui";
 import { ApiError, apiSend } from "@/lib/api";
@@ -78,6 +79,7 @@ function TeamPage() {
   // The owner of a team with other members must hand it over first (the server refuses otherwise); the last member
   // leaving disbands the team.
   const alone = team.members.length === 1;
+  const leaderRole = team.members.find((m) => m.is_owner)?.team_role_id ?? null;
   const mustTransfer = is_owner && !alone;
   const tabs = [
     { value: "overview", label: "Tổng quan" },
@@ -147,6 +149,7 @@ function TeamPage() {
                 >
                   Vai trò cần có
                 </SectionTitle>
+                <TeamTopic team={team} onChanged={() => mutate()} />
                 {team.roles.length === 0 ? (
                   <p className="text-sm text-ink-3">Đội chưa khai báo vai trò.{is_owner && " Thêm vai trò để Team Composer gợi ý đúng người."}</p>
                 ) : (
@@ -154,7 +157,10 @@ function TeamPage() {
                     {team.roles.map((r) => (
                       <li key={r.id} className="rounded-md border border-line bg-surface px-3.5 py-3">
                         <p className="flex items-baseline justify-between gap-2">
-                          <span className="font-medium">{r.title}</span>
+                          <span className="flex min-w-0 items-center gap-1.5 font-medium">
+                            {r.id === leaderRole && <Crown className="size-3.5 shrink-0 self-center text-accent" role="img" aria-label="Trưởng nhóm đảm nhận vai trò này"><title>Trưởng nhóm đảm nhận vai trò này</title></Crown>}
+                            {r.title}
+                          </span>
                           <span className="tabular text-[13px] text-ink-3">{r.filled}/{r.slots}</span>
                         </p>
                         <p className="mt-1 text-[13px] text-ink-3">{r.skills.map((s) => s.name).filter(Boolean).join(" · ")}</p>

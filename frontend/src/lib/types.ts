@@ -115,6 +115,10 @@ export type CompetitionDetail = CompetitionCard & {
     deliverables?: string | null; resources?: { url: string; label: string }[]; schedule_status?: "planned" | "tentative" | "rescheduled" | "actual" | null; time?: string | null;
   }[];
   eligibility_rules: { kind: string; params: Record<string, unknown>; raw_text: string | null; origin: string }[];
+  /** Topics the page lists (tracks, fields, categories), read with provenance; null when it lists none. */
+  topics?: TopicList | null;
+  /** Roles for a team of the rules' maximum size with no topic chosen. */
+  role_plan?: RolePlan;
   suggested_roles: { role_key: string; name: string; name_en: string; origin: string; rationale: string | null; skills: { slug: string; name: string; importance: string }[] }[];
   skill_requirements: { skill_id: number; name: string; importance: string; origin: string; evidence: string | null }[];
   sources: { url: string; title: string | null; reliability: string; source_name: string; published_at: string | null; fetched_at: string | null }[];
@@ -129,6 +133,15 @@ export type CompetitionDetail = CompetitionCard & {
     team: { id: string; name: string; slug: string } | null;
   };
 };
+
+export type TopicList = { kind: "tracks" | "suggested"; open: boolean; items: { key: string; name: string; detail: string | null }[] };
+/** A team's topic. "official": a listed track; "suggested": a direction the organizer only recommends; "custom": the team's own. */
+export type Topic = { key: string; name: string; source: "official" | "suggested" | "custom" };
+export type PlannedRole = {
+  key: string; role_key: string | null; title: string; slots: number; from_topic: boolean; why: string[];
+  skills: { skill_id: number; name: string | null; importance: string }[];
+};
+export type RolePlan = { topic: Topic | null; size: number | null; open_seats: number | null; domains: string[]; roles: PlannedRole[] };
 
 export type SkillRef = { id: number; slug: string; name: string; name_vi: string | null; domain: string; kind: string };
 
@@ -245,9 +258,12 @@ export type TeamView = {
   status: "forming" | "complete" | "disbanded";
   visibility: "public" | "members";
   preferred_work_mode: string | null;
+  topic?: Topic | null;
   competition: CompetitionCard;
   members: TeamMemberView[];
   roles: { id: string; title: string; role_key: string | null; role_name: string | null; slots: number; notes: string | null; filled: number; skills: { skill_id: number; name: string | null; importance: string }[] }[];
+  /** Fingerprint of the roles; sent back with an edit so a stale editor cannot overwrite newer roles. */
+  roles_version?: string;
   viewer: { is_member: boolean; is_owner: boolean; logged_in?: boolean; chat_unread?: number };
   pending?: ApplicationView[];
   /** Members only. `you`: the viewer's own result, which the team verdict counts without naming anyone. */

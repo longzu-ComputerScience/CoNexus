@@ -56,6 +56,7 @@ def team_coverage(db: Session, team: Team, comp: Competition) -> dict:
         "team": team.name,
         "members": len(members),
         "max_members": team.max_members,
+        "topic": team.topic,
         "overall_coverage": round(evaluate(prob, [])["coverage"], 3) if need else 0.0,
         "roles_source": "team" if team.roles and any(r.skills for r in team.roles) else "competition",
         "owner_role": owner_role if any(r["key"] == owner_role for r in out) else None,

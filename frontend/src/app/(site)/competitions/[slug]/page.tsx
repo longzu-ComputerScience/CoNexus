@@ -171,7 +171,7 @@ export default async function CompetitionPage(props: PageProps<"/competitions/[s
             </section>
           )}
 
-          {(c.suggested_roles.length > 0 || c.skill_requirements.some((s) => s.origin === "official") || c.me?.team) && (
+          {((c.role_plan?.roles.length ?? 0) > 0 || c.skill_requirements.some((s) => s.origin === "official") || c.me?.team) && (
             <section aria-labelledby="roles">
               <SectionTitle id="roles">Vai trò và kỹ năng nên có trong đội</SectionTitle>
               <RoleSection competition={c} />

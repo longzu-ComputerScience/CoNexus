@@ -4,14 +4,14 @@ import { Plus, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import useSWR from "swr";
 
-import { Dialog } from "@/components/overlay";
+import { Confirm, Dialog } from "@/components/overlay";
 import { SkillPicker } from "@/components/profile-fields";
 import { useToast } from "@/components/toast";
 import { Button, Input, Select, Textarea } from "@/components/ui";
-import { apiSend } from "@/lib/api";
+import { ApiError, apiSend } from "@/lib/api";
 import type { Role, TeamView } from "@/lib/types";
 
-type Draft = { title: string; role_key: string | null; slots: number; notes: string; skills: { skill_id: number; name: string; importance: string }[] };
+type Draft = { id: string | null; title: string; role_key: string | null; slots: number; notes: string; skills: { skill_id: number; name: string; importance: string }[] };
 
 export const IMPORTANCE_LABEL: Record<string, string> = { critical: "Bắt buộc", important: "Quan trọng", nice: "Nên có" };
 
@@ -23,8 +23,10 @@ export function RolesEditor(props: { team: TeamView; open: boolean; onOpenChange
 function RolesEditorBody({ team, open, onOpenChange, onSaved }: { team: TeamView; open: boolean; onOpenChange: (o: boolean) => void; onSaved: () => void }) {
   const toast = useToast();
   const { data: templates } = useSWR<{ items: Role[] }>("/api/roles");
-  const [roles, setRoles] = useState<Draft[]>(() => team.roles.map((r) => ({ title: r.title, role_key: r.role_key, slots: r.slots, notes: r.notes ?? "", skills: r.skills.map((s) => ({ skill_id: s.skill_id, name: s.name ?? String(s.skill_id), importance: s.importance })) })));
+  const [roles, setRoles] = useState<Draft[]>(() => team.roles.map((r) => ({ id: r.id, title: r.title, role_key: r.role_key, slots: r.slots, notes: r.notes ?? "", skills: r.skills.map((s) => ({ skill_id: s.skill_id, name: s.name ?? String(s.skill_id), importance: s.importance })) })));
   const [busy, setBusy] = useState(false);
+  // Roles someone holds or applied for, returned by the server when the edit would remove them.
+  const [inUse, setInUse] = useState<{ title: string; members: number; pending_applications: number }[] | null>(null);
 
   const update = (i: number, patch: Partial<Draft>) => setRoles((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)));
 
@@ -34,17 +36,27 @@ function RolesEditorBody({ team, open, onOpenChange, onSaved }: { team: TeamView
     update(i, { role_key: key, title: roles[i].title || t.name, skills: t.skills.map((s) => ({ skill_id: s.skill_id, name: s.name, importance: s.importance })) });
   }
 
-  async function save() {
+  // Roles keep their id, so the people holding them and the applications for them stay attached.
+  async function save(confirmRemovals = false) {
     setBusy(true);
     try {
       await apiSend("PUT", `/api/teams/${team.id}/roles`, {
-        roles: roles.filter((r) => r.title.trim()).map((r) => ({ title: r.title.trim(), role_key: r.role_key, slots: r.slots, notes: r.notes.trim() || null, skills: r.skills.map((s) => ({ skill_id: s.skill_id, importance: s.importance })) })),
+        roles: roles.filter((r) => r.title.trim()).map((r) => ({ id: r.id, title: r.title.trim(), role_key: r.role_key, slots: r.slots, notes: r.notes.trim() || null, skills: r.skills.map((s) => ({ skill_id: s.skill_id, importance: s.importance })) })),
+        version: team.roles_version ?? null,
+        confirm_removals: confirmRemovals,
       });
       toast("good", "Đã lưu vai trò.");
+      setInUse(null);
       onOpenChange(false);
       onSaved();
     } catch (e) {
+      if (e instanceof ApiError && e.code === "roles_in_use" && !confirmRemovals) {
+        setInUse((e.details as { roles: { title: string; members: number; pending_applications: number }[] }).roles);
+        return;
+      }
+      if (e instanceof ApiError && e.code === "roles_changed") onSaved();
       toast("bad", (e as Error).message);
+      if (confirmRemovals) throw e;
     } finally {
       setBusy(false);
     }
@@ -53,7 +65,7 @@ function RolesEditorBody({ team, open, onOpenChange, onSaved }: { team: TeamView
   return (
     <Dialog open={open} onOpenChange={onOpenChange} wide title="Vai trò và kỹ năng cần tuyển"
       description="Mỗi người đảm nhận một vai trò chính. Mức “Bắt buộc” được tính trọng số cao nhất khi gợi ý ứng viên."
-      footer={<><Button variant="ghost" onClick={() => onOpenChange(false)}>Hủy</Button><Button loading={busy} onClick={save}>Lưu vai trò</Button></>}>
+      footer={<><Button variant="ghost" onClick={() => onOpenChange(false)}>Hủy</Button><Button loading={busy} onClick={() => save()}>Lưu vai trò</Button></>}>
       <div className="space-y-4">
         {roles.map((r, i) => (
           <fieldset key={i} className="rounded-md border border-line p-3">
@@ -94,9 +106,20 @@ function RolesEditorBody({ team, open, onOpenChange, onSaved }: { team: TeamView
           </fieldset>
         ))}
         {roles.length < 10 && (
-          <Button variant="secondary" size="sm" onClick={() => setRoles([...roles, { title: "", role_key: null, slots: 1, notes: "", skills: [] }])}><Plus className="size-3.5" /> Thêm vai trò</Button>
+          <Button variant="secondary" size="sm" onClick={() => setRoles([...roles, { id: null, title: "", role_key: null, slots: 1, notes: "", skills: [] }])}><Plus className="size-3.5" /> Thêm vai trò</Button>
         )}
       </div>
+      <Confirm
+        open={inUse !== null}
+        onOpenChange={(o) => !o && setInUse(null)}
+        danger
+        title="Bỏ vai trò đang có người?"
+        confirmLabel="Bỏ vai trò và lưu"
+        onConfirm={() => save(true)}
+        description={`${(inUse ?? [])
+          .map((r) => `${r.title} (${[r.members && `${r.members} người đảm nhận`, r.pending_applications && `${r.pending_applications} đơn đang chờ`].filter(Boolean).join(", ")})`)
+          .join("; ")}. Người đảm nhận sẽ chưa có vai trò; đơn đang chờ vẫn giữ nhưng không gắn vai trò.`}
+      />
     </Dialog>
   );
 }

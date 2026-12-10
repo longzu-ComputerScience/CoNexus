@@ -1,20 +1,28 @@
 "use client";
 
+import { Crown } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import useSWR from "swr";
 
-import { ButtonLink, Skeleton } from "@/components/ui";
-import type { CompetitionDetail } from "@/lib/types";
+import { choiceQuery, TopicPicker, type TopicChoice } from "@/components/hub/topic-picker";
+import { ButtonLink, Note, Skeleton } from "@/components/ui";
+import type { CompetitionDetail, RolePlan, Topic } from "@/lib/types";
 
 type RoleRow = { key: string; role: string; coverage: number; gaps: string[]; slots: number; filled: number };
-type Coverage = { team_id: string; team: string; members: number; max_members: number; overall_coverage: number; roles_source: "team" | "competition"; roles: RoleRow[] };
-type Axis = { key: string; label: string; value: number | null };
+type Coverage = {
+  team_id: string; team: string; members: number; max_members: number; overall_coverage: number; topic: Topic | null;
+  roles_source: "team" | "competition"; owner_role: string | null; roles: RoleRow[];
+};
+type Axis = { key: string; label: string; value: number | null; crown?: boolean };
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
+const LEADER = "Trưởng nhóm đảm nhận vai trò này";
 
 /**
- * Roles a team for this competition needs, in one place. Without a team: the suggested roles as axes and their key
- * skills, no coverage drawn. With a team: the team's own coverage from the API (same computation as the optimiser).
+ * Roles a team for this competition needs, in one place. Without a team: the plan for a chosen topic (or none), as
+ * axes and key skills, no coverage drawn. With a team: the team's own coverage from the API (same computation as the
+ * optimiser), with the role its leader holds marked.
  */
 export function RoleSection({ competition: c }: { competition: CompetitionDetail }) {
   const team = c.me?.team;
@@ -35,34 +43,64 @@ export function RoleSection({ competition: c }: { competition: CompetitionDetail
       )}
       {team && !data && !error && <Skeleton className="h-64" />}
       {team && data && data.roles.length > 0 ? (
-        <TeamView c={c} data={data} />
+        <TeamView data={data} />
       ) : (
-        c.suggested_roles.length > 0 && (!team || data || error) && <SuggestedView c={c} failed={Boolean(team && error)} />
+        c.role_plan && (!team || data || error) && <PlanView c={c} failed={Boolean(team && error)} />
       )}
     </div>
   );
 }
 
-function SuggestedView({ c, failed }: { c: CompetitionDetail; failed: boolean }) {
-  const axes: Axis[] = c.suggested_roles.map((r) => ({ key: r.role_key, label: r.name, value: null }));
+function PlanView({ c, failed }: { c: CompetitionDetail; failed: boolean }) {
+  const [choice, setChoice] = useState<TopicChoice>(null);
+  const q = choiceQuery(choice);
+  const { data, error, isLoading } = useSWR<RolePlan>(q ? `/api/competitions/${c.slug}/role-plan?${q}` : null, { keepPreviousData: true });
+  const plan = (q ? data : null) ?? c.role_plan!;
+  const individual = c.team_max === 1;
+  const axes: Axis[] = plan.roles.map((r) => ({ key: r.key, label: r.title, value: null }));
+  const canCreate = !c.me?.team && !["closed", "ended", "cancelled"].includes(c.status);
+  if (plan.roles.length === 0) return null;
   return (
     <div className="rounded-lg border border-line bg-surface p-4">
-      <p className="text-[13px] text-ink-3">Gợi ý từ thể loại cuộc thi, không phải yêu cầu của ban tổ chức. Đội có thể đặt vai trò riêng.</p>
-      {failed && <p className="mt-1 text-[13px] text-bad">Chưa tải được độ phủ của đội bạn. Tải lại trang để thử lại.</p>}
-      <div className={axes.length >= 3 ? "mt-3 grid items-center gap-4 sm:grid-cols-[minmax(0,300px)_1fr]" : "mt-3"}>
+      {failed && <p className="mb-2 text-[13px] text-bad">Chưa tải được độ phủ của đội bạn. Tải lại trang để thử lại.</p>}
+      {!individual && (
+        <div className="mb-3 space-y-1">
+          <TopicPicker topics={c.topics} value={choice} onChange={setChoice} />
+          <p className="text-[12.5px] text-ink-3">Chỉ để gợi ý vai trò; đăng ký lĩnh vực vẫn theo thể lệ.</p>
+        </div>
+      )}
+      {q && error && <Note tone="bad">Chưa tải được vai trò cho lĩnh vực này. Thử chọn lại.</Note>}
+      <p className="text-[13px] text-ink-2">
+        {individual
+          ? "Thi cá nhân: một người đảm nhận cả vai trò dưới đây."
+          : plan.size
+            ? <>Đội {plan.size} người, tính cả trưởng nhóm: {plan.roles.length} vai trò{plan.open_seats ? `, ${plan.open_seats} chỗ linh hoạt` : ""}.</>
+            : <>Thể lệ chưa nêu số người; {plan.roles.length} vai trò gợi ý.</>}
+      </p>
+      <div aria-busy={Boolean(q && isLoading)} className={`${axes.length >= 3 ? "mt-3 grid items-center gap-4 sm:grid-cols-[minmax(0,300px)_1fr]" : "mt-3"} transition-opacity duration-[var(--motion-reveal)] motion-reduce:transition-none ${q && isLoading ? "opacity-60" : ""}`}>
         {axes.length >= 3 && <Radar axes={axes} />}
         <ul className="space-y-2.5">
-          {c.suggested_roles.map((r) => (
-            <li key={r.role_key} className="text-sm">
-              <p className="font-medium text-ink">{r.name}</p>
+          {plan.roles.map((r) => (
+            <li key={r.key} className="text-sm">
+              <p className="font-medium text-ink">
+                {r.title}
+                {r.from_topic && <span className="ml-1.5 text-[12.5px] font-normal text-brand-ink">theo lĩnh vực</span>}
+              </p>
               <p className="text-[13px] text-ink-3">{r.skills.filter((s) => s.importance !== "nice").map((s) => s.name).join(" · ")}</p>
             </li>
           ))}
         </ul>
       </div>
-      {!c.me?.team && !["closed", "ended", "cancelled"].includes(c.status) && (
+      <details className="mt-3 text-[12.5px] text-ink-3">
+        <summary className="cursor-pointer select-none hover:text-ink">Cách CoNexus gợi ý</summary>
+        <p className="mt-1.5 leading-relaxed">
+          Vai trò lấy từ thể loại cuộc thi và kỹ năng thể lệ yêu cầu; lĩnh vực đã chọn thêm chuyên môn tương ứng. Trưởng nhóm cũng
+          đảm nhận một vai trò, nên đội N người có tối đa N vai trò. Đây là gợi ý, không phải yêu cầu của ban tổ chức.
+        </p>
+      </details>
+      {canCreate && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <ButtonLink href={`/teams/new?competition=${c.slug}`} variant="secondary" size="sm">Tạo đội với các vai trò này</ButtonLink>
+          <ButtonLink href={`/teams/new?competition=${c.slug}${q ? `&${q}` : ""}`} variant="secondary" size="sm">Tạo đội với các vai trò này</ButtonLink>
           <Link href="#teammates" className="px-2 text-sm text-brand-ink hover:underline">Tìm đội đang tuyển</Link>
         </div>
       )}
@@ -70,49 +108,53 @@ function SuggestedView({ c, failed }: { c: CompetitionDetail; failed: boolean })
   );
 }
 
-function TeamView({ c, data }: { c: CompetitionDetail; data: Coverage }) {
-  const axes: Axis[] = data.roles.map((r) => ({ key: r.key, label: r.role, value: r.coverage }));
-  const open = Math.max(0, data.max_members - data.members);
+function TeamView({ data }: { data: Coverage }) {
+  const own = data.roles_source === "team";
+  const axes: Axis[] = data.roles.map((r) => ({ key: r.key, label: r.role, value: r.coverage, crown: r.key === data.owner_role }));
   return (
     <div className="rounded-lg border border-line bg-surface p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <p className="font-medium text-ink">Độ phủ kỹ năng của {data.team}</p>
-        <p className="text-[13px] text-ink-3">
-          {data.roles_source === "team" ? "Vai trò do đội đặt" : "Vai trò gợi ý cho cuộc thi"} · {data.members}/{data.max_members} người{open > 0 && `, còn ${open} chỗ`}
-        </p>
+        <p className="tabular text-[13px] text-ink-3">{data.members}/{data.max_members} người{own ? "" : " · vai trò gợi ý"}</p>
       </div>
+      {data.topic && <p className="mt-0.5 text-[13px] text-ink-3">Lĩnh vực: {data.topic.name}</p>}
       <div className={axes.length >= 3 ? "mt-3 grid items-center gap-4 sm:grid-cols-[minmax(0,300px)_1fr]" : "mt-3"}>
         {axes.length >= 3 && <Radar axes={axes} />}
-        <ul className="space-y-2.5">
+        <ul className="space-y-3">
           {data.roles.map((r) => (
             <li key={r.key} className="text-sm">
               <div className="flex items-baseline justify-between gap-3">
-                <span className="text-ink">{r.role}</span>
-                <span className="tabular shrink-0 text-ink-2">{pct(r.coverage)}</span>
+                <span className="flex min-w-0 items-center gap-1.5 text-ink">
+                  {r.key === data.owner_role && <Crown className="size-3.5 shrink-0 text-accent" aria-label={LEADER} role="img"><title>{LEADER}</title></Crown>}
+                  <span className="truncate">{r.role}</span>
+                </span>
+                <span className="tabular shrink-0 text-[13px] text-ink-2">
+                  {own && <span className="text-ink-3">{r.filled}/{r.slots} vị trí · </span>}{pct(r.coverage)}
+                </span>
               </div>
               <div className="mt-1 h-1.5 rounded-full bg-surface-3" aria-hidden>
                 <div className="h-full rounded-full bg-brand transition-[width] duration-300 motion-reduce:transition-none" style={{ width: pct(r.coverage) }} />
               </div>
-              <p className="mt-0.5 text-[12.5px] text-ink-3">
-                {r.gaps.length > 0 ? <>Còn thiếu: {r.gaps.slice(0, 4).join(", ")}{r.gaps.length > 4 && ` và ${r.gaps.length - 4} kỹ năng khác`}</> : "Đã có bằng chứng cho các kỹ năng chính"}
-                {data.roles_source === "team" && <> · đã nhận {r.filled}/{r.slots}</>}
+              <p className="mt-1 text-[12.5px] text-ink-3">
+                {r.gaps.length > 0 ? <>Chưa đủ bằng chứng: {r.gaps.slice(0, 4).join(", ")}{r.gaps.length > 4 && ` và ${r.gaps.length - 4} kỹ năng khác`}</> : "Đủ bằng chứng cho các kỹ năng chính"}
               </p>
             </li>
           ))}
         </ul>
       </div>
-      <p className="mt-3 text-[12.5px] text-ink-3">
-        Tính từ bằng chứng kỹ năng của thành viên hiện tại, không phải trình độ. Một người có thể góp cho nhiều vai trò nhưng chỉ đảm nhận một.
-      </p>
+      <details className="mt-3 text-[12.5px] text-ink-3">
+        <summary className="cursor-pointer select-none hover:text-ink">Độ phủ dựa trên bằng chứng kỹ năng, không phải trình độ.</summary>
+        <p className="mt-1.5 leading-relaxed">
+          Mỗi kỹ năng của vai trò lấy bằng chứng tốt nhất trong các thành viên, theo trọng số. Một người có thể góp cho nhiều vai trò
+          nhưng chỉ đảm nhận một; “vị trí” đếm người đã nhận vai trò đó.
+        </p>
+      </details>
       <div className="mt-3 flex flex-wrap gap-2">
         <ButtonLink href={`/teams/${data.team_id}?tab=composer`} variant="secondary" size="sm">Tìm người bù chỗ thiếu</ButtonLink>
         {data.roles.some((r) => r.gaps.length > 0) && (
           <ButtonLink href={`/teams/${data.team_id}?recruit=1`} variant="ghost" size="sm">Soạn mô tả tuyển người</ButtonLink>
         )}
       </div>
-      {c.suggested_roles.length > 0 && data.roles_source === "team" && (
-        <p className="mt-3 text-[12.5px] text-ink-3">Gợi ý của CoNexus cho cuộc thi: {c.suggested_roles.map((r) => r.name).join(", ")}.</p>
-      )}
     </div>
   );
 }
@@ -138,12 +180,13 @@ export function Radar({ axes }: { axes: Axis[] }) {
     const sin = Math.sin(angle(i));
     const lines = wrap(a.label, 14);
     const top = sin < -0.2 ? y - (lines.length - 1) * 13 : sin > 0.2 ? y + 6 : y - ((lines.length - 1) * 13) / 2 + 4;
-    return { key: a.key, x, top, lines, anchor: (Math.abs(cos) < 0.2 ? "middle" : cos > 0 ? "start" : "end") as "middle" | "start" | "end" };
+    return { key: a.key, x, top, lines, crown: a.crown, anchor: (Math.abs(cos) < 0.2 ? "middle" : cos > 0 ? "start" : "end") as "middle" | "start" | "end" };
   });
-  const minY = Math.min(-R, ...labels.map((l) => l.top - 12)) - 4;
+  const minY = Math.min(-R, ...labels.map((l) => l.top - (l.crown && l.anchor === "middle" ? 28 : 12))) - 4;
   const maxY = Math.max(...axes.map((_, i) => at(i, R)[1]), ...labels.map((l) => l.top + (l.lines.length - 1) * 13 + 4)) + 4;
+  const lead = (a: Axis) => (a.crown ? " (trưởng nhóm)" : "");
   const label = valued
-    ? `Biểu đồ độ phủ theo vai trò: ${axes.map((a) => `${a.label} ${pct(a.value ?? 0)}`).join(", ")}`
+    ? `Biểu đồ độ phủ theo vai trò: ${axes.map((a) => `${a.label}${lead(a)} ${pct(a.value ?? 0)}`).join(", ")}`
     : `Các vai trò gợi ý: ${axes.map((a) => a.label).join(", ")}`;
 
   return (
@@ -165,11 +208,17 @@ export function Radar({ axes }: { axes: Axis[] }) {
         </>
       )}
       {labels.map((l) => (
-        <text key={l.key} x={l.x} y={l.top} textAnchor={l.anchor} fontSize={12} fill="var(--ink-2)">
-          {l.lines.map((t, k) => (
-            <tspan key={k} x={l.x} dy={k === 0 ? 0 : 13}>{t}</tspan>
-          ))}
-        </text>
+        <g key={l.key}>
+          {l.crown && (
+            // Beside the label's first line (above it for top and bottom axes); the list next to the chart says it in words.
+            <Crown aria-hidden x={l.anchor === "start" ? l.x - 15 : l.anchor === "end" ? l.x + 3 : l.x - 6} y={l.anchor === "middle" ? l.top - 26 : l.top - 10} width={12} height={12} color="var(--accent)" />
+          )}
+          <text x={l.x} y={l.top} textAnchor={l.anchor} fontSize={12} fill="var(--ink-2)">
+            {l.lines.map((t, k) => (
+              <tspan key={k} x={l.x} dy={k === 0 ? 0 : 13}>{t}</tspan>
+            ))}
+          </text>
+        </g>
       ))}
     </svg>
   );
