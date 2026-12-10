@@ -205,3 +205,36 @@ def test_drain_mode_processes_due_jobs_then_exits(q, test_handlers, monkeypatch)
     worker.main(["--drain", "--max-seconds", "30"])
     assert sorted(p["n"] for p in test_handlers) == [0, 1, 2]
     assert count(q, status="succeeded") == 3 and count(q, status="queued") == 1
+
+
+def test_pooled_connections_are_pinged_only_after_sitting_idle(monkeypatch):
+    """A connection used a moment ago is not pinged (a round trip per request); one idle past the threshold is, and a
+    dead one is replaced instead of failing the request."""
+    from sqlalchemy import create_engine, text
+    from sqlalchemy.pool import NullPool
+
+    from conexus import db as dbmod
+    from conexus.config import Settings
+
+    engine = create_engine(Settings().database_url, **dbmod.engine_options(Settings(db_pool_size=1, db_max_overflow=0)))
+    dbmod.ping_when_idle(engine)
+    pings = []
+    real_ping = engine.dialect.do_ping
+    monkeypatch.setattr(engine.dialect, "do_ping", lambda c: pings.append(1) or real_ping(c))
+    try:
+        with engine.connect() as conn:
+            pid = conn.scalar(text("SELECT pg_backend_pid()"))
+        with engine.connect() as conn:
+            assert conn.scalar(text("SELECT pg_backend_pid()")) == pid
+        assert pings == []
+        # The server drops the connection while it sits idle in the pool.
+        killer = create_engine(Settings().database_url, poolclass=NullPool)
+        with killer.connect() as other:
+            other.execute(text("SELECT pg_terminate_backend(:p)"), {"p": pid})
+        killer.dispose()
+        monkeypatch.setattr(dbmod, "PING_AFTER_IDLE_S", 0.0)
+        with engine.connect() as conn:
+            assert conn.scalar(text("SELECT pg_backend_pid()")) != pid
+        assert pings
+    finally:
+        engine.dispose()

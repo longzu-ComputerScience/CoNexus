@@ -176,7 +176,8 @@ def search(
     """`exclude`: competitions already shown elsewhere on the page (Discover's suggestions). They are removed before
     counting and paging, so pages stay full and the total describes the list that is shown."""
     today = today or local_now().date()
-    parsed = parse_query(q or "", institutions_for_parsing(db))
+    # The institution list only matters for words to parse; browsing skips that query (a round trip per page).
+    parsed = parse_query(q or "", institutions_for_parsing(db) if (q or "").strip() else [])
     f = _merge(parsed, filters or Filters())
     conds, st = _where(db, f, today)
     if exclude:

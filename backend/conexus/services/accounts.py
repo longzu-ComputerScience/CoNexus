@@ -132,17 +132,22 @@ def end_session(db: Session, token: str, realm: str = "user") -> None:
 
 def user_for_session(db: Session, token: str, realm: str = "user") -> User | None:
     """The account behind a live session of this realm. A token of the other realm is not a session here."""
-    sess = db.get(UserSession, token_hash(token))
+    # One query for the session and its account: every signed-in request pays this round trip.
+    row = db.execute(
+        select(UserSession, User)
+        .join(User, User.id == UserSession.user_id)
+        .where(UserSession.token_hash == token_hash(token), UserSession.realm == realm)
+    ).first()
     now = utcnow()
-    if sess is None or sess.realm != realm or sess.expires_at < now:
+    if row is None or row[0].expires_at < now:
         return None
+    sess, user = row
     idle, cap = _lifetimes(realm)
     if now - sess.last_seen_at > timedelta(minutes=10):
         sess.last_seen_at = now
         sess.expires_at = now + idle if cap is None else min(now + idle, sess.created_at + cap)
         db.commit()
-    user = db.get(User, sess.user_id)
-    return user if user and user.status == "active" else None
+    return user if user.status == "active" else None
 
 
 def issue_token(db: Session, user: User, purpose: str, payload: dict | None = None) -> str:

@@ -168,13 +168,23 @@ def get_detail(
     c = get_competition(db, slug, viewer, staff)
     out = detail(db, c, compact=compact, viewer_id=viewer.id if viewer else None)
     if viewer:
-        interest = db.get(CompetitionInterest, (viewer.id, c.id))
-        watch = db.get(Watch, (viewer.id, c.id))
-        my_team = db.scalar(
-            select(Team)
-            .join(TeamMember, TeamMember.team_id == Team.id)
-            .where(TeamMember.user_id == viewer.id, TeamMember.competition_id == c.id, TeamMember.status == "active")
-        )
+        # The viewer's interest, watch and team here, in one statement (each statement is a database round trip).
+        watching = select(Watch.user_id).where(Watch.user_id == viewer.id, Watch.competition_id == c.id).exists()
+        interest, my_team, watched = db.execute(
+            select(CompetitionInterest, Team, watching)
+            .select_from(User)
+            .outerjoin(
+                CompetitionInterest,
+                (CompetitionInterest.user_id == User.id) & (CompetitionInterest.competition_id == c.id),
+            )
+            .outerjoin(
+                TeamMember,
+                (TeamMember.user_id == User.id) & (TeamMember.competition_id == c.id) & (TeamMember.status == "active"),
+            )
+            .outerjoin(Team, Team.id == TeamMember.team_id)
+            .where(User.id == viewer.id)
+            .limit(1)
+        ).one()
         out["me"] = {
             "interest": {
                 "status": interest.status,
@@ -184,7 +194,7 @@ def get_detail(
             }
             if interest
             else None,
-            "watching": watch is not None,
+            "watching": bool(watched),
             "team": {"id": str(my_team.id), "name": my_team.name, "slug": my_team.slug} if my_team else None,
         }
     return out
