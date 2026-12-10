@@ -66,7 +66,7 @@ export type EligibilityStatus = "eligible" | "ineligible" | "unknown";
 export type RuleResult = {
   kind: string; status: "met" | "not_met" | "unknown"; message: string; basis: string | null; raw_text: string | null; requirement?: string | null;
   /** Why an unknown is unknown: profile (the person can add it), source (not stated), organizer (check the rules yourself), conflict (sources disagree). */
-  gap?: "profile" | "source" | "organizer" | "conflict" | null;
+  gap?: "profile" | "source" | "organizer" | "conflict" | "team" | null;
   /** The rule excludes people; met means the person is not excluded. */
   exclusion?: boolean;
   /** Alternative ways in ("g1", "g2"...): one whole group must be met. Rules without a group apply to everyone. */
@@ -248,7 +248,8 @@ export type TeamView = {
   roles: { id: string; title: string; role_key: string | null; role_name: string | null; slots: number; notes: string | null; filled: number; skills: { skill_id: number; name: string | null; importance: string }[] }[];
   viewer: { is_member: boolean; is_owner: boolean; logged_in?: boolean; chat_unread?: number };
   pending?: ApplicationView[];
-  eligibility?: { status: EligibilityStatus; rules: RuleResult[] };
+  /** Members only. `you`: the viewer's own result, which the team verdict counts without naming anyone. */
+  eligibility?: { status: EligibilityStatus; rules_stated?: boolean; rules: RuleResult[]; you?: { status: EligibilityStatus; profile_missing: string[] } };
 };
 
 export type Notification = { id: string; kind: string; title: string; body: string | null; link: string | null; read: boolean; created_at: string };

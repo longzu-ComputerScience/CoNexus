@@ -1,6 +1,6 @@
 "use client";
 
-import { Crown, Lock, Share2, Unlock } from "lucide-react";
+import { Lock, Share2, Unlock } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -8,14 +8,16 @@ import { Suspense, useState } from "react";
 import useSWR from "swr";
 
 import { useAssistant, useAssistantSubject } from "@/components/assistant/session";
-import { VERDICT } from "@/components/eligibility-verdict";
+import { TeamVerdict } from "@/components/eligibility-verdict";
 import { ReportDialog } from "@/components/hub/actions";
-import { Dialog, Tabs, TabPanel } from "@/components/overlay";
+import { Confirm, Dialog, Tabs, TabPanel } from "@/components/overlay";
+import { ApplicationActions } from "@/components/team/application-actions";
 import { TeamChat } from "@/components/team/chat";
+import { MemberList } from "@/components/team/members";
 import { RecruitmentDialog } from "@/components/team/recruitment";
 import { RolesEditor } from "@/components/team/roles-editor";
 import { useToast } from "@/components/toast";
-import { Avatar, Badge, Button, EmptyState, Field, Note, SectionTitle, Select, Skeleton, Textarea } from "@/components/ui";
+import { Badge, Button, EmptyState, Field, Note, SectionTitle, Select, Skeleton, Textarea } from "@/components/ui";
 import { ApiError, apiSend } from "@/lib/api";
 import { useMe } from "@/lib/auth";
 import { formatDeadline, timeAgo } from "@/lib/format";
@@ -37,6 +39,8 @@ function TeamPage() {
   const [rolesOpen, setRolesOpen] = useState(false);
   const [recruitOpen, setRecruitOpen] = useState(params.get("recruit") === "1");
   const [report, setReport] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [toggling, setToggling] = useState(false);
   const assistant = useAssistant();
   // A member asks about their own team (the server checks membership again); anyone else about its competition.
   useAssistantSubject(
@@ -48,15 +52,33 @@ function TeamPage() {
 
   const { is_member, is_owner } = team.viewer;
   const open = team.recruitment_open && team.members.length < team.max_members;
-  async function act(fn: () => Promise<unknown>, ok: string) {
+  async function toggleRecruitment() {
+    if (toggling) return;
+    setToggling(true);
     try {
-      await fn();
-      toast("good", ok);
-      mutate();
+      await apiSend("PATCH", `/api/teams/${team!.id}`, { recruitment_open: !team!.recruitment_open });
+      await mutate();
+      toast("good", team!.recruitment_open ? "Đã đóng tuyển." : "Đã mở tuyển.");
     } catch (e) {
       toast("bad", (e as Error).message);
+    } finally {
+      setToggling(false);
     }
   }
+  async function leave() {
+    try {
+      await apiSend("POST", `/api/teams/${team!.id}/leave`);
+      toast("good", alone ? "Bạn đã rời đội và đội đã giải tán." : "Bạn đã rời đội.");
+      router.push("/me/teams");
+    } catch (e) {
+      toast("bad", (e as Error).message);
+      throw e;
+    }
+  }
+  // The owner of a team with other members must hand it over first (the server refuses otherwise); the last member
+  // leaving disbands the team.
+  const alone = team.members.length === 1;
+  const mustTransfer = is_owner && !alone;
   const tabs = [
     { value: "overview", label: "Tổng quan" },
     ...(is_member ? [{ value: "chat", label: "Trò chuyện", count: team.viewer.chat_unread || undefined }] : []),
@@ -86,7 +108,7 @@ function TeamPage() {
             </Button>
           )}
           {is_owner && (
-            <Button variant="secondary" onClick={() => act(() => apiSend("PATCH", `/api/teams/${team.id}`, { recruitment_open: !team.recruitment_open }), team.recruitment_open ? "Đã đóng tuyển." : "Đã mở tuyển.")}>
+            <Button variant="secondary" loading={toggling} onClick={toggleRecruitment}>
               {team.recruitment_open ? <><Lock className="size-4" /> Đóng tuyển</> : <><Unlock className="size-4" /> Mở tuyển</>}
             </Button>
           )}
@@ -146,42 +168,15 @@ function TeamPage() {
             <aside className="space-y-8">
               <section>
                 <SectionTitle>Thành viên</SectionTitle>
-                <ul className="space-y-3">
-                  {team.members.map((m) => (
-                    <li key={m.user_id} className="flex items-start gap-3">
-                      <Avatar name={m.display_name} size={36} />
-                      <div className="min-w-0 flex-1 text-sm">
-                        <Link href={`/u/${m.handle}`} className="font-medium hover:underline">{m.display_name}</Link>
-                        {m.is_owner && <Crown className="ml-1 inline size-3.5 text-accent" aria-label="Trưởng nhóm" />}
-                        <p className="text-[13px] text-ink-3">{m.role_title ?? "Chưa phân vai trò"}</p>
-                        {m.contact && <p className="text-[13px] text-ink-2">{m.contact}</p>}
-                      </div>
-                      {is_owner && !m.is_owner && (
-                        <Select aria-label={`Thao tác với ${m.display_name}`} className="h-8 w-auto text-[12px]" value="" onChange={(e) => {
-                          const v = e.target.value;
-                          if (v === "remove" && confirm(`Mời ${m.display_name} rời đội?`)) act(() => apiSend("POST", `/api/teams/${team.id}/remove-member`, { user_id: m.user_id }), "Đã cập nhật thành viên.");
-                          if (v === "owner" && confirm(`Chuyển quyền trưởng nhóm cho ${m.display_name}?`)) act(() => apiSend("POST", `/api/teams/${team.id}/transfer`, { user_id: m.user_id }), "Đã chuyển quyền trưởng nhóm.");
-                          if (v.startsWith("role:")) act(() => apiSend("POST", `/api/teams/${team.id}/member-role`, { user_id: m.user_id, team_role_id: v.slice(5) }), "Đã gán vai trò.");
-                        }}>
-                          <option value="">Thao tác…</option>
-                          {team.roles.map((r) => <option key={r.id} value={`role:${r.id}`}>Gán: {r.title}</option>)}
-                          <option value="owner">Chuyển trưởng nhóm</option>
-                          <option value="remove">Mời rời đội</option>
-                        </Select>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-                {is_member && (
-                  <p className="mt-3 text-[12px] text-ink-3">Thông tin liên hệ chỉ hiển thị giữa các thành viên trong đội.</p>
-                )}
+                <MemberList team={team} onChanged={() => mutate()} />
               </section>
-              {team.eligibility && <TeamEligibility e={team.eligibility} />}
-              {is_member && (
-                <Button variant="ghost" size="sm" onClick={() => confirm("Rời đội này?") && act(() => apiSend("POST", `/api/teams/${team.id}/leave`).then(() => router.push("/me/teams")), "Bạn đã rời đội.")}>
-                  Rời đội
-                </Button>
+              {team.eligibility && (
+                <section>
+                  <SectionTitle>Điều kiện của đội</SectionTitle>
+                  <TeamVerdict e={team.eligibility} competitionHref={`/competitions/${team.competition.slug}`} />
+                </section>
               )}
+              {is_member && <Button variant="ghost" size="sm" onClick={() => setLeaving(true)}>Rời đội</Button>}
               {!is_member && loggedIn && <Button variant="ghost" size="sm" onClick={() => setReport(true)}>Báo cáo đội này</Button>}
             </aside>
           </div>
@@ -203,22 +198,24 @@ function TeamPage() {
       {is_owner && <RolesEditor team={team} open={rolesOpen} onOpenChange={setRolesOpen} onSaved={() => mutate()} />}
       {is_owner && <RecruitmentDialog team={team} open={recruitOpen} onOpenChange={setRecruitOpen} onSaved={() => mutate()} />}
       <ReportDialog open={report} onOpenChange={setReport} targetType="team" targetId={team.id} />
+      {is_member && (
+        <Confirm
+          open={leaving}
+          onOpenChange={setLeaving}
+          title={mustTransfer ? "Chuyển quyền trưởng nhóm trước khi rời đội" : "Rời đội này?"}
+          description={
+            mustTransfer
+              ? "Đội vẫn còn thành viên khác. Chọn một người trong danh sách thành viên, mở menu bên cạnh tên họ và chuyển quyền trưởng nhóm; sau đó bạn có thể rời đội."
+              : alone
+                ? "Bạn là thành viên duy nhất: rời đội sẽ giải tán đội, đóng tuyển và hủy các lời mời đang chờ."
+                : "Bạn sẽ không còn xem được trò chuyện và thông tin liên hệ của đội. Bạn có thể xin tham gia lại nếu đội còn tuyển."
+          }
+          confirmLabel={alone ? "Rời và giải tán đội" : "Rời đội"}
+          danger
+          onConfirm={mustTransfer ? undefined : leave}
+        />
+      )}
     </div>
-  );
-}
-
-function TeamEligibility({ e }: { e: NonNullable<TeamView["eligibility"]> }) {
-  const v = VERDICT[e.status];
-  return (
-    <section>
-      <SectionTitle>Điều kiện của đội</SectionTitle>
-      <p className={`flex items-center gap-1.5 text-sm font-medium ${v.tone}`}><v.Icon className="size-4" aria-hidden />
-        {e.status === "eligible" ? "Đội đủ điều kiện tham gia" : e.status === "ineligible" ? "Đội không đủ điều kiện tham gia" : v.personal}
-      </p>
-      <ul className="mt-2 space-y-1 text-[13px] text-ink-2">
-        {e.rules.map((r, i) => <li key={i}>{r.status === "met" ? "✓" : r.status === "not_met" ? "✕" : "?"} {r.message}</li>)}
-      </ul>
-    </section>
   );
 }
 
@@ -261,13 +258,18 @@ function JoinDialog({ team, open, onOpenChange, onDone }: { team: TeamView; open
 function Applications({ team, onChanged }: { team: TeamView; onChanged: () => void }) {
   const toast = useToast();
   const pending = team.pending ?? [];
-  async function act(a: ApplicationView, action: "accept" | "decline" | "withdraw") {
+  const [withdrawing, setWithdrawing] = useState<string | null>(null);
+  async function withdraw(a: ApplicationView) {
+    if (withdrawing) return;
+    setWithdrawing(a.id);
     try {
-      await apiSend("POST", `/api/applications/${a.id}/${action}`);
-      toast("good", action === "accept" ? `${a.user.display_name} đã vào đội.` : "Đã cập nhật.");
+      await apiSend("POST", `/api/applications/${a.id}/withdraw`);
+      toast("good", "Đã thu hồi lời mời.");
       onChanged();
     } catch (e) {
       toast("bad", (e as Error).message);
+    } finally {
+      setWithdrawing(null);
     }
   }
   if (pending.length === 0) return <EmptyState title="Chưa có yêu cầu hay lời mời đang chờ">Dùng Team Composer để tìm và mời ứng viên phù hợp.</EmptyState>;
@@ -283,12 +285,9 @@ function Applications({ team, onChanged }: { team: TeamView; onChanged: () => vo
             {a.message && <p className="text-[13px] text-ink-2">“{a.message}”</p>}
           </div>
           {a.direction === "request" ? (
-            <div className="flex gap-2">
-              <Button size="sm" onClick={() => act(a, "accept")}>Nhận vào đội</Button>
-              <Button size="sm" variant="ghost" onClick={() => act(a, "decline")}>Từ chối</Button>
-            </div>
+            <ApplicationActions app={a} kind="review" onDone={onChanged} />
           ) : (
-            <Button size="sm" variant="ghost" onClick={() => act(a, "withdraw")}>Thu hồi lời mời</Button>
+            <Button size="sm" variant="ghost" loading={withdrawing === a.id} disabled={withdrawing !== null} onClick={() => withdraw(a)}>Thu hồi lời mời</Button>
           )}
         </li>
       ))}

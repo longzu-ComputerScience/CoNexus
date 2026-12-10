@@ -7,6 +7,8 @@ import clsx from "clsx";
 import { X } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
+import { Button } from "./ui";
+
 export function Dialog({
   open,
   onOpenChange,
@@ -51,6 +53,61 @@ export function Dialog({
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
+  );
+}
+
+/**
+ * Asks before an action with lasting consequences, and says what they are. While the action runs the buttons wait
+ * (one press sends one request); on success it closes, on failure it stays open so the person can retry or cancel
+ * (the action reports its own error). Without `onConfirm` it only explains, with a single close button.
+ */
+export function Confirm({
+  open,
+  onOpenChange,
+  title,
+  description,
+  confirmLabel,
+  danger,
+  onConfirm,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  description: ReactNode;
+  confirmLabel?: string;
+  danger?: boolean;
+  onConfirm?: () => Promise<unknown>;
+}) {
+  const [busy, setBusy] = useState(false);
+  async function run() {
+    if (!onConfirm || busy) return;
+    setBusy(true);
+    try {
+      await onConfirm();
+      onOpenChange(false);
+    } catch {
+      // The action has told the person what failed; keep the dialog for another try.
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(o) => !busy && onOpenChange(o)}
+      title={title}
+      description={description}
+      footer={
+        onConfirm ? (
+          <>
+            <Button variant="ghost" disabled={busy} onClick={() => onOpenChange(false)}>Hủy</Button>
+            <Button variant={danger ? "danger" : "primary"} loading={busy} onClick={run}>{confirmLabel}</Button>
+          </>
+        ) : (
+          <Button variant="secondary" onClick={() => onOpenChange(false)}>Đã hiểu</Button>
+        )
+      }
+    />
   );
 }
 

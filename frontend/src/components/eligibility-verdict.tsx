@@ -15,6 +15,7 @@ export const RULE_LABEL: Record<string, string> = {
   nationality: "Quốc tịch",
   team_size: "Quy mô đội",
   cross_university: "Liên trường",
+  member: "Thành viên",
   other: "Điều kiện khác",
   rules_unstated: "Điều kiện tham gia",
   source_conflict: "Đối tượng tham gia",
@@ -176,5 +177,84 @@ function RuleDetail({ r, sourcesHref, profileHref }: { r: RuleResult; sourcesHre
       {r.requirement && r.kind !== "other" ? <>“{r.requirement}”. </> : null}
       CoNexus không kiểm tra được điều kiện này từ hồ sơ; hãy đối chiếu với thể lệ.{source}
     </p>
+  );
+}
+
+type TeamEligibility = EligibilityData & { you?: { status: EligibilityStatus; profile_missing: string[] } };
+
+const TEAM_HEADLINE: Record<EligibilityStatus, string> = {
+  eligible: "Đội đủ điều kiện tham gia",
+  ineligible: "Đội không đủ điều kiện tham gia",
+  unknown: "Chưa đủ thông tin để kết luận",
+};
+
+function teamStatusWord(r: RuleResult): string {
+  if (r.status === "met") return "Đạt";
+  if (r.status === "not_met") return "Không đạt";
+  return r.gap === "team" ? "Cần thêm người" : r.gap === "profile" ? "Thiếu thông tin" : r.gap === "source" ? "Chưa công bố" : r.gap === "conflict" ? "Nguồn khác nhau" : r.gap === "organizer" ? "Cần tự đối chiếu" : "Chưa rõ";
+}
+
+/**
+ * The team's verdict in the same shape as a person's: headline, the one line that matters, the rest in a disclosure.
+ * A team that only lacks members says so: it is not missing information. Members are counted, never named; the
+ * viewer alone is told whether one of the open results is theirs and what to add.
+ */
+export function TeamVerdict({ e, profileHref = "/settings", competitionHref }: { e: TeamEligibility; profileHref?: string; competitionHref?: string }) {
+  const open = e.rules.filter((r) => r.status === "unknown");
+  const onlySeats = e.status === "unknown" && open.length > 0 && open.every((r) => r.gap === "team");
+  const v = VERDICT[e.status];
+  const youMissing = e.you?.status === "unknown" ? e.you.profile_missing.map((k) => PROFILE_FIELD[k] ?? "thông tin") : [];
+  const first = (pred: (r: RuleResult) => boolean) => e.rules.find(pred);
+  const summary: ReactNode =
+    e.status === "ineligible"
+      ? first((r) => r.status === "not_met")?.message
+      : e.status === "eligible"
+        ? "Quy mô đội và điều kiện của từng thành viên đều đạt."
+        : youMissing.length
+          ? <>Hồ sơ của bạn chưa có {[...new Set(youMissing)].join(", ")}. <Link href={profileHref} className="link">Cập nhật hồ sơ</Link></>
+          : (first((r) => r.status === "unknown" && r.gap === "team") ??
+              first((r) => r.kind === "source_conflict" || r.kind === "rules_unstated") ??
+              first((r) => r.status === "unknown" && r.kind === "member") ??
+              open[0])?.message;
+  const youWord = e.you && e.you.status !== "eligible" ? (e.you.status === "ineligible" ? "Không đạt" : youMissing.length ? "Thiếu thông tin" : "Chưa rõ") : null;
+  return (
+    <div className="text-sm">
+      <p className={clsx("flex items-center gap-2 text-[15px] font-medium", v.tone)}>
+        <v.Icon className="size-[18px] shrink-0" aria-hidden />
+        {onlySeats ? "Đội cần thêm thành viên" : TEAM_HEADLINE[e.status]}
+      </p>
+      {summary && <p className="mt-0.5 pl-[26px] text-[13px] leading-relaxed text-ink-2">{summary}</p>}
+      <details className="mt-2 pl-[26px]">
+        <summary className="w-fit cursor-pointer rounded-sm py-0.5 text-[13px] font-medium text-brand-ink hover:underline">Xem chi tiết điều kiện</summary>
+        <ul className="mt-2 space-y-1.5 border-l-2 border-line pl-3">
+          {e.rules.map((r, i) => (
+            <li key={`${r.kind}-${i}`}>
+              <p className="flex flex-wrap items-baseline gap-x-2">
+                <span className="text-ink-2">{RULE_LABEL[r.kind] ?? "Điều kiện"}</span>
+                <span className={clsx("text-[13px] font-medium", STATUS_TONE[r.status])}>{teamStatusWord(r)}</span>
+              </p>
+              <p className="text-[13px] text-ink-3">{r.message}</p>
+            </li>
+          ))}
+          {/* Only when it adds something: with every member met, "Bạn: Đạt" would repeat the line above. */}
+          {e.you && youWord && (
+            <li>
+              <p className="flex flex-wrap items-baseline gap-x-2">
+                <span className="text-ink-2">Bạn</span>
+                <span className={clsx("text-[13px] font-medium", STATUS_TONE[e.you.status === "ineligible" ? "not_met" : "unknown"])}>{youWord}</span>
+              </p>
+              <p className="text-[13px] text-ink-3">
+                Chỉ bạn thấy dòng này.{" "}
+                {youMissing.length > 0 ? (
+                  <Link href={profileHref} className="link">Thêm {[...new Set(youMissing)].join(", ")} vào hồ sơ</Link>
+                ) : competitionHref ? (
+                  <Link href={competitionHref} className="link">Xem điều kiện của bạn</Link>
+                ) : null}
+              </p>
+            </li>
+          )}
+        </ul>
+      </details>
+    </div>
   );
 }
