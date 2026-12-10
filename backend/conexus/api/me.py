@@ -465,6 +465,7 @@ def start_student_verification(
     user: User = Depends(verified_user),
     db: Session = Depends(get_db),
 ):
+    accounts.require_mail()
     rate_limit(db, f"student-verify:{user.id}", limit=5, window_s=3600)
     inst, link = accounts.start_student_verification(db, user, body.email)
     db.commit()

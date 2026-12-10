@@ -14,7 +14,7 @@ import { RequireLogin } from "@/components/require-login";
 import { useToast } from "@/components/toast";
 import { Button, Checkbox, Field, Input, Note, Panel, Select, Skeleton } from "@/components/ui";
 import { apiGet, apiSend } from "@/lib/api";
-import { useMe } from "@/lib/auth";
+import { useMailAvailable, useMe } from "@/lib/auth";
 import type { Profile } from "@/lib/types";
 
 const SECTIONS = [
@@ -130,6 +130,7 @@ function StudentVerification({ profile }: { profile: Profile }) {
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState<string | null>(null);
+  const mail = useMailAvailable();
   async function start() {
     setBusy(true);
     try {
@@ -155,7 +156,9 @@ function StudentVerification({ profile }: { profile: Profile }) {
             Không bắt buộc. Nhập email do trường cấp để nhận liên kết xác minh. CoNexus chỉ lưu tên miền, không lưu địa chỉ email này.
             Trường chưa hỗ trợ xác minh tự động vẫn dùng hồ sơ tự khai báo bình thường.
           </p>
-          {sent ? (
+          {!mail ? (
+            <Note>CoNexus hiện chưa gửi được email nên tạm thời chưa xác minh qua email sinh viên được.</Note>
+          ) : sent ? (
             <Note tone="good" title={`Đã gửi liên kết tới hộp thư sinh viên (${sent}).`}>Liên kết có hiệu lực 24 giờ.</Note>
           ) : (
             <div className="flex flex-col gap-2 sm:flex-row">
@@ -181,6 +184,7 @@ const showSignIn = (ids: Identities) => ids.google_available || ids.identities.l
 
 function SignInMethods() {
   const toast = useToast();
+  const mail = useMailAvailable();
   const params = useSearchParams();
   const { data, mutate } = useSWR<Identities>("/api/auth/identities");
   const [busy, setBusy] = useState(false);
@@ -222,7 +226,7 @@ function SignInMethods() {
             </a>
           )}
         </div>
-        {!data.has_password && (
+        {!data.has_password && mail && (
           <p className="text-[13px] text-ink-3">
             Tài khoản này chưa có mật khẩu nên Google là cách đăng nhập duy nhất. Muốn đặt mật khẩu, dùng{" "}
             <Link href="/forgot-password" className="link">Quên mật khẩu</Link> với email của bạn.

@@ -100,13 +100,14 @@ def register(
 ):
     rate_limit(db, f"register:{client_key(request)}", limit=10, window_s=3600)
     user = accounts.create_user(db, email=body.email, password=body.password, display_name=body.display_name)
-    link = accounts.send_verification(db, user)
+    # Without e-mail delivery a verification message would only fail; the account works fully meanwhile.
+    link = accounts.send_verification(db, user) if accounts.mail_available() else None
     token = accounts.start_session(db, user, request.headers.get("user-agent"))
     audit(db, request, user, "account.registered", "user", str(user.id))
     db.commit()
     accounts.deliver_mail_after_response(db, background)
     _set_cookie(response, token)
-    return {"user": me_payload(db, user), **_dev(link)}
+    return {"user": me_payload(db, user), **(_dev(link) if link else {})}
 
 
 @router.post("/login")
@@ -153,6 +154,7 @@ def resend(
 ):
     if user.email_verified_at:
         return {"ok": True, "already_verified": True}
+    accounts.require_mail()
     rate_limit(db, f"resend:{user.id}", limit=3, window_s=3600)
     link = accounts.send_verification(db, user)
     db.commit()
@@ -163,6 +165,7 @@ def resend(
 @router.post("/forgot-password")
 def forgot(body: ForgotIn, request: Request, background: BackgroundTasks, db: Session = Depends(get_db)):
     rate_limit(db, f"forgot:{client_key(request)}", limit=5, window_s=3600)
+    accounts.require_mail()
     link = accounts.send_password_reset(db, body.email)
     db.commit()
     accounts.deliver_mail_after_response(db, background)
@@ -180,8 +183,9 @@ def reset(body: ResetIn, db: Session = Depends(get_db)):
 # ------------------------------------------------------------------------------------------ sign in with Google
 @router.get("/providers")
 def providers():
-    """Which sign-in options to offer; only whether each is configured, never any of its settings."""
-    return {"google": google.configured()}
+    """Which sign-in options to offer, and whether e-mail (password reset, verification) can be delivered: only
+    whether each is configured, never any of its settings."""
+    return {"google": google.configured(), "email": accounts.mail_available()}
 
 
 def _web(path: str) -> str:

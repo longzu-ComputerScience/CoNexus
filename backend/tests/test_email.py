@@ -148,3 +148,28 @@ def test_housekeeping_redacts_links_in_mail_sent_before_redaction(db):
     db.refresh(old)
     assert old.body_text == "Mở http://x/verify-email?token=[đã ẩn]&y=1 để xác nhận."
     assert housekeeping(db, {})["redacted_mail"] == 0  # idempotent
+
+
+def test_without_mail_delivery_nothing_claims_a_message_was_sent(app, make_user, anon, db, monkeypatch):
+    """Production with no SMTP server: a message would never arrive, so the actions whose only result is an e-mail
+    are refused (the same answer for every address), registration queues nothing, and the site is told."""
+    from fastapi.testclient import TestClient
+
+    user = make_user()
+    monkeypatch.setattr(get_settings(), "smtp_host", None)
+    monkeypatch.setattr(get_settings(), "env", "production")
+    assert anon.get("/api/auth/providers").json()["email"] is False
+
+    unknown = f"nobody-{uuid.uuid4().hex[:8]}@example.com"
+    for address in (user.email, unknown):
+        r = anon.post("/api/auth/forgot-password", json={"email": address})
+        assert r.status_code == 503 and r.json()["error"]["code"] == "email_unavailable"
+    assert [m for m in outbox_for(db, user.email) if "mật khẩu" in m.subject] == []
+
+    c = TestClient(app, headers={"X-Requested-With": "conexus"})
+    address = f"new-{uuid.uuid4().hex[:8]}@example.com"
+    r = c.post("/api/auth/register", json={"email": address, "password": "a-long-password-1", "display_name": "Mới"})
+    assert r.status_code == 201 and "dev_link" not in r.json()
+    assert outbox_for(db, address) == []
+    assert c.post("/api/auth/resend-verification").status_code == 503
+    assert c.post("/api/me/student-verification", json={"email": "mssv@st.ueh.edu.vn"}).status_code == 503

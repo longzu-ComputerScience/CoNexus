@@ -179,6 +179,22 @@ def consume_token(db: Session, token: str, purpose: str) -> AuthToken:
     return row
 
 
+def mail_available() -> bool:
+    """Whether a queued message reaches anyone: an SMTP server is configured, or (outside production) it is written
+    to the log for the developer. In production without SMTP it is never delivered, so nothing may say it was sent."""
+    s = get_settings()
+    return bool(s.smtp_host) or s.env != "production"
+
+
+def require_mail() -> None:
+    """Refuse an action whose only result is an e-mail that cannot be delivered. Checked before any account lookup,
+    so the answer is the same for every address."""
+    if not mail_available():
+        raise AppError(
+            503, "email_unavailable", "CoNexus hiện chưa gửi được email, nên chưa thực hiện được thao tác này."
+        )
+
+
 def queue_email(db: Session, to: str, subject: str, body: str) -> None:
     mail = EmailOutbox(to_address=to, subject=subject, body_text=body)
     db.add(mail)

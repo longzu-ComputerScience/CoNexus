@@ -1,14 +1,11 @@
 "use client";
 
-import useSWR from "swr";
-
 import { Note } from "@/components/ui";
-import { fetcher } from "@/lib/api";
+import { useProviders } from "@/lib/auth";
 
 /** Whether the server has Google sign-in configured; the button is only shown when it does. */
 export function useGoogleAvailable(): boolean {
-  const { data } = useSWR<{ google: boolean }>("/api/auth/providers", fetcher, { revalidateOnFocus: false });
-  return Boolean(data?.google);
+  return Boolean(useProviders()?.google);
 }
 
 export function googleStartHref(intent: "login" | "link", next?: string | null): string {
