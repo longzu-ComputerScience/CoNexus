@@ -1,8 +1,11 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 
 import { api, apiLogin, disbandTeam, login } from "./helpers";
 
-type Detail = { slug: string; status: string; team_max: number | null; topics: { items: { key: string; name: string }[] } | null; me?: { team: unknown } };
+type Detail = {
+  slug: string; status: string; team_max: number | null; topics: { items: { key: string; name: string }[] } | null; me?: { team: unknown };
+  topic_options: { options: { key: string }[]; default: string | null };
+};
 
 test("a topic chosen on the competition page carries into the team, the leader's role is marked and survives role edits", async ({ page }) => {
   const user = "ductri@example.com";
@@ -11,18 +14,24 @@ test("a topic chosen on the competition page carries into the team, the leader's
   let comp: Detail | undefined;
   for (const { slug } of list.items) {
     const d = await api<Detail>(page.request, "GET", `/api/competitions/${slug}`);
-    if (d.topics?.items.length && d.team_max !== 1 && !d.me?.team && !["closed", "ended", "cancelled"].includes(d.status)) {
+    if ((d.topics?.items.length ?? 0) > 1 && d.team_max !== 1 && !d.me?.team && !["closed", "ended", "cancelled"].includes(d.status)) {
       comp = d;
       break;
     }
   }
   expect(comp, "an open team competition that lists topics, without a team of this account").toBeTruthy();
-  const topic = comp!.topics!.items[0];
+  // A topic other than the default, so choosing it is the person's own choice.
+  const topic = comp!.topics!.items.find((t) => t.key !== comp!.topic_options.default)!;
+  const picker = (scope: Locator | Page) => scope.locator("select").filter({ hasText: "Tự nhập lĩnh vực…" });
   let teamId: string | undefined;
   try {
     await login(page, user);
     await page.goto(`/competitions/${comp!.slug}`);
     const roles = page.locator("section[aria-labelledby=roles]");
+    await test.step("the page opens on the default topic, never a blank general choice", async () => {
+      await expect(picker(roles)).toHaveValue(comp!.topic_options.default!);
+      await expect(roles.getByRole("link", { name: "Tạo đội với các vai trò này" })).toHaveAttribute("href", new RegExp(`topic=${comp!.topic_options.default}`));
+    });
     await test.step("choosing a topic updates the plan in place", async () => {
       const plan = page.waitForResponse((r) => r.url().includes("/role-plan") && r.url().includes(`topic=${topic.key}`));
       await roles.getByRole("combobox").first().selectOption(topic.key);
@@ -32,7 +41,7 @@ test("a topic chosen on the competition page carries into the team, the leader's
     await test.step("the team form starts from that topic, and the leader picks a role", async () => {
       await roles.getByRole("link", { name: "Tạo đội với các vai trò này" }).click();
       await expect(page).toHaveURL(/\/teams\/new/);
-      await expect(page.locator("select").filter({ hasText: "Chung, chưa chọn" })).toHaveValue(topic.key);
+      await expect(picker(page)).toHaveValue(topic.key);
       await page.getByLabel("Tên đội").fill(`E2E lĩnh vực ${Date.now() % 100000}`);
       const own = page.getByLabel(/Vai trò của bạn/);
       await expect(own.locator("option")).not.toHaveCount(1);
@@ -43,7 +52,7 @@ test("a topic chosen on the competition page carries into the team, the leader's
     });
     const crown = page.getByRole("img", { name: "Trưởng nhóm đảm nhận vai trò này" });
     await test.step("the team shows its topic and the leader's role", async () => {
-      await expect(page.locator("select").filter({ hasText: "Chung, chưa chọn" })).toHaveValue(topic.key);
+      await expect(picker(page)).toHaveValue(topic.key);
       await expect(crown).toHaveCount(1);
     });
     await test.step("renaming roles keeps who holds them", async () => {
