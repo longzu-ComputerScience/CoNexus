@@ -86,7 +86,7 @@ function Group({ title, items, onUnwatch, first }: { title: string; items: Card[
           <li key={c.id} className="min-w-0">
             <CompetitionCard c={c} priority={first && i < 3}>
               <div className="relative z-10 mt-3">
-                <Button variant="ghost" size="sm" className="-ml-2" onClick={() => onUnwatch(c)} aria-label={`Bỏ theo dõi ${c.title}`}>
+                <Button variant="ghost" size="sm" className="-ml-2" optimistic onClick={() => onUnwatch(c)} aria-label={`Bỏ theo dõi ${c.title}`}>
                   <BellOff className="size-4" aria-hidden />
                   Bỏ theo dõi
                 </Button>

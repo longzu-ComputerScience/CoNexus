@@ -8,9 +8,10 @@ import { buttonClass, type ButtonProps } from "./button-class";
 /**
  * A button whose onClick returns a promise (an API call) shows the spinner and stays disabled until it settles, so the
  * press is acknowledged where it happened and a second press cannot send the request twice. `loading` still forces it.
+ * `optimistic`: the action shows its result at once and handles repeated presses itself (a toggle), so no spinner.
  */
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = "primary", size = "md", loading, className, children, disabled, type = "button", onClick, ...rest },
+  { variant = "primary", size = "md", loading, optimistic, className, children, disabled, type = "button", onClick, ...rest },
   ref,
 ) {
   const [running, setRunning] = useState(false);
@@ -26,7 +27,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         onClick &&
         ((e) => {
           const out = onClick(e) as unknown;
-          if (out instanceof Promise) {
+          if (out instanceof Promise && !optimistic) {
             setRunning(true);
             out.finally(() => setRunning(false)).catch(() => undefined); // the caller reports its own failure
           }

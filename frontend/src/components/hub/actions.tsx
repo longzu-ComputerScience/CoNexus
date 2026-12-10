@@ -125,7 +125,7 @@ export function CompetitionActions({ competition: c, forms }: { competition: Com
           Xem thể lệ <ArrowUpRight className="size-4" aria-hidden />
         </a>
       )}
-      <Button variant="ghost" className={iconOnPhone} onClick={toggleWatch} aria-pressed={watching} title={watching ? "Đang theo dõi" : "Theo dõi"}>
+      <Button variant="ghost" className={iconOnPhone} onClick={toggleWatch} optimistic aria-pressed={watching} title={watching ? "Đang theo dõi" : "Theo dõi"}>
         {watching ? <BellOff className="size-4" aria-hidden /> : <Bell className="size-4" aria-hidden />}
         <span className={phoneLabel}>{watching ? "Đang theo dõi" : "Theo dõi"}</span>
       </Button>

@@ -28,5 +28,5 @@ export function buttonClass(variant: Variant = "primary", size: Size = "md", cla
   return clsx(base, variants[variant], variant !== "link" && [sizes[size], press], className);
 }
 
-export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size; loading?: boolean };
+export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size; loading?: boolean; optimistic?: boolean };
 

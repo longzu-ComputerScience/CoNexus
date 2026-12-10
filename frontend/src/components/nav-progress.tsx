@@ -32,7 +32,14 @@ export function NavProgress() {
   if (landed !== pathname + search) {
     setLanded(pathname + search);
     if (target !== null) setTarget(null);
+  } else if (target !== null && target === landed) {
+    setTarget(null); // the page asked for is already the one on screen
   }
+  // What is on screen, for the popstate listener: Back to a page Next still holds can render before it runs.
+  const onScreen = useRef(landed);
+  useEffect(() => {
+    onScreen.current = landed;
+  }, [landed]);
 
   useEffect(() => {
     const begin = (to: string) => {
@@ -51,7 +58,9 @@ export function NavProgress() {
       if (to !== here()) begin(to);
     };
     // The browser has already moved the URL; the page catches up when Next has rendered it.
-    const onPop = () => begin(here());
+    const onPop = () => {
+      if (here() !== onScreen.current) begin(here());
+    };
     document.addEventListener("click", onClick);
     window.addEventListener("popstate", onPop);
     return () => {
