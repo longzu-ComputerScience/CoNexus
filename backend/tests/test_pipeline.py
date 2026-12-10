@@ -432,3 +432,14 @@ def test_publication_risks_and_policy_modes(monkeypatch):
     c = comp(official_url=None)
     decide_publication(c, "aggregator", 8.0, [])
     assert c.publication_state == "published"
+    # An old edition that is over is never published on its own, whatever the policy; a call of this year that has
+    # closed still is (it shows as closed), and so is an old edition still open (held only under risk_hold).
+    for policy in ("baseline", "shadow", "risk_hold"):
+        monkeypatch.setattr(settings, "publication_policy", policy)
+        c = comp(edition_year=today.year - 8, registration_deadline_on=today - timedelta(days=3000))
+        decide_publication(c, "official", 8.0, [])
+        assert c.publication_state == "review", policy
+    monkeypatch.setattr(settings, "publication_policy", "shadow")
+    c = comp(edition_year=today.year, registration_deadline_on=today - timedelta(days=3))
+    decide_publication(c, "official", 8.0, [])
+    assert c.publication_state == "published"
