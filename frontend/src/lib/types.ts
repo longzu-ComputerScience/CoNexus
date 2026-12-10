@@ -21,6 +21,8 @@ export type CompetitionCard = {
   id: string;
   slug: string;
   title: string;
+  /** First public in the last 7 days and still open or opening. */
+  is_new?: boolean;
   organizer: string | null;
   has_overview?: boolean;
   summary: string | null;

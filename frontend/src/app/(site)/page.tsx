@@ -57,7 +57,11 @@ export default async function DiscoveryPage(props: PageProps<"/">) {
     p.set("status", "all");
     return p.toString();
   })();
-  const order = q ? "Phù hợp nhất trước" : sp.status && sp.status !== "active" ? "Hạn gần nhất trước" : "Còn hạn đăng ký, hạn gần nhất trước";
+  const order = q
+    ? "Phù hợp nhất trước"
+    : sp.status && sp.status !== "active"
+      ? "Hạn gần nhất trước"
+      : "Sắp hết hạn trước, rồi cuộc thi mới đăng";
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-6 sm:pt-8">

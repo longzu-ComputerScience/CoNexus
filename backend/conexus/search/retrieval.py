@@ -12,7 +12,7 @@ from datetime import date
 from sqlalchemy import and_, case, exists, func, literal, not_, or_, select
 from sqlalchemy.orm import Session
 
-from conexus.competitions.status import ACTIVE_STATUSES, local_now, status_sql
+from conexus.competitions.status import ACTIVE_STATUSES, local_now, new_since, status_sql
 from conexus.models import Competition, EligibilityRule, Institution, Team
 from conexus.search import embeddings
 from conexus.search.query import ParsedQuery, parse_query
@@ -184,10 +184,24 @@ def search(
         conds.append(Competition.id.not_in(list(exclude)))
     if not parsed.terms and not parsed.categories:
         order = case({k: literal(v) for k, v in STATUS_ORDER.items()}, value=st, else_=literal(9))
+        # Browsing: a deadline within the week stays on top (missing it costs most), then competitions that became
+        # public in the last week and can still be entered, then everything else as before, each by deadline. The id
+        # makes the order total, so pages never overlap.
+        fresh = case(
+            (st == "closing_soon", literal(0)),
+            (and_(Competition.first_published_at >= new_since(), st.in_(ACTIVE_STATUSES)), literal(1)),
+            else_=literal(2),
+        )
         stmt = (
             select(Competition, st)
             .where(*conds)
-            .order_by(order, Competition.registration_deadline_on.asc().nulls_last(), Competition.updated_at.desc())
+            .order_by(
+                fresh,
+                order,
+                Competition.registration_deadline_on.asc().nulls_last(),
+                Competition.updated_at.desc(),
+                Competition.id,
+            )
         )
         total = db.scalar(select(func.count()).select_from(Competition).where(*conds))
         rows = db.execute(stmt.offset((page - 1) * page_size).limit(page_size)).all()

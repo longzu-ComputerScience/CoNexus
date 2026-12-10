@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session, joinedload, load_only
 
 from conexus.competitions.awards import award_tiers
 from conexus.competitions.service import CATEGORY_LABELS_VI
-from conexus.competitions.status import status_of
+from conexus.competitions.status import is_new, status_of
 from conexus.ingestion.extract import ACTUAL_FINAL_METHOD
 from conexus.matching.topics import plan_json, resolve_topic, topic_options
 from conexus.models import (
@@ -49,6 +49,7 @@ def deadline_json(c: Competition) -> dict | None:
 def card(
     c: Competition, *, status: str | None = None, teams_recruiting: int | None = None, pool_size: int | None = None
 ) -> dict:
+    status = status or status_of(c)
     return {
         "id": str(c.id),
         "slug": c.slug,
@@ -63,7 +64,9 @@ def card(
         "deadline": deadline_json(c),
         "opens_on": c.registration_opens_on.isoformat() if c.registration_opens_on else None,
         "event_ends_on": c.event_ends_on.isoformat() if c.event_ends_on else None,
-        "status": status or status_of(c),
+        "status": status,
+        # First public in the last NEW_DAYS and still open or opening: the "Mới" tag.
+        "is_new": is_new(c.first_published_at, status),
         "team_min": c.team_min,
         "team_max": c.team_max,
         "solo_allowed": bool(c.solo_allowed),

@@ -144,7 +144,10 @@ export function CompetitionCard({ c, priority, morph, children }: { c: Card; pri
         <div className="flex items-center gap-3">
           <DeadlineTile c={c} />
           <div className="min-w-0">
-            <StatusLabel status={c.status} />
+            <p className="flex items-center gap-2">
+              <StatusLabel status={c.status} />
+              {c.is_new && <span className="rounded-sm bg-brand-soft px-1.5 text-[12px] font-medium leading-5 text-brand-ink">Mới</span>}
+            </p>
             <p className="tabular mt-0.5 truncate text-[13px] text-ink-2"><DeadlineLine c={c} /></p>
           </div>
         </div>

@@ -16,12 +16,13 @@ from sqlalchemy import (
     String,
     Text,
     Time,
+    event,
     select,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TSVECTOR
 from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
 
-from conexus.db import Base, choice, ts_created, ts_updated, uuid_pk
+from conexus.db import Base, choice, ts_created, ts_updated, utcnow, uuid_pk
 
 EMBEDDING_DIM = 384
 
@@ -150,6 +151,9 @@ class Competition(Base):
     # Set when resized copies of the current image are stored (PosterRendition); cleared whenever the image changes.
     image_cached_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     publication_state: Mapped[str] = mapped_column(String(16), default="draft")
+    # When the competition first became public (published, or disputed, which is still shown), whoever decided it.
+    # Set once (see the listener below); a later re-read, edit, poster change or dispute does not move it.
+    first_published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     verification: Mapped[str] = mapped_column(String(24), default="unverified")
     data_origin: Mapped[str] = mapped_column(String(16), default="ingested")
     managed_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
@@ -444,3 +448,13 @@ Competition.thumb_height = column_property(
     .correlate_except(PosterRendition)
     .scalar_subquery()
 )
+
+
+PUBLIC_STATES = ("published", "disputed")
+
+
+@event.listens_for(Competition.publication_state, "set")
+def _first_publication(target: Competition, value, oldvalue, initiator):
+    """Every path to public goes through this attribute (worker decision, moderator, review queue, organizer)."""
+    if value in PUBLIC_STATES and target.first_published_at is None:
+        target.first_published_at = utcnow()
