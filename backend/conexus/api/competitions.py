@@ -34,7 +34,7 @@ from conexus.models import (
 from conexus.models.community import INTEREST_STATUSES
 from conexus.models.competitions import DISPLAYABLE_IMAGE_RIGHTS
 from conexus.search.retrieval import Filters, category_counts, search
-from conexus.security import rate_limit
+from conexus.security import outreach_limit, rate_limit
 from conexus.services import teams as team_svc
 from conexus.services.privacy import can_view_profile, is_blocked
 from conexus.skills.profile import summarize
@@ -521,7 +521,7 @@ class SubmissionIn(BaseModel):
 
 @router.post("/submissions", status_code=202)
 def submit(body: SubmissionIn, user: User = Depends(verified_user), db: Session = Depends(get_db)):
-    rate_limit(db, f"submit:{user.id}", limit=15, window_s=86400)
+    rate_limit(db, f"submit:{user.id}", limit=outreach_limit(user, 15, 5), window_s=86400)
     if bool(body.url) == bool(body.text):
         raise AppError(422, "invalid_submission", "Gửi một liên kết hoặc nội dung thông báo.")
     if body.url:

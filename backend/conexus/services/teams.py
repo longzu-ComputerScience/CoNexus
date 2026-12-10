@@ -27,7 +27,7 @@ from conexus.models import (
     User,
 )
 from conexus.notify import notify
-from conexus.security import rate_limit
+from conexus.security import outreach_limit, rate_limit
 from conexus.services.privacy import can_view_profile, connected, is_blocked
 
 INVITE_TTL = timedelta(days=14)
@@ -194,7 +194,7 @@ def invite(
     db: Session, team: Team, actor: User, target_id: uuid.UUID, *, role_id: uuid.UUID | None, message: str | None
 ) -> TeamApplication:
     require_owner(team, actor)
-    rate_limit(db, f"invite:{actor.id}", limit=30, window_s=86400)
+    rate_limit(db, f"invite:{actor.id}", limit=outreach_limit(actor, 30, 5), window_s=86400)
     if target_id == actor.id:
         raise AppError(422, "invalid_target", "Không thể tự mời chính mình.")
     target = db.get(User, target_id)
@@ -250,7 +250,7 @@ def invite(
 def request_join(
     db: Session, team: Team, user: User, *, role_id: uuid.UUID | None, message: str | None
 ) -> TeamApplication:
-    rate_limit(db, f"join:{user.id}", limit=20, window_s=86400)
+    rate_limit(db, f"join:{user.id}", limit=outreach_limit(user, 20, 5), window_s=86400)
     if not team.recruitment_open or team.status != "forming":
         raise AppError(422, "recruitment_closed", "Đội đang đóng tuyển thành viên.")
     if membership(db, team.id, user.id):

@@ -485,3 +485,15 @@ def test_an_empty_search_says_whether_past_competitions_match(anon, competition)
     found = anon.get("/api/competitions", params={"q": "Khởi nghiệp"}).json()
     assert found["total"] >= 1 and found["inactive_total"] is None  # only computed for an empty result
     assert anon.get("/api/competitions").json()["inactive_total"] is None  # browsing: the page offers status=all
+
+
+def test_unconfirmed_accounts_send_less_while_every_feature_stays_open(make_user, monkeypatch):
+    """With confirmation not required, an unconfirmed account may submit, but fewer times a day than a confirmed one."""
+    from conexus.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "rate_limits_enabled", True)
+    text = "Cuộc thi sáng tạo dành cho sinh viên, hạn đăng ký 30/12, nộp bài trực tuyến, giải thưởng hấp dẫn. " * 2
+    fresh, confirmed = make_user("Chưa xác nhận", verified=False), make_user("Đã xác nhận")
+    codes = [fresh.post("/api/submissions", json={"text": text}).status_code for _ in range(6)]
+    assert codes == [202] * 5 + [429]
+    assert all(confirmed.post("/api/submissions", json={"text": text}).status_code == 202 for _ in range(6))
