@@ -21,7 +21,7 @@ from conexus.matching.build import (
     skill_names,
     team_problem,
 )
-from conexus.matching.eligibility import check_team
+from conexus.matching.eligibility import check_person, check_team
 from conexus.models import Competition, Profile, Skill, Team, TeamApplication, TeamMember, TeamRole, User
 from conexus.security import rate_limit
 from conexus.services import chat, recruitment
@@ -112,15 +112,22 @@ def team_payload(db: Session, team: Team, viewer: User | None) -> dict:
         out["pending"] = _app_payloads(db, apps)
     if is_member:
         rules = competition_rules(db, comp.id)
-        facts = [person_facts(db, db.get(Profile, uuid.UUID(m["user_id"]))) for m in members]
+        disputed = is_disputed(db, comp.id)
+        facts = {m["user_id"]: person_facts(db, db.get(Profile, uuid.UUID(m["user_id"]))) for m in members}
         out["eligibility"] = check_team(
             rules,
-            facts,
+            list(facts.values()),
             team_min=comp.team_min,
             team_max=comp.team_max,
             cross_university=comp.cross_university,
-            disputed=is_disputed(db, comp.id),
+            disputed=disputed,
         ).as_json()
+        # The viewer's own result, shown only to them: the team verdict counts members without naming them.
+        own = check_person(rules, facts[str(viewer.id)], disputed=disputed)
+        out["eligibility"]["you"] = {
+            "status": own.status,
+            "profile_missing": sorted({r.kind for r in own.rules if r.status == "unknown" and r.gap == "profile"}),
+        }
         m = svc.membership(db, team.id, viewer.id)
         out["viewer"]["chat_unread"] = chat.unread_count(db, team.id, viewer.id, m) if m else 0
     return out
@@ -463,19 +470,7 @@ def my_teams(user: User = Depends(current_user), db: Session = Depends(get_db)):
     if not rows:
         return {"teams": []}
     ids = [t.id for t, _ in rows]
-    active = (TeamMember.team_id.in_(ids)) & (TeamMember.status == "active")
-    members: dict = {}
-    for team_id, role_id, n in db.execute(
-        select(TeamMember.team_id, TeamMember.team_role_id, func.count())
-        .where(active)
-        .group_by(TeamMember.team_id, TeamMember.team_role_id)
-    ):
-        members.setdefault(team_id, {})[role_id] = n
-    roles: dict = {}
-    for r in db.scalars(
-        select(TeamRole).where(TeamRole.team_id.in_(ids)).order_by(TeamRole.team_id, TeamRole.position)
-    ):
-        roles.setdefault(r.team_id, []).append(r)
+    members, roles = svc.seats(db, ids)
     comps = _by_id(db, Competition, (t.competition_id for t, _ in rows))
     owned = [t.id for t, _ in rows if t.owner_id == user.id]
     pending = dict(
@@ -507,8 +502,8 @@ def my_teams(user: User = Depends(current_user), db: Session = Depends(get_db)):
                 "members": sum(filled.values()),
                 "max_members": t.max_members,
                 "recruitment_open": t.recruitment_open,
-                "open_roles": [r.title for r in roles.get(t.id, []) if filled.get(r.id, 0) < r.slots]
-                if t.recruitment_open
+                "open_roles": [o["title"] for o in svc.role_openings(roles.get(t.id, []), filled) if o["open"]]
+                if svc.is_recruiting(t, sum(filled.values()))
                 else [],
                 "pending_requests": pending.get(t.id, 0),
                 "chat_unread": unread.get(t.id, 0),

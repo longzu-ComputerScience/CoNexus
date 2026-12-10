@@ -48,6 +48,62 @@ def active_members(db: Session, team_id: uuid.UUID) -> list[TeamMember]:
     )
 
 
+def seats(db: Session, team_ids: list[uuid.UUID]) -> tuple[dict, dict]:
+    """For many teams in two queries: active members per team and role ({team: {role_id or None: n}}), and each
+    team's roles in order ({team: [TeamRole]})."""
+    if not team_ids:
+        return {}, {}
+    filled: dict = {}
+    for team_id, role_id, n in db.execute(
+        select(TeamMember.team_id, TeamMember.team_role_id, func.count())
+        .where(TeamMember.team_id.in_(team_ids), TeamMember.status == "active")
+        .group_by(TeamMember.team_id, TeamMember.team_role_id)
+    ):
+        filled.setdefault(team_id, {})[role_id] = n
+    roles: dict = {}
+    for r in db.scalars(
+        select(TeamRole).where(TeamRole.team_id.in_(team_ids)).order_by(TeamRole.team_id, TeamRole.position)
+    ):
+        roles.setdefault(r.team_id, []).append(r)
+    return filled, roles
+
+
+def role_openings(roles: list[TeamRole], filled: dict) -> list[dict]:
+    """Each role with its slots, how many are taken and how many are left. A role is taken only by a member assigned
+    to it, never by someone who merely has the skills."""
+    out = []
+    for r in roles:
+        taken = filled.get(r.id, 0)
+        out.append(
+            {"id": str(r.id), "title": r.title, "slots": r.slots, "filled": taken, "open": max(0, r.slots - taken)}
+        )
+    return out
+
+
+def other_institution(db: Session, team: Team, user_id: uuid.UUID) -> bool:
+    """Joining would make a same-institution-only team mixed: both the person's and the members' schools are known
+    and differ. An undeclared school stays open (the team verdict says so), as Team Composer treats it."""
+    comp = db.get(Competition, team.competition_id)
+    if comp is None or comp.cross_university != "same_institution_only":
+        return False
+    mine = db.scalar(select(Profile.institution_id).where(Profile.user_id == user_id))
+    if mine is None:
+        return False
+    theirs = set(
+        db.scalars(
+            select(Profile.institution_id)
+            .join(TeamMember, TeamMember.user_id == Profile.user_id)
+            .where(TeamMember.team_id == team.id, TeamMember.status == "active", Profile.institution_id.is_not(None))
+        )
+    )
+    return bool(theirs) and theirs != {mine}
+
+
+def is_recruiting(team: Team, members: int) -> bool:
+    """Taking members now: recruitment switched on, still forming, and a seat free."""
+    return team.recruitment_open and team.status == "forming" and members < team.max_members
+
+
 def membership(db: Session, team_id: uuid.UUID, user_id: uuid.UUID) -> TeamMember | None:
     return db.scalar(
         select(TeamMember).where(
@@ -211,6 +267,8 @@ def request_join(
     )
     if elig.status == "ineligible":
         raise AppError(422, "ineligible", "Bạn chưa đáp ứng điều kiện tham gia cuộc thi.", elig.as_json())
+    if other_institution(db, team, user.id):
+        raise AppError(422, "other_institution", "Thể lệ yêu cầu thành viên cùng một trường với đội.")
     if role_id and not db.scalar(select(TeamRole.id).where(TeamRole.id == role_id, TeamRole.team_id == team.id)):
         raise AppError(422, "invalid_role", "Vai trò không thuộc đội.")
     app = TeamApplication(
@@ -288,6 +346,8 @@ def respond(db: Session, app_id: uuid.UUID, actor: User, accept: bool) -> TeamAp
     )
     if elig.status == "ineligible":
         raise AppError(422, "ineligible", "Người này chưa đáp ứng điều kiện tham gia cuộc thi.", elig.as_json())
+    if other_institution(db, team, app.user_id):
+        raise AppError(422, "other_institution", "Thể lệ yêu cầu thành viên cùng một trường với đội.")
     role = db.get(TeamRole, app.team_role_id) if app.team_role_id else None
     db.add(
         TeamMember(

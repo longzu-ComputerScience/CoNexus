@@ -33,6 +33,7 @@ from conexus.models.community import INTEREST_STATUSES
 from conexus.models.competitions import DISPLAYABLE_IMAGE_RIGHTS
 from conexus.search.retrieval import Filters, category_counts, search
 from conexus.security import rate_limit
+from conexus.services import teams as team_svc
 from conexus.services.privacy import can_view_profile, is_blocked
 from conexus.skills.profile import summarize
 from conexus.skills.taxonomy import load_taxonomy
@@ -241,15 +242,20 @@ def my_eligibility(slug: str, user: User = Depends(current_user), db: Session = 
 
 @router.get("/competitions/{slug}/teams")
 def recruiting_teams(slug: str, db: Session = Depends(get_db), viewer: User | None = Depends(optional_user)):
+    """Public teams of a competition. `recruitment_open` = taking members now; `open_roles` = roles with a seat left
+    (the slots a role has minus members assigned to it). Three queries whatever the number of teams."""
     c = get_competition(db, slug, viewer)
     teams = db.scalars(
         select(Team)
         .where(Team.competition_id == c.id, Team.status != "disbanded", Team.visibility == "public")
         .order_by(Team.created_at.desc())
     ).all()
+    filled, roles = team_svc.seats(db, [t.id for t in teams])
     out = []
     for t in teams:
-        n = sum(1 for m in t.members if m.status == "active")
+        n = sum(filled.get(t.id, {}).values())
+        recruiting = team_svc.is_recruiting(t, n)
+        openings = team_svc.role_openings(roles.get(t.id, []), filled.get(t.id, {}))
         out.append(
             {
                 "id": str(t.id),
@@ -258,10 +264,14 @@ def recruiting_teams(slug: str, db: Session = Depends(get_db), viewer: User | No
                 "idea": t.idea,
                 "members": n,
                 "max_members": t.max_members,
-                "recruitment_open": t.recruitment_open and n < t.max_members,
-                "open_roles": [{"title": r.title, "slots": r.slots} for r in t.roles],
+                "recruitment_open": recruiting,
+                "open_roles": [{"title": o["title"], "open": o["open"]} for o in openings if o["open"]]
+                if recruiting
+                else [],
             }
         )
+    # Recruiting teams first, newest first within each group.
+    out.sort(key=lambda x: not x["recruitment_open"])
     return {"teams": out}
 
 
