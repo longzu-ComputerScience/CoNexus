@@ -1,0 +1,36 @@
+{
+ "assessment": "AGENT ASSESSMENT, not gold, and not independent: the misses listed in topics.catalog-agent.json were used to choose the reader cue and taxonomy words scored here. Same 28 agent labels (one annotator), same 58 cached catalog documents. Gold splits dev/validation/heldout are unchanged by these edits.",
+ "method": "rules-topics-v2",
+ "changes": [
+  "reader cue 'nhom thach thuc' (challenge groups)",
+  "visual_art words 'hoa tiet', 'thiet ke truc quan'; unless 'canh tranh', 'dau tranh', 'tranh luan', 'tranh chap'",
+  "culture word 'ban sac'"
+ ],
+ "reader": {
+  "documents_scanned": 58,
+  "lists_found": 10,
+  "changed_vs_v1": [
+   "registration-for-the-asian-hackathon-for-green-future-2026, lsvn.vn article: 3 challenge groups now read (the competition's English PDF already gave the same 3 tracks under v1)"
+  ]
+ },
+ "domains": {
+  "items": 28,
+  "exact": 25,
+  "labels": {
+   "precision": 0.8,
+   "recall": 0.889,
+   "tp": 8,
+   "fp": 2,
+   "fn": 1
+  },
+  "before": {
+   "exact": 21,
+   "precision": 0.667,
+   "recall": 0.444
+  },
+  "misses": [
+   "two photo 'Nature & Environment' categories read as sustainability (individual contest: a topic does not change the single role)",
+   "'Văn minh cùng tồn tại - Giao lưu và hòa nhập' labelled culture; left, since no word in it names culture without also matching unrelated topics"
+  ]
+ }
+}

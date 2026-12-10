@@ -15,11 +15,11 @@ import re
 
 from conexus.text import fold
 
-METHOD = "rules-topics-v1"
+METHOD = "rules-topics-v2"
 
 _CUE = re.compile(
-    r"\b(linh vuc|bang thi|cac bang|bang noi dung|hang muc|tuyen noi dung|nhom chu de|chu de du thi|huong sang tac"
-    r"|competition themes?|themes|tracks?|categories|challenge areas)\b"
+    r"\b(linh vuc|bang thi|cac bang|bang noi dung|hang muc|tuyen noi dung|nhom chu de|nhom thach thuc|chu de du thi"
+    r"|huong sang tac|competition themes?|themes|tracks?|categories|challenge areas)\b"
 )
 # Lists that are not entry topics, recognised from the heading, the lead-in or the line before them.
 _NOT_TOPICS = re.compile(
@@ -110,7 +110,7 @@ def _finish(heading: str, items: list[tuple[str, str | None]], after: str) -> di
             open_list = True
         kept.append({"key": topic_key(name), "name": name, "detail": detail[:300] if detail else None})
     if "open track" in fold(after) and not any("open track" in fold(i["name"]) for i in kept):
-        kept.append({"name": "Open Track", "detail": None})
+        kept.append({"key": "open-track", "name": "Open Track", "detail": None})
         open_list = True
     names = [fold(i["name"]) for i in kept]
     if not 2 <= len(kept) <= 12 or len(set(names)) < len(names):

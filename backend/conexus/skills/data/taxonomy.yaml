@@ -526,7 +526,7 @@ topic_domains:
     skills: {}
   - key: culture
     vi: Văn hóa
-    words: [van hoa, di san, culture*, cultural, heritage]
+    words: [van hoa, di san, ban sac, culture*, cultural, heritage]
     role: content_creator
     skills: {writing: important}
   - key: video
@@ -536,7 +536,8 @@ topic_domains:
     skills: {motion-video: critical}
   - key: visual_art
     vi: Mỹ thuật & đồ họa
-    words: [hoi hoa, thu phap, my thuat, tranh, minh hoa, do hoa, nghe thuat ky thuat so, illustration, painting, visual design]
+    words: [hoi hoa, thu phap, my thuat, tranh, minh hoa, do hoa, hoa tiet, thiet ke truc quan, nghe thuat ky thuat so, illustration, painting, visual design]
+    unless: [canh tranh, dau tranh, tranh luan, tranh chap]
     role: graphic_designer
     skills: {illustration: important}
   - key: three_d
