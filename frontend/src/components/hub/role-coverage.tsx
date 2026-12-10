@@ -77,7 +77,7 @@ function PlanView({ c, failed }: { c: CompetitionDetail; failed: boolean }) {
             ? <>Đội {plan.size} người, tính cả trưởng nhóm: {plan.roles.length} vai trò{plan.open_seats ? `, ${plan.open_seats} chỗ linh hoạt` : ""}.</>
             : <>Thể lệ chưa nêu số người; {plan.roles.length} vai trò gợi ý.</>}
       </p>
-      <div aria-busy={Boolean(q && isLoading)} className={`${axes.length >= 3 ? "mt-3 grid items-center gap-4 sm:grid-cols-[minmax(0,300px)_1fr]" : "mt-3"} transition-opacity duration-[var(--motion-reveal)] motion-reduce:transition-none ${q && isLoading ? "opacity-60" : ""}`}>
+      <div aria-busy={Boolean(q && isLoading)} className={`${axes.length >= 3 ? "mt-3 grid items-center gap-4 sm:grid-cols-[minmax(0,300px)_1fr]" : "mt-3"} transition-opacity duration-[var(--motion-reveal)] ${q && isLoading ? "opacity-60" : ""}`}>
         {axes.length >= 3 && <Radar axes={axes} />}
         <ul className="space-y-2.5">
           {plan.roles.map((r) => {
