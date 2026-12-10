@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from functools import cache
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -33,10 +34,15 @@ def _words(text: str) -> str:
     return " " + " ".join(re.sub(r"[^a-z0-9]+", " ", fold(text)).split()) + " "
 
 
+@cache
+def _pattern(word: str) -> str:
+    w = _words(word.rstrip("*")).strip()
+    return f" {w}" if word.endswith("*") else f" {w} "
+
+
 def _has(text: str, word: str) -> bool:
     """Whole-word phrase match; a trailing * matches any word ending ("sustainab*")."""
-    w = _words(word.rstrip("*")).strip()
-    return f" {w}" in text if word.endswith("*") else f" {w} " in text
+    return _pattern(word) in text
 
 
 def topic_domains(name: str) -> list[str]:
