@@ -48,7 +48,7 @@ function RegisterForm() {
   return (
     <AuthShell
       title="Tạo tài khoản"
-      subtitle="Dành cho sinh viên mọi ngành tại TP.HCM. Không cần kết nối GitHub."
+      subtitle="Dành cho sinh viên mọi ngành tại TP.HCM."
       footer={<>Đã có tài khoản? <Link href="/login" className="link">Đăng nhập</Link></>}
     >
       <form onSubmit={submit} className="space-y-4" noValidate>
