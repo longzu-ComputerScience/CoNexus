@@ -34,6 +34,11 @@ class Settings(BaseSettings):
     session_cookie_name: str = "conexus_session"
     cookie_secure: bool = False
 
+    # Whether actions that reach other people (team invitations, the teammate pool, submissions, organizer claims) wait
+    # for a confirmed e-mail. Off while e-mail delivery is not live: a confirmation that cannot arrive must not lock
+    # people out. Turn on only once SMTP delivery is verified in that environment.
+    email_verification_required: bool = False
+
     # Outgoing e-mail. Without SMTP settings, mails are written to the log (development only).
     smtp_host: str | None = None
     smtp_port: int = 587

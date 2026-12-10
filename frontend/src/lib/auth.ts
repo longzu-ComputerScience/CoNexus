@@ -25,6 +25,11 @@ export function useMe() {
   };
 }
 
+/** The account must still confirm its e-mail before invitations, the teammate pool and submissions. */
+export function verificationPending(me: Me | null | undefined): boolean {
+  return Boolean(me?.verification_required && !me.email_verified);
+}
+
 export function hasRole(me: Me | null | undefined, role: Me["role"]): boolean {
   const rank = { student: 0, organizer: 1, moderator: 2, admin: 3 } as const;
   return Boolean(me) && rank[me!.role] >= rank[role];

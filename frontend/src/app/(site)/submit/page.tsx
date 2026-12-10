@@ -9,6 +9,7 @@ import { RequireLogin } from "@/components/require-login";
 import { useToast } from "@/components/toast";
 import { Badge, Button, Field, Input, Note, Panel, Textarea } from "@/components/ui";
 import { apiSend } from "@/lib/api";
+import { verificationPending } from "@/lib/auth";
 import { timeAgo } from "@/lib/format";
 import type { Me } from "@/lib/types";
 
@@ -48,7 +49,7 @@ function Submit({ me }: { me: Me }) {
         Biết một cuộc thi chưa có trên CoNexus? Gửi liên kết thông báo chính thức hoặc dán nội dung bạn được phép chia sẻ.
         Thông tin từ cộng đồng luôn được kiểm duyệt trước khi hiển thị.
       </p>
-      {!me.email_verified && <Note tone="warn" className="mt-4">Bạn cần xác nhận email trước khi gửi.</Note>}
+      {verificationPending(me) && <Note tone="warn" className="mt-4">Bạn cần xác nhận email trước khi gửi.</Note>}
       <Panel className="mt-6 p-5">
         <Tabs value={mode} onValueChange={setMode} items={[{ value: "url", label: "Liên kết" }, { value: "text", label: "Dán nội dung" }]}>
           <TabPanel value="url">
@@ -64,7 +65,7 @@ function Submit({ me }: { me: Me }) {
           </TabPanel>
         </Tabs>
         <div className="mt-4 flex justify-end">
-          <Button loading={busy} disabled={!me.email_verified || (mode === "url" ? !/^https?:\/\//.test(url) : text.trim().length < 80)} onClick={submit}>Gửi</Button>
+          <Button loading={busy} disabled={verificationPending(me) || (mode === "url" ? !/^https?:\/\//.test(url) : text.trim().length < 80)} onClick={submit}>Gửi</Button>
         </div>
       </Panel>
       {data && data.items.length > 0 && (

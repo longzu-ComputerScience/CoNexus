@@ -9,7 +9,7 @@ import { useState } from "react";
 import useSWR from "swr";
 
 import { apiSend, fetcher } from "@/lib/api";
-import { hasRole, useMe } from "@/lib/auth";
+import { hasRole, useMe, verificationPending } from "@/lib/auth";
 import { Logo } from "./brand";
 import { useToast } from "./toast";
 import { Avatar, ButtonLink } from "./ui";
@@ -184,7 +184,7 @@ export function Header() {
           )}
         </nav>
       )}
-      {loggedIn && me && !me.email_verified && <VerifyBanner />}
+      {loggedIn && verificationPending(me) && <VerifyBanner />}
     </header>
   );
 }

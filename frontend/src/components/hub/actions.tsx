@@ -11,7 +11,7 @@ import { Dialog } from "@/components/overlay";
 import { useToast } from "@/components/toast";
 import { Button, ButtonLink, buttonClass, Checkbox, Field, Select, Textarea } from "@/components/ui";
 import { apiSend } from "@/lib/api";
-import { useMe } from "@/lib/auth";
+import { useMe, verificationPending } from "@/lib/auth";
 import type { RegistrationForm } from "@/lib/registration";
 import { rulesHref } from "@/lib/sources";
 import { track } from "@/lib/track";
@@ -133,7 +133,7 @@ export function CompetitionActions({ competition: c, forms }: { competition: Com
       </Button>
       {singleForm?.label && <p id="registration-audience" className="w-full text-[13px] text-ink-2">{singleForm.label}</p>}
       {interestOpen && me && (
-        <InterestDialog competition={c} onClose={() => setInterestOpen(false)} emailVerified={me.email_verified} />
+        <InterestDialog competition={c} onClose={() => setInterestOpen(false)} emailVerified={!verificationPending(me)} />
       )}
     </div>
   );

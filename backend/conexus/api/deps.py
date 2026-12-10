@@ -30,8 +30,13 @@ def current_user(user: User | None = Depends(optional_user)) -> User:
     return user
 
 
+def verification_pending(user: User) -> bool:
+    """Whether this account must still confirm its e-mail before the gated actions (email_verification_required)."""
+    return get_settings().email_verification_required and user.email_verified_at is None
+
+
 def verified_user(user: User = Depends(current_user)) -> User:
-    if user.email_verified_at is None:
+    if verification_pending(user):
         raise AppError(403, "email_unverified", "Vui lòng xác nhận email trước khi thực hiện thao tác này.")
     return user
 

@@ -49,6 +49,8 @@ def me_payload(db: Session, user: User) -> dict:
         "email": user.email,
         "role": user.role,
         "email_verified": user.email_verified_at is not None,
+        # Whether the unconfirmed e-mail currently blocks anything (off while e-mail delivery is not live).
+        "verification_required": get_settings().email_verification_required,
         "onboarded": user.onboarded_at is not None,
         "has_password": user.password_hash is not None,
         "handle": prof.handle if prof else None,

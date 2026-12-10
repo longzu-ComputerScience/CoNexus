@@ -3,6 +3,8 @@ export type Me = {
   email: string;
   role: "student" | "organizer" | "moderator" | "admin";
   email_verified: boolean;
+  /** Whether an unconfirmed e-mail blocks anything now (off while e-mail delivery is not live). */
+  verification_required: boolean;
   /** False for accounts created with Google that have not set a password. */
   has_password: boolean;
   onboarded: boolean;

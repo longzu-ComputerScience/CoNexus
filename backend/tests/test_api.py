@@ -125,14 +125,17 @@ def test_rejected_skill_disappears_from_public_profile(make_user):
     assert not any(s["skill"]["id"] == sid for s in viewer.get(f"/api/users/{a.user['handle']}").json()["skills"])
 
 
-def test_unverified_user_cannot_join_pool_or_invite(make_user, competition):
+@pytest.mark.parametrize("required", [True, False])
+def test_unconfirmed_email_blocks_pool_and_teams_only_when_required(make_user, competition, monkeypatch, required):
+    from conexus.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "email_verification_required", required)
     u = make_user("Chưa xác nhận", verified=False)
+    assert u.get("/api/auth/me").json()["user"]["verification_required"] is required
     r = u.put(f"/api/competitions/{competition}/interest", json={"status": "seeking_team", "visible_in_pool": True})
-    assert r.status_code == 403
-    assert (
-        u.post("/api/teams", json={"competition_slug": competition, "name": "Đội A", "max_members": 3}).status_code
-        == 403
-    )
+    assert r.status_code == (403 if required else 200)
+    r = u.post("/api/teams", json={"competition_slug": competition, "name": "Đội A", "max_members": 3})
+    assert r.status_code == (403 if required else 201), r.text
 
 
 def make_team(owner, competition, max_members=3):

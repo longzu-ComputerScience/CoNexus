@@ -11,7 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from conexus.api.deps import ROLE_RANK, current_user, optional_user, verified_user
+from conexus.api.deps import ROLE_RANK, current_user, optional_user, verification_pending, verified_user
 from conexus.competitions.views import card, counts, detail, poster_version, provenance
 from conexus.db import get_db
 from conexus.errors import AppError, not_found
@@ -355,7 +355,7 @@ class InterestIn(BaseModel):
 @router.put("/competitions/{slug}/interest")
 def set_interest(slug: str, body: InterestIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     c = get_competition(db, slug, user)
-    if body.visible_in_pool and user.email_verified_at is None:
+    if body.visible_in_pool and verification_pending(user):
         raise AppError(403, "email_unverified", "Xác nhận email để xuất hiện trong danh sách tìm đội.")
     visible = body.visible_in_pool and body.status in ("seeking_team", "open_to_invites")
     db.execute(
