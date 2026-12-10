@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import useSWR from "swr";
 
+import { useAssistant } from "@/components/assistant/session";
 import { useToast } from "@/components/toast";
 import { Button, Panel } from "@/components/ui";
 import { apiSend } from "@/lib/api";
@@ -13,11 +14,15 @@ type Proposal = { field: "disciplines" | "desired_roles"; suggested: string[]; d
 type Missing = { field: string; label: string; why: string; href: string };
 type Data = { proposals: Proposal[]; pending_skill_suggestions: number; missing: Missing[] };
 
-const DISMISS_KEY = "conexus-profile-dismissed";
+// Per account: on a shared browser one person's dismissals must not hide suggestions from the next person. The
+// earlier key had no owner, so it cannot be attributed and is dropped.
+const LEGACY_KEY = "conexus-profile-dismissed";
+const dismissKey = (userId: string) => `conexus-profile-dismissed:${userId}`;
 
-function readDismissed(): string[] {
+function readDismissed(userId: string): string[] {
   try {
-    return JSON.parse(localStorage.getItem(DISMISS_KEY) ?? "[]");
+    localStorage.removeItem(LEGACY_KEY);
+    return JSON.parse(localStorage.getItem(dismissKey(userId)) ?? "[]");
   } catch {
     return [];
   }
@@ -29,13 +34,14 @@ function keyOf(p: Proposal) {
 
 /**
  * Profile values proposed from what the person already gave (entered fields, projects, GitHub and CV evidence),
- * each with its source. Applying is an ordinary profile update; dismissing is remembered in this browser only.
+ * each with its source. Applying is an ordinary profile update; dismissing is remembered in this browser, per account.
  */
-export function ProfileCompletion() {
+export function ProfileCompletion({ userId }: { userId: string }) {
   const toast = useToast();
   const { data, mutate } = useSWR<Data>("/api/me/profile/suggestions");
-  const [dismissed, setDismissed] = useState<string[]>(readDismissed);
+  const [dismissed, setDismissed] = useState<string[]>(() => readDismissed(userId));
   const [busy, setBusy] = useState<string | null>(null);
+  const assistant = useAssistant();
   if (!data) return null;
   const proposals = data.proposals.filter((p) => !dismissed.includes(keyOf(p)));
   if (proposals.length === 0 && data.missing.length === 0) return null;
@@ -56,7 +62,7 @@ export function ProfileCompletion() {
     const next = [...dismissed, keyOf(p)];
     setDismissed(next);
     try {
-      localStorage.setItem(DISMISS_KEY, JSON.stringify(next));
+      localStorage.setItem(dismissKey(userId), JSON.stringify(next));
     } catch {
       /* storage unavailable: dismissal lasts for this page only */
     }
@@ -66,7 +72,7 @@ export function ProfileCompletion() {
     <Panel className="mt-6 p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-[17px] font-semibold tracking-tight">Hoàn thiện hồ sơ</h2>
-        <Link href={`/assistant?q=${encodeURIComponent("Hồ sơ của mình nên bổ sung gì?")}`} className="link text-[13px]">Hỏi trợ lý</Link>
+        <button type="button" onClick={() => assistant.openWith("Hồ sơ của mình nên bổ sung gì?")} className="link text-[13px]">Hỏi trợ lý</button>
       </div>
       {proposals.length > 0 && (
         <ul className="mt-2 divide-y divide-line">

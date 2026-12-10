@@ -222,6 +222,10 @@
   animation-duration: var(--motion-move);
 }
 
+/* Reduced motion removes movement, not feedback. Nothing travels, scales, spins or morphs: transform and size
+   changes apply at once, and entrances become a plain fade. Colour and opacity still respond at the same short
+   durations, so a hover, a press or an arriving panel stays visible. Windows turns this on with "Animation effects"
+   off, which is why a desktop browser can show much less motion than a phone with default settings. */
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
   ::view-transition-old(*),
@@ -231,10 +235,26 @@
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke,
+      opacity, box-shadow !important;
     scroll-behavior: auto !important;
+  }
+  .animate-in,
+  .wait-reveal,
+  .sheet,
+  .assistant-panel {
+    animation-name: fade-only !important;
+  }
+  .animate-spin,
+  .skeleton,
+  .link-pending-bar {
+    animation: none !important;
+  }
+}
+
+@keyframes fade-only {
+  from {
+    opacity: 0;
   }
 }
 
@@ -266,6 +286,22 @@
 
 .sheet {
   animation: sheet-up 180ms ease-out;
+}
+
+/* The assistant panel comes in from the edge its launcher sits on: a short reveal, not a slide across the page. */
+@keyframes panel-in {
+  from {
+    transform: translateX(12px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.assistant-panel {
+  animation: panel-in var(--motion-reveal) var(--motion-ease-out);
 }
 
 @keyframes shimmer {
@@ -337,8 +373,77 @@
   .logo-loader circle { animation: none; }
 }
 
+/* Assistant launcher (components/assistant/launcher.tsx). The halo is a box-shadow, so its states also show under
+   reduced motion, where only the lift, the press scale and the node sequence go. */
+.launcher {
+  --halo: color-mix(in srgb, var(--brand) 22%, transparent);
+  --halo-size: 4px;
+  box-shadow: 0 0 0 var(--halo-size) var(--halo), var(--shadow-pop);
+  transition: background-color var(--motion-press), box-shadow var(--motion-reveal) var(--motion-ease-out),
+    translate var(--motion-press) var(--motion-ease-out), scale var(--motion-press) var(--motion-ease-out);
+}
+.launcher svg g:first-child {
+  opacity: 0.8; /* lines a step back from the nodes, as in the loader */
+}
+.launcher:hover,
+.launcher:focus-visible {
+  --halo: color-mix(in srgb, var(--brand) 34%, transparent);
+  --halo-size: 6px;
+  translate: 0 -1px;
+}
+.launcher:active {
+  --halo: color-mix(in srgb, var(--brand) 48%, transparent);
+  --halo-size: 3px;
+  translate: none;
+  scale: 0.92;
+}
+.launcher[data-pending] {
+  --halo: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.launcher:hover .launcher-mark circle,
+.launcher[data-hello] .launcher-mark circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: launcher-node 0.6s var(--motion-ease-out) 1 backwards;
+}
+.launcher-mark circle:nth-child(2) { animation-delay: 0.1s; }
+.launcher-mark circle:nth-child(4) { animation-delay: 0.2s; }
+.launcher-mark circle:nth-child(5) { animation-delay: 0.3s; }
+.launcher-mark circle:nth-child(3) { animation-delay: 0.4s; }
+.launcher[data-hello] {
+  animation: launcher-hello 1.4s var(--motion-ease-out) 0.3s 1 both;
+}
+/* A node lights up and settles back: one pass along the network, not the loader's loop. */
+@keyframes launcher-node {
+  40% {
+    transform: scale(1.45);
+  }
+}
+@keyframes launcher-hello {
+  0% { box-shadow: 0 0 0 4px var(--halo), var(--shadow-pop); }
+  40% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--brand) 14%, transparent), var(--shadow-pop); }
+  100% { box-shadow: 0 0 0 4px var(--halo), var(--shadow-pop); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .launcher:hover,
+  .launcher:focus-visible,
+  .launcher:active {
+    translate: none;
+    scale: none;
+  }
+  .launcher .launcher-mark circle {
+    animation: none;
+  }
+  .launcher[data-hello] {
+    animation-name: launcher-hello-still; /* the halo brightens and settles; it does not grow */
+  }
+}
+@keyframes launcher-hello-still {
+  40% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 45%, transparent), var(--shadow-pop); }
+}
+
 /* A wait that outlasts this delay is shown; a faster one never flashes anything. The delay is not a minimum: the
-   element is removed the moment the wait ends. Reduced motion keeps the delay and drops the fade. */
+   element is removed the moment the wait ends. Reduced motion keeps the delay and fades without moving. */
 .wait-reveal {
   animation: fade-in 160ms ease-out 450ms both;
 }

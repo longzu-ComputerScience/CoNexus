@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import hashlib
+import json
 import uuid
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from conexus.api.deps import current_user, optional_user, verified_user
@@ -17,11 +19,11 @@ from conexus.matching.build import (
     competition_rules,
     is_disputed,
     person_facts,
-    roles_for_competition,
     skill_names,
     team_problem,
 )
-from conexus.matching.eligibility import check_team
+from conexus.matching.eligibility import check_person, check_team
+from conexus.matching.topics import CUSTOM_MAX, IMPORTANCE_OF, plan_json, plan_roles, resolve_topic
 from conexus.models import Competition, Profile, Skill, Team, TeamApplication, TeamMember, TeamRole, User
 from conexus.security import rate_limit
 from conexus.services import chat, recruitment
@@ -81,6 +83,7 @@ def team_payload(db: Session, team: Team, viewer: User | None) -> dict:
         "status": team.status,
         "visibility": team.visibility,
         "preferred_work_mode": team.preferred_work_mode,
+        "topic": team.topic,
         "competition": card(comp),
         "members": members,
         "roles": [
@@ -103,49 +106,78 @@ def team_payload(db: Session, team: Team, viewer: User | None) -> dict:
             }
             for r in team.roles
         ],
+        "roles_version": roles_version(team),
         "viewer": {"is_member": is_member, "is_owner": viewer is not None and viewer.id == team.owner_id},
     }
     if viewer is not None and viewer.id == team.owner_id:
         apps = db.scalars(
             select(TeamApplication).where(TeamApplication.team_id == team.id, TeamApplication.status == "pending")
         ).all()
-        out["pending"] = [_app_payload(db, a) for a in apps]
+        out["pending"] = _app_payloads(db, apps)
     if is_member:
         rules = competition_rules(db, comp.id)
-        facts = [person_facts(db, db.get(Profile, uuid.UUID(m["user_id"]))) for m in members]
+        disputed = is_disputed(db, comp.id)
+        facts = {m["user_id"]: person_facts(db, db.get(Profile, uuid.UUID(m["user_id"]))) for m in members}
         out["eligibility"] = check_team(
             rules,
-            facts,
+            list(facts.values()),
             team_min=comp.team_min,
             team_max=comp.team_max,
             cross_university=comp.cross_university,
-            disputed=is_disputed(db, comp.id),
+            solo_allowed=bool(comp.solo_allowed),
+            disputed=disputed,
         ).as_json()
+        # The viewer's own result, shown only to them: the team verdict counts members without naming them.
+        own = check_person(rules, facts[str(viewer.id)], disputed=disputed)
+        out["eligibility"]["you"] = {
+            "status": own.status,
+            "profile_missing": sorted({r.kind for r in own.rules if r.status == "unknown" and r.gap == "profile"}),
+        }
         m = svc.membership(db, team.id, viewer.id)
         out["viewer"]["chat_unread"] = chat.unread_count(db, team.id, viewer.id, m) if m else 0
     return out
 
 
+def _by_id(db: Session, model, ids) -> dict:
+    ids = {i for i in ids if i is not None}
+    if not ids:
+        return {}
+    key = model.user_id if model is Profile else model.id
+    return {getattr(x, key.key): x for x in db.scalars(select(model).where(key.in_(ids)))}
+
+
+def _app_payloads(db: Session, apps) -> list[dict]:
+    """Applications with their person, team, role and competition, loaded in one query per kind."""
+    profiles = _by_id(db, Profile, (a.user_id for a in apps))
+    teams = _by_id(db, Team, (a.team_id for a in apps))
+    roles = _by_id(db, TeamRole, (a.team_role_id for a in apps))
+    comps = _by_id(db, Competition, (t.competition_id for t in teams.values()))
+    out = []
+    for a in apps:
+        prof, team, role = profiles[a.user_id], teams[a.team_id], roles.get(a.team_role_id)
+        out.append(
+            {
+                "id": str(a.id),
+                "direction": a.direction,
+                "status": a.status,
+                "message": a.message,
+                "role": role.title if role else None,
+                "created_at": a.created_at.isoformat(),
+                "expires_at": a.expires_at.isoformat() if a.expires_at else None,
+                "user": {"user_id": str(a.user_id), "handle": prof.handle, "display_name": prof.display_name},
+                "team": {
+                    "id": str(team.id),
+                    "name": team.name,
+                    "slug": team.slug,
+                    "competition": card(comps[team.competition_id]),
+                },
+            }
+        )
+    return out
+
+
 def _app_payload(db: Session, a: TeamApplication) -> dict:
-    prof = db.get(Profile, a.user_id)
-    team = db.get(Team, a.team_id)
-    role = db.get(TeamRole, a.team_role_id) if a.team_role_id else None
-    return {
-        "id": str(a.id),
-        "direction": a.direction,
-        "status": a.status,
-        "message": a.message,
-        "role": role.title if role else None,
-        "created_at": a.created_at.isoformat(),
-        "expires_at": a.expires_at.isoformat() if a.expires_at else None,
-        "user": {"user_id": str(a.user_id), "handle": prof.handle, "display_name": prof.display_name},
-        "team": {
-            "id": str(team.id),
-            "name": team.name,
-            "slug": team.slug,
-            "competition": card(db.get(Competition, team.competition_id)),
-        },
-    }
+    return _app_payloads(db, [a])[0]
 
 
 # ----------------------------------------------------------------------------------------------- CRUD
@@ -158,6 +190,11 @@ class TeamIn(BaseModel):
     visibility: Literal["public", "members"] = "public"
     preferred_work_mode: Literal["online", "offline", "hybrid", "any"] | None = None
     use_suggested_roles: bool = True
+    # The topic the team works on: a listed topic's key, or the team's own wording. Neither = no topic.
+    topic_key: str | None = Field(default=None, max_length=80)
+    topic_custom: str | None = Field(default=None, max_length=CUSTOM_MAX * 2)
+    # The plan role the creator takes (a key from the role plan). Never chosen for them.
+    owner_role: str | None = Field(default=None, max_length=80)
 
 
 class TeamPatch(BaseModel):
@@ -175,6 +212,7 @@ def create_team(body: TeamIn, user: User = Depends(verified_user), db: Session =
     from conexus.api.competitions import get_competition
 
     comp = get_competition(db, body.competition_slug, user)
+    topic = resolve_topic(comp, body.topic_key, body.topic_custom)
     team = svc.create_team(
         db,
         user,
@@ -186,27 +224,39 @@ def create_team(body: TeamIn, user: User = Depends(verified_user), db: Session =
         looking_for=body.looking_for,
         preferred_work_mode=body.preferred_work_mode,
     )
+    team.topic = topic
     if body.use_suggested_roles:
-        slug_to_id = dict(db.execute(select(Skill.slug, Skill.id)).all())
-        id_to_slug = {v: k for k, v in slug_to_id.items()}
-        for i, r in enumerate(roles_for_competition(db, comp)[: max(1, body.max_members - 1)]):
-            imp = {3.0: "critical", 2.0: "important", 1.0: "nice"}
-            db.add(
-                TeamRole(
-                    team_id=team.id,
-                    position=i,
-                    title=r.title,
-                    role_key=r.role_key,
-                    slots=1,
-                    skills=[
-                        {"skill_id": s, "importance": imp.get(w, "important")}
-                        for s, w in r.skills.items()
-                        if s in id_to_slug
-                    ],
-                )
-            )
+        # The plan counts the creator: a team of N has at most N seats, one of them the leader's.
+        plan = plan_roles(db, comp, topic=topic["name"] if topic else None, size=body.max_members)
+        created = {}
+        for i, p in enumerate(plan.roles):
+            created[p.role.key] = role = _team_role(team, i, p.role)
+            db.add(role)
+        if body.owner_role:
+            if body.owner_role not in created:
+                raise AppError(422, "invalid_role", "Vai trò không có trong kế hoạch của đội.")
+            db.flush()
+            owner = svc.membership(db, team.id, user.id)
+            owner.team_role_id, owner.role_title = created[body.owner_role].id, created[body.owner_role].title
     db.commit()
     return team_payload(db, team, user)
+
+
+def _team_role(team: Team, position: int, r: engine.Role) -> TeamRole:
+    return TeamRole(
+        team_id=team.id,
+        position=position,
+        title=r.title[:80],
+        role_key=r.role_key,
+        slots=r.slots,
+        skills=[{"skill_id": s, "importance": IMPORTANCE_OF.get(w, "important")} for s, w in r.skills.items()],
+    )
+
+
+def roles_version(team: Team) -> str:
+    """A fingerprint of the team's roles; an edit based on another version is refused instead of overwriting."""
+    data = [[str(r.id), r.position, r.title, r.role_key, r.slots, r.notes, r.skills] for r in team.roles]
+    return hashlib.sha256(json.dumps(data, sort_keys=True, default=str).encode()).hexdigest()[:16]
 
 
 @router.get("/teams/{team_id}")
@@ -238,6 +288,7 @@ def update_team(team_id: str, body: TeamPatch, user: User = Depends(current_user
 
 
 class RoleIn(BaseModel):
+    id: uuid.UUID | None = None  # an existing role keeps its identity, assignments and applications
     title: str = Field(min_length=2, max_length=80)
     role_key: str | None = None
     slots: int = Field(default=1, ge=1, le=10)
@@ -258,27 +309,140 @@ class RoleIn(BaseModel):
 
 class RolesIn(BaseModel):
     roles: list[RoleIn] = Field(max_length=10)
+    # The roles_version the editor started from; a different current version means someone else changed the roles.
+    version: str | None = Field(default=None, max_length=32)
+    # Removing a role someone holds or applied for needs an explicit yes (the editor asks first).
+    confirm_removals: bool = False
 
 
 @router.put("/teams/{team_id}/roles")
 def replace_roles(team_id: str, body: RolesIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Save the team's roles in one transaction. Roles sent with their id are updated in place, so the members who
+    hold them and the applications for them stay attached; roles left out are removed, after confirmation when held."""
     team = get_team(db, team_id)
     svc.require_owner(team, user)
+    if body.version is not None and body.version != roles_version(team):
+        raise AppError(409, "roles_changed", "Vai trò của đội vừa được thay đổi ở nơi khác. Tải lại để xem bản mới.")
+    current = {r.id: r for r in team.roles}
+    sent = [r.id for r in body.roles if r.id is not None]
+    if len(set(sent)) != len(sent) or any(i not in current for i in sent):
+        raise AppError(422, "invalid_role", "Vai trò không thuộc đội.")
+    members = svc.active_members(db, team.id)
+    held: dict[uuid.UUID, int] = {}
+    for m in members:
+        if m.team_role_id:
+            held[m.team_role_id] = held.get(m.team_role_id, 0) + 1
+    for r in body.roles:
+        if r.id is not None and r.slots < held.get(r.id, 0):
+            raise AppError(
+                422,
+                "slots_below_filled",
+                f"“{r.title}” đang có {held[r.id]} người đảm nhận, cần ít nhất {held[r.id]} chỗ.",
+            )
+    removed = [current[i] for i in current.keys() - set(sent)]
+    applied = (
+        dict(
+            db.execute(
+                select(TeamApplication.team_role_id, func.count())
+                .where(
+                    TeamApplication.team_role_id.in_([r.id for r in removed]),
+                    TeamApplication.status == "pending",
+                )
+                .group_by(TeamApplication.team_role_id)
+            ).all()
+        )
+        if removed
+        else {}
+    )
+    in_use = [
+        {"id": str(r.id), "title": r.title, "members": held.get(r.id, 0), "pending_applications": applied.get(r.id, 0)}
+        for r in removed
+        if held.get(r.id) or applied.get(r.id)
+    ]
+    if in_use and not body.confirm_removals:
+        raise AppError(
+            409, "roles_in_use", "Có vai trò đang có người đảm nhận hoặc ứng tuyển.", details={"roles": in_use}
+        )
     valid = set(db.scalars(select(Skill.id).where(Skill.id.in_({s["skill_id"] for r in body.roles for s in r.skills}))))
-    team.roles.clear()
+    gone = {r.id for r in removed}
+    for m in members:
+        if m.team_role_id in gone:
+            m.team_role_id, m.role_title = None, None  # the role no longer exists; its title would mislead
+    for r in removed:
+        team.roles.remove(r)  # pending applications keep their status; their role link is cleared by the database
     db.flush()
     for i, r in enumerate(body.roles):
-        db.add(
-            TeamRole(
-                team_id=team.id,
-                position=i,
-                title=r.title,
-                role_key=r.role_key,
-                slots=r.slots,
-                notes=r.notes,
-                skills=[s for s in r.skills if s["skill_id"] in valid],
-            )
-        )
+        row = current[r.id] if r.id is not None else TeamRole(team_id=team.id)
+        row.position, row.title, row.role_key, row.slots, row.notes = i, r.title, r.role_key, r.slots, r.notes
+        row.skills = [s for s in r.skills if s["skill_id"] in valid]
+        if r.id is None:
+            db.add(row)
+        else:
+            for m in members:
+                if m.team_role_id == row.id and m.role_title:
+                    m.role_title = row.title  # a renamed role renames its holders' title
+    db.commit()
+    db.refresh(team)
+    return team_payload(db, team, user)
+
+
+class TopicIn(BaseModel):
+    key: str | None = Field(default=None, max_length=80)
+    custom: str | None = Field(default=None, max_length=CUSTOM_MAX * 2)
+
+
+@router.put("/teams/{team_id}/topic")
+def set_topic(team_id: str, body: TopicIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """The topic the team works on. Shared team data: members see it, only the owner sets it. Roles are not changed
+    here; the plan for the new topic is offered separately (role-plan) and applied only when the owner adds it."""
+    team = get_team(db, team_id)
+    svc.require_owner(team, user)
+    team.topic = resolve_topic(db.get(Competition, team.competition_id), body.key, body.custom)
+    db.commit()
+    return team_payload(db, team, user)
+
+
+def _missing(team: Team, plan: dict) -> list[dict]:
+    have = {r.role_key for r in team.roles if r.role_key} | {r.title.casefold() for r in team.roles}
+    return [p for p in plan["roles"] if p["role_key"] not in have and p["title"].casefold() not in have]
+
+
+@router.get("/teams/{team_id}/role-plan")
+def team_role_plan(team_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """The plan for the team's topic and size, and which of its roles the team does not have yet (preview only)."""
+    team = get_team(db, team_id)
+    if svc.membership(db, team.id, user.id) is None:
+        raise not_found("Không tìm thấy đội")
+    plan = plan_json(db, db.get(Competition, team.competition_id), team.topic, team.max_members)
+    seats = team.max_members - sum(r.slots for r in team.roles)
+    return {**plan, "missing": _missing(team, plan), "free_seats": max(0, seats), "roles_version": roles_version(team)}
+
+
+class AddPlannedIn(BaseModel):
+    keys: list[str] = Field(min_length=1, max_length=10)
+    version: str = Field(max_length=32)
+
+
+@router.post("/teams/{team_id}/roles/planned")
+def add_planned_roles(
+    team_id: str, body: AddPlannedIn, user: User = Depends(current_user), db: Session = Depends(get_db)
+):
+    """Add chosen roles from the plan. Existing roles, their holders and applications are left as they are."""
+    team = get_team(db, team_id)
+    svc.require_owner(team, user)
+    if body.version != roles_version(team):
+        raise AppError(409, "roles_changed", "Vai trò của đội vừa được thay đổi ở nơi khác. Tải lại để xem bản mới.")
+    comp = db.get(Competition, team.competition_id)
+    plan = plan_roles(db, comp, topic=(team.topic or {}).get("name"), size=team.max_members)
+    missing = {p["key"] for p in _missing(team, plan_json(db, comp, team.topic, team.max_members))}
+    chosen = [p.role for p in plan.roles if p.role.key in body.keys and p.role.key in missing]
+    if not chosen:
+        raise AppError(422, "nothing_to_add", "Các vai trò này đã có trong đội.")
+    if len(team.roles) + len(chosen) > 10:
+        raise AppError(422, "too_many_roles", "Một đội có tối đa 10 vai trò.")
+    start = max((r.position for r in team.roles), default=-1) + 1
+    for i, r in enumerate(chosen):
+        db.add(_team_role(team, start + i, r))
     db.commit()
     db.refresh(team)
     return team_payload(db, team, user)
@@ -350,9 +514,9 @@ def my_applications(user: User = Depends(current_user), db: Session = Depends(ge
         )
     ).all()
     return {
-        "invitations": [_app_payload(db, a) for a in incoming],
-        "requests": [_app_payload(db, a) for a in outgoing],
-        "to_review": [_app_payload(db, a) for a in to_review],
+        "invitations": _app_payloads(db, incoming),
+        "requests": _app_payloads(db, outgoing),
+        "to_review": _app_payloads(db, to_review),
     }
 
 
@@ -426,34 +590,65 @@ def set_member_role(
         raise AppError(422, "invalid_role", "Vai trò không thuộc đội.")
     m.team_role_id = body.team_role_id
     role = db.get(TeamRole, body.team_role_id) if body.team_role_id else None
-    m.role_title = body.role_title or (role.title if role else m.role_title)
+    # Unassigning clears the title too; keeping the old one would show a role the member no longer holds.
+    m.role_title = body.role_title or (role.title if role else None)
     db.commit()
     return {"ok": True}
 
 
 @router.get("/me/teams")
 def my_teams(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    rows = db.scalars(
-        select(Team)
+    """The viewer's teams with what each one needs from them. A fixed number of queries whatever the team count."""
+    rows = db.execute(
+        select(Team, TeamMember)
         .join(TeamMember, TeamMember.team_id == Team.id)
-        .where(TeamMember.user_id == user.id, TeamMember.status == "active")
+        .where(TeamMember.user_id == user.id, TeamMember.status == "active", Team.status != "disbanded")
         .order_by(Team.updated_at.desc())
     ).all()
-    return {
-        "teams": [
+    if not rows:
+        return {"teams": []}
+    ids = [t.id for t, _ in rows]
+    members, roles = svc.seats(db, ids)
+    comps = _by_id(db, Competition, (t.competition_id for t, _ in rows))
+    owned = [t.id for t, _ in rows if t.owner_id == user.id]
+    pending = dict(
+        db.execute(
+            select(TeamApplication.team_id, func.count())
+            .where(
+                TeamApplication.team_id.in_(owned),
+                TeamApplication.direction == "request",
+                TeamApplication.status == "pending",
+            )
+            .group_by(TeamApplication.team_id)
+        ).all()
+        if owned
+        else []
+    )
+    unread = chat.unread_counts(db, user.id, ids)
+    out = []
+    for t, m in rows:
+        filled = members.get(t.id, {})
+        own_role = next((r.title for r in roles.get(t.id, []) if r.id == m.team_role_id), None)
+        out.append(
             {
                 "id": str(t.id),
                 "slug": t.slug,
                 "name": t.name,
                 "status": t.status,
                 "is_owner": t.owner_id == user.id,
-                "members": len(svc.active_members(db, t.id)),
+                "my_role": own_role or m.role_title,
+                "members": sum(filled.values()),
                 "max_members": t.max_members,
-                "competition": card(db.get(Competition, t.competition_id)),
+                "recruitment_open": t.recruitment_open,
+                "open_roles": [o["title"] for o in svc.role_openings(roles.get(t.id, []), filled) if o["open"]]
+                if svc.is_recruiting(t, sum(filled.values()))
+                else [],
+                "pending_requests": pending.get(t.id, 0),
+                "chat_unread": unread.get(t.id, 0),
+                "competition": card(comps[t.competition_id]),
             }
-            for t in rows
-        ]
-    }
+        )
+    return {"teams": out}
 
 
 @router.get("/r/{slug}")
@@ -687,6 +882,7 @@ def composer_evaluate(
         team_min=comp.team_min,
         team_max=comp.team_max,
         cross_university=comp.cross_university,
+        solo_allowed=bool(comp.solo_allowed),
         disputed=is_disputed(db, comp.id),
     )
     return {

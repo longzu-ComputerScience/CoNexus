@@ -19,6 +19,7 @@ from conexus.ingestion import pipeline
 from conexus.matching.build import competition_rules, disputed_competitions, person_facts
 from conexus.matching.eligibility import check_person
 from conexus.matching.recommend import recommend_competitions, recommend_teams
+from conexus.matching.topics import CUSTOM_MAX, plan_json, resolve_topic
 from conexus.models import (
     Competition,
     CompetitionInterest,
@@ -33,6 +34,7 @@ from conexus.models.community import INTEREST_STATUSES
 from conexus.models.competitions import DISPLAYABLE_IMAGE_RIGHTS
 from conexus.search.retrieval import Filters, category_counts, search
 from conexus.security import rate_limit
+from conexus.services import teams as team_svc
 from conexus.services.privacy import can_view_profile, is_blocked
 from conexus.skills.profile import summarize
 from conexus.skills.taxonomy import load_taxonomy
@@ -160,7 +162,7 @@ def get_detail(
     slug: str, compact: bool = False, db: Session = Depends(get_db), viewer: User | None = Depends(optional_user)
 ):
     c = get_competition(db, slug, viewer)
-    out = detail(db, c, compact=compact)
+    out = detail(db, c, compact=compact, viewer_id=viewer.id if viewer else None)
     if viewer:
         interest = db.get(CompetitionInterest, (viewer.id, c.id))
         watch = db.get(Watch, (viewer.id, c.id))
@@ -221,6 +223,22 @@ def poster(
 POSTER_CACHE = "private, max-age=86400"
 
 
+@router.get("/competitions/{slug}/role-plan")
+def role_plan(
+    slug: str,
+    topic: str | None = Query(default=None, max_length=80),
+    custom: str | None = Query(default=None, max_length=CUSTOM_MAX * 2),
+    size: int | None = Query(default=None, ge=1, le=20),
+    db: Session = Depends(get_db),
+    viewer: User | None = Depends(optional_user),
+):
+    """Roles for a team on one of the listed topics, the viewer's own topic, or none (the general plan)."""
+    c = get_competition(db, slug, viewer)
+    if size and c.team_max and size > c.team_max:
+        size = c.team_max
+    return plan_json(db, c, resolve_topic(c, topic, custom), size)
+
+
 @router.get("/competitions/{slug}/provenance")
 def get_provenance(slug: str, db: Session = Depends(get_db), viewer: User | None = Depends(optional_user)):
     c = get_competition(db, slug, viewer)
@@ -241,15 +259,20 @@ def my_eligibility(slug: str, user: User = Depends(current_user), db: Session = 
 
 @router.get("/competitions/{slug}/teams")
 def recruiting_teams(slug: str, db: Session = Depends(get_db), viewer: User | None = Depends(optional_user)):
+    """Public teams of a competition. `recruitment_open` = taking members now; `open_roles` = roles with a seat left
+    (the slots a role has minus members assigned to it). Three queries whatever the number of teams."""
     c = get_competition(db, slug, viewer)
     teams = db.scalars(
         select(Team)
         .where(Team.competition_id == c.id, Team.status != "disbanded", Team.visibility == "public")
         .order_by(Team.created_at.desc())
     ).all()
+    filled, roles = team_svc.seats(db, [t.id for t in teams])
     out = []
     for t in teams:
-        n = sum(1 for m in t.members if m.status == "active")
+        n = sum(filled.get(t.id, {}).values())
+        recruiting = team_svc.is_recruiting(t, n)
+        openings = team_svc.role_openings(roles.get(t.id, []), filled.get(t.id, {}))
         out.append(
             {
                 "id": str(t.id),
@@ -258,10 +281,14 @@ def recruiting_teams(slug: str, db: Session = Depends(get_db), viewer: User | No
                 "idea": t.idea,
                 "members": n,
                 "max_members": t.max_members,
-                "recruitment_open": t.recruitment_open and n < t.max_members,
-                "open_roles": [{"title": r.title, "slots": r.slots} for r in t.roles],
+                "recruitment_open": recruiting,
+                "open_roles": [{"title": o["title"], "open": o["open"]} for o in openings if o["open"]]
+                if recruiting
+                else [],
             }
         )
+    # Recruiting teams first, newest first within each group.
+    out.sort(key=lambda x: not x["recruitment_open"])
     return {"teams": out}
 
 
@@ -410,8 +437,16 @@ def my_interests(user: User = Depends(current_user), db: Session = Depends(get_d
         .join(Competition, Competition.id == CompetitionInterest.competition_id)
         .where(CompetitionInterest.user_id == user.id)
     )
+    rows = rows.all()
+    teams, pool = counts(db, [c.id for _, c in rows])
     return {
-        "items": [{**card(c), "interest": {"status": i.status, "visible_in_pool": i.visible_in_pool}} for i, c in rows]
+        "items": [
+            {
+                **card(c, teams_recruiting=teams.get(c.id, 0), pool_size=pool.get(c.id, 0)),
+                "interest": {"status": i.status, "visible_in_pool": i.visible_in_pool},
+            }
+            for i, c in rows
+        ]
     }
 
 

@@ -47,6 +47,7 @@ SCALAR_COLUMNS = {
     "disciplines": "disciplines",
     "deliverables": "deliverables",
     "judging_criteria": "judging_criteria",
+    "topics": "topics",
     "official_url": "official_url",
 }
 DATE_COLUMNS = {
@@ -73,6 +74,7 @@ def apply_field(c: Competition, name: str, value) -> None:
     elif name == "team_size":
         c.team_min = value.get("min") if value else None
         c.team_max = value.get("max") if value else None
+        c.solo_allowed = bool(value.get("solo")) or None if value else None
     else:
         raise ValueError(f"unknown competition field {name}")
 
@@ -93,8 +95,25 @@ def current_value(c: Competition, name: str):
     if name == "team_size":
         if c.team_min is None and c.team_max is None:
             return None
-        return {"min": c.team_min, "max": c.team_max}
+        return {"min": c.team_min, "max": c.team_max, **({"solo": True} if c.solo_allowed else {})}
     raise ValueError(name)
+
+
+def team_size_text(c: Competition) -> str | None:
+    """The allowed sizes in words, or None when unknown. "Cá nhân hoặc đội 3–5 người" when one person may also enter
+    alone although a team needs three."""
+    lo, hi = c.team_min, c.team_max
+    if lo is None and hi is None:
+        return None
+    if hi == 1:
+        return "Thi cá nhân"
+    if lo == 1:
+        return f"Cá nhân hoặc đội tối đa {hi} người" if hi else "Cá nhân hoặc đội"
+    if lo is not None and hi is not None:
+        span = f"{lo}–{hi} người" if lo != hi else f"{lo} người"
+    else:
+        span = f"tối đa {hi} người" if hi is not None else f"tối thiểu {lo} người"
+    return f"Cá nhân hoặc đội {span}" if c.solo_allowed else f"Đội {span}"
 
 
 CATEGORY_LABELS_VI = {
@@ -127,11 +146,8 @@ def build_summary(c: Competition) -> str:
     if c.organizer_name:
         head += f" do {c.organizer_name} tổ chức"
     parts.append(head + ".")
-    if c.team_min and c.team_max:
-        size = f"{c.team_min}–{c.team_max} người" if c.team_min != c.team_max else f"{c.team_min} người"
-        parts.append("Thi cá nhân." if c.team_max == 1 else f"Đội {size}.")
-    elif c.team_max:
-        parts.append(f"Đội tối đa {c.team_max} người.")
+    if size := team_size_text(c):
+        parts.append(size + ".")
     if c.participation_mode in MODE_VI:
         mode = MODE_VI[c.participation_mode]
         parts.append(f"Hình thức {mode}" + (f", tại {c.venue_city}." if c.venue_city else "."))

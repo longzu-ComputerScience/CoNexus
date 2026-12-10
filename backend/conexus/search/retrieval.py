@@ -89,7 +89,8 @@ def _where(db: Session, f: Filters, today: date):
         conds.append(Competition.registration_deadline_on <= f.deadline_before)
     if f.team_size:
         conds.append(or_(Competition.team_max.is_(None), Competition.team_max >= f.team_size))
-        conds.append(or_(Competition.team_min.is_(None), Competition.team_min <= f.team_size))
+        team_min_ok = or_(Competition.team_min.is_(None), Competition.team_min <= f.team_size)
+        conds.append(or_(team_min_ok, Competition.solo_allowed.is_(True)) if f.team_size == 1 else team_min_ok)
     if f.cross_university:
         conds.append(Competition.cross_university != "same_institution_only")
     if f.free:
@@ -97,7 +98,10 @@ def _where(db: Session, f: Filters, today: date):
     if f.recruiting:
         conds.append(
             exists().where(
-                Team.competition_id == Competition.id, Team.recruitment_open.is_(True), Team.status == "forming"
+                Team.competition_id == Competition.id,
+                Team.recruitment_open.is_(True),
+                Team.status == "forming",
+                Team.visibility == "public",  # the same teams the competition's list shows
             )
         )
     if f.modes or f.cities:

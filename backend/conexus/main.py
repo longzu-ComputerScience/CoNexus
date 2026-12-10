@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import logging
+import threading
+from contextlib import asynccontextmanager
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request
@@ -15,6 +17,7 @@ from conexus import errors
 from conexus.api import admin, assistant, auth, competitions, github, insights, me, organizer, reference, social, teams
 from conexus.config import get_settings
 from conexus.db import get_engine
+from conexus.search import embeddings
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
@@ -33,7 +36,16 @@ class RedactOAuthCallbacks(logging.Filter):
 
 logging.getLogger("uvicorn.access").addFilter(RedactOAuthCallbacks())
 
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # The embedding model loads on first use; loading it here, off the request path, spares the first search.
+    threading.Thread(target=embeddings.warm, name="embedding-warm-up", daemon=True).start()
+    yield
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="CoNexus API",
     version="0.1.0",
     description="Competition discovery and evidence-based team formation for students in Ho Chi Minh City.",

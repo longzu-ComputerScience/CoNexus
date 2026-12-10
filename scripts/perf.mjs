@@ -65,6 +65,25 @@ async function apiStats(headers) {
 }
 out.api_detail = { anonymous: await apiStats({}), signed_in: await apiStats({ cookie }) };
 
+// --- Signed-in reads behind the personal pages: latency, SQL statements, payload (fixture student)
+async function endpointStats(path, headers) {
+  const lat = [], queries = [], bytes = [];
+  for (let i = 0; i < RUNS; i++) {
+    const t = now();
+    const r = await fetch(`${API}${path}`, { headers });
+    const body = await r.arrayBuffer();
+    lat.push(now() - t);
+    if (!r.ok) throw new Error(`${path} ${r.status}`);
+    queries.push(Number(r.headers.get("x-query-count")));
+    bytes.push(body.byteLength);
+  }
+  return { latency_ms: stat(lat), sql_statements: stat(queries), payload_bytes: stat(bytes) };
+}
+out.api_signed_in = {};
+for (const p of ["/api/auth/me", "/api/me/teams", "/api/me/applications", "/api/me/interests", "/api/me/skills", "/api/me/graph", "/api/me/projects", "/api/me/profile/suggestions", "/api/me/notifications?limit=20"]) {
+  out.api_signed_in[p] = await endpointStats(p, { cookie });
+}
+
 // --- Server render: time to first byte and full HTML, anonymous and signed in
 async function ssrStats(headers) {
   const ttfb = [], total = [], bytes = [];
@@ -109,6 +128,40 @@ async function coldLoads(signedIn) {
   return { lcp_ms: stat(lcp), cls: { p50: +q(cls, 50).toFixed(3), p95: +q(cls, 95).toFixed(3) }, nav_ttfb_ms: stat(ttfb), js_bytes_compressed: stat(js) };
 }
 out.browser_cold = { anonymous: await coldLoads(false), signed_in: await coldLoads(true) };
+
+// Personal pages and Discover, cold, signed in: when the page's data has arrived (last /api/ response), vitals,
+// script bytes and request counts. Shows what each page costs to open and what code every page carries.
+async function personalCold(route) {
+  const ready = [], lcp = [], cls = [], js = [], apiN = [], longTasks = [];
+  for (let i = 0; i < Math.min(RUNS, 8); i++) {
+    // A new context each time: an empty cache, so script bytes are what a first visit downloads.
+    const ctx = await browser.newContext({ viewport: { width: 1366, height: 860 } });
+    await ctx.addCookies(cookie.split("; ").map((c) => { const [name, value] = c.split("="); return { name, value, url: WEB }; }));
+    const page = await ctx.newPage();
+    await page.addInitScript(() => {
+      window.__v = { lcp: 0, cls: 0, long: 0 };
+      new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__v.lcp = e.startTime; }).observe({ type: "largest-contentful-paint", buffered: true });
+      new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__v.cls += e.value; }).observe({ type: "layout-shift", buffered: true });
+      new PerformanceObserver((l) => { for (const e of l.getEntries()) window.__v.long += e.duration - 50; }).observe({ type: "longtask", buffered: true });
+    });
+    await page.goto(`${WEB}${route}`, { waitUntil: "networkidle" });
+    await page.waitForTimeout(300);
+    const r = await page.evaluate(() => {
+      const res = performance.getEntriesByType("resource");
+      const api = res.filter((e) => { const p = new URL(e.name).pathname; return p.startsWith("/api/") && !p.includes("/poster/"); });
+      const scripts = res.filter((e) => e.initiatorType === "script" || e.name.endsWith(".js"));
+      return { ...window.__v, ready: api.reduce((a, e) => Math.max(a, e.responseEnd), 0), apiN: api.length, js: scripts.reduce((a, e) => a + (e.encodedBodySize || 0), 0) };
+    });
+    ready.push(r.ready); lcp.push(r.lcp); cls.push(r.cls); js.push(r.js); apiN.push(r.apiN); longTasks.push(r.long);
+    await ctx.close();
+  }
+  return {
+    data_ready_ms: stat(ready), lcp_ms: stat(lcp), cls: { p50: +q(cls, 50).toFixed(3), p95: +q(cls, 95).toFixed(3) },
+    js_bytes_compressed: stat(js), api_requests: stat(apiN), long_task_ms_over_50: stat(longTasks),
+  };
+}
+out.personal_cold = {};
+for (const route of ["/", "/me/teams", "/me/skills", "/me/invitations", "/assistant"]) out.personal_cold[route] = await personalCold(route);
 
 // Discover, cold, anonymous, on a laptop and a phone viewport: vitals, image bytes and request counts (posters are
 // the images on this page; cards load the small copy only).

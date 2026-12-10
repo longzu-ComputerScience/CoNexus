@@ -34,6 +34,8 @@ def team_coverage(db: Session, team: Team, comp: Competition) -> dict:
     prob = Problem(roles=roles, members=members, candidates=[], k=0, relations=relations(have, need))
     names = skill_names(db, need)
     taken = [str(m.team_role_id) for m, _ in rows if m.team_role_id]
+    # The role the owner actually holds (the leader is a specialist too); none until the owner takes one.
+    owner_role = next((str(m.team_role_id) for m, _ in rows if m.user_id == team.owner_id and m.team_role_id), None)
     out = []
     for r in roles:
         per = {s: max((prob.credit(m, s) for m in members), default=0.0) for s in r.skills}
@@ -54,7 +56,9 @@ def team_coverage(db: Session, team: Team, comp: Competition) -> dict:
         "team": team.name,
         "members": len(members),
         "max_members": team.max_members,
+        "topic": team.topic,
         "overall_coverage": round(evaluate(prob, [])["coverage"], 3) if need else 0.0,
         "roles_source": "team" if team.roles and any(r.skills for r in team.roles) else "competition",
+        "owner_role": owner_role if any(r["key"] == owner_role for r in out) else None,
         "roles": out,
     }

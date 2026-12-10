@@ -1,0 +1,536 @@
+{
+  "split": "dev",
+  "method": "rules-topics-v1",
+  "summary": {
+    "rules": {
+      "pages": 5,
+      "positive_pages": 4,
+      "detected": 4,
+      "false_lists_on_negative_pages": 0,
+      "items": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 22,
+        "fp": 0,
+        "fn": 0
+      },
+      "exact_lists": 4,
+      "kind_correct": 4,
+      "open_correct": 4
+    },
+    "semantic_quotes": {
+      "pages": 5,
+      "positive_pages": 4,
+      "detected": 0,
+      "false_lists_on_negative_pages": 0,
+      "items": {
+        "precision": null,
+        "recall": 0.0,
+        "f1": null,
+        "tp": 0,
+        "fp": 0,
+        "fn": 22
+      },
+      "exact_lists": 0,
+      "kind_correct": 0,
+      "open_correct": 0
+    },
+    "hybrid": {
+      "pages": 5,
+      "positive_pages": 4,
+      "detected": 4,
+      "false_lists_on_negative_pages": 0,
+      "items": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "tp": 22,
+        "fp": 0,
+        "fn": 0
+      },
+      "exact_lists": 4,
+      "kind_correct": 4,
+      "open_correct": 4
+    }
+  },
+  "domains": {
+    "items": 22,
+    "exact": 22,
+    "labels": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "tp": 26,
+      "fp": 0,
+      "fn": 0
+    },
+    "misses": []
+  },
+  "errors": [],
+  "rows": [
+    {
+      "key": "startup-challenge-2027",
+      "found": {
+        "rules": {
+          "kind": "tracks",
+          "open": false,
+          "items": [
+            {
+              "key": "kinh-te-xanh-mo-hinh-kinh-te-tuan-hoan",
+              "name": "Kinh tế xanh & Mô hình Kinh tế tuần hoàn",
+              "detail": "(GreenTech & Circular Economy): Tối ưu nguyên vật liệu, phát triển sản phẩm xanh và chuỗi cung ứng khép kín."
+            },
+            {
+              "key": "kinh-doanh-dich-vu-giao-duc-nguon-nhan-luc",
+              "name": "Kinh doanh dịch vụ Giáo dục & Nguồn nhân lực",
+              "detail": "(EdTech & Human Capital): Giải pháp học tập thông minh, chuyển giao kỹ năng số, AI và nâng cao năng lực lao động."
+            },
+            {
+              "key": "quan-tri-chuoi-cung-ung-logistics-xanh",
+              "name": "Quản trị chuỗi cung ứng & Logistics xanh",
+              "detail": "(Green Supply Chain & Smart Logistics): Tối ưu vận hành, kho bãi thông minh và giảm dấu chân carbon."
+            },
+            {
+              "key": "thuong-mai-dien-tu-marketing-ben-vung",
+              "name": "Thương mại điện tử & Marketing bền vững",
+              "detail": "(Sustainable E-Commerce & Responsible MarTech): Tối ưu hiệu quả kinh doanh gắn với nền tảng xanh và truyền thông có trách nhiệm."
+            },
+            {
+              "key": "doanh-nghiep-xa-hoi-tai-chinh-bao-trum",
+              "name": "Doanh nghiệp xã hội & Tài chính bao trùm",
+              "detail": "(Social Business & Inclusive Fintech): Kinh doanh tạo tác động, tự chủ tài chính và mang lại giải pháp sinh kế cho cộng đồng."
+            }
+          ]
+        },
+        "semantic_quotes": null,
+        "hybrid": {
+          "kind": "tracks",
+          "open": false,
+          "items": [
+            {
+              "key": "kinh-te-xanh-mo-hinh-kinh-te-tuan-hoan",
+              "name": "Kinh tế xanh & Mô hình Kinh tế tuần hoàn",
+              "detail": "(GreenTech & Circular Economy): Tối ưu nguyên vật liệu, phát triển sản phẩm xanh và chuỗi cung ứng khép kín."
+            },
+            {
+              "key": "kinh-doanh-dich-vu-giao-duc-nguon-nhan-luc",
+              "name": "Kinh doanh dịch vụ Giáo dục & Nguồn nhân lực",
+              "detail": "(EdTech & Human Capital): Giải pháp học tập thông minh, chuyển giao kỹ năng số, AI và nâng cao năng lực lao động."
+            },
+            {
+              "key": "quan-tri-chuoi-cung-ung-logistics-xanh",
+              "name": "Quản trị chuỗi cung ứng & Logistics xanh",
+              "detail": "(Green Supply Chain & Smart Logistics): Tối ưu vận hành, kho bãi thông minh và giảm dấu chân carbon."
+            },
+            {
+              "key": "thuong-mai-dien-tu-marketing-ben-vung",
+              "name": "Thương mại điện tử & Marketing bền vững",
+              "detail": "(Sustainable E-Commerce & Responsible MarTech): Tối ưu hiệu quả kinh doanh gắn với nền tảng xanh và truyền thông có trách nhiệm."
+            },
+            {
+              "key": "doanh-nghiep-xa-hoi-tai-chinh-bao-trum",
+              "name": "Doanh nghiệp xã hội & Tài chính bao trùm",
+              "detail": "(Social Business & Inclusive Fintech): Kinh doanh tạo tác động, tự chủ tài chính và mang lại giải pháp sinh kế cho cộng đồng."
+            }
+          ]
+        }
+      },
+      "evidence": "1. Năm lĩnh vực trọng tâm - Kinh tế xanh & Mô hình Kinh tế tuần hoàn (GreenTech & Circular Economy): Tối ưu nguyên vật liệu, phát triển sản phẩm xanh và chuỗi cung ứng khép kín. - Kinh doanh dịch vụ Giáo dục & Nguồn nhân lực (EdTech & Human Capital): Giải pháp học tập thông minh,",
+      "scores": {
+        "rules": {
+          "has": true,
+          "found": true,
+          "tp": 5,
+          "fp": 0,
+          "fn": 0,
+          "exact": true,
+          "primary": true,
+          "kind_ok": true,
+          "open_ok": true
+        },
+        "semantic_quotes": {
+          "has": true,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 5,
+          "exact": false,
+          "primary": true
+        },
+        "hybrid": {
+          "has": true,
+          "found": true,
+          "tp": 5,
+          "fp": 0,
+          "fn": 0,
+          "exact": true,
+          "primary": true,
+          "kind_ok": true,
+          "open_ok": true
+        }
+      }
+    },
+    {
+      "key": "asian-hackathon-2026",
+      "found": {
+        "rules": {
+          "kind": "tracks",
+          "open": false,
+          "items": [
+            {
+              "key": "renewable-energy-and-low-carbon-mobility",
+              "name": "Renewable Energy and Low-Carbon Mobility",
+              "detail": null
+            },
+            {
+              "key": "urban-air-quality-and-climate-resilience",
+              "name": "Urban Air Quality and Climate Resilience",
+              "detail": null
+            },
+            {
+              "key": "water-resources-and-climate-resilient-agriculture",
+              "name": "Water Resources and Climate-Resilient Agriculture",
+              "detail": null
+            }
+          ]
+        },
+        "semantic_quotes": null,
+        "hybrid": {
+          "kind": "tracks",
+          "open": false,
+          "items": [
+            {
+              "key": "renewable-energy-and-low-carbon-mobility",
+              "name": "Renewable Energy and Low-Carbon Mobility",
+              "detail": null
+            },
+            {
+              "key": "urban-air-quality-and-climate-resilience",
+              "name": "Urban Air Quality and Climate Resilience",
+              "detail": null
+            },
+            {
+              "key": "water-resources-and-climate-resilient-agriculture",
+              "name": "Water Resources and Climate-Resilient Agriculture",
+              "detail": null
+            }
+          ]
+        }
+      },
+      "evidence": "3. COMPETITION THEMES: In the registration form, each team is required to select one of the three key challenge areas of the competition as the basis for developing their proposed ideas, including: • Theme 1: Renewable Energy and Low-Carbon Mobility • Theme 2: Urban Air Quality a",
+      "scores": {
+        "rules": {
+          "has": true,
+          "found": true,
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "exact": true,
+          "primary": true,
+          "kind_ok": true,
+          "open_ok": true
+        },
+        "semantic_quotes": {
+          "has": true,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 3,
+          "exact": false,
+          "primary": true
+        },
+        "hybrid": {
+          "has": true,
+          "found": true,
+          "tp": 3,
+          "fp": 0,
+          "fn": 0,
+          "exact": true,
+          "primary": true,
+          "kind_ok": true,
+          "open_ok": true
+        }
+      }
+    },
+    {
+      "key": "ctu-startup-2026",
+      "found": {
+        "rules": {
+          "kind": "tracks",
+          "open": true,
+          "items": [
+            {
+              "key": "cong-nong-lam-ngu-nghiep",
+              "name": "Công - Nông - Lâm - Ngư nghiệp",
+              "detail": null
+            },
+            {
+              "key": "giao-duc-va-dao-tao",
+              "name": "Giáo dục và Đào tạo",
+              "detail": null
+            },
+            {
+              "key": "y-te",
+              "name": "Y tế",
+              "detail": null
+            },
+            {
+              "key": "dich-vu-du-lich",
+              "name": "Dịch vụ - Du lịch",
+              "detail": null
+            },
+            {
+              "key": "khoa-hoc-cong-nghe",
+              "name": "Khoa học - Công nghệ",
+              "detail": null
+            },
+            {
+              "key": "kinh-te",
+              "name": "Kinh tế",
+              "detail": null
+            }
+          ]
+        },
+        "semantic_quotes": null,
+        "hybrid": {
+          "kind": "tracks",
+          "open": true,
+          "items": [
+            {
+              "key": "cong-nong-lam-ngu-nghiep",
+              "name": "Công - Nông - Lâm - Ngư nghiệp",
+              "detail": null
+            },
+            {
+              "key": "giao-duc-va-dao-tao",
+              "name": "Giáo dục và Đào tạo",
+              "detail": null
+            },
+            {
+              "key": "y-te",
+              "name": "Y tế",
+              "detail": null
+            },
+            {
+              "key": "dich-vu-du-lich",
+              "name": "Dịch vụ - Du lịch",
+              "detail": null
+            },
+            {
+              "key": "khoa-hoc-cong-nghe",
+              "name": "Khoa học - Công nghệ",
+              "detail": null
+            },
+            {
+              "key": "kinh-te",
+              "name": "Kinh tế",
+              "detail": null
+            }
+          ]
+        }
+      },
+      "evidence": "Các ý tưởng khởi nghiệp tham dự Cuộc thi bao gồm tất cả các lĩnh vực, được chia theo các nhóm (nhưng không hạn chế): Công - Nông - Lâm - Ngư nghiệp, Giáo dục và Đào tạo, Y tế, Dịch vụ - Du lịch, Khoa học - Công nghệ, Kinh tế.",
+      "scores": {
+        "rules": {
+          "has": true,
+          "found": true,
+          "tp": 6,
+          "fp": 0,
+          "fn": 0,
+          "exact": true,
+          "primary": true,
+          "kind_ok": true,
+          "open_ok": true
+        },
+        "semantic_quotes": {
+          "has": true,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 6,
+          "exact": false,
+          "primary": true
+        },
+        "hybrid": {
+          "has": true,
+          "found": true,
+          "tp": 6,
+          "fp": 0,
+          "fn": 0,
+          "exact": true,
+          "primary": true,
+          "kind_ok": true,
+          "open_ok": true
+        }
+      }
+    },
+    {
+      "key": "tdtu-innostartup-2026",
+      "found": {
+        "rules": {
+          "kind": "tracks",
+          "open": false,
+          "items": [
+            {
+              "key": "ai-va-chuyen-doi-so",
+              "name": "AI và chuyển đổi số",
+              "detail": null
+            },
+            {
+              "key": "cong-nghiep-che-tao-san-pham",
+              "name": "Công nghiệp, chế tạo sản phẩm",
+              "detail": null
+            },
+            {
+              "key": "nong-nghiep-va-thuc-pham",
+              "name": "Nông nghiệp và thực phẩm",
+              "detail": null
+            },
+            {
+              "key": "giao-duc-du-lich-dich-vu-tai-chinh",
+              "name": "Giáo dục, du lịch, dịch vụ, tài chính",
+              "detail": null
+            },
+            {
+              "key": "y-te-cham-soc-suc-khoe-cong-nghe-lam-dep",
+              "name": "Y tế, chăm sóc sức khỏe, công nghệ làm đẹp",
+              "detail": null
+            },
+            {
+              "key": "moi-truong-va-phat-trien-ben-vung",
+              "name": "Môi trường và phát triển bền vững",
+              "detail": null
+            },
+            {
+              "key": "van-hoa-sang-tao-xa-hoi",
+              "name": "Văn hóa, sáng tạo, xã hội",
+              "detail": null
+            },
+            {
+              "key": "kinh-doanh-tao-tac-dong-xa-hoi",
+              "name": "Kinh doanh tạo tác động xã hội",
+              "detail": null
+            }
+          ]
+        },
+        "semantic_quotes": null,
+        "hybrid": {
+          "kind": "tracks",
+          "open": false,
+          "items": [
+            {
+              "key": "ai-va-chuyen-doi-so",
+              "name": "AI và chuyển đổi số",
+              "detail": null
+            },
+            {
+              "key": "cong-nghiep-che-tao-san-pham",
+              "name": "Công nghiệp, chế tạo sản phẩm",
+              "detail": null
+            },
+            {
+              "key": "nong-nghiep-va-thuc-pham",
+              "name": "Nông nghiệp và thực phẩm",
+              "detail": null
+            },
+            {
+              "key": "giao-duc-du-lich-dich-vu-tai-chinh",
+              "name": "Giáo dục, du lịch, dịch vụ, tài chính",
+              "detail": null
+            },
+            {
+              "key": "y-te-cham-soc-suc-khoe-cong-nghe-lam-dep",
+              "name": "Y tế, chăm sóc sức khỏe, công nghệ làm đẹp",
+              "detail": null
+            },
+            {
+              "key": "moi-truong-va-phat-trien-ben-vung",
+              "name": "Môi trường và phát triển bền vững",
+              "detail": null
+            },
+            {
+              "key": "van-hoa-sang-tao-xa-hoi",
+              "name": "Văn hóa, sáng tạo, xã hội",
+              "detail": null
+            },
+            {
+              "key": "kinh-doanh-tao-tac-dong-xa-hoi",
+              "name": "Kinh doanh tạo tác động xã hội",
+              "detail": null
+            }
+          ]
+        }
+      },
+      "evidence": "- Lĩnh vực dự thi: - AI và chuyển đổi số; - Công nghiệp, chế tạo sản phẩm; - Nông nghiệp và thực phẩm;",
+      "scores": {
+        "rules": {
+          "has": true,
+          "found": true,
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "exact": true,
+          "primary": true,
+          "kind_ok": true,
+          "open_ok": true
+        },
+        "semantic_quotes": {
+          "has": true,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 8,
+          "exact": false,
+          "primary": true
+        },
+        "hybrid": {
+          "has": true,
+          "found": true,
+          "tp": 8,
+          "fp": 0,
+          "fn": 0,
+          "exact": true,
+          "primary": true,
+          "kind_ok": true,
+          "open_ok": true
+        }
+      }
+    },
+    {
+      "key": "olympic-english-2026",
+      "found": {
+        "rules": null,
+        "semantic_quotes": null,
+        "hybrid": null
+      },
+      "evidence": null,
+      "scores": {
+        "rules": {
+          "has": false,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "semantic_quotes": {
+          "has": false,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        },
+        "hybrid": {
+          "has": false,
+          "found": false,
+          "tp": 0,
+          "fp": 0,
+          "fn": 0,
+          "exact": true
+        }
+      }
+    }
+  ]
+}

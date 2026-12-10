@@ -134,7 +134,7 @@ def competition_rules(db: Session, comp_id: uuid.UUID) -> list[dict]:
 
 
 def roles_for_team(db: Session, team: Team, comp: Competition) -> list[Role]:
-    """Team-defined roles; when none exist, the competition's suggested roles act as a starting point."""
+    """Team-defined roles; when none exist, the plan for the team's size and topic acts as a starting point."""
     if team.roles:
         return [
             Role(
@@ -147,7 +147,10 @@ def roles_for_team(db: Session, team: Team, comp: Competition) -> list[Role]:
             for r in team.roles
             if r.skills
         ]
-    return roles_for_competition(db, comp)
+    from conexus.matching.topics import plan_roles  # builds on this module
+
+    topic = (team.topic or {}).get("name")
+    return [p.role for p in plan_roles(db, comp, topic=topic, size=team.max_members).roles]
 
 
 def roles_for_competition(db: Session, comp: Competition, reqs: list | None = None) -> list[Role]:
@@ -181,7 +184,8 @@ def roles_for_competition(db: Session, comp: Competition, reqs: list | None = No
             for s, w in explicit.items():
                 role.skills[s] = max(role.skills.get(s, 0.0), w)
     elif explicit:
-        roles.append(Role(key="member", title="Thành viên", slots=max(1, (comp.team_max or 3) - 1), skills=explicit))
+        # The leader is a member too and needs the same skills, so the seat count is the whole team.
+        roles.append(Role(key="member", title="Thành viên", slots=max(1, comp.team_max or 3), skills=explicit))
     return roles
 
 

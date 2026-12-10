@@ -204,7 +204,7 @@ function Credit({ image }: { image: Img }) {
  * - One explicit control, the same button in both states, so focus stays on it; a click on the poster is a pointer
  *   shortcut for the same thing, hidden from assistive technology. No scroll or wheel gesture.
  * - The band has a fixed height in each state, so neither image can move the layout as it loads. The large copy is
- *   requested only when the poster is opened. With reduced motion the poster appears without its fade.
+ *   requested only when the poster is opened. With reduced motion the poster fades in without growing.
  */
 export function PosterHeader({ image, children, actions, morph }: { image: Img | null; children: ReactNode; actions: ReactNode; morph?: string }) {
   const [open, setOpen] = useState(false);

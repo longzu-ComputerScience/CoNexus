@@ -130,6 +130,30 @@ def mark_read(db: Session, team: Team, user: User, seq: int) -> None:
     )
 
 
+def unread_counts(db: Session, user_id: uuid.UUID, team_ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
+    """`unread_count` for several of the user's teams in one query (same visibility and read-cursor rules)."""
+    if not team_ids:
+        return {}
+    rows = db.execute(
+        select(TeamMessage.team_id, func.count())
+        .join(
+            TeamMember,
+            (TeamMember.team_id == TeamMessage.team_id)
+            & (TeamMember.user_id == user_id)
+            & (TeamMember.status == "active"),
+        )
+        .outerjoin(TeamChatRead, (TeamChatRead.team_id == TeamMessage.team_id) & (TeamChatRead.user_id == user_id))
+        .where(
+            TeamMessage.team_id.in_(team_ids),
+            TeamMessage.created_at >= TeamMember.joined_at,
+            TeamMessage.seq > func.coalesce(TeamChatRead.last_read_seq, 0),
+            (TeamMessage.sender_id.is_(None)) | (TeamMessage.sender_id != user_id),
+        )
+        .group_by(TeamMessage.team_id)
+    )
+    return dict(rows.all())
+
+
 def unread_count(db: Session, team_id: uuid.UUID, user_id: uuid.UUID, m: TeamMember) -> int:
     read = db.get(TeamChatRead, (team_id, user_id))
     return db.scalar(

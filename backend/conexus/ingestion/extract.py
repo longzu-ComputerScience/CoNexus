@@ -13,10 +13,15 @@ from typing import Any
 
 from conexus.competitions.awards import award_tiers
 from conexus.ingestion.parse import ParsedDocument
+from conexus.ingestion.topics import METHOD as TOPICS_METHOD
+from conexus.ingestion.topics import read_topics
 from conexus.text import CueSet, fold, is_accented, keep_norm, nfc, squash_ws, strip_diacritics
 
 METHOD = "rules-v1"
 ACTUAL_FINAL_METHOD = "official-final-actual-v1"
+# v2 keeps "cá nhân hoặc nhóm 3–5" as a team range plus individual entry (v1 widened it to 1–5, admitting pairs).
+TEAM_SIZE_METHOD = "rules-team-size-v2"
+READ_WITH = {"team_size": TEAM_SIZE_METHOD, "topics": TOPICS_METHOD}
 
 
 @dataclass
@@ -52,6 +57,8 @@ class Extraction:
             "eligibility": self.eligibility,
             "skill_mentions": self.skill_mentions,
             "notes": self.notes,
+            # Rules whose version this reading reflects; re-reads use it to find pages read before a rule existed.
+            "read_with": dict(READ_WITH),
         }
 
 
@@ -624,20 +631,25 @@ def extract_team_size(doc: ParsedDocument, ex: Extraction) -> None:
                 conf = 0.7
         if lo is None and hi is None:
             continue
-        if ("ca nhan" in ctx or "individual" in ctx) and ("hoac" in ctx or " or " in ctx):
-            lo, conf = 1, conf - 0.05
         if lo is not None and hi is not None and lo > hi:
             lo, hi = hi, lo
         if (hi or 0) > 20:
             continue
-        ex.set("team_size", {"min": lo, "max": hi}, sent, conf)
+        value = {"min": lo, "max": hi}
+        refused = re.search(r"\b(khong|not|no)\b[^.;]{0,30}\b(ca nhan|individual)", ctx)
+        if ("ca nhan" in ctx or "individual" in ctx) and ("hoac" in ctx or " or " in ctx) and not refused:
+            # "Cá nhân hoặc nhóm 2–5" allows every size from 1 to 5, so 1–5 says it all. "Cá nhân hoặc nhóm 3–5" does
+            # not allow 2: the team range stays as stated and individual entry is a separate fact.
+            conf -= 0.05
+            value = {"min": lo, "max": hi, "solo": True} if lo is not None and lo >= 3 else {"min": 1, "max": hi}
+        ex.set("team_size", value, sent, conf, TEAM_SIZE_METHOD)
         return
     f = fold(doc.text)
     if re.search(
         r"thi ca nhan|du thi ca nhan|hinh thuc ca nhan|hinh thuc tham gia ca nhan|individual competition", f
     ) and not re.search(r"doi thi|theo doi|theo nhom|team", f):
         idx = f.find("ca nhan")
-        ex.set("team_size", {"min": 1, "max": 1}, doc.text[max(0, idx - 60) : idx + 60], 0.55)
+        ex.set("team_size", {"min": 1, "max": 1}, doc.text[max(0, idx - 60) : idx + 60], 0.55, TEAM_SIZE_METHOD)
 
 
 _MONEY = re.compile(
@@ -1598,7 +1610,14 @@ def extract_all(
     extract_categories(doc, ex)
     extract_links(doc, ex)
     extract_skills(doc, ex)
+    extract_topics(doc, ex)
     return ex
+
+
+def extract_topics(doc: ParsedDocument, ex: Extraction) -> None:
+    found = read_topics(doc.text)
+    if found:
+        ex.set("topics", found[0], found[1], 0.8, TOPICS_METHOD)
 
 
 # --------------------------------------------------------------------------------------------- letterhead titles

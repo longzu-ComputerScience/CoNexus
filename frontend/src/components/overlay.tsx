@@ -7,6 +7,8 @@ import clsx from "clsx";
 import { X } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
+import { Button } from "./ui";
+
 export function Dialog({
   open,
   onOpenChange,
@@ -54,6 +56,61 @@ export function Dialog({
   );
 }
 
+/**
+ * Asks before an action with lasting consequences, and says what they are. While the action runs the buttons wait
+ * (one press sends one request); on success it closes, on failure it stays open so the person can retry or cancel
+ * (the action reports its own error). Without `onConfirm` it only explains, with a single close button.
+ */
+export function Confirm({
+  open,
+  onOpenChange,
+  title,
+  description,
+  confirmLabel,
+  danger,
+  onConfirm,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  description: ReactNode;
+  confirmLabel?: string;
+  danger?: boolean;
+  onConfirm?: () => Promise<unknown>;
+}) {
+  const [busy, setBusy] = useState(false);
+  async function run() {
+    if (!onConfirm || busy) return;
+    setBusy(true);
+    try {
+      await onConfirm();
+      onOpenChange(false);
+    } catch {
+      // The action has told the person what failed; keep the dialog for another try.
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(o) => !busy && onOpenChange(o)}
+      title={title}
+      description={description}
+      footer={
+        onConfirm ? (
+          <>
+            <Button variant="ghost" disabled={busy} onClick={() => onOpenChange(false)}>Hủy</Button>
+            <Button variant={danger ? "danger" : "primary"} loading={busy} onClick={run}>{confirmLabel}</Button>
+          </>
+        ) : (
+          <Button variant="secondary" onClick={() => onOpenChange(false)}>Đã hiểu</Button>
+        )
+      }
+    />
+  );
+}
+
 /** A panel that slides up from the bottom edge (phones): keeps the page and its results underneath. */
 export function Sheet({
   open,
@@ -94,40 +151,57 @@ export function Tabs({
   items,
   children,
   className,
+  activation = "automatic",
 }: {
   value: string;
   onValueChange: (v: string) => void;
   items: { value: string; label: ReactNode; count?: number }[];
   children: ReactNode;
   className?: string;
+  /** "manual" for tabs whose panels load or compute a lot: arrow keys move focus, Enter or Space opens the panel. */
+  activation?: "automatic" | "manual";
 }) {
   const list = useRef<HTMLDivElement>(null);
   const [more, setMore] = useState(false);
+  const [bar, setBar] = useState<{ x: number; w: number; moved: boolean } | null>(null);
+  // A value that names no tab (a stale deep link, a tab the viewer lost access to) falls back to the first one,
+  // instead of showing no panel at all.
+  const current = items.some((i) => i.value === value) ? value : (items[0]?.value ?? value);
   // On narrow screens the tab row scrolls: keep the active tab in view and fade the edge while tabs are hidden.
   useEffect(() => {
     const el = list.current;
     if (!el) return;
     const check = () => setMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+    // Continuity: one indicator that moves from the old tab to the new one, not a border that jumps.
+    const place = () => {
+      const active = el.querySelector<HTMLElement>('[data-state="active"]');
+      if (active) setBar((b) => ({ x: active.offsetLeft, w: active.offsetWidth, moved: b !== null }));
+    };
     // Scroll only the tab row, never the page (scrollIntoView would also scroll the window vertically).
     const active = el.querySelector<HTMLElement>('[data-state="active"]');
     if (active && (active.offsetLeft < el.scrollLeft || active.offsetLeft + active.offsetWidth > el.scrollLeft + el.clientWidth)) {
       el.scrollLeft = active.offsetLeft - 16;
     }
     check();
+    place();
     el.addEventListener("scroll", check, { passive: true });
-    const ro = new ResizeObserver(check);
+    const ro = new ResizeObserver(() => {
+      check();
+      place();
+    });
     ro.observe(el);
     return () => {
       el.removeEventListener("scroll", check);
       ro.disconnect();
     };
-  }, [value, items.length]);
+  }, [current, items.length]);
   return (
-    <TabsPrimitive.Root value={value} onValueChange={onValueChange} className={className}>
+    <TabsPrimitive.Root value={current} onValueChange={onValueChange} activationMode={activation} className={className}>
       <TabsPrimitive.List
         ref={list}
+        data-indicator={bar ? "" : undefined}
         className={clsx(
-          "flex gap-1 overflow-x-auto border-b border-line [scrollbar-width:none]",
+          "group/tabs relative flex gap-1 overflow-x-auto border-b border-line [scrollbar-width:none]",
           more && "[mask-image:linear-gradient(to_right,black_calc(100%-40px),transparent)]",
         )}
         aria-label="Các mục"
@@ -138,13 +212,25 @@ export function Tabs({
             value={it.value}
             className={clsx(
               "relative -mb-px flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 border-transparent px-3 text-sm text-ink-3 max-sm:px-2.5",
-              "hover:text-ink data-[state=active]:border-brand data-[state=active]:font-medium data-[state=active]:text-ink",
+              "transition-colors duration-(--motion-press) hover:text-ink data-[state=active]:font-medium data-[state=active]:text-ink",
+              // Until the indicator has measured its place (first paint), the active tab draws its own underline.
+              "data-[state=active]:border-brand group-data-[indicator]/tabs:data-[state=active]:border-transparent",
             )}
           >
             {it.label}
             {it.count !== undefined && <span className="tabular text-[12px] text-ink-3">{it.count}</span>}
           </TabsPrimitive.Trigger>
         ))}
+        {bar && (
+          <span
+            aria-hidden
+            className={clsx(
+              "pointer-events-none absolute bottom-0 left-0 h-0.5 w-px origin-left bg-brand",
+              bar.moved && "transition-[translate,scale] duration-(--motion-reveal) ease-(--motion-ease-move) motion-reduce:transition-none",
+            )}
+            style={{ translate: `${bar.x}px 0`, scale: `${bar.w} 1` }}
+          />
+        )}
       </TabsPrimitive.List>
       {children}
     </TabsPrimitive.Root>

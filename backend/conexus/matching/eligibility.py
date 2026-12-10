@@ -344,6 +344,7 @@ def check_team(
     team_min: int | None,
     team_max: int | None,
     cross_university: str,
+    solo_allowed: bool = False,
     planned_size: int | None = None,
     disputed: bool = False,
 ) -> EligibilityResult:
@@ -351,14 +352,61 @@ def check_team(
     that is said once instead of judging each member on conditions that may be wrong."""
     out: list[RuleResult] = []
     size = planned_size if planned_size is not None else len(members)
+    limits = (
+        f"{team_min}–{team_max} người"
+        if team_min is not None and team_max is not None and team_min != team_max
+        else f"{team_min} người"
+        if team_min is not None and team_min == team_max
+        else f"tối đa {team_max} người"
+        if team_max is not None
+        else f"tối thiểu {team_min} người"
+        if team_min is not None
+        else None
+    )
+    # Team conditions written only in words ("Lập đội 3 người"): not evaluated, but they mean the source did say
+    # something about the team, so "not stated" would be wrong.
+    worded = [r.get("raw_text") for r in rules if (r.get("params") or {}).get("scope") == "team" and r.get("raw_text")]
+    if solo_allowed and limits:
+        limits = f"cá nhân hoặc đội {limits}"
     if team_max is not None and size > team_max:
-        out.append(RuleResult("team_size", "not_met", f"Đội có {size} người, vượt giới hạn {team_max}."))
+        out.append(
+            RuleResult("team_size", "not_met", f"Đội có {size} người, vượt giới hạn {team_max}.", requirement=limits)
+        )
+    elif solo_allowed and size == 1 and team_min is not None and team_min > 1:
+        out.append(
+            RuleResult(
+                "team_size",
+                "met",
+                f"Thể lệ cho phép thi cá nhân; nếu thi theo đội cần thêm {team_min - 1} người.",
+                requirement=limits,
+            )
+        )
     elif team_min is not None and size < team_min:
-        out.append(RuleResult("team_size", "unknown", f"Cần tối thiểu {team_min} người; đội hiện có {size}."))
+        # Not a failure: a forming team can still recruit. Said as what is missing, not as missing information.
+        out.append(
+            RuleResult(
+                "team_size",
+                "unknown",
+                f"Cần thêm {team_min - size} người (đội có {size}, thể lệ: {limits}).",
+                requirement=limits,
+                gap="team",
+            )
+        )
     elif team_min is None and team_max is None:
-        out.append(RuleResult("team_size", "unknown", "Thể lệ chưa nêu rõ quy mô đội."))
+        if worded:
+            out.append(
+                RuleResult(
+                    "team_size",
+                    "unknown",
+                    f"Thể lệ ghi: “{worded[0]}”. Hãy tự đối chiếu với quy mô đội.",
+                    raw_text=worded[0],
+                    gap="organizer",
+                )
+            )
+        else:
+            out.append(RuleResult("team_size", "unknown", "Thể lệ chưa nêu rõ quy mô đội.", gap="source"))
     else:
-        out.append(RuleResult("team_size", "met", f"Quy mô {size} người nằm trong giới hạn."))
+        out.append(RuleResult("team_size", "met", f"Đội có {size} người, trong giới hạn {limits}.", requirement=limits))
     if cross_university == "same_institution_only":
         insts = {m.institution_id for m in members}
         if None in insts:
@@ -374,13 +422,14 @@ def check_team(
         out.append(RULES_UNSTATED)
     elif disputed:
         out.append(source_conflict())
-    for m in members if stated and not disputed else []:
-        res = check_person(rules, m)
-        if res.status != "eligible":
-            worst = "not_met" if res.status == "ineligible" else "unknown"
-            out.append(
-                RuleResult(
-                    "member", worst, f"Một thành viên có điều kiện {'không đạt' if worst == 'not_met' else 'chưa rõ'}."
-                )
-            )
+    # Each member's own result, counted rather than listed one line per person: who it is stays with that person
+    # (their own page shows it to them), and identical lines would only repeat.
+    verdicts = [check_person(rules, m).status for m in members] if stated and not disputed else []
+    failed, open_ = verdicts.count("ineligible"), verdicts.count("unknown")
+    if failed:
+        out.append(RuleResult("member", "not_met", f"{failed} thành viên không đáp ứng điều kiện tham gia."))
+    if open_:
+        out.append(RuleResult("member", "unknown", f"{open_} thành viên chưa đủ thông tin để kết luận."))
+    if verdicts and not failed and not open_:
+        out.append(RuleResult("member", "met", "Mọi thành viên đáp ứng điều kiện tham gia."))
     return EligibilityResult(_overall(out), out, rules_stated=stated)

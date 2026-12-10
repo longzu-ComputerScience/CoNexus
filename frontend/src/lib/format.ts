@@ -61,13 +61,13 @@ export function formatVND(v: number | null | undefined): string | null {
   return `${v.toLocaleString("vi-VN")} đồng`;
 }
 
-export function teamSize(min: number | null, max: number | null): string | null {
+/** solo: one person may also enter alone although a team needs `min` (>= 3) people ("cá nhân hoặc nhóm 3–5"). */
+export function teamSize(min: number | null, max: number | null, solo = false): string | null {
   if (min === null && max === null) return null;
   if (max === 1) return "Cá nhân";
-  if (min && max && min !== max) return `${min}–${max} người`;
-  if (min && max) return `${max} người`;
-  if (max) return `Tối đa ${max} người`;
-  return `Tối thiểu ${min} người`;
+  const range = min && max && min !== max ? `${min}–${max} người` : min && max ? `${max} người` : max ? `tối đa ${max} người` : `tối thiểu ${min} người`;
+  if (solo && min && min > 1) return `Cá nhân hoặc ${range}`;
+  return range.charAt(0).toUpperCase() + range.slice(1);
 }
 
 export const STATUS_LABEL: Record<CompetitionStatus, string> = {
@@ -161,8 +161,8 @@ export function formatFieldValue(field: string, v: unknown): string {
     return formatDeadline({ date: d.date, time: d.time ? d.time.slice(0, 5) : null });
   }
   if (field === "team_size" && typeof v === "object") {
-    const t = v as { min: number | null; max: number | null };
-    return teamSize(t.min, t.max) ?? "—";
+    const t = v as { min: number | null; max: number | null; solo?: boolean };
+    return teamSize(t.min, t.max, t.solo) ?? "—";
   }
   if (field.endsWith("_on") && typeof v === "string") return formatDate(v);
   if ((field === "fee_vnd" || field === "prize_total_vnd") && typeof v === "number") return formatVND(v) ?? "—";

@@ -46,6 +46,9 @@ class Ctx:
     db: Session
     user: User | None
     focus_slug: str | None = None
+    # What the page being viewed is about, after the server checked it: "competition", "team" (the viewer's own team
+    # in focus_slug's competition) or "profile" (the viewer's own). Never taken from the client as is.
+    subject: str | None = None
 
     @property
     def profile(self) -> Profile | None:
@@ -148,6 +151,7 @@ def search_competitions(ctx: Ctx, a: SearchArgs) -> ToolResult:
                 "city": i["venue_city"],
                 "categories": i["category_labels"],
                 "team_size": [i["team_min"], i["team_max"]],
+                "individual_entry_also_allowed": i["solo_allowed"],
                 "fee_vnd": i["fee_vnd"],
                 "not_stated_by_source": i["unconfirmed"],
                 "my_eligibility": i["eligibility"],
@@ -200,7 +204,7 @@ def get_competition_details(ctx: Ctx, a: SlugArgs) -> ToolResult:
         "participation_mode": c.participation_mode,
         "venue_city": c.venue_city,
         "geographic_scope": c.geographic_scope,
-        "team_size": {"min": c.team_min, "max": c.team_max},
+        "team_size": {"min": c.team_min, "max": c.team_max, "individual_entry_also_allowed": bool(c.solo_allowed)},
         "cross_university": c.cross_university,
         "fee": c.fee_text or c.fee_vnd,
         "overview": c.overview,
@@ -235,6 +239,11 @@ def get_competition_details(ctx: Ctx, a: SlugArgs) -> ToolResult:
         "eligibility_rules_quoted": [r.raw_text or r.kind for r in c.eligibility_rules],
         # Alternative audiences: a person needs to meet one whole group. Team rules and exclusions are separate.
         "eligibility_groups": _eligibility_groups(c),
+        # Topics the page lists. "suggested" ones are directions the organizer only recommends; choosing a topic in
+        # CoNexus is the team's own note, not a registration for an official track.
+        "topics": {"kind": c.topics["kind"], "open": c.topics["open"], "names": [i["name"] for i in c.topics["items"]]}
+        if c.topics
+        else None,
         "suggested_roles": [
             tax.roles[k].name_vi
             for k in ctx.db.scalars(
@@ -258,6 +267,7 @@ def get_competition_details(ctx: Ctx, a: SlugArgs) -> ToolResult:
         "city": c.venue_city,
         "team_min": c.team_min,
         "team_max": c.team_max,
+        "solo_allowed": bool(c.solo_allowed),
         "fee": c.fee_text or (None if c.fee_vnd is None else ("Miễn phí" if c.fee_vnd == 0 else f"{c.fee_vnd:,} đ")),
         "prize": c.prize_text,
         "rounds": [r.name for r in c.rounds],
@@ -423,7 +433,14 @@ def coverage_of(db: Session, team: Team, c: Competition) -> tuple[dict, dict]:
     cov = coverage.team_coverage(db, team, c)
     data = {
         **{k: cov[k] for k in ("team", "members", "max_members", "overall_coverage", "roles_source")},
-        "roles": [{k: r[k] for k in ("role", "coverage", "gaps", "slots", "filled")} for r in cov["roles"]],
+        "topic": (cov["topic"] or {}).get("name"),
+        "roles": [
+            {
+                **{k: r[k] for k in ("role", "coverage", "gaps", "slots", "filled")},
+                "leader_holds": r["key"] == cov["owner_role"],
+            }
+            for r in cov["roles"]
+        ],
         "note": "Độ phủ dựa trên mức bằng chứng kỹ năng của thành viên, không phải trình độ hay khả năng thắng.",
     }
     return data, {"type": "coverage", **cov}

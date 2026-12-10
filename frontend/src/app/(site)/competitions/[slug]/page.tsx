@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { AssistantSubject } from "@/components/assistant/session";
 import { StatusLabel } from "@/components/competition-card";
 import { PosterHeader } from "@/components/cover-image";
 import { posterMorphName } from "@/lib/motion";
@@ -128,6 +129,7 @@ export default async function CompetitionPage(props: PageProps<"/competitions/[s
             <KeyFacts competition={c} />
             <EligibilityPanel competition={c} />
             <TrackView slug={c.slug} />
+            <AssistantSubject kind="competition" slug={c.slug} label={c.title} />
           </div>
         </aside>
 
@@ -169,7 +171,7 @@ export default async function CompetitionPage(props: PageProps<"/competitions/[s
             </section>
           )}
 
-          {(c.suggested_roles.length > 0 || c.skill_requirements.some((s) => s.origin === "official") || c.me?.team) && (
+          {((c.role_plan?.roles.length ?? 0) > 0 || c.skill_requirements.some((s) => s.origin === "official") || c.me?.team) && (
             <section aria-labelledby="roles">
               <SectionTitle id="roles">Vai trò và kỹ năng nên có trong đội</SectionTitle>
               <RoleSection competition={c} />

@@ -76,6 +76,8 @@ class Team(Base):
     visibility: Mapped[str] = mapped_column(String(16), default="public")
     status: Mapped[str] = mapped_column(String(16), default="forming")
     preferred_work_mode: Mapped[str | None] = mapped_column(String(16))
+    # {"key", "name", "source": "official" | "suggested" | "custom"}; null = no topic chosen. Owner-set.
+    topic: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
     created_at: Mapped[datetime] = ts_created()
     updated_at: Mapped[datetime] = ts_updated()
 

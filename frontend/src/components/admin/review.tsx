@@ -12,6 +12,7 @@ import { apiSend } from "@/lib/api";
 import { FIELD_LABEL, formatFieldValue, timeAgo } from "@/lib/format";
 import { RELIABILITY_LABEL } from "@/lib/sources";
 import type { CompetitionDetail, ProvenanceEntry } from "@/lib/types";
+import { LoadFailed } from "@/components/load-failed";
 import { KIND, useAction } from "./common";
 
 const PAGE = 20;
@@ -20,7 +21,7 @@ type Priority = keyof typeof PRIORITY;
 
 type ReviewItem = {
   id: string; kind: string; status: string; summary: string; created_at: string; priority: Priority;
-  payload: { candidates?: { competition_id: string; title: string; score: number; features: Record<string, unknown> }[]; field?: string; current?: unknown; proposed?: unknown; url?: string; reason?: string; cues?: string[] };
+  payload: { candidates?: { competition_id: string; title: string | null; score?: number; features?: Record<string, unknown> }[]; field?: string; current?: unknown; proposed?: unknown; url?: string; reason?: string; cues?: string[] };
   document: { id: string; url: string; title: string | null; classification: string; source: string | null; extraction: { fields?: Record<string, { value: unknown; evidence: string | null; confidence: number }> } } | null;
   competition: { id: string; slug: string; title: string } | null;
 };
@@ -49,7 +50,7 @@ export function ReviewQueue() {
   const query = new URLSearchParams({ limit: String(PAGE), offset: String((page - 1) * PAGE) });
   if (kind) query.set("kind", kind);
   if (priority) query.set("priority", priority);
-  const { data, mutate } = useSWR<{ items: ReviewItem[]; counts: Partial<Record<Priority, number>>; total: number }>(`/api/admin/review?${query}`);
+  const { data, error, mutate } = useSWR<{ items: ReviewItem[]; counts: Partial<Record<Priority, number>>; total: number }>(`/api/admin/review?${query}`);
   const all = data ? Object.values(data.counts).reduce((a, b) => a + (b ?? 0), 0) : 0;
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE)) : 1;
 
@@ -76,7 +77,7 @@ export function ReviewQueue() {
         </Select>
         <p className="text-[13px] text-ink-3">Mục ưu tiên cao nhất và chờ lâu nhất ở trên.</p>
       </div>
-      {!data ? <Skeleton className="h-60" /> : data.items.length === 0 ? (
+      {error && !data ? <LoadFailed error={error} retry={() => mutate()} /> : !data ? <Skeleton className="h-60" /> : data.items.length === 0 ? (
         <EmptyState title={priority || kind ? "Không có mục nào khớp bộ lọc" : "Hàng chờ trống"}>
           {priority || kind ? "Bỏ bộ lọc để xem các mục khác." : "Không còn mục nào cần quyết định."}
         </EmptyState>
@@ -137,9 +138,10 @@ function ReviewCard({ item, onDone }: { item: ReviewItem; onDone: () => void }) 
             {!item.payload.candidates?.length && <p className="text-[13px] text-ink-3">Không còn cuộc thi nào để so sánh (có thể đã bị gộp hoặc xóa). Chọn “Là cuộc thi khác” hoặc bỏ qua.</p>}
             {(item.payload.candidates ?? []).map((c) => (
               <div key={c.competition_id} className="rounded-md border border-line px-3 py-2 text-[13px]">
-                <p className="text-[12px] font-medium text-ink-3">Cuộc thi đã có · điểm giống {c.score}</p>
-                <p className="mt-0.5 font-medium">{c.title}</p>
-                <p className="text-[12px] text-ink-3">{Object.entries(c.features).map(([k, v]) => `${k}: ${v}`).join(" · ")}</p>
+                {/* A page linked from a competition's own record names that competition without a similarity score. */}
+                <p className="text-[12px] font-medium text-ink-3">Cuộc thi đã có{c.score != null && ` · điểm giống ${c.score}`}</p>
+                <p className="mt-0.5 font-medium">{c.title ?? c.competition_id}</p>
+                {c.features && <p className="text-[12px] text-ink-3">{Object.entries(c.features).map(([k, v]) => `${k}: ${v}`).join(" · ")}</p>}
                 <Button className="mt-2" size="sm" variant="secondary" onClick={() => resolve({ action: "attach", competition_id: c.competition_id }, "Đã gắn tài liệu vào cuộc thi.")}>Cùng cuộc thi này</Button>
               </div>
             ))}
@@ -196,9 +198,9 @@ const STATE_LABEL: Record<string, string> = { accepted: "Đang hiển thị", co
 
 /** Every distinct value for the disputed field, side by side with the sources and quotes behind it, one click to choose. */
 function ConflictCompare({ item, onPick }: { item: ReviewItem; onPick: (body: object, ok: string) => void }) {
-  const { data } = useSWR<CompetitionDetail & { provenance: Record<string, ProvenanceEntry[]> }>(`/api/admin/competitions/${item.competition!.id}`);
+  const { data, error, mutate } = useSWR<CompetitionDetail & { provenance: Record<string, ProvenanceEntry[]> }>(`/api/admin/competitions/${item.competition!.id}`);
   const field = item.payload.field!;
-  if (!data) return <Skeleton className="mt-3 h-24" />;
+  if (!data) return error ? <LoadFailed error={error} retry={() => mutate()} /> : <Skeleton className="mt-3 h-24" />;
   const groups = new Map<string, ProvenanceEntry[]>();
   for (const e of data.provenance[field] ?? []) {
     if (e.state !== "conflict" && e.state !== "accepted" && e.state !== "candidate") continue;

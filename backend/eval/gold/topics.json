@@ -1,0 +1,143 @@
+{
+  "description": "Topics a competition page lists (fields, tracks, boards, categories an entry belongs to or picks from), for the 22 pages of semantic_dossier.json, same splits and the same cached bytes. Labelled by the developing agent (one annotator, no agreement figure) on 2026-12-10 by reading each page's text, before the topic reader was written; the agent had already seen the catalog's overview quotes for some of these pages while auditing the catalog, so dev and validation are not blind, and held-out has one positive page only. Treat the numbers as indicative.",
+  "label_notes": [
+    "kind=tracks: the page lists alternatives an entry belongs to or chooses (lĩnh vực dự thi, bảng, hạng mục, themes, categories). open=true when the page says the list does not limit entries (nhưng không hạn chế, Khác, Open Track).",
+    "kind=suggested: the page lists directions it only suggests or encourages (gợi ý, khuyến khích).",
+    "items: names as the page writes them, without their descriptions. Matching folds diacritics and case and accepts an item when one name contains the other or their word overlap is at least 0.6.",
+    "Not topics: divisions by audience (bảng Sinh viên / Học sinh), special prizes (giải chuyên đề), award names, knowledge areas an exam covers, topics the organizer will announce later.",
+    "theme: one overall theme for every entry (chủ đề ...), recorded apart; it does not need a choice.",
+    "also: a second list on the same page that is also a fair answer (scored as correct when returned instead of the primary list).",
+    "domains: per item, the CoNexus topic domains it belongs to (taxonomy.yaml topic_domains); [] when no domain changes the roles a team needs."
+  ],
+  "documents": [
+    {"key": "startup-challenge-2027", "split": "dev", "kind": "tracks", "open": false, "theme": null,
+     "items": [
+       {"name": "Kinh tế xanh & Mô hình Kinh tế tuần hoàn", "domains": ["sustainability"]},
+       {"name": "Kinh doanh dịch vụ Giáo dục & Nguồn nhân lực", "domains": ["education"]},
+       {"name": "Quản trị chuỗi cung ứng & Logistics xanh", "domains": ["logistics"]},
+       {"name": "Thương mại điện tử & Marketing bền vững", "domains": ["ecommerce"]},
+       {"name": "Doanh nghiệp xã hội & Tài chính bao trùm", "domains": ["social_impact", "finance"]}
+     ]},
+    {"key": "asian-hackathon-2026", "split": "dev", "kind": "tracks", "open": false, "theme": null,
+     "items": [
+       {"name": "Renewable Energy and Low-Carbon Mobility", "domains": ["sustainability"]},
+       {"name": "Urban Air Quality and Climate Resilience", "domains": ["sustainability"]},
+       {"name": "Water Resources and Climate-Resilient Agriculture", "domains": ["sustainability", "agriculture"]}
+     ]},
+    {"key": "ctu-startup-2026", "split": "dev", "kind": "tracks", "open": true, "theme": null,
+     "items": [
+       {"name": "Công - Nông - Lâm - Ngư nghiệp", "domains": ["manufacturing", "agriculture"]},
+       {"name": "Giáo dục và Đào tạo", "domains": ["education"]},
+       {"name": "Y tế", "domains": ["health"]},
+       {"name": "Dịch vụ - Du lịch", "domains": ["tourism"]},
+       {"name": "Khoa học - Công nghệ", "domains": ["digital"]},
+       {"name": "Kinh tế", "domains": []}
+     ],
+     "also": [
+       {"kind": "suggested", "items": ["Năng lượng tái tạo", "Nông nghiệp hữu cơ và bền vững", "Quản lý chất thải và tái chế", "Giao thông vận tải xanh", "Công nghệ xanh và tiết kiệm năng lượng", "Thực phẩm và đồ uống bền vững", "Du lịch bền vững", "Xây dựng và vật liệu xanh"]}
+     ]},
+    {"key": "tdtu-innostartup-2026", "split": "dev", "kind": "tracks", "open": false, "theme": null,
+     "items": [
+       {"name": "AI và chuyển đổi số", "domains": ["digital"]},
+       {"name": "Công nghiệp, chế tạo sản phẩm", "domains": ["manufacturing"]},
+       {"name": "Nông nghiệp và thực phẩm", "domains": ["agriculture"]},
+       {"name": "Giáo dục, du lịch, dịch vụ, tài chính", "domains": ["education", "tourism", "finance"]},
+       {"name": "Y tế, chăm sóc sức khỏe, công nghệ làm đẹp", "domains": ["health"]},
+       {"name": "Môi trường và phát triển bền vững", "domains": ["sustainability"]},
+       {"name": "Văn hóa, sáng tạo, xã hội", "domains": ["culture"]},
+       {"name": "Kinh doanh tạo tác động xã hội", "domains": ["social_impact"]}
+     ]},
+    {"key": "olympic-english-2026", "split": "dev", "kind": "none", "theme": null, "items": [],
+     "note": "Bảng Sinh viên / Bảng Học sinh are audience divisions."},
+
+    {"key": "apac-aigc-2026", "split": "validation", "kind": "tracks", "open": false, "theme": "智聯亞太 · 青創未來",
+     "items": [
+       {"name": "Văn hóa châu Á – Thái Bình Dương và sức sống mới từ AI", "domains": ["culture", "video"]},
+       {"name": "Đổi mới công nghiệp và sức sáng tạo của thanh niên", "domains": ["manufacturing", "video"]},
+       {"name": "AI đồng hành cùng đời sống cộng đồng", "domains": ["social_impact"]}
+     ]},
+    {"key": "ai-agents-in-action-2027", "split": "validation", "kind": "tracks", "open": true, "theme": null,
+     "items": [
+       {"name": "Y tế và Sức khỏe", "domains": ["health"]},
+       {"name": "Tài chính và Kinh doanh", "domains": ["finance"]},
+       {"name": "Giáo dục và Văn hóa sáng tạo", "domains": ["education", "culture"]},
+       {"name": "Open Track", "domains": []}
+     ],
+     "note": "Open Track is stated in a sentence after the list."},
+    {"key": "fio-wildlife-2027", "split": "validation", "kind": "tracks", "open": false, "theme": "wild birds",
+     "items": [
+       {"name": "Bird Portraits", "domains": []},
+       {"name": "Birds in Their Environment", "domains": []},
+       {"name": "Birds in Action", "domains": []},
+       {"name": "Artistic Vision of Birds", "domains": []},
+       {"name": "Young Photographers", "domains": []}
+     ]},
+    {"key": "vhe-startup-2026", "split": "validation", "kind": "tracks", "open": true, "theme": "VHE startup Challenge",
+     "items": [
+       {"name": "Công nghệ giáo dục", "domains": ["education"]},
+       {"name": "Công nghệ thông tin & Chuyển đổi số", "domains": ["digital"]},
+       {"name": "Y tế & Chăm sóc sức khỏe", "domains": ["health"]},
+       {"name": "Nông nghiệp công nghệ cao", "domains": ["agriculture"]},
+       {"name": "Công nghiệp – Chế tạo sản xuất", "domains": ["manufacturing"]},
+       {"name": "Môi trường & Phát triển bền vững", "domains": ["sustainability"]},
+       {"name": "Du lịch – Dịch vụ", "domains": ["tourism"]},
+       {"name": "Kinh doanh tạo tác động xã hội", "domains": ["social_impact"]},
+       {"name": "Công nghiệp văn hóa & sáng tạo", "domains": ["culture"]}
+     ],
+     "note": "Checkbox list on one line, ending with Khác (nếu có)."},
+    {"key": "new-media-writing-2027", "split": "validation", "kind": "none", "theme": null, "items": [],
+     "note": "The named awards are prizes, not entry categories."},
+    {"key": "thap-truc-trai-art-2027", "split": "validation", "kind": "tracks", "open": false,
+     "theme": "Bốn trăm năm vẻ đẹp của giấy tiên, tiếp nối ngọn lửa văn hóa phương Đông",
+     "items": [
+       {"name": "Hội họa", "domains": ["visual_art"]},
+       {"name": "Thư pháp", "domains": ["visual_art"]},
+       {"name": "Nghệ thuật kỹ thuật số", "domains": ["visual_art"]},
+       {"name": "Tác phẩm ba chiều", "domains": ["three_d"]}
+     ],
+     "also": [
+       {"kind": "tracks", "items": ["Sáng tác dựa trên các yếu tố từ tiên phổ và họa phổ Thập Trúc Trai", "Mỹ học của các kỹ thuật di sản văn hóa phi vật thể", "Cảnh vật và văn hóa truyền thống Trung Hoa", "Đối thoại giữa truyền thống và hiện đại"]}
+     ]},
+    {"key": "anti-drug-poster-2026", "split": "validation", "kind": "none", "theme": "Sống chất không cần chất", "items": []},
+    {"key": "chon-nghe-video-2026", "split": "validation", "kind": "tracks", "open": false,
+     "theme": "Lý do tôi chọn nghề - Tiềm năng nghề nghiệp trong tương lai",
+     "items": [
+       {"name": "Công nghệ số và sáng tạo số", "domains": ["digital"]},
+       {"name": "Kỹ thuật, công nghệ và sản xuất xanh - thông minh", "domains": ["manufacturing", "sustainability"]},
+       {"name": "Dịch vụ hiện đại và chăm sóc con người", "domains": ["tourism", "health"]}
+     ]},
+    {"key": "dong-van-serial-2027", "split": "validation", "kind": "tracks", "open": false, "theme": null,
+     "items": [
+       {"name": "Trinh thám, Phá án", "domains": []},
+       {"name": "Linh dị và Huyền ảo", "domains": []},
+       {"name": "Lịch sử và Dã sử", "domains": []},
+       {"name": "Tình cảm và Tâm lý xã hội", "domains": []}
+     ]},
+    {"key": "doc-sach-det-uoc-mo-11", "split": "validation", "kind": "none", "theme": "ECHOES ACROSS TIME", "items": []},
+    {"key": "tam-nhin-thuong-hieu-2026", "split": "validation", "kind": "none", "theme": null, "items": [],
+     "note": "Event recap page; mentions fields in prose only."},
+    {"key": "innox-2026", "split": "validation", "kind": "tracks", "open": false, "theme": "InnoX: Vượt giới hạn - Chạm tương lai",
+     "items": [
+       {"name": "Nhóm Công nghệ trí tuệ nhân tạo, Vi mạch bán dẫn và Kỹ thuật điện tử viễn thông", "domains": ["digital", "manufacturing"]},
+       {"name": "Nhóm Công nghệ sinh học, Y học, Y sinh và Nông nghiệp", "domains": ["health", "agriculture"]},
+       {"name": "Nhóm Công nghệ trong giáo dục và Ứng dụng công nghệ vào phát triển bền vững", "domains": ["education", "sustainability"]},
+       {"name": "Nhóm Khởi nghiệp sáng tạo", "domains": []}
+     ]},
+
+    {"key": "fpt-chinese-speaking-2027", "split": "heldout", "kind": "none", "theme": null, "items": [],
+     "note": "Two topics are announced later; none on the page."},
+    {"key": "neu-conqueror-2027", "split": "heldout", "kind": "none", "theme": null, "items": []},
+    {"key": "gentea-2026", "split": "heldout", "kind": "none", "theme": null, "items": [],
+     "note": "Giải Chuyên Đề with two hạng mục are special prizes, not entry tracks."},
+    {"key": "hub-reading-ambassador-2026", "split": "heldout", "kind": "none",
+     "theme": "Văn hóa đọc trong kỷ nguyên số và trí tuệ nhân tạo – HUB kiến tạo tương lai", "items": []},
+    {"key": "sv-startup-vii-2024", "split": "heldout", "kind": "tracks", "open": false, "theme": null,
+     "items": [
+       {"name": "Công nghiệp", "domains": ["manufacturing"]},
+       {"name": "Nông, lâm, ngư nghiệp", "domains": ["agriculture"]},
+       {"name": "Giáo dục, y tế, văn hóa, du lịch", "domains": ["education", "health", "culture", "tourism"]},
+       {"name": "Dịch vụ tài chính, ngân hàng", "domains": ["finance"]},
+       {"name": "Kinh doanh tạo tác động xã hội", "domains": ["social_impact"]}
+     ]}
+  ]
+}

@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import useSWR from "swr";
 
+import { useAssistant } from "@/components/assistant/session";
 import { openRegistrationForms, REGISTRATION_ANCHOR } from "@/components/hub/registration";
 import { Dialog } from "@/components/overlay";
 import { useToast } from "@/components/toast";
@@ -25,6 +26,7 @@ const INTEREST_OPTIONS = [
 
 export function CompetitionActions({ competition: c, forms }: { competition: CompetitionDetail; forms: RegistrationForm[] }) {
   const { loggedIn, me } = useMe();
+  const assistant = useAssistant();
   const router = useRouter();
   const pathname = usePathname();
   const toast = useToast();
@@ -125,9 +127,10 @@ export function CompetitionActions({ competition: c, forms }: { competition: Com
         {watching ? <BellOff className="size-4" aria-hidden /> : <Bell className="size-4" aria-hidden />}
         <span className={phoneLabel}>{watching ? "Đang theo dõi" : "Theo dõi"}</span>
       </Button>
-      <ButtonLink href={`/assistant?c=${c.slug}`} variant="ghost" className={iconOnPhone} title="Hỏi trợ lý">
+      {/* Asks beside the page, about this competition (the page declared it), without leaving it. */}
+      <Button variant="ghost" className={iconOnPhone} title="Hỏi trợ lý" onClick={() => assistant.openWith()}>
         <MessageSquare className="size-4" aria-hidden /> <span className={phoneLabel}>Hỏi trợ lý</span>
-      </ButtonLink>
+      </Button>
       {singleForm?.label && <p id="registration-audience" className="w-full text-[13px] text-ink-2">{singleForm.label}</p>}
       {interestOpen && me && (
         <InterestDialog competition={c} onClose={() => setInterestOpen(false)} emailVerified={me.email_verified} />

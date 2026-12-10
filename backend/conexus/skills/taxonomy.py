@@ -75,6 +75,16 @@ class RoleDef:
 
 
 @dataclass
+class TopicDomain:
+    key: str
+    name_vi: str
+    words: list[str]
+    unless: list[str]
+    role: str | None
+    skills: dict[str, str]
+
+
+@dataclass
 class Taxonomy:
     version: str
     skills: dict[str, SkillDef]
@@ -87,6 +97,7 @@ class Taxonomy:
     file_signals: list[tuple[str, str]] = field(default_factory=list)
     language_index: dict[str, list[str]] = field(default_factory=dict)
     blockers: set[str] = field(default_factory=set)
+    topic_domains: list[TopicDomain] = field(default_factory=list)
 
     def ancestors(self, slug: str) -> list[str]:
         out, cur = [], self.skills[slug].parent
@@ -167,6 +178,23 @@ def load_taxonomy(path: Path = TAXONOMY_PATH) -> Taxonomy:
         related.append((a, b, float(w)))
 
     tax = Taxonomy(version=str(raw["version"]), skills=skills, roles=roles, related=related)
+    for d in raw.get("topic_domains", []):
+        dom = TopicDomain(
+            key=d["key"],
+            name_vi=d["vi"],
+            words=list(d["words"]),
+            unless=list(d.get("unless", [])),
+            role=d.get("role"),
+            skills=dict(d.get("skills") or {}),
+        )
+        if dom.role is not None and dom.role not in roles:
+            raise ValueError(f"topic domain {dom.key} references unknown role {dom.role}")
+        if dom.role is None and not dom.skills:
+            raise ValueError(f"topic domain {dom.key} needs a role or skills")
+        for slug, importance in dom.skills.items():
+            if slug not in skills or importance not in ("critical", "important", "nice"):
+                raise ValueError(f"topic domain {dom.key}: bad skill {slug}: {importance}")
+        tax.topic_domains.append(dom)
     for phrase in raw.get("blockers", []):
         tax.blockers.add(normalize_keep(phrase))
         tax.blockers.add(normalize_term(phrase))

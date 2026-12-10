@@ -26,6 +26,13 @@ class DeadlineIn(BaseModel):
 class TeamSizeIn(BaseModel):
     min: int | None = Field(default=None, ge=1, le=20)
     max: int | None = Field(default=None, ge=1, le=20)
+    # One person may also enter alone. Kept only when teams need three or more; below that 1–max already says it.
+    solo: bool = False
+
+    def stored(self) -> dict:
+        if self.solo and (self.min is None or self.min <= 2):
+            return {"min": 1, "max": self.max}
+        return {"min": self.min, "max": self.max, **({"solo": True} if self.solo else {})}
 
 
 class ResourceIn(BaseModel):
@@ -216,7 +223,8 @@ def apply_edit(db: Session, comp: Competition, body: CompetitionEdit, *, origin:
         v = {"date": d["date"].isoformat(), "time": f"{d['time']}:00" if d.get("time") else None} if d else None
         changes.append(record_human_value(db, comp, "registration_deadline", v, origin=origin, user_id=user_id))
     if "team_size" in data:
-        changes.append(record_human_value(db, comp, "team_size", data["team_size"], origin=origin, user_id=user_id))
+        v = body.team_size.stored() if body.team_size else None
+        changes.append(record_human_value(db, comp, "team_size", v, origin=origin, user_id=user_id))
     if "image" in data:
         set_image(comp, body.image, origin=origin)
         from conexus.competitions import posters

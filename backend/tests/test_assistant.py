@@ -366,3 +366,60 @@ def test_profile_suggestions_ask_only_for_what_the_profile_can_hold(make_user):
     assert {"institution", "study_year", "disciplines"} <= fields
     # There is no date-of-birth field to fill in, and CoNexus does not need one: age limits are the student's check.
     assert "date_of_birth" not in fields
+
+
+def _ask(client, text, context):
+    return client.post(
+        "/api/assistant/chat", json={"messages": [{"role": "user", "content": text}], "context": context}
+    )
+
+
+def test_page_context_is_checked_by_the_server_before_it_is_used(make_user, anon, comp, monkeypatch):
+    owner, outsider = make_user("Trưởng nhóm"), make_user("Người ngoài")
+    team = owner.post("/api/teams", json={"competition_slug": comp, "name": "Đội Ngữ Cảnh", "max_members": 3}).json()[
+        "id"
+    ]
+    fake = Scripted([Turn("Được.", [], None, 1, 1) for _ in range(6)])
+    _use(monkeypatch, fake)
+
+    # A member on their team page: the prompt names the team's competition by slug, never the team's name.
+    assert _ask(owner, "Đội này còn thiếu gì?", {"kind": "team", "team_id": team}).status_code == 200
+    assert f"đội của chính họ trong cuộc thi có slug '{comp}'" in fake.systems[-1]
+    assert "Đội Ngữ Cảnh" not in fake.systems[-1]
+    # Someone else claiming that team, or a made-up one, gets no team and no competition from the claim.
+    for who, ctx in (
+        (outsider, {"kind": "team", "team_id": team}),
+        (owner, {"kind": "team", "team_id": str(uuid.uuid4())}),
+    ):
+        assert _ask(who, "Đội này còn thiếu gì?", ctx).status_code == 200
+        assert "slug" not in fake.systems[-1] and "đội của chính họ" not in fake.systems[-1]
+    # A competition that is not public is dropped; the profile subject needs a session.
+    with session_factory()() as db:
+        db.query(Competition).filter_by(slug=comp).one().publication_state = "review"
+        db.commit()
+    assert _ask(owner, "Cuộc thi này thế nào?", {"kind": "competition", "slug": comp}).status_code == 200
+    assert "slug" not in fake.systems[-1]
+    assert _ask(anon, "Hồ sơ này thiếu gì?", {"kind": "profile"}).status_code == 200
+    assert "hồ sơ năng lực của chính họ" not in fake.systems[-1]
+
+
+def test_page_context_cannot_carry_text_into_the_prompt(anon, comp, monkeypatch):
+    _use(monkeypatch, Scripted([]))
+    smuggled = f"{comp}' . {INJECTION}"
+    for body in (
+        {"messages": [{"role": "user", "content": "hi"}], "competition_slug": smuggled},
+        {"messages": [{"role": "user", "content": "hi"}], "context": {"kind": "competition", "slug": smuggled}},
+        {"messages": [{"role": "user", "content": "hi"}], "context": {"kind": "team", "team_id": "not-a-uuid"}},
+        {"messages": [{"role": "user", "content": "hi"}], "context": {"kind": "admin"}},
+    ):
+        assert anon.post("/api/assistant/chat", json=body).status_code == 422
+
+
+def test_on_their_team_page_this_team_is_their_team(make_user, comp, monkeypatch):
+    owner = make_user("Trưởng nhóm")
+    team = owner.post("/api/teams", json={"competition_slug": comp, "name": "Đội Hỏi", "max_members": 3}).json()["id"]
+    _use(monkeypatch)
+    out = _ask(owner, "Đội này còn thiếu kỹ năng gì?", {"kind": "team", "team_id": team}).json()
+    assert out["tools"][0] == {"name": "team_coverage", "ok": True}
+    # On a competition page the same words are not about the person's team.
+    assert service.route("Đội này còn thiếu kỹ năng gì?", comp)[0] != "team_coverage"

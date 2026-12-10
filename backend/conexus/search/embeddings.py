@@ -52,3 +52,12 @@ def embed(texts: list[str]) -> list[list[float]] | None:
 def embed_one(text: str) -> list[float] | None:
     out = embed([text])
     return out[0] if out else None
+
+
+def warm() -> None:
+    """Load the model and run one inference, so the first search does not wait for it (about 6 s on a laptop).
+    Called in a background thread when the API starts; a no-op when embeddings are off."""
+    try:
+        embed_one("khởi động")
+    except Exception as exc:  # the first real search reports the same problem
+        log.warning("embedding warm-up failed: %s", exc)

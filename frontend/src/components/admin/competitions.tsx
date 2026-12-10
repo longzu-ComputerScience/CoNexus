@@ -12,6 +12,7 @@ import { Badge, Button, EmptyState, Input, Panel, Select, Skeleton } from "@/com
 import { apiSend } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
 import type { CompetitionCard, CompetitionDetail } from "@/lib/types";
+import { LoadFailed } from "@/components/load-failed";
 import { useAction } from "./common";
 
 const STATE_LABEL: Record<string, string> = { review: "Chờ duyệt", draft: "Nháp", published: "Đã đăng", disputed: "Tranh chấp", archived: "Lưu trữ" };
@@ -39,7 +40,7 @@ export function Competitions() {
     for (const [k, v] of Object.entries(patch)) if (v) next.set(k, v); else next.delete(k);
     router.replace(`${pathname}${next.size ? `?${next}` : ""}`, { scroll: false });
   };
-  const { data, mutate } = useSWR<{ items: (CompetitionCard & { verification: string; image_rights: string | null })[] }>(
+  const { data, error, mutate } = useSWR<{ items: (CompetitionCard & { verification: string; image_rights: string | null })[] }>(
     `/api/admin/competitions?${new URLSearchParams({ ...VIEWS[view].filters, ...(q ? { q } : {}) })}`,
   );
   return (
@@ -50,7 +51,7 @@ export function Competitions() {
         </Select>
         <Input aria-label="Tìm theo tên" placeholder="Tìm theo tên" className="h-9 max-w-xs" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
-      {!data ? <Skeleton className="h-40" /> : data.items.length === 0 ? <EmptyState title="Không có cuộc thi nào trong danh sách này" /> : (
+      {error && !data ? <LoadFailed error={error} retry={() => mutate()} /> : !data ? <Skeleton className="h-40" /> : data.items.length === 0 ? <EmptyState title="Không có cuộc thi nào trong danh sách này" /> : (
         <div className="overflow-x-auto rounded-lg border border-line bg-surface">
           <table className="w-full text-left text-[13px]">
             <thead className="border-b border-line bg-surface-2 text-[12px] text-ink-3">
@@ -78,13 +79,13 @@ export function Competitions() {
 
 export function CompetitionModeration({ id, onClose }: { id: string; onClose: () => void }) {
   const act = useAction();
-  const { data, mutate } = useSWR<CompetitionDetail & { image_record: ImageRecord | null; documents: { id: string; url: string; title: string | null; state: string; match_score: number | null; match_method: string | null }[] }>(`/api/admin/competitions/${id}`);
+  const { data, error, mutate } = useSWR<CompetitionDetail & { image_record: ImageRecord | null; documents: { id: string; url: string; title: string | null; state: string; match_score: number | null; match_method: string | null }[] }>(`/api/admin/competitions/${id}`);
   const [split, setSplit] = useState<string[]>([]);
   const [target, setTarget] = useState("");
   const setState = (body: object, ok: string) => act(() => apiSend("POST", `/api/admin/competitions/${id}/state`, body), ok, () => mutate());
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()} wide title={data?.title ?? "Cuộc thi"}>
-      {!data ? <Skeleton className="h-60" /> : (
+      {error && !data ? <LoadFailed error={error} retry={() => mutate()} /> : !data ? <Skeleton className="h-60" /> : (
         <div className="space-y-6">
           <div className="flex flex-wrap gap-2">
             <Badge>{data.publication_state}</Badge><Badge>{data.verification}</Badge>

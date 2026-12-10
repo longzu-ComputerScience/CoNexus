@@ -29,7 +29,9 @@ def predicted_fields(ex) -> dict:
     return {
         "deadline": dl.value["date"] if dl else None,
         "deadline_time": dl.value["time"][:5] if dl and dl.value.get("time") else None,
-        "team_min": team.value.get("min") if team else None,
+        # The gold labels follow the convention "individual entry allowed -> min 1" (see the gold header). A reading
+        # that keeps individual entry beside a team range ("cá nhân hoặc nhóm 3–5": solo, 3..5) is compared in it.
+        "team_min": (1 if team.value.get("solo") else team.value.get("min")) if team else None,
         "team_max": team.value.get("max") if team else None,
         "mode": f["participation_mode"].value if "participation_mode" in f else None,
         "fee": None if fee is None else ("free" if fee.value == 0 else "paid"),

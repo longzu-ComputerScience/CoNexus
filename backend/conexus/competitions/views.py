@@ -9,6 +9,7 @@ from conexus.competitions.awards import award_tiers
 from conexus.competitions.service import CATEGORY_LABELS_VI
 from conexus.competitions.status import status_of
 from conexus.ingestion.extract import ACTUAL_FINAL_METHOD
+from conexus.matching.topics import plan_json, resolve_topic, topic_options
 from conexus.models import (
     Competition,
     CompetitionChange,
@@ -65,6 +66,7 @@ def card(
         "status": status or status_of(c),
         "team_min": c.team_min,
         "team_max": c.team_max,
+        "solo_allowed": bool(c.solo_allowed),
         "fee_vnd": c.fee_vnd,
         "prize_total_vnd": c.prize_total_vnd,
         "geographic_scope": c.geographic_scope,
@@ -116,7 +118,13 @@ def counts(db: Session, ids: list) -> tuple[dict, dict]:
     teams = dict(
         db.execute(
             select(Team.competition_id, func.count())
-            .where(Team.competition_id.in_(ids), Team.recruitment_open.is_(True), Team.status == "forming")
+            # The teams a visitor will find in the competition's list: public, taking members, still forming.
+            .where(
+                Team.competition_id.in_(ids),
+                Team.recruitment_open.is_(True),
+                Team.status == "forming",
+                Team.visibility == "public",
+            )
             .group_by(Team.competition_id)
         ).all()
     )
@@ -188,9 +196,11 @@ def provenance(db: Session, c: Competition, *, include_candidates: bool, conflic
     return out
 
 
-def detail(db: Session, c: Competition, *, compact: bool = False) -> dict:
+def detail(db: Session, c: Competition, *, compact: bool = False, viewer_id=None) -> dict:
+    """The competition page's payload. `viewer_id` lets the default team topic follow the viewer's own skills."""
     tax = load_taxonomy()
     reqs = db.scalars(select(CompetitionRequirement).where(CompetitionRequirement.competition_id == c.id)).all()
+    options = topic_options(db, c, viewer_id)
     skill_ids = {r.skill_id for r in reqs if r.skill_id}
     skills = {s.id: s for s in db.scalars(select(Skill).where(Skill.id.in_(skill_ids)))} if skill_ids else {}
     roles = []
@@ -312,6 +322,10 @@ def detail(db: Session, c: Competition, *, compact: bool = False) -> dict:
             for r in c.eligibility_rules
         ],
         "suggested_roles": roles,
+        "topics": c.topics,
+        "topic_options": options,
+        # The plan for the default topic, so the page opens on the same topic its picker shows.
+        "role_plan": plan_json(db, c, resolve_topic(c, options["default"]), reqs=reqs),
         "skill_requirements": skill_reqs,
         "sources": sources,
         "changes": [

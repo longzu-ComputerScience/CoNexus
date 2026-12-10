@@ -116,6 +116,8 @@ class Competition(Base):
     geographic_scope: Mapped[str] = mapped_column(String(16), default="unknown")
     team_min: Mapped[int | None] = mapped_column(SmallInteger)
     team_max: Mapped[int | None] = mapped_column(SmallInteger)
+    # True when one person may also enter alone although teams need at least team_min (>= 3) people.
+    solo_allowed: Mapped[bool | None] = mapped_column(Boolean)
     cross_university: Mapped[str] = mapped_column(String(32), default="unknown")
     fee_vnd: Mapped[int | None] = mapped_column(BigInteger)
     fee_text: Mapped[str | None] = mapped_column(String(300))
@@ -128,6 +130,8 @@ class Competition(Base):
     lifecycle_flag: Mapped[str] = mapped_column(String(16), default="none")
     deliverables: Mapped[str | None] = mapped_column(Text)
     judging_criteria: Mapped[str | None] = mapped_column(Text)
+    # {"kind": "tracks" | "suggested", "open", "items": [{"key", "name", "detail"}]} (conexus/ingestion/topics.py)
+    topics: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))
     prize_text: Mapped[str | None] = mapped_column(Text)
     prize_breakdown: Mapped[dict | None] = mapped_column(JSONB(none_as_null=True))  # {"total", "tiers": [...]}
     prize_total_vnd: Mapped[int | None] = mapped_column(BigInteger)

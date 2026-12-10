@@ -34,3 +34,18 @@ test("signed-in pages fit a phone screen", async ({ page }) => {
   // Phones default to the list view of the skill graph.
   await expect(page.getByRole("button", { name: "Danh sách" })).toHaveAttribute("aria-pressed", "true");
 });
+
+test("on a phone the assistant is a sheet over the page, and closes back to it", async ({ page }) => {
+  await page.goto("/competitions/startup-challenge-2027");
+  await page.getByRole("button", { name: "Hỏi trợ lý về Startup Challenge 2027" }).click();
+  const sheet = page.getByRole("dialog", { name: "Trợ lý CoNexus" });
+  await expect(sheet.getByRole("button", { name: "Cuộc thi này yêu cầu những gì?" })).toBeVisible();
+  const box = (await sheet.boundingBox())!;
+  const vp = page.viewportSize()!;
+  expect(box.width).toBeGreaterThanOrEqual(vp.width - 1);
+  expect(box.y + box.height).toBeGreaterThanOrEqual(vp.height - 1);
+  await noHorizontalOverflow(page);
+  await sheet.getByRole("button", { name: "Đóng" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(page).toHaveURL(/\/competitions\/startup-challenge-2027$/);
+});

@@ -119,7 +119,7 @@ function DeadlineLine({ c }: { c: Card }) {
 
 /** morph: this card's poster moves into the competition page's header on opening (unique names: one list per page). */
 export function CompetitionCard({ c, priority, morph, children }: { c: Card; priority?: boolean; morph?: boolean; children?: ReactNode }) {
-  const size = teamSize(c.team_min, c.team_max);
+  const size = teamSize(c.team_min, c.team_max, c.solo_allowed);
   const prize = c.prize_total_vnd ? formatVND(c.prize_total_vnd) : null;
   const where = c.participation_mode === "unknown" ? c.venue_city : [MODE_LABEL[c.participation_mode], c.venue_city].filter(Boolean).join(" · ");
   const unconfirmed = (c.unconfirmed ?? []).map((u) => UNCONFIRMED_LABEL[u]).filter(Boolean);

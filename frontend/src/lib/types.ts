@@ -32,6 +32,8 @@ export type CompetitionCard = {
   status: CompetitionStatus;
   team_min: number | null;
   team_max: number | null;
+  /** One person may also enter alone although a team needs team_min (>= 3) people. */
+  solo_allowed?: boolean;
   fee_vnd: number | null;
   prize_total_vnd: number | null;
   geographic_scope: string;
@@ -66,7 +68,7 @@ export type EligibilityStatus = "eligible" | "ineligible" | "unknown";
 export type RuleResult = {
   kind: string; status: "met" | "not_met" | "unknown"; message: string; basis: string | null; raw_text: string | null; requirement?: string | null;
   /** Why an unknown is unknown: profile (the person can add it), source (not stated), organizer (check the rules yourself), conflict (sources disagree). */
-  gap?: "profile" | "source" | "organizer" | "conflict" | null;
+  gap?: "profile" | "source" | "organizer" | "conflict" | "team" | null;
   /** The rule excludes people; met means the person is not excluded. */
   exclusion?: boolean;
   /** Alternative ways in ("g1", "g2"...): one whole group must be met. Rules without a group apply to everyone. */
@@ -113,6 +115,12 @@ export type CompetitionDetail = CompetitionCard & {
     deliverables?: string | null; resources?: { url: string; label: string }[]; schedule_status?: "planned" | "tentative" | "rescheduled" | "actual" | null; time?: string | null;
   }[];
   eligibility_rules: { kind: string; params: Record<string, unknown>; raw_text: string | null; origin: string }[];
+  /** Topics the page lists (tracks, fields, categories), read with provenance; null when it lists none. */
+  topics?: TopicList | null;
+  /** Topics to offer for a team, the default first; see TopicOptions. */
+  topic_options?: TopicOptions;
+  /** Roles for a team of the rules' maximum size on the default topic (none when nothing is offered). */
+  role_plan?: RolePlan;
   suggested_roles: { role_key: string; name: string; name_en: string; origin: string; rationale: string | null; skills: { slug: string; name: string; importance: string }[] }[];
   skill_requirements: { skill_id: number; name: string; importance: string; origin: string; evidence: string | null }[];
   sources: { url: string; title: string | null; reliability: string; source_name: string; published_at: string | null; fetched_at: string | null }[];
@@ -127,6 +135,23 @@ export type CompetitionDetail = CompetitionCard & {
     team: { id: string; name: string; slug: string } | null;
   };
 };
+
+export type TopicList = { kind: "tracks" | "suggested"; open: boolean; items: { key: string; name: string; detail: string | null }[] };
+/**
+ * A team's topic. "official": a listed track; "suggested": a direction the organizer only recommends; "conexus": a
+ * direction CoNexus read from a competition that lists none; "custom": the team's own.
+ */
+export type Topic = { key: string; name: string; source: "official" | "suggested" | "conexus" | "custom" };
+/**
+ * Why the first option is the default. "profile": it fits the viewer's skills or major; "competition": the
+ * competition's title or overview names it; "open": an open track; "order": nothing decided, the organizer's first.
+ */
+export type TopicOptions = { options: Topic[]; default: string | null; basis: "profile" | "competition" | "open" | "order" | null };
+export type PlannedRole = {
+  key: string; role_key: string | null; title: string; slots: number; from_topic: boolean; why: string[];
+  skills: { skill_id: number; name: string | null; importance: string }[];
+};
+export type RolePlan = { topic: Topic | null; size: number | null; open_seats: number | null; domains: string[]; roles: PlannedRole[] };
 
 export type SkillRef = { id: number; slug: string; name: string; name_vi: string | null; domain: string; kind: string };
 
@@ -243,12 +268,16 @@ export type TeamView = {
   status: "forming" | "complete" | "disbanded";
   visibility: "public" | "members";
   preferred_work_mode: string | null;
+  topic?: Topic | null;
   competition: CompetitionCard;
   members: TeamMemberView[];
   roles: { id: string; title: string; role_key: string | null; role_name: string | null; slots: number; notes: string | null; filled: number; skills: { skill_id: number; name: string | null; importance: string }[] }[];
+  /** Fingerprint of the roles; sent back with an edit so a stale editor cannot overwrite newer roles. */
+  roles_version?: string;
   viewer: { is_member: boolean; is_owner: boolean; logged_in?: boolean; chat_unread?: number };
   pending?: ApplicationView[];
-  eligibility?: { status: EligibilityStatus; rules: RuleResult[] };
+  /** Members only. `you`: the viewer's own result, which the team verdict counts without naming anyone. */
+  eligibility?: { status: EligibilityStatus; rules_stated?: boolean; rules: RuleResult[]; you?: { status: EligibilityStatus; profile_missing: string[] } };
 };
 
 export type Notification = { id: string; kind: string; title: string; body: string | null; link: string | null; read: boolean; created_at: string };

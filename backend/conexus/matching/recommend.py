@@ -12,7 +12,7 @@ Each reason string is produced from the same numbers that create the score.
 from __future__ import annotations
 
 import uuid
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -224,7 +224,10 @@ def recommend_teams(db: Session, user_id: uuid.UUID, comp: Competition, limit: i
         ).all()
         if any(m.user_id == user_id for m in members) or len(members) >= team.max_members:
             continue
-        roles = roles_for_team(db, team, comp)
+        # Only roles with a seat left: a role is taken by a member assigned to it (team-defined roles are keyed by
+        # their id), so a filled role is never offered as "the role that fits you".
+        assigned = Counter(str(m.team_role_id) for m in members if m.team_role_id)
+        roles = [r for r in roles_for_team(db, team, comp) if r.slots - assigned.get(r.key, 0) > 0]
         if not roles:
             continue
         member_people = [person(db, db.get(Profile, m.user_id)) for m in members]

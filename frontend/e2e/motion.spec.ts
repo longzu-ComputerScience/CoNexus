@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { api, apiLogin } from "./helpers";
+import { api, apiLogin, createTeam, disbandTeam, login } from "./helpers";
 
 const startup = "/competitions/startup-challenge-2027";
 
@@ -68,4 +68,37 @@ test("Back to Discover keeps the filter, page and place, without asking the serv
   expect(await page.evaluate(() => (window as unknown as { __kept?: boolean }).__kept)).toBe(true);
   expect(Math.abs((await page.evaluate(() => scrollY)) - before.y)).toBeLessThan(40);
   expect(asked).toEqual([]);
+});
+
+test("team tabs move one indicator, and arrow keys do not open a heavy tab until it is chosen", async ({ page }) => {
+  await apiLogin(page.request, "giabao@example.com");
+  const team = await createTeam(page.request, `E2E tabs ${Date.now() % 100000}`, [{ title: "Thuyết trình", skill: "thuyết trình" }]);
+  try {
+    await login(page, "giabao@example.com");
+    let chatAsked = 0;
+    page.on("request", (r) => { if (r.url().includes(`/api/teams/${team.id}/messages`)) chatAsked += 1; });
+    await page.goto(`/teams/${team.id}`);
+    const list = page.getByRole("tablist", { name: "Các mục" });
+    await expect(list).toHaveAttribute("data-indicator", "");
+    const overview = list.getByRole("tab", { name: "Tổng quan" });
+    const chat = list.getByRole("tab", { name: /^Trò chuyện/ });
+    await expect(overview).toHaveAttribute("aria-selected", "true");
+    // Manual activation: the arrow key moves focus only; the chat (which polls) opens on Enter.
+    await overview.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(chat).toBeFocused();
+    await expect(overview).toHaveAttribute("aria-selected", "true");
+    expect(chatAsked).toBe(0);
+    await page.keyboard.press("Enter");
+    await expect(chat).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByLabel("Tin nhắn cho đội")).toBeVisible();
+    expect(chatAsked).toBeGreaterThan(0);
+    // A deep link opens its tab; an unknown one falls back to the first.
+    await page.goto(`/teams/${team.id}?tab=composer`);
+    await expect(list.getByRole("tab", { name: "Team Composer" })).toHaveAttribute("aria-selected", "true");
+    await page.goto(`/teams/${team.id}?tab=nope`);
+    await expect(overview).toHaveAttribute("aria-selected", "true");
+  } finally {
+    await disbandTeam(page.request, team.id);
+  }
 });

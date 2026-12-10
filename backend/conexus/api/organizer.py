@@ -18,8 +18,9 @@ from conexus.db import get_db
 from conexus.errors import AppError, conflict, forbidden
 from conexus.ingestion.pipeline import _unique_slug
 from conexus.ingestion.resolve import edition_year, series_key
-from conexus.models import Competition, CompetitionInterest, OrganizerClaim, Team, TeamRole, User
+from conexus.models import Competition, CompetitionInterest, OrganizerClaim, Team, User
 from conexus.security import rate_limit
+from conexus.services import teams as team_svc
 from conexus.skills.taxonomy import load_taxonomy
 
 router = APIRouter(prefix="/api/organizer", tags=["organizer"])
@@ -172,12 +173,18 @@ def insights(slug: str, user: User = Depends(current_user), db: Session = Depend
     teams = dict(
         db.execute(select(Team.status, func.count()).where(Team.competition_id == comp.id).group_by(Team.status)).all()
     )
+    # Seats still open per role across teams taking members now (a role's slots minus members assigned to it).
     roles = Counter()
     tax = load_taxonomy()
-    for r in db.scalars(
-        select(TeamRole)
-        .join(Team, Team.id == TeamRole.team_id)
-        .where(Team.competition_id == comp.id, Team.recruitment_open.is_(True))
-    ):
-        roles[tax.roles[r.role_key].name_vi if r.role_key in tax.roles else r.title] += r.slots
+    open_teams = db.scalars(
+        select(Team).where(Team.competition_id == comp.id, Team.recruitment_open.is_(True), Team.status == "forming")
+    ).all()
+    filled, team_roles = team_svc.seats(db, [t.id for t in open_teams])
+    for t in open_teams:
+        if not team_svc.is_recruiting(t, sum(filled.get(t.id, {}).values())):
+            continue
+        for r in team_roles.get(t.id, []):
+            left = max(0, r.slots - filled.get(t.id, {}).get(r.id, 0))
+            if left:
+                roles[tax.roles[r.role_key].name_vi if r.role_key in tax.roles else r.title] += left
     return {"interest": interest, "teams": teams, "open_roles": roles.most_common(10)}

@@ -106,6 +106,16 @@ def cmd_reprocess(args) -> None:
         print(f"queued {n} documents")
 
 
+def cmd_reread_fields(_args) -> None:
+    """Queue the re-read of values an older version of a field's rule produced, and of pages read before a field's
+    rule existed (see ingestion/reread.py). The worker runs the same plan daily; this queues it now. Model-free;
+    organizer and moderator values are kept."""
+    from conexus.ingestion.reread import plan
+
+    with session_factory()() as db:
+        print(plan(db))
+
+
 def cmd_repair_field_states(args) -> None:
     """Report, and with --apply fix, accepted field values that no longer match the competition's current value
     (older re-reads of a page that were not superseded when the value changed). Values themselves are untouched."""
@@ -350,6 +360,9 @@ def main(argv: list[str] | None = None) -> None:
     rp = sub.add_parser("reprocess")
     rp.add_argument("--reset", action="store_true")
     rp.set_defaults(fn=cmd_reprocess)
+    sub.add_parser("reread-fields", help="queue the re-read of values read by an older rule").set_defaults(
+        fn=cmd_reread_fields
+    )
     rf = sub.add_parser("repair-field-states")
     rf.add_argument("--apply", action="store_true")
     rf.set_defaults(fn=cmd_repair_field_states)

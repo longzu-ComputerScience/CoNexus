@@ -52,8 +52,17 @@ Nguyên tắc:
 def _system(ctx: Ctx) -> str:
     extra = [f"Hôm nay là {date.today().isoformat()}."]
     extra.append("Người dùng đã đăng nhập." if ctx.user else "Người dùng chưa đăng nhập; công cụ cá nhân sẽ báo lỗi.")
-    if ctx.focus_slug:
+    # Only server-checked values reach the prompt: a slug that matched a visible competition (letters, digits and
+    # hyphens), and a subject the server derived. Names and titles are data from users or sources, so they stay out.
+    if ctx.subject == "team" and ctx.focus_slug:
+        extra.append(
+            f"Người dùng đang xem đội của chính họ trong cuộc thi có slug '{ctx.focus_slug}'; 'đội này', 'đội mình' "
+            "là đội đó và 'cuộc thi này' là cuộc thi đó."
+        )
+    elif ctx.focus_slug:
         extra.append(f"Người dùng đang xem cuộc thi có slug '{ctx.focus_slug}'; 'cuộc thi này' là cuộc thi đó.")
+    if ctx.subject == "profile":
+        extra.append("Người dùng đang xem hồ sơ năng lực của chính họ; 'hồ sơ này' là hồ sơ đó.")
     return SYSTEM + "\n\n" + " ".join(extra)
 
 
@@ -138,7 +147,7 @@ def answer(ctx: Ctx, history: list[dict]) -> dict:
     ):
         earlier = _competition_links(previous)
         if len(earlier) == 1:
-            ctx = Ctx(ctx.db, ctx.user, earlier[0])
+            ctx = Ctx(ctx.db, ctx.user, earlier[0], ctx.subject if ctx.subject == "profile" else None)
     out = direct(ctx, question)
     out["fallback"] = {"reason": attempts[-1]["reason"] if attempts else "not_configured", "attempts": attempts}
     out["latency_ms"] = int((time.monotonic() - started) * 1000)
@@ -168,19 +177,21 @@ def _has(words: str, f: str) -> bool:
     return re.search(rf"(?<![a-z0-9])(?:{words})(?![a-z0-9])", f) is not None
 
 
-def route(text: str, focus_slug: str | None) -> tuple[str, dict]:
+def route(text: str, focus_slug: str | None, subject: str | None = None) -> tuple[str, dict]:
     f = fold(text)
     focus = {"slug": focus_slug} if focus_slug else None
+    # On the viewer's own team page, "this team" is their team.
+    my_team = _MY_TEAM + ("|(doi|nhom) nay" if subject == "team" else "")
     topical = bool(parse_query(text, []).categories)
     recruit = _has("tuyen", f) and not _has("truc tuyen", f)
     # "dang" is not a drafting verb here: folded, "đăng" (post) and "đang" (currently) are the same word.
     if focus and recruit and _has("viet|soan|bai|mo ta|tin|noi dung", f):
         return "draft_recruitment", focus
-    if focus and _has(_MY_TEAM, f) and _has("thieu|do phu|con can|can them|khoang trong", f):
+    if focus and _has(my_team, f) and _has("thieu|do phu|con can|can them|khoang trong", f):
         return "team_coverage", focus
     if (
         focus
-        and not _has(_MY_TEAM, f)
+        and not _has(my_team, f)
         and (
             _has("dong doi|teammate|ghep doi|tim doi", f)
             or _has("(doi|nhom) nao", f)
@@ -298,7 +309,7 @@ def direct(ctx: Ctx, text: str) -> dict:
             "usage": None,
         }
     focus = slugs[0] if len(slugs) == 1 else ctx.focus_slug
-    name, args = route(text, focus)
+    name, args = route(text, focus, ctx.subject if focus == ctx.focus_slug else None)
     res, err = run_tool(ctx, name, args)
     used = [{"name": name, "ok": err is None}]
     if err and name != "search_competitions":

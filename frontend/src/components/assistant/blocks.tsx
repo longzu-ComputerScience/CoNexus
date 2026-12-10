@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy } from "lucide-react";
+import { Check, Copy, Crown } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -14,16 +14,17 @@ import type { CompetitionCard as Card } from "@/lib/types";
 
 type CompItem = Card & { eligibility?: string | null; eligibility_note?: string | null; reasons?: string[]; cautions?: string[] };
 type TeamItem = { id: string; name: string; idea: string | null; members: number; max_members: number; role: string; reasons: string[] };
-type RoleCoverage = { role: string; coverage: number; gaps: string[] };
+const LEADER = "Trưởng nhóm đảm nhận vai trò này";
+type RoleCoverage = { key: string; role: string; coverage: number; gaps: string[] };
 
 export type Block =
   | { type: "competitions"; items: CompItem[] }
   | ({ type: "eligibility"; slug: string; title: string } & EligibilityData)
   | { type: "profile_gaps"; items: { field: string; label: string; why: string; href: string }[] }
   | { type: "teams"; slug: string; items: TeamItem[] }
-  | { type: "coverage"; team_id: string; team: string; members: number; max_members: number; overall_coverage: number; roles: RoleCoverage[] }
+  | { type: "coverage"; team_id: string; team: string; members: number; max_members: number; overall_coverage: number; roles: RoleCoverage[]; topic?: { name: string } | null; owner_role?: string | null }
   | { type: "recruitment_draft"; team_id: string; team: string; open_slots: number; priorities: { role: string; skills: string[] }[]; template: string; base?: string | null }
-  | { type: "competition_facts"; slug: string; title: string; organizer: string | null; deadline: string | null; mode: string; city: string | null; team_min: number | null; team_max: number | null; fee: string | null; prize: string | null; rounds: string[]; requirements: (string | null)[] };
+  | { type: "competition_facts"; slug: string; title: string; organizer: string | null; deadline: string | null; mode: string; city: string | null; team_min: number | null; team_max: number | null; solo_allowed?: boolean; fee: string | null; prize: string | null; rounds: string[]; requirements: (string | null)[] };
 
 export function Blocks({ blocks, answer }: { blocks: Block[]; answer: string | null }) {
   if (blocks.length === 0) return null;
@@ -124,17 +125,21 @@ function CoverageView({ b }: { b: Extract<Block, { type: "coverage" }> }) {
         <p className="font-medium text-ink">Độ phủ kỹ năng của {b.team}</p>
         <span className="tabular text-sm text-ink-3">{b.members}/{b.max_members} người</span>
       </div>
+      {b.topic && <p className="mt-0.5 text-[13px] text-ink-3">Lĩnh vực: {b.topic.name}</p>}
       <ul className="mt-3 space-y-3">
         {b.roles.map((r) => (
-          <li key={r.role} className="text-sm">
+          <li key={r.key} className="text-sm">
             <div className="flex items-baseline justify-between gap-3">
-              <span className="text-ink">{r.role}</span>
+              <span className="flex min-w-0 items-center gap-1.5 text-ink">
+                {r.key === b.owner_role && <Crown className="size-3.5 shrink-0 text-accent" aria-label={LEADER} role="img"><title>{LEADER}</title></Crown>}
+                <span className="truncate">{r.role}</span>
+              </span>
               <span className="tabular text-ink-3">{Math.round(r.coverage * 100)}%</span>
             </div>
             <div className="mt-1 h-1.5 rounded-full bg-surface-3" aria-hidden>
               <div className="h-full rounded-full bg-brand" style={{ width: `${Math.round(r.coverage * 100)}%` }} />
             </div>
-            {r.gaps.length > 0 && <p className="mt-1 text-[13px] text-ink-3">Còn thiếu: {r.gaps.join(", ")}</p>}
+            {r.gaps.length > 0 && <p className="mt-1 text-[13px] text-ink-3">Chưa đủ bằng chứng: {r.gaps.join(", ")}</p>}
           </li>
         ))}
       </ul>
@@ -203,7 +208,7 @@ function FactsView({ b }: { b: Extract<Block, { type: "competition_facts" }> }) 
   const rows: [string, string | null][] = [
     ["Hạn đăng ký", b.deadline ? formatDate(b.deadline) : null],
     ["Hình thức", [b.mode !== "unknown" && MODE_LABEL[b.mode], b.city].filter(Boolean).join(" · ") || null],
-    ["Quy mô đội", teamSize(b.team_min, b.team_max)],
+    ["Quy mô đội", teamSize(b.team_min, b.team_max, b.solo_allowed)],
     ["Lệ phí", b.fee],
     ["Giải thưởng", b.prize],
     ["Các vòng", b.rounds.length ? b.rounds.join(", ") : null],
