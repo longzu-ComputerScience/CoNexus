@@ -3,7 +3,7 @@
 import { ArrowUpRight, Bell, BellOff, Flag, MessageSquare, Plus, UserCheck, Users } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import useSWR from "swr";
+import useSWR, { useSWRConfig } from "swr";
 
 import { useAssistant } from "@/components/assistant/session";
 import { openRegistrationForms, REGISTRATION_ANCHOR } from "@/components/hub/registration";
@@ -11,7 +11,7 @@ import { Dialog } from "@/components/overlay";
 import { useToast } from "@/components/toast";
 import { Button, ButtonLink, buttonClass, Checkbox, Field, Select, Textarea } from "@/components/ui";
 import { apiSend } from "@/lib/api";
-import { useMe } from "@/lib/auth";
+import { useMe, verificationPending } from "@/lib/auth";
 import type { RegistrationForm } from "@/lib/registration";
 import { rulesHref } from "@/lib/sources";
 import { track } from "@/lib/track";
@@ -30,6 +30,7 @@ export function CompetitionActions({ competition: c, forms }: { competition: Com
   const router = useRouter();
   const pathname = usePathname();
   const toast = useToast();
+  const { mutate } = useSWRConfig();
   const [watching, setWatching] = useState(c.me?.watching ?? false);
   const [interestOpen, setInterestOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -54,6 +55,7 @@ export function CompetitionActions({ competition: c, forms }: { competition: Com
     try {
       if (next) await apiSend("PUT", `/api/competitions/${c.slug}/watch`, { notify_deadline: true, notify_changes: true });
       else await apiSend("DELETE", `/api/competitions/${c.slug}/watch`);
+      void mutate("/api/me/watchlist"); // the "Đang theo dõi" list, if it was read before
       toast("good", next ? "Bạn sẽ nhận nhắc hạn và thông báo khi thông tin thay đổi." : "Đã bỏ theo dõi.");
     } catch (e) {
       setWatching(!next);
@@ -123,7 +125,7 @@ export function CompetitionActions({ competition: c, forms }: { competition: Com
           Xem thể lệ <ArrowUpRight className="size-4" aria-hidden />
         </a>
       )}
-      <Button variant="ghost" className={iconOnPhone} onClick={toggleWatch} aria-pressed={watching} title={watching ? "Đang theo dõi" : "Theo dõi"}>
+      <Button variant="ghost" className={iconOnPhone} onClick={toggleWatch} optimistic aria-pressed={watching} title={watching ? "Đang theo dõi" : "Theo dõi"}>
         {watching ? <BellOff className="size-4" aria-hidden /> : <Bell className="size-4" aria-hidden />}
         <span className={phoneLabel}>{watching ? "Đang theo dõi" : "Theo dõi"}</span>
       </Button>
@@ -133,7 +135,7 @@ export function CompetitionActions({ competition: c, forms }: { competition: Com
       </Button>
       {singleForm?.label && <p id="registration-audience" className="w-full text-[13px] text-ink-2">{singleForm.label}</p>}
       {interestOpen && me && (
-        <InterestDialog competition={c} onClose={() => setInterestOpen(false)} emailVerified={me.email_verified} />
+        <InterestDialog competition={c} onClose={() => setInterestOpen(false)} emailVerified={!verificationPending(me)} />
       )}
     </div>
   );

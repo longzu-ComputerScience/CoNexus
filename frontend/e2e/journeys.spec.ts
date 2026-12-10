@@ -97,7 +97,7 @@ test("protected pages ask anonymous visitors to sign in", async ({ page }) => {
 
 test("Google sign-in is offered only when the server has it configured", async ({ page, request }) => {
   // The E2E server runs without Google credentials.
-  expect(await (await request.get("/api/auth/providers")).json()).toEqual({ google: false });
+  expect((await (await request.get("/api/auth/providers")).json()).google).toBe(false);
   await page.goto("/login");
   await expect(page.getByLabel("Email")).toBeVisible();
   await expect(page.getByRole("link", { name: "Tiếp tục với Google" })).toHaveCount(0);

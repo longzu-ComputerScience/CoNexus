@@ -125,14 +125,17 @@ def test_rejected_skill_disappears_from_public_profile(make_user):
     assert not any(s["skill"]["id"] == sid for s in viewer.get(f"/api/users/{a.user['handle']}").json()["skills"])
 
 
-def test_unverified_user_cannot_join_pool_or_invite(make_user, competition):
+@pytest.mark.parametrize("required", [True, False])
+def test_unconfirmed_email_blocks_pool_and_teams_only_when_required(make_user, competition, monkeypatch, required):
+    from conexus.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "email_verification_required", required)
     u = make_user("Chưa xác nhận", verified=False)
+    assert u.get("/api/auth/me").json()["user"]["verification_required"] is required
     r = u.put(f"/api/competitions/{competition}/interest", json={"status": "seeking_team", "visible_in_pool": True})
-    assert r.status_code == 403
-    assert (
-        u.post("/api/teams", json={"competition_slug": competition, "name": "Đội A", "max_members": 3}).status_code
-        == 403
-    )
+    assert r.status_code == (403 if required else 200)
+    r = u.post("/api/teams", json={"competition_slug": competition, "name": "Đội A", "max_members": 3})
+    assert r.status_code == (403 if required else 201), r.text
 
 
 def make_team(owner, competition, max_members=3):
@@ -264,7 +267,7 @@ def test_composer_and_optimizer_endpoints(make_user, competition):
 
 def test_admin_endpoints_require_role(make_user):
     student = make_user("Student")
-    assert student.get("/api/admin/overview").status_code == 403
+    assert student.get("/api/admin/overview").status_code == 401  # a site session is not a portal session
     mod = make_user("Mod", role="moderator")
     assert mod.get("/api/admin/overview").status_code == 200
     assert mod.get("/api/admin/users").status_code == 403  # admin only
@@ -482,3 +485,15 @@ def test_an_empty_search_says_whether_past_competitions_match(anon, competition)
     found = anon.get("/api/competitions", params={"q": "Khởi nghiệp"}).json()
     assert found["total"] >= 1 and found["inactive_total"] is None  # only computed for an empty result
     assert anon.get("/api/competitions").json()["inactive_total"] is None  # browsing: the page offers status=all
+
+
+def test_unconfirmed_accounts_send_less_while_every_feature_stays_open(make_user, monkeypatch):
+    """With confirmation not required, an unconfirmed account may submit, but fewer times a day than a confirmed one."""
+    from conexus.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "rate_limits_enabled", True)
+    text = "Cuộc thi sáng tạo dành cho sinh viên, hạn đăng ký 30/12, nộp bài trực tuyến, giải thưởng hấp dẫn. " * 2
+    fresh, confirmed = make_user("Chưa xác nhận", verified=False), make_user("Đã xác nhận")
+    codes = [fresh.post("/api/submissions", json={"text": text}).status_code for _ in range(6)]
+    assert codes == [202] * 5 + [429]
+    assert all(confirmed.post("/api/submissions", json={"text": text}).status_code == 202 for _ in range(6))

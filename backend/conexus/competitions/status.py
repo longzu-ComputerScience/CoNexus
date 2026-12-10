@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, time
+from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import and_, case, literal, or_
@@ -104,3 +104,15 @@ def status_sql(today: date | None = None):
 
 
 ACTIVE_STATUSES = ("upcoming", "open", "closing_soon")
+
+# A competition is "new" for this long after it first became public, while one can still take part in it.
+NEW_DAYS = 7
+
+
+def new_since():
+    """The publication time after which a competition counts as new."""
+    return datetime.now(UTC) - timedelta(days=NEW_DAYS)
+
+
+def is_new(first_published_at, status: str) -> bool:
+    return first_published_at is not None and first_published_at >= new_since() and status in ACTIVE_STATUSES

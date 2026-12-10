@@ -47,7 +47,7 @@ def test_admin_pages_require_staff_and_analytics_requires_admin(anon, make_user)
     assert anon.get("/api/admin/dashboard").status_code == 401
     student = make_user()
     for path in ("/api/admin/dashboard", "/api/admin/operations", "/api/admin/analytics"):
-        assert student.get(path).status_code == 403, path
+        assert student.get(path).status_code == 401, path  # a site session is not a portal session
     mod = make_user(role="moderator")
     assert mod.get("/api/admin/dashboard").status_code == 200
     assert mod.get("/api/admin/operations").status_code == 200

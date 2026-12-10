@@ -3,6 +3,8 @@ export type Me = {
   email: string;
   role: "student" | "organizer" | "moderator" | "admin";
   email_verified: boolean;
+  /** Whether an unconfirmed e-mail blocks anything now (off while e-mail delivery is not live). */
+  verification_required: boolean;
   /** False for accounts created with Google that have not set a password. */
   has_password: boolean;
   onboarded: boolean;
@@ -19,6 +21,8 @@ export type CompetitionCard = {
   id: string;
   slug: string;
   title: string;
+  /** First public in the last 7 days and still open or opening. */
+  is_new?: boolean;
   organizer: string | null;
   has_overview?: boolean;
   summary: string | null;

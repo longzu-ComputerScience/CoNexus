@@ -372,10 +372,10 @@ def test_a_concurrent_first_sign_in_resolves_to_one_account(app, google, db, mon
 def test_providers_only_says_whether_google_is_offered(app, monkeypatch):
     c = new_client(app)
     monkeypatch.setattr(get_settings(), "google_oauth_client_id", None)
-    assert c.get("/api/auth/providers").json() == {"google": False}
+    assert c.get("/api/auth/providers").json()["google"] is False
     r = c.get("/api/auth/google/start", follow_redirects=False)
     assert outcome(r) == "unavailable"
     monkeypatch.setattr(get_settings(), "google_oauth_client_id", CLIENT_ID)
     monkeypatch.setattr(get_settings(), "google_oauth_client_secret", "test-secret")
     body = c.get("/api/auth/providers").text
-    assert body == '{"google":true}' and "test-secret" not in body
+    assert body == '{"google":true,"email":true}' and "test-secret" not in body

@@ -19,7 +19,7 @@ from conexus.errors import AppError, conflict, forbidden
 from conexus.ingestion.pipeline import _unique_slug
 from conexus.ingestion.resolve import edition_year, series_key
 from conexus.models import Competition, CompetitionInterest, OrganizerClaim, Team, User
-from conexus.security import rate_limit
+from conexus.security import outreach_limit, rate_limit
 from conexus.services import teams as team_svc
 from conexus.skills.taxonomy import load_taxonomy
 
@@ -136,7 +136,7 @@ def create(
     body: NewCompetitionIn, request: Request, user: User = Depends(verified_user), db: Session = Depends(get_db)
 ):
     """Organizer-created competitions wait for moderator review before they become public."""
-    rate_limit(db, f"org-create:{user.id}", limit=10, window_s=86400)
+    rate_limit(db, f"org-create:{user.id}", limit=outreach_limit(user, 10, 3), window_s=86400)
     if user.role not in ("organizer", "moderator", "admin"):
         raise AppError(403, "organizer_required", "Cần được xác nhận là đơn vị tổ chức trước khi đăng cuộc thi.")
     year = edition_year(body.title, body.registration_deadline.date if body.registration_deadline else None)

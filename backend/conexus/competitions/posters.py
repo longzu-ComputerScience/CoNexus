@@ -137,7 +137,15 @@ def preview_check(db: Session, comp: Competition) -> str | None:
 
 def schedule(db: Session, comp: Competition) -> None:
     """Called whenever the image fields change: drop old copies; queue new ones for a displayable image, or the
-    check that may turn a candidate into a source preview."""
+    check that may turn a candidate into a source preview. When the picture itself is unchanged and still
+    displayable (only its description or basis was edited), the copies already made stay: nothing is fetched again
+    and the poster does not disappear until the next worker run."""
+    if comp.image_url and comp.image_rights in DISPLAYABLE_IMAGE_RIGHTS and comp.image_cached_at is not None:
+        same = select(PosterRendition.size).where(
+            PosterRendition.competition_id == comp.id, PosterRendition.source_url == comp.image_url
+        )
+        if db.scalar(same.limit(1)) is not None:
+            return
     clear(db, comp)
     if comp.image_url and (comp.image_rights in DISPLAYABLE_IMAGE_RIGHTS or preview_check(db, comp) is None):
         jobs.enqueue(

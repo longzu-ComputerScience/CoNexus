@@ -1,7 +1,8 @@
 import Link from "next/link";
 
 import { CompetitionCard } from "@/components/competition-card";
-import { DiscoveryControls, DiscoveryProvider, Pagination, ResultsRegion } from "@/components/discovery-controls";
+import { CompetitionTabs } from "@/components/competition-tabs";
+import { DiscoveryControls, DiscoveryProvider, Pagination, ResultsRegion, ResultsStatus } from "@/components/discovery-controls";
 import { Recommendations } from "@/components/recommendations";
 import { TrackSearch } from "@/components/track";
 import { ButtonLink, EmptyState, Note } from "@/components/ui";
@@ -57,13 +58,18 @@ export default async function DiscoveryPage(props: PageProps<"/">) {
     p.set("status", "all");
     return p.toString();
   })();
-  const order = q ? "Phù hợp nhất trước" : sp.status && sp.status !== "active" ? "Hạn gần nhất trước" : "Còn hạn đăng ký, hạn gần nhất trước";
+  const order = q
+    ? "Phù hợp nhất trước"
+    : sp.status && sp.status !== "active"
+      ? "Hạn gần nhất trước"
+      : "Sắp hết hạn trước, rồi cuộc thi mới đăng";
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-16 pt-6 sm:px-6 sm:pt-8">
       <div className="max-w-3xl">
         <h1 className="text-[26px] font-semibold tracking-tight text-ink sm:text-[28px]">Cuộc thi cho sinh viên</h1>
       </div>
+      <CompetitionTabs current="/" />
       <DiscoveryProvider>
         <DiscoveryControls
           initialQuery={q}
@@ -71,7 +77,12 @@ export default async function DiscoveryPage(props: PageProps<"/">) {
           categoryCounts={data?.category_counts ?? null}
           total={data ? data.total + suggested.length : null}
         />
-        {data?.suggestions && <Recommendations items={suggested} />}
+        {/* Suggestions belong to the same answer as the list: they dim with it while a change loads. */}
+        {data?.suggestions && (
+          <ResultsRegion>
+            <Recommendations items={suggested} />
+          </ResultsRegion>
+        )}
         {data && filtered && (
           <TrackSearch
             signature={query.replace(/(^|&)page=\d+/, "")}
@@ -91,7 +102,7 @@ export default async function DiscoveryPage(props: PageProps<"/">) {
                 "Kết quả"
               )}
             </h2>
-            {data && data.total > 0 && <span className="text-[13px] text-ink-3">{order}</span>}
+            <ResultsStatus order={data && data.total > 0 ? order : null} />
           </div>
           <ResultsRegion>
             {failed && (

@@ -103,34 +103,51 @@ def authenticate(db: Session, email: str, password: str) -> User:
     return user
 
 
-def start_session(db: Session, user: User, user_agent: str | None) -> str:
+def _lifetimes(realm: str) -> tuple[timedelta, timedelta | None]:
+    """(idle lifetime, absolute lifetime) of a session. Staff sessions are short and capped; site sessions slide."""
+    s = get_settings()
+    if realm == "staff":
+        return timedelta(hours=s.staff_session_idle_hours), timedelta(hours=s.staff_session_max_hours)
+    return timedelta(days=s.session_ttl_days), None
+
+
+def start_session(db: Session, user: User, user_agent: str | None, realm: str = "user") -> str:
     token = new_token()
     db.add(
         UserSession(
             token_hash=token_hash(token),
             user_id=user.id,
             user_agent=(user_agent or "")[:300],
-            expires_at=utcnow() + timedelta(days=get_settings().session_ttl_days),
+            expires_at=utcnow() + _lifetimes(realm)[0],
+            realm=realm,
         )
     )
     return token
 
 
-def end_session(db: Session, token: str) -> None:
-    db.execute(delete(UserSession).where(UserSession.token_hash == token_hash(token)))
+def end_session(db: Session, token: str, realm: str = "user") -> None:
+    """Ends that one session, and only if it belongs to the realm whose cookie carried it."""
+    db.execute(delete(UserSession).where(UserSession.token_hash == token_hash(token), UserSession.realm == realm))
 
 
-def user_for_session(db: Session, token: str) -> User | None:
-    sess = db.get(UserSession, token_hash(token))
+def user_for_session(db: Session, token: str, realm: str = "user") -> User | None:
+    """The account behind a live session of this realm. A token of the other realm is not a session here."""
+    # One query for the session and its account: every signed-in request pays this round trip.
+    row = db.execute(
+        select(UserSession, User)
+        .join(User, User.id == UserSession.user_id)
+        .where(UserSession.token_hash == token_hash(token), UserSession.realm == realm)
+    ).first()
     now = utcnow()
-    if sess is None or sess.expires_at < now:
+    if row is None or row[0].expires_at < now:
         return None
+    sess, user = row
+    idle, cap = _lifetimes(realm)
     if now - sess.last_seen_at > timedelta(minutes=10):
         sess.last_seen_at = now
-        sess.expires_at = now + timedelta(days=get_settings().session_ttl_days)
+        sess.expires_at = now + idle if cap is None else min(now + idle, sess.created_at + cap)
         db.commit()
-    user = db.get(User, sess.user_id)
-    return user if user and user.status == "active" else None
+    return user if user.status == "active" else None
 
 
 def issue_token(db: Session, user: User, purpose: str, payload: dict | None = None) -> str:
@@ -160,6 +177,22 @@ def consume_token(db: Session, token: str, purpose: str) -> AuthToken:
         raise AppError(400, "invalid_token", "Liên kết không hợp lệ hoặc đã hết hạn.")
     row.used_at = utcnow()
     return row
+
+
+def mail_available() -> bool:
+    """Whether a queued message reaches anyone: an SMTP server is configured, or (outside production) it is written
+    to the log for the developer. In production without SMTP it is never delivered, so nothing may say it was sent."""
+    s = get_settings()
+    return bool(s.smtp_host) or s.env != "production"
+
+
+def require_mail() -> None:
+    """Refuse an action whose only result is an e-mail that cannot be delivered. Checked before any account lookup,
+    so the answer is the same for every address."""
+    if not mail_available():
+        raise AppError(
+            503, "email_unavailable", "CoNexus hiện chưa gửi được email, nên chưa thực hiện được thao tác này."
+        )
 
 
 def queue_email(db: Session, to: str, subject: str, body: str) -> None:
@@ -323,6 +356,8 @@ def delete_account(db: Session, user: User) -> None:
             data={"reason": "user_request"},
         )
     )
+    # Copies of the mail sent to this address (verification, password reset) go too.
+    db.execute(delete(EmailOutbox).where(EmailOutbox.to_address == user.email))
     db.delete(user)
 
 

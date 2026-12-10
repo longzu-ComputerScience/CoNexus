@@ -70,6 +70,14 @@ def token_hash(token: str) -> bytes:
     return hashlib.sha256(token.encode()).digest()
 
 
+def outreach_limit(user, normal: int, unconfirmed: int) -> int:
+    """Daily budget for an action that reaches other people or the moderators (invitations, join and connection
+    requests, submissions). While e-mail confirmation is not required, an account costs nothing to create, so one
+    whose address nobody has confirmed (by link, or by Google for its own addresses) gets the smaller budget. Every
+    feature stays available; only the volume one throwaway account can send is lower."""
+    return normal if user.email_verified_at is not None else unconfirmed
+
+
 def rate_limit(db: Session, key: str, *, limit: int, window_s: int) -> None:
     """Fixed-window counter in Postgres. Raises 429 when the window's budget is exhausted."""
     if not get_settings().rate_limits_enabled:

@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, type ReactNode } from "react";
 import useSWR, { SWRConfig, useSWRConfig, type SWRConfiguration } from "swr";
 
 import { ApiError, fetcher, isTransient } from "@/lib/api";
 import type { Me } from "@/lib/types";
+import { NavProgress } from "./nav-progress";
 import { ToastProvider } from "./toast";
 
 const ME = "/api/auth/me";
@@ -41,6 +42,10 @@ export function Providers({ children }: { children: ReactNode }) {
   return (
     <SWRConfig value={{ fetcher, revalidateOnFocus: false, dedupingInterval: 4000, onErrorRetry }}>
       <SessionScope />
+      {/* Reads the search params: its own boundary keeps pages from rendering on the client because of it. */}
+      <Suspense fallback={null}>
+        <NavProgress />
+      </Suspense>
       <ToastProvider>{children}</ToastProvider>
     </SWRConfig>
   );

@@ -829,6 +829,9 @@ def update_user(
         setattr(target, k, v)
     if data.get("status") == "suspended":
         db.execute(UserSession.__table__.delete().where(UserSession.user_id == target.id))
+    elif "role" in data:
+        # Portal access follows the role at sign-in; any role change ends the portal sessions, the site ones stay.
+        db.execute(UserSession.__table__.delete().where(UserSession.user_id == target.id, UserSession.realm == "staff"))
     audit(db, request, user, "user.updated", "user", str(target.id), data)
     db.commit()
     return {"ok": True}

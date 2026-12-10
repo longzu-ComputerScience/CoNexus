@@ -144,12 +144,15 @@ export function CompetitionCard({ c, priority, morph, children }: { c: Card; pri
         <div className="flex items-center gap-3">
           <DeadlineTile c={c} />
           <div className="min-w-0">
-            <StatusLabel status={c.status} />
+            <p className="flex items-center gap-2">
+              <StatusLabel status={c.status} />
+              {c.is_new && <span className="rounded-sm bg-brand-soft px-1.5 text-[12px] font-medium leading-5 text-brand-ink">Mới</span>}
+            </p>
             <p className="tabular mt-0.5 truncate text-[13px] text-ink-2"><DeadlineLine c={c} /></p>
           </div>
         </div>
         <h3 className="mt-3 line-clamp-3 text-[16px] font-semibold leading-snug text-ink">
-          <IntentLink href={href} className="card-link after:absolute after:inset-0 focus-visible:outline-none group-hover:underline decoration-1 underline-offset-4">
+          <IntentLink href={href} data-own-pending className="card-link after:absolute after:inset-0 focus-visible:outline-none group-hover:underline decoration-1 underline-offset-4">
             {c.title}
             <LinkPending wait="Đang mở cuộc thi…" />
           </IntentLink>

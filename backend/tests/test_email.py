@@ -148,3 +148,56 @@ def test_housekeeping_redacts_links_in_mail_sent_before_redaction(db):
     db.refresh(old)
     assert old.body_text == "Mở http://x/verify-email?token=[đã ẩn]&y=1 để xác nhận."
     assert housekeeping(db, {})["redacted_mail"] == 0  # idempotent
+
+
+def test_without_mail_delivery_nothing_claims_a_message_was_sent(app, make_user, anon, db, monkeypatch):
+    """Production with no SMTP server: a message would never arrive, so the actions whose only result is an e-mail
+    are refused (the same answer for every address), registration queues nothing, and the site is told."""
+    from fastapi.testclient import TestClient
+
+    user = make_user()
+    monkeypatch.setattr(get_settings(), "smtp_host", None)
+    monkeypatch.setattr(get_settings(), "env", "production")
+    assert anon.get("/api/auth/providers").json()["email"] is False
+
+    unknown = f"nobody-{uuid.uuid4().hex[:8]}@example.com"
+    for address in (user.email, unknown):
+        r = anon.post("/api/auth/forgot-password", json={"email": address})
+        assert r.status_code == 503 and r.json()["error"]["code"] == "email_unavailable"
+    assert [m for m in outbox_for(db, user.email) if "mật khẩu" in m.subject] == []
+
+    c = TestClient(app, headers={"X-Requested-With": "conexus"})
+    address = f"new-{uuid.uuid4().hex[:8]}@example.com"
+    r = c.post("/api/auth/register", json={"email": address, "password": "a-long-password-1", "display_name": "Mới"})
+    assert r.status_code == 201 and "dev_link" not in r.json()
+    assert outbox_for(db, address) == []
+    assert c.post("/api/auth/resend-verification").status_code == 503
+    assert c.post("/api/me/student-verification", json={"email": "mssv@st.ueh.edu.vn"}).status_code == 503
+
+
+def test_mail_copies_are_kept_a_week_and_go_with_the_account(make_user, db):
+    """A queued message holds an address (a student mailbox, too) and a link that expires within two days: the copy
+    is removed after a week, and at once when the account it was sent to is deleted."""
+    from datetime import timedelta
+
+    from conexus.db import utcnow
+    from conexus.services.accounts import delete_account
+    from conexus.tasks import MAIL_KEEP_DAYS, housekeeping
+
+    tag = uuid.uuid4().hex[:8]
+    old = EmailOutbox(to_address=f"mssv-{tag}@st.example.edu.vn", subject="Cũ", body_text="x", status="sent")
+    old.created_at = utcnow() - timedelta(days=MAIL_KEEP_DAYS, hours=1)
+    recent = EmailOutbox(to_address=f"recent-{tag}@example.com", subject="Mới", body_text="x", status="sent")
+    db.add_all([old, recent])
+    db.commit()
+    assert housekeeping(db, {})["old_mail"] >= 1
+    assert outbox_for(db, old.to_address) == [] and len(outbox_for(db, recent.to_address)) == 1
+
+    user = make_user()
+    db.add(EmailOutbox(to_address=user.email, subject="Xác nhận", body_text="x", status="sent"))
+    db.commit()
+    from conexus.models import User
+
+    delete_account(db, db.get(User, uuid.UUID(user.user["id"])))
+    db.commit()
+    assert outbox_for(db, user.email) == []

@@ -25,6 +25,24 @@ export function useMe() {
   };
 }
 
+/** The account must still confirm its e-mail before invitations, the teammate pool and submissions. */
+export function verificationPending(me: Me | null | undefined): boolean {
+  return Boolean(me?.verification_required && !me.email_verified);
+}
+
+/** What the server can do for signing in: Google, and e-mail delivery (password reset, verification links). */
+export function useProviders(): { google: boolean; email: boolean } | undefined {
+  return useSWR<{ google: boolean; email: boolean }>("/api/auth/providers", fetcher, { revalidateOnFocus: false }).data;
+}
+
+/**
+ * False only when the server says e-mail cannot be delivered (production without a mail server): then nothing may
+ * offer to send a link or say one was sent. Unknown (loading, failed) is not false: the server still refuses.
+ */
+export function useMailAvailable(): boolean {
+  return useProviders()?.email !== false;
+}
+
 export function hasRole(me: Me | null | undefined, role: Me["role"]): boolean {
   const rank = { student: 0, organizer: 1, moderator: 2, admin: 3 } as const;
   return Boolean(me) && rank[me!.role] >= rank[role];

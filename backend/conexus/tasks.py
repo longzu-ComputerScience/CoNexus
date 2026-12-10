@@ -70,6 +70,9 @@ def deadline_reminders(db: Session, payload: dict) -> dict:
     return {"sent": sent}
 
 
+MAIL_KEEP_DAYS = 7
+
+
 @jobs.handler("housekeeping")
 def housekeeping(db: Session, payload: dict) -> dict:
     now = utcnow()
@@ -90,6 +93,8 @@ def housekeeping(db: Session, payload: dict) -> dict:
         )
     ).rowcount
     hb = db.execute(delete(WorkerHeartbeat).where(WorkerHeartbeat.last_seen_at < now - timedelta(days=7))).rowcount
+    # Every link a message carries expires within two days; after a week the copy (address, subject, body) has no use.
+    mail = db.execute(delete(EmailOutbox).where(EmailOutbox.created_at < now - timedelta(days=MAIL_KEEP_DAYS))).rowcount
     # Messages delivered before links were redacted on delivery.
     m = db.execute(
         update(EmailOutbox)
@@ -107,6 +112,7 @@ def housekeeping(db: Session, payload: dict) -> dict:
         "old_analytics_events": ev,
         "old_heartbeats": hb,
         "redacted_mail": m,
+        "old_mail": mail,
     }
 
 

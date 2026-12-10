@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 import type { CompetitionDetail } from "../src/lib/types";
-import { api, apiLogin } from "./helpers";
+import { api, apiLogin, staffLogin } from "./helpers";
 
 const startup = "/competitions/startup-challenge-2027";
 
@@ -31,7 +31,7 @@ test("key facts are visible and eligibility starts with the decision", async ({ 
 });
 
 test("an open condition keeps the verdict at 'not enough information' with the profile action in view", async ({ page, request }) => {
-  await apiLogin(request, "admin@example.com");
+  await staffLogin(request, "admin@example.com");
   await apiLogin(page.request, "minhanh@example.com");
   const c = await api<CompetitionDetail>(request, "GET", `/api${startup}`);
   const endpoint = `/api/admin/competitions/${c.id}`;

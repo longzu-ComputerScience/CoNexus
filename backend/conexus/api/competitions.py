@@ -7,11 +7,12 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, Header, Query, Response
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import select
+from sqlalchemy import case, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from conexus.api.deps import ROLE_RANK, current_user, optional_user, verified_user
+from conexus.api.deps import current_user, optional_staff, optional_user, verification_pending, verified_user
+from conexus.competitions.status import ACTIVE_STATUSES, local_now, status_sql
 from conexus.competitions.views import card, counts, detail, poster_version, provenance
 from conexus.db import get_db
 from conexus.errors import AppError, not_found
@@ -33,7 +34,7 @@ from conexus.models import (
 from conexus.models.community import INTEREST_STATUSES
 from conexus.models.competitions import DISPLAYABLE_IMAGE_RIGHTS
 from conexus.search.retrieval import Filters, category_counts, search
-from conexus.security import rate_limit
+from conexus.security import outreach_limit, rate_limit
 from conexus.services import teams as team_svc
 from conexus.services.privacy import can_view_profile, is_blocked
 from conexus.skills.profile import summarize
@@ -42,14 +43,14 @@ from conexus.skills.taxonomy import load_taxonomy
 router = APIRouter(prefix="/api", tags=["competitions"])
 
 
-def get_competition(db: Session, slug: str, viewer: User | None = None) -> Competition:
+def get_competition(db: Session, slug: str, viewer: User | None = None, staff: User | None = None) -> Competition:
+    """A public competition, or an unpublished one for its organizer (site session) or a staff member previewing it
+    (the admin portal's session, passed only by read endpoints)."""
     c = db.scalar(select(Competition).where(Competition.slug == slug))
     if c is None:
         raise not_found("Không tìm thấy cuộc thi")
     if c.publication_state not in ("published", "disputed"):
-        privileged = viewer is not None and (
-            ROLE_RANK[viewer.role] >= ROLE_RANK["moderator"] or c.managed_by_user_id == viewer.id
-        )
+        privileged = staff is not None or (viewer is not None and c.managed_by_user_id == viewer.id)
         if not privileged:
             raise not_found("Không tìm thấy cuộc thi")
     return c
@@ -159,18 +160,32 @@ def list_competitions(
 
 @router.get("/competitions/{slug}")
 def get_detail(
-    slug: str, compact: bool = False, db: Session = Depends(get_db), viewer: User | None = Depends(optional_user)
+    slug: str,
+    compact: bool = False,
+    db: Session = Depends(get_db),
+    viewer: User | None = Depends(optional_user),
+    staff: User | None = Depends(optional_staff),
 ):
-    c = get_competition(db, slug, viewer)
+    c = get_competition(db, slug, viewer, staff)
     out = detail(db, c, compact=compact, viewer_id=viewer.id if viewer else None)
     if viewer:
-        interest = db.get(CompetitionInterest, (viewer.id, c.id))
-        watch = db.get(Watch, (viewer.id, c.id))
-        my_team = db.scalar(
-            select(Team)
-            .join(TeamMember, TeamMember.team_id == Team.id)
-            .where(TeamMember.user_id == viewer.id, TeamMember.competition_id == c.id, TeamMember.status == "active")
-        )
+        # The viewer's interest, watch and team here, in one statement (each statement is a database round trip).
+        watching = select(Watch.user_id).where(Watch.user_id == viewer.id, Watch.competition_id == c.id).exists()
+        interest, my_team, watched = db.execute(
+            select(CompetitionInterest, Team, watching)
+            .select_from(User)
+            .outerjoin(
+                CompetitionInterest,
+                (CompetitionInterest.user_id == User.id) & (CompetitionInterest.competition_id == c.id),
+            )
+            .outerjoin(
+                TeamMember,
+                (TeamMember.user_id == User.id) & (TeamMember.competition_id == c.id) & (TeamMember.status == "active"),
+            )
+            .outerjoin(Team, Team.id == TeamMember.team_id)
+            .where(User.id == viewer.id)
+            .limit(1)
+        ).one()
         out["me"] = {
             "interest": {
                 "status": interest.status,
@@ -180,7 +195,7 @@ def get_detail(
             }
             if interest
             else None,
-            "watching": watch is not None,
+            "watching": bool(watched),
             "team": {"id": str(my_team.id), "name": my_team.name, "slug": my_team.slug} if my_team else None,
         }
     return out
@@ -231,19 +246,24 @@ def role_plan(
     size: int | None = Query(default=None, ge=1, le=20),
     db: Session = Depends(get_db),
     viewer: User | None = Depends(optional_user),
+    staff: User | None = Depends(optional_staff),
 ):
     """Roles for a team on one of the listed topics, the viewer's own topic, or none (the general plan)."""
-    c = get_competition(db, slug, viewer)
+    c = get_competition(db, slug, viewer, staff)
     if size and c.team_max and size > c.team_max:
         size = c.team_max
     return plan_json(db, c, resolve_topic(c, topic, custom), size)
 
 
 @router.get("/competitions/{slug}/provenance")
-def get_provenance(slug: str, db: Session = Depends(get_db), viewer: User | None = Depends(optional_user)):
-    c = get_competition(db, slug, viewer)
-    full = viewer is not None and ROLE_RANK[viewer.role] >= ROLE_RANK["moderator"]
-    return {"fields": provenance(db, c, include_candidates=full)}
+def get_provenance(
+    slug: str,
+    db: Session = Depends(get_db),
+    viewer: User | None = Depends(optional_user),
+    staff: User | None = Depends(optional_staff),
+):
+    c = get_competition(db, slug, viewer, staff)
+    return {"fields": provenance(db, c, include_candidates=staff is not None)}
 
 
 @router.get("/competitions/{slug}/eligibility")
@@ -355,7 +375,7 @@ class InterestIn(BaseModel):
 @router.put("/competitions/{slug}/interest")
 def set_interest(slug: str, body: InterestIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     c = get_competition(db, slug, user)
-    if body.visible_in_pool and user.email_verified_at is None:
+    if body.visible_in_pool and verification_pending(user):
         raise AppError(403, "email_unverified", "Xác nhận email để xuất hiện trong danh sách tìm đội.")
     visible = body.visible_in_pool and body.status in ("seeking_team", "open_to_invites")
     db.execute(
@@ -421,13 +441,26 @@ def unwatch(slug: str, user: User = Depends(current_user), db: Session = Depends
 
 @router.get("/me/watchlist")
 def watchlist(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    rows = db.scalars(
-        select(Competition)
+    """The competitions this person follows that they may still see: public ones, or ones they manage. A competition
+    taken down keeps the watch (it comes back if it is published again) but is not listed. Those that can still be
+    entered come first by deadline, then the rest, most recent first."""
+    st = status_sql(local_now().date())
+    active = st.in_(ACTIVE_STATUSES)
+    rows = db.execute(
+        select(Competition, st)
         .join(Watch, Watch.competition_id == Competition.id)
-        .where(Watch.user_id == user.id)
-        .order_by(Competition.registration_deadline_on.asc().nulls_last())
-    )
-    return {"items": [card(c) for c in rows]}
+        .where(
+            Watch.user_id == user.id,
+            Competition.publication_state.in_(("published", "disputed")) | (Competition.managed_by_user_id == user.id),
+        )
+        .order_by(
+            active.desc(),
+            case((active, Competition.registration_deadline_on), else_=None).asc().nulls_last(),
+            func.coalesce(Competition.event_ends_on, Competition.registration_deadline_on).desc().nulls_last(),
+            Competition.id,
+        )
+    ).all()
+    return {"items": [card(c, status=s) for c, s in rows]}
 
 
 @router.get("/me/interests")
@@ -488,7 +521,7 @@ class SubmissionIn(BaseModel):
 
 @router.post("/submissions", status_code=202)
 def submit(body: SubmissionIn, user: User = Depends(verified_user), db: Session = Depends(get_db)):
-    rate_limit(db, f"submit:{user.id}", limit=15, window_s=86400)
+    rate_limit(db, f"submit:{user.id}", limit=outreach_limit(user, 15, 5), window_s=86400)
     if bool(body.url) == bool(body.text):
         raise AppError(422, "invalid_submission", "Gửi một liên kết hoặc nội dung thông báo.")
     if body.url:

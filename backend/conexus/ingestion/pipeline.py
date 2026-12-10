@@ -165,6 +165,13 @@ def publication_risks(comp: Competition, db: Session | None = None) -> list[str]
     return risks
 
 
+def _past_old_edition(comp: Competition) -> bool:
+    from conexus.competitions.status import ACTIVE_STATUSES, status_of
+
+    old = comp.edition_year is not None and comp.edition_year < local_now().year - 1
+    return old and status_of(comp) not in ACTIVE_STATUSES
+
+
 def decide_publication(
     comp: Competition, reliability: str, cls_score: float, conflicts: list[str], *, link_from_reading: bool = False
 ) -> None:
@@ -186,6 +193,12 @@ def decide_publication(
         comp.registration_deadline_on is not None or (link and comp.event_ends_on is not None)
     )
     trusted = reliability in ("official", "semi_official", "aggregator")
+    if has_core and trusted and cls_score >= 6.0 and _past_old_edition(comp):
+        # A clear fact, not a judgement call: an edition from years ago that is over has nothing to offer a student
+        # today. Measured on the catalog (2026-12-10): every published competition this matches was a 2016-2018
+        # edition that had ended. It waits for a moderator instead of being published.
+        comp.publication_state = "review"
+        return
     if has_core and trusted and cls_score >= 6.0:
         policy = get_settings().publication_policy
         risks = [r for r in publication_risks(comp) if r in HOLDING_RISKS] if policy != "baseline" else []

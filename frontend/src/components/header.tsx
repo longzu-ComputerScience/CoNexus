@@ -9,13 +9,13 @@ import { useState } from "react";
 import useSWR from "swr";
 
 import { apiSend, fetcher } from "@/lib/api";
-import { hasRole, useMe } from "@/lib/auth";
+import { hasRole, useMailAvailable, useMe, verificationPending } from "@/lib/auth";
 import { Logo } from "./brand";
 import { useToast } from "./toast";
 import { Avatar, ButtonLink } from "./ui";
 
 const NAV = [
-  { href: "/", label: "Cuộc thi", match: (p: string) => p === "/" || p.startsWith("/competitions") },
+  { href: "/", label: "Cuộc thi", match: (p: string) => p === "/" || p.startsWith("/competitions") || p.startsWith("/watching") },
   { href: "/me/teams", label: "Đội của tôi", match: (p: string) => p.startsWith("/me/teams") || p.startsWith("/teams") },
   { href: "/me/skills", label: "Hồ sơ năng lực", match: (p: string) => p.startsWith("/me/skills") },
   { href: "/assistant", label: "Trợ lý", match: (p: string) => p.startsWith("/assistant") },
@@ -184,7 +184,7 @@ export function Header() {
           )}
         </nav>
       )}
-      {loggedIn && me && !me.email_verified && <VerifyBanner />}
+      {loggedIn && verificationPending(me) && <VerifyBanner />}
     </header>
   );
 }
@@ -201,6 +201,7 @@ function MenuLink({ href, icon: Icon, children }: { href: string; icon: typeof U
 
 function VerifyBanner() {
   const toast = useToast();
+  const mail = useMailAvailable();
   const [sent, setSent] = useState(false);
   async function resend() {
     try {
@@ -216,7 +217,9 @@ function VerifyBanner() {
     <div className="border-t border-line bg-accent-soft">
       <p className="mx-auto max-w-6xl px-4 py-2 text-[13px] text-ink-2 sm:px-6">
         Xác nhận email để gửi lời mời, tham gia danh sách tìm đội và gửi thông tin cuộc thi.{" "}
-        {sent ? (
+        {!mail ? (
+          <span className="text-ink-3">Email xác nhận tạm thời chưa gửi được.</span>
+        ) : sent ? (
           <span className="text-ink-3">Đã gửi. Kiểm tra hộp thư của bạn.</span>
         ) : (
           <button onClick={resend} className="link">Gửi lại email xác nhận</button>

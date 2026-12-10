@@ -6,7 +6,7 @@ from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from conexus.api.deps import audit, client_key, current_user, optional_user
+from conexus.api.deps import ROLE_RANK, STAFF, audit, client_key, current_user, optional_staff, optional_user
 from conexus.config import get_settings
 from conexus.db import get_db, utcnow
 from conexus.errors import AppError
@@ -16,6 +16,8 @@ from conexus.services import accounts
 from conexus.services import google_signin as google
 
 router = APIRouter(prefix="/api/auth", tags=["auth"])
+# The admin portal's own sign-in: a separate session realm and cookie on the same accounts (see UserSession.realm).
+staff_router = APIRouter(prefix="/api/admin/auth", tags=["admin"])
 
 
 class RegisterIn(BaseModel):
@@ -49,6 +51,8 @@ def me_payload(db: Session, user: User) -> dict:
         "email": user.email,
         "role": user.role,
         "email_verified": user.email_verified_at is not None,
+        # Whether the unconfirmed e-mail currently blocks anything (off while e-mail delivery is not live).
+        "verification_required": get_settings().email_verification_required,
         "onboarded": user.onboarded_at is not None,
         "has_password": user.password_hash is not None,
         "handle": prof.handle if prof else None,
@@ -62,6 +66,19 @@ def _set_cookie(response: Response, token: str) -> None:
         s.session_cookie_name,
         token,
         max_age=s.session_ttl_days * 86400,
+        httponly=True,
+        secure=s.cookie_secure,
+        samesite="lax",
+        path="/",
+    )
+
+
+def _set_staff_cookie(response: Response, token: str) -> None:
+    s = get_settings()
+    response.set_cookie(
+        s.staff_session_cookie_name,
+        token,
+        max_age=s.staff_session_max_hours * 3600,
         httponly=True,
         secure=s.cookie_secure,
         samesite="lax",
@@ -83,13 +100,14 @@ def register(
 ):
     rate_limit(db, f"register:{client_key(request)}", limit=10, window_s=3600)
     user = accounts.create_user(db, email=body.email, password=body.password, display_name=body.display_name)
-    link = accounts.send_verification(db, user)
+    # Without e-mail delivery a verification message would only fail; the account works fully meanwhile.
+    link = accounts.send_verification(db, user) if accounts.mail_available() else None
     token = accounts.start_session(db, user, request.headers.get("user-agent"))
     audit(db, request, user, "account.registered", "user", str(user.id))
     db.commit()
     accounts.deliver_mail_after_response(db, background)
     _set_cookie(response, token)
-    return {"user": me_payload(db, user), **_dev(link)}
+    return {"user": me_payload(db, user), **(_dev(link) if link else {})}
 
 
 @router.post("/login")
@@ -136,6 +154,7 @@ def resend(
 ):
     if user.email_verified_at:
         return {"ok": True, "already_verified": True}
+    accounts.require_mail()
     rate_limit(db, f"resend:{user.id}", limit=3, window_s=3600)
     link = accounts.send_verification(db, user)
     db.commit()
@@ -146,6 +165,7 @@ def resend(
 @router.post("/forgot-password")
 def forgot(body: ForgotIn, request: Request, background: BackgroundTasks, db: Session = Depends(get_db)):
     rate_limit(db, f"forgot:{client_key(request)}", limit=5, window_s=3600)
+    accounts.require_mail()
     link = accounts.send_password_reset(db, body.email)
     db.commit()
     accounts.deliver_mail_after_response(db, background)
@@ -163,8 +183,9 @@ def reset(body: ResetIn, db: Session = Depends(get_db)):
 # ------------------------------------------------------------------------------------------ sign in with Google
 @router.get("/providers")
 def providers():
-    """Which sign-in options to offer; only whether each is configured, never any of its settings."""
-    return {"google": google.configured()}
+    """Which sign-in options to offer, and whether e-mail (password reset, verification) can be delivered: only
+    whether each is configured, never any of its settings."""
+    return {"google": google.configured(), "email": accounts.mail_available()}
 
 
 def _web(path: str) -> str:
@@ -286,3 +307,46 @@ def unlink_google(
     db.commit()
     response.status_code = 204
     return response
+
+
+# ------------------------------------------------------------------------------------------ admin portal sign-in
+@staff_router.post("/login")
+def staff_login(body: LoginIn, request: Request, response: Response, db: Session = Depends(get_db)):
+    """Signs in to the admin portal only. The role is checked before any session exists, so a non-staff account gets
+    no session at all, and the site session in the same browser is left as it is."""
+    rate_limit(db, f"staff-login:{client_key(request)}", limit=10, window_s=900)
+    rate_limit(db, f"staff-login-email:{body.email.lower()}", limit=5, window_s=900)
+    user = accounts.authenticate(db, body.email, body.password)
+    if ROLE_RANK[user.role] < ROLE_RANK[STAFF]:
+        audit(db, request, user, "staff.login_denied", "user", str(user.id))
+        db.commit()
+        raise AppError(
+            403, "not_staff", "Tài khoản này không có quyền quản trị. Quyền kiểm duyệt do quản trị viên cấp."
+        )
+    # A fresh token on every sign-in; an earlier portal session in this browser ends (no fixation, no stacking).
+    old = request.cookies.get(get_settings().staff_session_cookie_name)
+    if old:
+        accounts.end_session(db, old, realm="staff")
+    token = accounts.start_session(db, user, request.headers.get("user-agent"), realm="staff")
+    audit(db, request, user, "staff.login", "user", str(user.id))
+    db.commit()
+    _set_staff_cookie(response, token)
+    return {"user": me_payload(db, user)}
+
+
+@staff_router.post("/logout", status_code=204)
+def staff_logout(request: Request, response: Response, db: Session = Depends(get_db)):
+    token = request.cookies.get(get_settings().staff_session_cookie_name)
+    if token:
+        accounts.end_session(db, token, realm="staff")
+        db.commit()
+    response.delete_cookie(get_settings().staff_session_cookie_name, path="/")
+    response.status_code = 204
+    return response
+
+
+@staff_router.get("/me")
+def staff_me(staff: User | None = Depends(optional_staff), db: Session = Depends(get_db)):
+    if staff is None:
+        raise AppError(401, "unauthorized", "Chưa đăng nhập trang quản trị.")
+    return {"user": me_payload(db, staff)}

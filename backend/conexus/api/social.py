@@ -18,7 +18,7 @@ from conexus.errors import AppError, conflict, not_found
 from conexus.models import Block, Connection, Notification, Profile, Project, Report, User
 from conexus.models.community import REPORT_TARGETS
 from conexus.notify import notify
-from conexus.security import rate_limit
+from conexus.security import outreach_limit, rate_limit
 from conexus.services.privacy import can_view_contact, can_view_profile, connected, is_blocked
 from conexus.skills.profile import build_graph, evidence_payload, skill_payload, summarize
 
@@ -105,7 +105,7 @@ class ConnectIn(BaseModel):
 
 @router.post("/connections", status_code=201)
 def request_connection(body: ConnectIn, user: User = Depends(verified_user), db: Session = Depends(get_db)):
-    rate_limit(db, f"connect:{user.id}", limit=30, window_s=86400)
+    rate_limit(db, f"connect:{user.id}", limit=outreach_limit(user, 30, 10), window_s=86400)
     if body.user_id == user.id:
         raise AppError(422, "invalid_target", "Không thể kết nối với chính mình.")
     prof = db.get(Profile, body.user_id)

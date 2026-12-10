@@ -10,7 +10,6 @@ import type { ReactNode } from "react";
 import useSWR, { useSWRConfig } from "swr";
 
 import { Logo } from "@/components/brand";
-import { ButtonLink } from "@/components/ui";
 import { apiSend } from "@/lib/api";
 import type { Me } from "@/lib/types";
 
@@ -28,6 +27,9 @@ const NAV: { href: string; label: string; icon: typeof Gauge; adminOnly?: boolea
   { href: "/admin/audit", label: "Nhật ký", icon: History, adminOnly: true },
 ];
 
+/** SWR keys of the admin portal's data, owned by the staff session rather than the site's. */
+export const isAdminKey = (key: unknown) => typeof key === "string" && key.startsWith("/api/admin/");
+
 export function AdminShell({ me, children }: { me: Me; children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -36,8 +38,9 @@ export function AdminShell({ me, children }: { me: Me; children: ReactNode }) {
   const items = NAV.filter((n) => !n.adminOnly || me.role === "admin");
 
   async function logout() {
-    await apiSend("POST", "/api/auth/logout").catch(() => undefined);
-    await mutate(() => true, undefined, { revalidate: false });
+    await apiSend("POST", "/api/admin/auth/logout").catch(() => undefined);
+    // Only the portal's cached data belongs to this staff session; the site's (its own session) stays.
+    await mutate(isAdminKey, undefined, { revalidate: false });
     router.replace("/admin/login");
     router.refresh();
   }
@@ -91,22 +94,6 @@ export function AdminShell({ me, children }: { me: Me; children: ReactNode }) {
         </div>
         {children}
       </main>
-    </div>
-  );
-}
-
-export function Forbidden({ email }: { email: string }) {
-  return (
-    <div className="max-w-md text-center">
-      <p className="text-[13px] font-medium text-ink-3">403</p>
-      <h1 className="mt-1 text-[22px] font-semibold tracking-tight">Không có quyền truy cập</h1>
-      <p className="mt-2 text-[15px] text-ink-2">
-        Tài khoản {email} không có quyền vào khu vực quản trị. Nếu bạn cần quyền kiểm duyệt, hãy liên hệ quản trị viên.
-      </p>
-      <div className="mt-5 flex justify-center gap-2">
-        <ButtonLink href="/" variant="secondary">Về trang CoNexus</ButtonLink>
-        <ButtonLink href="/admin/login" variant="ghost">Đăng nhập tài khoản khác</ButtonLink>
-      </div>
     </div>
   );
 }
