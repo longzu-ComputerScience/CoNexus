@@ -210,3 +210,36 @@ def test_granting_and_revoking_a_source_policy_updates_existing_candidates(make_
     db.expire_all()
     c = db.get(Competition, comp.id)
     assert (c.image_rights, c.image_rights_basis) == ("unreviewed", None)
+
+
+def test_editing_only_the_description_keeps_the_rendered_poster(make_user, anon, competition, monkeypatch):  # noqa: F811
+    mod = make_user("Kiểm duyệt", role="moderator")
+    with session_factory()() as db:
+        comp_id = db.scalar(select(Competition.id).where(Competition.slug == competition))
+    image = {"url": "https://organizer.example.org/same.png", "alt": "Poster", "rights": "permission_granted"}
+    assert mod.patch(f"/api/admin/competitions/{comp_id}", json={"image": image}).status_code == 200
+    monkeypatch.setattr(posters, "fetch", lambda url: (200, "image/png", _png(900, 1200)))
+    with session_factory()() as db:
+        job = db.scalar(select(Job).where(Job.dedupe_key == f"poster:{comp_id}", Job.status == "queued"))
+        posters.render_job(db, job.payload)
+        job.status = "succeeded"
+        db.commit()
+
+    # Same picture, better description: the copies stay and nothing is queued to fetch it again.
+    assert (
+        mod.patch(
+            f"/api/admin/competitions/{comp_id}", json={"image": {**image, "alt": "Poster chính thức"}}
+        ).status_code
+        == 200
+    )
+    with session_factory()() as db:
+        assert db.scalar(select(Job).where(Job.dedupe_key == f"poster:{comp_id}", Job.status == "queued")) is None
+        assert db.scalar(select(PosterRendition.size).where(PosterRendition.competition_id == comp_id).limit(1))
+
+    # A different picture: the old copies go at once and the new one is queued.
+    image2 = {**image, "url": "https://organizer.example.org/other.png"}
+    assert mod.patch(f"/api/admin/competitions/{comp_id}", json={"image": image2}).status_code == 200
+    with session_factory()() as db:
+        assert db.scalar(select(PosterRendition.size).where(PosterRendition.competition_id == comp_id).limit(1)) is None
+        job = db.scalar(select(Job).where(Job.dedupe_key == f"poster:{comp_id}", Job.status == "queued"))
+        assert job is not None and job.payload["url"] == image2["url"]
