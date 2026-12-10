@@ -21,7 +21,7 @@ type Priority = keyof typeof PRIORITY;
 
 type ReviewItem = {
   id: string; kind: string; status: string; summary: string; created_at: string; priority: Priority;
-  payload: { candidates?: { competition_id: string; title: string; score: number; features: Record<string, unknown> }[]; field?: string; current?: unknown; proposed?: unknown; url?: string; reason?: string; cues?: string[] };
+  payload: { candidates?: { competition_id: string; title: string | null; score?: number; features?: Record<string, unknown> }[]; field?: string; current?: unknown; proposed?: unknown; url?: string; reason?: string; cues?: string[] };
   document: { id: string; url: string; title: string | null; classification: string; source: string | null; extraction: { fields?: Record<string, { value: unknown; evidence: string | null; confidence: number }> } } | null;
   competition: { id: string; slug: string; title: string } | null;
 };
@@ -138,9 +138,10 @@ function ReviewCard({ item, onDone }: { item: ReviewItem; onDone: () => void }) 
             {!item.payload.candidates?.length && <p className="text-[13px] text-ink-3">Không còn cuộc thi nào để so sánh (có thể đã bị gộp hoặc xóa). Chọn “Là cuộc thi khác” hoặc bỏ qua.</p>}
             {(item.payload.candidates ?? []).map((c) => (
               <div key={c.competition_id} className="rounded-md border border-line px-3 py-2 text-[13px]">
-                <p className="text-[12px] font-medium text-ink-3">Cuộc thi đã có · điểm giống {c.score}</p>
-                <p className="mt-0.5 font-medium">{c.title}</p>
-                <p className="text-[12px] text-ink-3">{Object.entries(c.features).map(([k, v]) => `${k}: ${v}`).join(" · ")}</p>
+                {/* A page linked from a competition's own record names that competition without a similarity score. */}
+                <p className="text-[12px] font-medium text-ink-3">Cuộc thi đã có{c.score != null && ` · điểm giống ${c.score}`}</p>
+                <p className="mt-0.5 font-medium">{c.title ?? c.competition_id}</p>
+                {c.features && <p className="text-[12px] text-ink-3">{Object.entries(c.features).map(([k, v]) => `${k}: ${v}`).join(" · ")}</p>}
                 <Button className="mt-2" size="sm" variant="secondary" onClick={() => resolve({ action: "attach", competition_id: c.competition_id }, "Đã gắn tài liệu vào cuộc thi.")}>Cùng cuộc thi này</Button>
               </div>
             ))}
