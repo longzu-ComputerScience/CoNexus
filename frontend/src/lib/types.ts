@@ -32,6 +32,8 @@ export type CompetitionCard = {
   status: CompetitionStatus;
   team_min: number | null;
   team_max: number | null;
+  /** One person may also enter alone although a team needs team_min (>= 3) people. */
+  solo_allowed?: boolean;
   fee_vnd: number | null;
   prize_total_vnd: number | null;
   geographic_scope: string;

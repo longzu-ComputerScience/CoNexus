@@ -120,6 +120,7 @@ def team_payload(db: Session, team: Team, viewer: User | None) -> dict:
             team_min=comp.team_min,
             team_max=comp.team_max,
             cross_university=comp.cross_university,
+            solo_allowed=bool(comp.solo_allowed),
             disputed=disputed,
         ).as_json()
         # The viewer's own result, shown only to them: the team verdict counts members without naming them.
@@ -745,6 +746,7 @@ def composer_evaluate(
         team_min=comp.team_min,
         team_max=comp.team_max,
         cross_university=comp.cross_university,
+        solo_allowed=bool(comp.solo_allowed),
         disputed=is_disputed(db, comp.id),
     )
     return {

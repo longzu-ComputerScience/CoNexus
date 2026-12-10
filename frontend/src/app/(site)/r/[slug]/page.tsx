@@ -31,7 +31,7 @@ export default async function RecruitmentPage(props: PageProps<"/r/[slug]">) {
     <div className="mx-auto max-w-2xl px-4 pb-16 pt-10">
       <p className="text-[13px] text-ink-3">Tuyển thành viên cho</p>
       <Link href={`/competitions/${t.competition.slug}`} className="text-[15px] font-medium text-brand-ink hover:underline">{t.competition.title}</Link>
-      <p className="tabular text-[13px] text-ink-3">Hạn đăng ký {formatDeadline(t.competition.deadline)}{teamSize(t.competition.team_min, t.competition.team_max) ? ` · ${teamSize(t.competition.team_min, t.competition.team_max)}` : ""}</p>
+      <p className="tabular text-[13px] text-ink-3">Hạn đăng ký {formatDeadline(t.competition.deadline)}{teamSize(t.competition.team_min, t.competition.team_max, t.competition.solo_allowed) ? ` · ${teamSize(t.competition.team_min, t.competition.team_max, t.competition.solo_allowed)}` : ""}</p>
       <h1 className="mt-5 text-[30px] font-semibold tracking-tight">{t.name}</h1>
       <p className="mt-1 text-sm text-ink-2">{t.members.length}/{t.max_members} thành viên · {open ? "đang tuyển" : "đã đủ người hoặc đóng tuyển"}</p>
       {t.idea && <p className="mt-5 whitespace-pre-line text-[15px] leading-relaxed">{t.idea}</p>}

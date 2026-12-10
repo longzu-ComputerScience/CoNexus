@@ -23,7 +23,7 @@ export type Block =
   | { type: "teams"; slug: string; items: TeamItem[] }
   | { type: "coverage"; team_id: string; team: string; members: number; max_members: number; overall_coverage: number; roles: RoleCoverage[] }
   | { type: "recruitment_draft"; team_id: string; team: string; open_slots: number; priorities: { role: string; skills: string[] }[]; template: string; base?: string | null }
-  | { type: "competition_facts"; slug: string; title: string; organizer: string | null; deadline: string | null; mode: string; city: string | null; team_min: number | null; team_max: number | null; fee: string | null; prize: string | null; rounds: string[]; requirements: (string | null)[] };
+  | { type: "competition_facts"; slug: string; title: string; organizer: string | null; deadline: string | null; mode: string; city: string | null; team_min: number | null; team_max: number | null; solo_allowed?: boolean; fee: string | null; prize: string | null; rounds: string[]; requirements: (string | null)[] };
 
 export function Blocks({ blocks, answer }: { blocks: Block[]; answer: string | null }) {
   if (blocks.length === 0) return null;
@@ -203,7 +203,7 @@ function FactsView({ b }: { b: Extract<Block, { type: "competition_facts" }> }) 
   const rows: [string, string | null][] = [
     ["Hạn đăng ký", b.deadline ? formatDate(b.deadline) : null],
     ["Hình thức", [b.mode !== "unknown" && MODE_LABEL[b.mode], b.city].filter(Boolean).join(" · ") || null],
-    ["Quy mô đội", teamSize(b.team_min, b.team_max)],
+    ["Quy mô đội", teamSize(b.team_min, b.team_max, b.solo_allowed)],
     ["Lệ phí", b.fee],
     ["Giải thưởng", b.prize],
     ["Các vòng", b.rounds.length ? b.rounds.join(", ") : null],

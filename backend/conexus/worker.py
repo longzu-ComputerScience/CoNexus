@@ -19,6 +19,7 @@ from sqlalchemy.dialects.postgresql import insert
 import conexus.competitions.posters  # noqa: F401  (registers the poster rendition job)
 import conexus.ingestion.enrich  # noqa: F401  (registers the catalog enrichment job)
 import conexus.ingestion.pipeline  # noqa: F401  (registers ingestion job handlers)
+import conexus.ingestion.reread  # noqa: F401  (registers the field re-read jobs)
 import conexus.tasks  # noqa: F401  (registers remaining job handlers)
 from conexus import jobs
 from conexus.config import get_settings
@@ -54,6 +55,8 @@ def schedule(db) -> int:
     hour = now.strftime("%Y%m%d%H")
     n += jobs.enqueue_periodic(db, "reminders.deadlines", hour)
     n += jobs.enqueue_periodic(db, "housekeeping", hour)
+    # Daily and model-free: values an older version of a field's rule produced are read again with the current rule.
+    n += jobs.enqueue_periodic(db, "catalog.reread", now.strftime("%Y%m%d"))
     if get_settings().semantic_reading == "on":
         # Daily, after the morning source syncs; bounded by its own limit and the reader's daily call budget.
         n += jobs.enqueue_periodic(db, "catalog.enrich", now.strftime("%Y%m%d"), {"limit": 10})

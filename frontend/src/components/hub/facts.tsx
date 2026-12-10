@@ -33,7 +33,7 @@ export function KeyFacts({ competition: c }: { competition: CompetitionDetail })
     { field: "registration_deadline", label: "Hạn đăng ký", value: c.deadline ? formatDeadline(c.deadline) : null, required: true },
     { field: "participation_mode", label: "Hình thức", value: c.participation_mode !== "unknown" ? MODE_LABEL[c.participation_mode] : null, required: true },
     { field: "venue_city", label: "Địa điểm", value: c.participation_mode === "online" ? null : venue },
-    { field: "team_size", label: "Quy mô đội", value: teamSize(c.team_min, c.team_max), required: true },
+    { field: "team_size", label: "Quy mô đội", value: teamSize(c.team_min, c.team_max, c.solo_allowed), required: true },
     { field: "cross_university", label: "Đội liên trường", value: c.cross_university === "allowed" ? "Được phép" : c.cross_university === "same_institution_only" ? "Chỉ cùng trường" : null },
     { field: "fee_vnd", label: "Lệ phí", value: c.fee_vnd !== null ? formatVND(c.fee_vnd) : c.fee_text, required: true },
     { field: "prize_total_vnd", label: "Giải thưởng", value: prizeFact(c) },

@@ -50,7 +50,7 @@ function NewTeam() {
       {comp && (
         <p className="mt-1 text-[15px] text-ink-2">
           Cho <Link href={`/competitions/${comp.slug}`} className="link">{comp.title}</Link>
-          <span className="text-ink-3"> · hạn {formatDeadline(comp.deadline)}{teamSize(comp.team_min, comp.team_max) ? ` · ${teamSize(comp.team_min, comp.team_max)}` : ""}</span>
+          <span className="text-ink-3"> · hạn {formatDeadline(comp.deadline)}{teamSize(comp.team_min, comp.team_max, comp.solo_allowed) ? ` · ${teamSize(comp.team_min, comp.team_max, comp.solo_allowed)}` : ""}</span>
         </p>
       )}
       <Panel className="mt-6 p-5">

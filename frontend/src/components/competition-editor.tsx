@@ -5,7 +5,7 @@ import { useState } from "react";
 import { CATEGORY_LABEL } from "@/lib/format";
 import type { CompetitionDetail } from "@/lib/types";
 import { ChipGroup } from "./profile-fields";
-import { Button, Field, Input, Select, Textarea } from "./ui";
+import { Button, Checkbox, Field, Input, Select, Textarea } from "./ui";
 
 type Round = CompetitionDetail["rounds"][number];
 type Form = {
@@ -14,7 +14,7 @@ type Form = {
   deliverables: string;
   judging_criteria: string;
   overview: string; title: string; organizer_name: string; categories: string[]; target_participants: string; participation_mode: string;
-  venue_city: string; venue_detail: string; team_min: string; team_max: string; deadline_date: string; deadline_time: string;
+  venue_city: string; venue_detail: string; team_min: string; team_max: string; solo: boolean; deadline_date: string; deadline_time: string;
   registration_opens_on: string; event_ends_on: string; cross_university: string; fee_vnd: string; prize_text: string;
   prize_total_vnd: string; registration_url: string; rules_url: string; official_url: string;
 };
@@ -25,7 +25,7 @@ function initial(c?: Partial<CompetitionDetail>): Form {
     deliverables: c?.deliverables ?? "", judging_criteria: c?.judging_criteria ?? "",
     overview: c?.overview ?? "", title: c?.title ?? "", organizer_name: c?.organizer ?? "", categories: c?.categories ?? [], target_participants: c?.target_participants ?? "",
     participation_mode: c?.participation_mode ?? "unknown", venue_city: c?.venue_city ?? "", venue_detail: c?.venue_detail ?? "",
-    team_min: c?.team_min?.toString() ?? "", team_max: c?.team_max?.toString() ?? "", deadline_date: c?.deadline?.date ?? "",
+    team_min: c?.team_min?.toString() ?? "", team_max: c?.team_max?.toString() ?? "", solo: Boolean(c?.solo_allowed), deadline_date: c?.deadline?.date ?? "",
     deadline_time: c?.deadline?.time ?? "", registration_opens_on: c?.opens_on ?? "", event_ends_on: c?.event_ends_on ?? "",
     cross_university: c?.cross_university ?? "unknown", fee_vnd: c?.fee_vnd?.toString() ?? "", prize_text: c?.prize_text ?? "",
     prize_total_vnd: c?.prize_total_vnd?.toString() ?? "", registration_url: c?.registration_url ?? "", rules_url: c?.rules_url ?? "",
@@ -44,7 +44,7 @@ function diff(form: Form, base: Form): Record<string, unknown> {
   if (form.categories.join() !== base.categories.join()) out.categories = form.categories;
   if (form.fee_vnd !== base.fee_vnd) out.fee_vnd = n(form.fee_vnd);
   if (form.prize_total_vnd !== base.prize_total_vnd) out.prize_total_vnd = n(form.prize_total_vnd);
-  if (form.team_min !== base.team_min || form.team_max !== base.team_max) out.team_size = { min: n(form.team_min), max: n(form.team_max) };
+  if (form.team_min !== base.team_min || form.team_max !== base.team_max || form.solo !== base.solo) out.team_size = { min: n(form.team_min), max: n(form.team_max), solo: form.solo };
   if (form.deadline_date !== base.deadline_date || form.deadline_time !== base.deadline_time)
     out.registration_deadline = form.deadline_date ? { date: form.deadline_date, time: form.deadline_time || null } : null;
   if (form.registration_opens_on !== base.registration_opens_on) out.registration_opens_on = form.registration_opens_on || null;
@@ -95,6 +95,8 @@ export function CompetitionEditor({ competition, onSubmit, submitLabel = "Lưu t
         <Field label="Số người tối thiểu" htmlFor="ce-min"><Input id="ce-min" type="number" min={1} max={20} value={form.team_min} onChange={(e) => set({ team_min: e.target.value })} /></Field>
         <Field label="Số người tối đa" htmlFor="ce-max"><Input id="ce-max" type="number" min={1} max={20} value={form.team_max} onChange={(e) => set({ team_max: e.target.value })} /></Field>
       </div>
+      <Checkbox checked={form.solo} onChange={(e) => set({ solo: e.target.checked })} label="Cũng nhận dự thi cá nhân"
+        description="Khi thể lệ ghi “cá nhân hoặc nhóm 3–5 người”: đội vẫn cần đủ số tối thiểu, một người có thể thi riêng." />
       <div className="grid gap-4 sm:grid-cols-3">
         <Field label="Hình thức" htmlFor="ce-mode">
           <Select id="ce-mode" value={form.participation_mode} onChange={(e) => set({ participation_mode: e.target.value })}>

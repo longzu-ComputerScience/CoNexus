@@ -344,6 +344,7 @@ def check_team(
     team_min: int | None,
     team_max: int | None,
     cross_university: str,
+    solo_allowed: bool = False,
     planned_size: int | None = None,
     disputed: bool = False,
 ) -> EligibilityResult:
@@ -365,9 +366,20 @@ def check_team(
     # Team conditions written only in words ("Lập đội 3 người"): not evaluated, but they mean the source did say
     # something about the team, so "not stated" would be wrong.
     worded = [r.get("raw_text") for r in rules if (r.get("params") or {}).get("scope") == "team" and r.get("raw_text")]
+    if solo_allowed and limits:
+        limits = f"cá nhân hoặc đội {limits}"
     if team_max is not None and size > team_max:
         out.append(
             RuleResult("team_size", "not_met", f"Đội có {size} người, vượt giới hạn {team_max}.", requirement=limits)
+        )
+    elif solo_allowed and size == 1 and team_min is not None and team_min > 1:
+        out.append(
+            RuleResult(
+                "team_size",
+                "met",
+                f"Thể lệ cho phép thi cá nhân; nếu thi theo đội cần thêm {team_min - 1} người.",
+                requirement=limits,
+            )
         )
     elif team_min is not None and size < team_min:
         # Not a failure: a forming team can still recruit. Said as what is missing, not as missing information.
@@ -375,7 +387,7 @@ def check_team(
             RuleResult(
                 "team_size",
                 "unknown",
-                f"Cần thêm {team_min - size} người (đội có {size}, thể lệ yêu cầu tối thiểu {team_min}).",
+                f"Cần thêm {team_min - size} người (đội có {size}, thể lệ: {limits}).",
                 requirement=limits,
                 gap="team",
             )

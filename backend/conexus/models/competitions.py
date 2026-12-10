@@ -116,6 +116,8 @@ class Competition(Base):
     geographic_scope: Mapped[str] = mapped_column(String(16), default="unknown")
     team_min: Mapped[int | None] = mapped_column(SmallInteger)
     team_max: Mapped[int | None] = mapped_column(SmallInteger)
+    # True when one person may also enter alone although teams need at least team_min (>= 3) people.
+    solo_allowed: Mapped[bool | None] = mapped_column(Boolean)
     cross_university: Mapped[str] = mapped_column(String(32), default="unknown")
     fee_vnd: Mapped[int | None] = mapped_column(BigInteger)
     fee_text: Mapped[str | None] = mapped_column(String(300))

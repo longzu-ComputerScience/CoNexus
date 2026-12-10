@@ -65,6 +65,7 @@ def card(
         "status": status or status_of(c),
         "team_min": c.team_min,
         "team_max": c.team_max,
+        "solo_allowed": bool(c.solo_allowed),
         "fee_vnd": c.fee_vnd,
         "prize_total_vnd": c.prize_total_vnd,
         "geographic_scope": c.geographic_scope,
