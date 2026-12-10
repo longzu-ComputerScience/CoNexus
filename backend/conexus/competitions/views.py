@@ -116,7 +116,13 @@ def counts(db: Session, ids: list) -> tuple[dict, dict]:
     teams = dict(
         db.execute(
             select(Team.competition_id, func.count())
-            .where(Team.competition_id.in_(ids), Team.recruitment_open.is_(True), Team.status == "forming")
+            # The teams a visitor will find in the competition's list: public, taking members, still forming.
+            .where(
+                Team.competition_id.in_(ids),
+                Team.recruitment_open.is_(True),
+                Team.status == "forming",
+                Team.visibility == "public",
+            )
             .group_by(Team.competition_id)
         ).all()
     )

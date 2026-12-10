@@ -198,3 +198,32 @@ def test_the_competition_team_list_does_not_query_per_team(make_user, anon):
         make_team(make_user(f"Đội {i}"), slug)
     assert len(anon.get(path).json()["teams"]) == 6
     assert _queries(anon, path) == one
+
+
+def test_recruiting_counts_match_the_teams_a_visitor_can_open(make_user, anon):
+    """Discover's "n đội đang tuyển", the recruiting filter, the seeker's own list and the competition's team list
+    count the same teams: a members-only team is in none of them."""
+    slug, _ = _competition(team_max=4)
+    hidden = make_user("Đội kín")
+    r = hidden.post(
+        "/api/teams", json={"competition_slug": slug, "name": "Đội kín", "max_members": 3, "visibility": "members"}
+    )
+    assert r.status_code == 201
+    seeker = make_user("Người tìm đội")
+    seeker.put(f"/api/competitions/{slug}/interest", json={"status": "seeking_team", "visible_in_pool": True})
+
+    def counted() -> tuple[int, int, bool, int]:
+        listed = anon.get(f"/api/competitions/{slug}/teams").json()["teams"]
+        card = next(
+            i for i in anon.get("/api/competitions?status=all&page_size=50").json()["items"] if i["slug"] == slug
+        )
+        filtered = slug in {
+            i["slug"] for i in anon.get("/api/competitions?recruiting=true&page_size=50").json()["items"]
+        }
+        mine = next(i for i in seeker.get("/api/me/interests").json()["items"] if i["slug"] == slug)
+        assert card["teams_recruiting"] == mine["teams_recruiting"]
+        return len([t for t in listed if t["recruitment_open"]]), card["teams_recruiting"], filtered, mine["pool_size"]
+
+    assert counted() == (0, 0, False, 1)
+    make_team(make_user("Đội mở"), slug)
+    assert counted() == (1, 1, True, 1)

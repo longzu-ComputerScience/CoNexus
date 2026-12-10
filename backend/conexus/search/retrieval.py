@@ -97,7 +97,10 @@ def _where(db: Session, f: Filters, today: date):
     if f.recruiting:
         conds.append(
             exists().where(
-                Team.competition_id == Competition.id, Team.recruitment_open.is_(True), Team.status == "forming"
+                Team.competition_id == Competition.id,
+                Team.recruitment_open.is_(True),
+                Team.status == "forming",
+                Team.visibility == "public",  # the same teams the competition's list shows
             )
         )
     if f.modes or f.cities:

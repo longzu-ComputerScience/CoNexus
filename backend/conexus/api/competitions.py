@@ -420,8 +420,16 @@ def my_interests(user: User = Depends(current_user), db: Session = Depends(get_d
         .join(Competition, Competition.id == CompetitionInterest.competition_id)
         .where(CompetitionInterest.user_id == user.id)
     )
+    rows = rows.all()
+    teams, pool = counts(db, [c.id for _, c in rows])
     return {
-        "items": [{**card(c), "interest": {"status": i.status, "visible_in_pool": i.visible_in_pool}} for i, c in rows]
+        "items": [
+            {
+                **card(c, teams_recruiting=teams.get(c.id, 0), pool_size=pool.get(c.id, 0)),
+                "interest": {"status": i.status, "visible_in_pool": i.visible_in_pool},
+            }
+            for i, c in rows
+        ]
     }
 
 
