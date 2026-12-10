@@ -2,39 +2,41 @@
 
 import clsx from "clsx";
 import { usePathname } from "next/navigation";
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { LoaderMark, Mark } from "../brand";
 import { useAssistant } from "./session";
 
 // The panel, the conversation view and the answer renderers load on first use (or when the pointer or focus rests
-// on the launcher), so pages that never open the assistant do not carry them.
-const load = () => import("./panel");
-const Panel = lazy(load);
+// on the launcher), so pages that never open the assistant do not carry them. Not React.lazy: a lazy panel behind
+// Suspense commits its empty fallback first, and React then holds the arrived panel back until 300 ms after that
+// fallback, so the first open always took about 370 ms even when the code came in 20 ms.
+type PanelType = (typeof import("./panel"))["default"];
+let loaded: PanelType | null = null;
+const load = () =>
+  import("./panel").then((m) => {
+    loaded = m.default;
+    return m.default;
+  });
+// Fetched ahead when the pointer or focus rests on the launcher; a failure here is handled when the panel is opened.
+const prefetch = () => void load().catch(() => {});
 
 // Where the launcher would be in the way: the assistant's own page, and flows that need the person's full attention.
 const HIDDEN = ["/assistant", "/login", "/register", "/forgot-password", "/reset-password", "/verify-email", "/verify-student", "/onboarding"];
 
 /**
- * Mounts inside the panel's Suspense boundary, so it runs only once the panel's code has arrived. A layout effect,
- * so a panel that was already loaded never paints the loading state for a frame.
- */
-function Ready({ onReady }: { onReady: (ready: boolean) => void }) {
-  useLayoutEffect(() => onReady(true), [onReady]);
-  return null;
-}
-
-/**
  * A quiet, always-available way to ask about the page being viewed: the logo's mark, white on the brand colour, in a
  * round button at the bottom right that fits the page margin on desktop. It never opens by itself and never animates
  * while idle; the mark turns a little under the pointer or a press, shows its loader while a question is being
- * answered or while the panel loads for the first time, and a dot marks an answer that arrived with the panel closed.
+ * answered or while the panel's code is still arriving, and a dot marks an answer that arrived with the panel closed.
  */
 export function AssistantLauncher() {
   const pathname = usePathname();
   const { open, setOpen, pending, unseen, subject } = useAssistant();
+  const [Panel, setPanel] = useState<PanelType | null>(() => loaded);
+  // Once opened, the panel stays mounted while closed, so a conversation in progress keeps its state.
   const [wanted, setWanted] = useState(false);
-  const [ready, setReady] = useState(false);
+  if (open && !wanted) setWanted(true);
   const button = useRef<HTMLButtonElement>(null);
   const hidden = HIDDEN.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   const label = subject ? `Hỏi trợ lý về ${subject.label}` : "Hỏi trợ lý CoNexus";
@@ -43,20 +45,30 @@ export function AssistantLauncher() {
   useEffect(() => {
     if (onFullPage && open) setOpen(false);
   }, [onFullPage, open, setOpen]);
-  // Opened before the panel's code arrived (first use on a slow connection): the button stays and says it is loading.
-  const loading = open && !ready;
+  // Opened from here or from a page's own "ask" button: fetch the panel if it has not arrived. If it cannot be
+  // fetched (offline), close again so the button is usable instead of waiting forever.
+  useEffect(() => {
+    if (!open || Panel) return;
+    let live = true;
+    load().then(
+      (P) => live && setPanel(() => P),
+      () => live && setOpen(false),
+    );
+    return () => {
+      live = false;
+    };
+  }, [open, Panel, setOpen]);
+  const returnFocus = useCallback(() => setTimeout(() => button.current?.focus(), 0), []);
+  const loading = open && !Panel;
   return (
     <>
       {!hidden && (!open || loading) && (
         <button
           ref={button}
           type="button"
-          onPointerEnter={() => void load()}
-          onFocus={() => void load()}
-          onClick={() => {
-            setWanted(true);
-            setOpen(true);
-          }}
+          onPointerEnter={prefetch}
+          onFocus={prefetch}
+          onClick={() => setOpen(true)}
           aria-busy={loading || undefined}
           aria-label={loading ? `${label}, đang mở` : unseen ? `${label} (có câu trả lời mới)` : label}
           title={label}
@@ -80,12 +92,7 @@ export function AssistantLauncher() {
           {unseen && !loading && <span aria-hidden className="absolute right-0 top-0 size-3 rounded-full bg-accent ring-2 ring-surface" />}
         </button>
       )}
-      {(wanted || open) && (
-        <Suspense fallback={null}>
-          <Ready onReady={setReady} />
-          <Panel returnFocus={() => setTimeout(() => button.current?.focus(), 0)} />
-        </Suspense>
-      )}
+      {Panel && (wanted || open) && <Panel returnFocus={returnFocus} />}
     </>
   );
 }
