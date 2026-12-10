@@ -56,8 +56,9 @@ test("a cleared poster shows whole on the card and opens from the header; broken
     expect(open.height).toBeGreaterThan(compact.height + 150);
     expect((await title.boundingBox())!.y - titleTop).toBeCloseTo(open.height - compact.height, 0);
     await expect(stage.getByRole("link", { name: "Mở ảnh gốc" })).toBeVisible();
-    // Reduced motion: the poster appears without its fade (globals.css shortens every transition to 0.01 ms).
-    expect(parseFloat(await stage.locator("figure").evaluate((el) => getComputedStyle(el).transitionDuration))).toBeLessThan(0.01);
+    // Reduced motion: the poster fades in without growing (globals.css keeps colour and opacity transitions only).
+    const moving = await stage.locator("figure").evaluate((el) => getComputedStyle(el).transitionProperty);
+    expect(moving).not.toMatch(/scale|translate|transform|all/);
     await p.keyboard.press("Escape");
     await expect(p.getByRole("button", { name: "Xem poster" })).toHaveAttribute("aria-expanded", "false");
     await expect(p.getByRole("button", { name: "Xem poster" })).toBeFocused();
