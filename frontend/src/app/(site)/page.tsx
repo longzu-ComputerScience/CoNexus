@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { CompetitionCard } from "@/components/competition-card";
+import { CompetitionTabs } from "@/components/competition-tabs";
 import { DiscoveryControls, DiscoveryProvider, Pagination, ResultsRegion, ResultsStatus } from "@/components/discovery-controls";
 import { Recommendations } from "@/components/recommendations";
 import { TrackSearch } from "@/components/track";
@@ -68,6 +69,7 @@ export default async function DiscoveryPage(props: PageProps<"/">) {
       <div className="max-w-3xl">
         <h1 className="text-[26px] font-semibold tracking-tight text-ink sm:text-[28px]">Cuộc thi cho sinh viên</h1>
       </div>
+      <CompetitionTabs current="/" />
       <DiscoveryProvider>
         <DiscoveryControls
           initialQuery={q}

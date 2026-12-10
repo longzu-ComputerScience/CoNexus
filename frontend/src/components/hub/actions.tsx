@@ -3,7 +3,7 @@
 import { ArrowUpRight, Bell, BellOff, Flag, MessageSquare, Plus, UserCheck, Users } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import useSWR from "swr";
+import useSWR, { useSWRConfig } from "swr";
 
 import { useAssistant } from "@/components/assistant/session";
 import { openRegistrationForms, REGISTRATION_ANCHOR } from "@/components/hub/registration";
@@ -30,6 +30,7 @@ export function CompetitionActions({ competition: c, forms }: { competition: Com
   const router = useRouter();
   const pathname = usePathname();
   const toast = useToast();
+  const { mutate } = useSWRConfig();
   const [watching, setWatching] = useState(c.me?.watching ?? false);
   const [interestOpen, setInterestOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -54,6 +55,7 @@ export function CompetitionActions({ competition: c, forms }: { competition: Com
     try {
       if (next) await apiSend("PUT", `/api/competitions/${c.slug}/watch`, { notify_deadline: true, notify_changes: true });
       else await apiSend("DELETE", `/api/competitions/${c.slug}/watch`);
+      void mutate("/api/me/watchlist"); // the "Đang theo dõi" list, if it was read before
       toast("good", next ? "Bạn sẽ nhận nhắc hạn và thông báo khi thông tin thay đổi." : "Đã bỏ theo dõi.");
     } catch (e) {
       setWatching(!next);

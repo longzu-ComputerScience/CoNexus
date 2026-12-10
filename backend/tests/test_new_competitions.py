@@ -80,3 +80,26 @@ def test_a_search_keeps_relevance_order_whatever_is_new(anon):
     r = anon.get("/api/competitions", params={"q": f"olympic thiên văn {tag}"})
     titles = [i["title"] for i in r.json()["items"]]
     assert titles and titles[0] == f"Olympic thiên văn {tag}"
+
+
+def test_watchlist_lists_only_competitions_the_person_may_still_see(make_user):
+    u = make_user("Theo dõi")
+    with session_factory()() as db:
+        live = make("Đang mở", "published", deadline_in=10)
+        later = make("Hạn xa", "published", deadline_in=30)
+        ended = make("Đã kết thúc", "published", deadline_in=-30)
+        withdrawn = make("Đã gỡ", "published", deadline_in=5)
+        for c in (live, later, ended, withdrawn):
+            db.add(c)
+        db.commit()
+        slugs = [c.slug for c in (live, later, ended, withdrawn)]
+    for s in slugs:
+        assert u.put(f"/api/competitions/{s}/watch", json={}).status_code == 200
+    with session_factory()() as db:
+        from sqlalchemy import update
+
+        db.execute(update(Competition).where(Competition.slug == slugs[3]).values(publication_state="archived"))
+        db.commit()
+    items = u.get("/api/me/watchlist").json()["items"]
+    assert [i["title"] for i in items] == ["Đang mở", "Hạn xa", "Đã kết thúc"]
+    assert items[2]["status"] == "closed"

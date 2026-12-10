@@ -15,7 +15,7 @@ import { useToast } from "./toast";
 import { Avatar, ButtonLink } from "./ui";
 
 const NAV = [
-  { href: "/", label: "Cuộc thi", match: (p: string) => p === "/" || p.startsWith("/competitions") },
+  { href: "/", label: "Cuộc thi", match: (p: string) => p === "/" || p.startsWith("/competitions") || p.startsWith("/watching") },
   { href: "/me/teams", label: "Đội của tôi", match: (p: string) => p.startsWith("/me/teams") || p.startsWith("/teams") },
   { href: "/me/skills", label: "Hồ sơ năng lực", match: (p: string) => p.startsWith("/me/skills") },
   { href: "/assistant", label: "Trợ lý", match: (p: string) => p.startsWith("/assistant") },

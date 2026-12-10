@@ -7,11 +7,12 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, Header, Query, Response
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import select
+from sqlalchemy import case, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from conexus.api.deps import current_user, optional_staff, optional_user, verification_pending, verified_user
+from conexus.competitions.status import ACTIVE_STATUSES, local_now, status_sql
 from conexus.competitions.views import card, counts, detail, poster_version, provenance
 from conexus.db import get_db
 from conexus.errors import AppError, not_found
@@ -440,13 +441,26 @@ def unwatch(slug: str, user: User = Depends(current_user), db: Session = Depends
 
 @router.get("/me/watchlist")
 def watchlist(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    rows = db.scalars(
-        select(Competition)
+    """The competitions this person follows that they may still see: public ones, or ones they manage. A competition
+    taken down keeps the watch (it comes back if it is published again) but is not listed. Those that can still be
+    entered come first by deadline, then the rest, most recent first."""
+    st = status_sql(local_now().date())
+    active = st.in_(ACTIVE_STATUSES)
+    rows = db.execute(
+        select(Competition, st)
         .join(Watch, Watch.competition_id == Competition.id)
-        .where(Watch.user_id == user.id)
-        .order_by(Competition.registration_deadline_on.asc().nulls_last())
-    )
-    return {"items": [card(c) for c in rows]}
+        .where(
+            Watch.user_id == user.id,
+            Competition.publication_state.in_(("published", "disputed")) | (Competition.managed_by_user_id == user.id),
+        )
+        .order_by(
+            active.desc(),
+            case((active, Competition.registration_deadline_on), else_=None).asc().nulls_last(),
+            func.coalesce(Competition.event_ends_on, Competition.registration_deadline_on).desc().nulls_last(),
+            Competition.id,
+        )
+    ).all()
+    return {"items": [card(c, status=s) for c, s in rows]}
 
 
 @router.get("/me/interests")
