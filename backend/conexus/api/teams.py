@@ -453,7 +453,8 @@ def set_member_role(
         raise AppError(422, "invalid_role", "Vai trò không thuộc đội.")
     m.team_role_id = body.team_role_id
     role = db.get(TeamRole, body.team_role_id) if body.team_role_id else None
-    m.role_title = body.role_title or (role.title if role else m.role_title)
+    # Unassigning clears the title too; keeping the old one would show a role the member no longer holds.
+    m.role_title = body.role_title or (role.title if role else None)
     db.commit()
     return {"ok": True}
 

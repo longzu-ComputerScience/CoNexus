@@ -227,3 +227,27 @@ def test_recruiting_counts_match_the_teams_a_visitor_can_open(make_user, anon):
     assert counted() == (0, 0, False, 1)
     make_team(make_user("Đội mở"), slug)
     assert counted() == (1, 1, True, 1)
+
+
+def test_unassigning_a_role_frees_its_seat_and_its_title(make_user):
+    slug, _ = _competition(team_max=4)
+    owner, mate = make_user("Trưởng nhóm"), make_user("Thành viên")
+    team = make_team(owner, slug, max_members=4)
+    skill = owner.get("/api/skills?q=python").json()["items"][0]["id"]
+    roles = [{"title": "Lập trình", "slots": 1, "skills": [{"skill_id": skill, "importance": "critical"}]}]
+    owner.put(f"/api/teams/{team}/roles", json={"roles": roles})
+    role = owner.get(f"/api/teams/{team}").json()["roles"][0]["id"]
+    assert mate.post(f"/api/applications/{_invite(owner, mate, slug, team, role)}/accept").status_code == 200
+    # The owner can hold a role too.
+    assert (
+        owner.post(
+            f"/api/teams/{team}/member-role", json={"user_id": owner.user["id"], "team_role_id": role}
+        ).status_code
+        == 200
+    )
+
+    owner.post(f"/api/teams/{team}/member-role", json={"user_id": mate.user["id"], "team_role_id": None})
+    view = owner.get(f"/api/teams/{team}").json()
+    member = next(m for m in view["members"] if m["user_id"] == mate.user["id"])
+    assert member["team_role_id"] is None and member["role_title"] is None
+    assert view["roles"][0]["filled"] == 1
