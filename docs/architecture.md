@@ -501,7 +501,8 @@ statements for it. Every statement pays the round trip between the function and 
 matter more than any code change measured here: with 400 ms added per API request the page went from about 100 ms
 to over 500 ms LCP locally. Recommendation: run the Vercel functions in the region closest to the Supabase database
 (project Settings, Functions, or `"regions"` in `vercel.json`; the Supabase pooler region is shown in its connection
-string). This could not be checked here without access to the Vercel and Supabase projects.
+string). The production database's pooler is in `ap-northeast-1` (Tokyo), and functions used to run in `iad1`
+(Washington, D.C.), so `vercel.json` now pins them to `hnd1` (Tokyo).
 
 ## Security and privacy
 
