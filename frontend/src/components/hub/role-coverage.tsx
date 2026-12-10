@@ -80,15 +80,18 @@ function PlanView({ c, failed }: { c: CompetitionDetail; failed: boolean }) {
       <div aria-busy={Boolean(q && isLoading)} className={`${axes.length >= 3 ? "mt-3 grid items-center gap-4 sm:grid-cols-[minmax(0,300px)_1fr]" : "mt-3"} transition-opacity duration-[var(--motion-reveal)] motion-reduce:transition-none ${q && isLoading ? "opacity-60" : ""}`}>
         {axes.length >= 3 && <Radar axes={axes} />}
         <ul className="space-y-2.5">
-          {plan.roles.map((r) => (
-            <li key={r.key} className="text-sm">
-              <p className="font-medium text-ink">
-                {r.title}
-                {r.from_topic && <span className="ml-1.5 text-[12.5px] font-normal text-brand-ink">theo lĩnh vực</span>}
-              </p>
-              <p className="text-[13px] text-ink-3">{r.skills.filter((s) => s.importance !== "nice").map((s) => s.name).join(" · ")}</p>
-            </li>
-          ))}
+          {plan.roles.map((r) => {
+            const key = r.skills.filter((s) => s.importance !== "nice").map((s) => s.name);
+            return (
+              <li key={r.key} className="text-sm">
+                <p className="font-medium text-ink">
+                  {r.title}
+                  {r.from_topic && <span className="ml-1.5 text-[12.5px] font-normal text-brand-ink">theo lĩnh vực</span>}
+                </p>
+                {key.length > 0 && <p className="text-[13px] text-ink-3">{key.join(" · ")}</p>}
+              </li>
+            );
+          })}
         </ul>
       </div>
       <details className="mt-3 text-[12.5px] text-ink-3">

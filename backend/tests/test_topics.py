@@ -203,6 +203,14 @@ def test_team_created_with_topic_and_the_leaders_role(make_user):
     assert mate.post(f"/api/applications/{inv.json()['results'][0]['application_id']}/accept").status_code == 200
     assert mate.put(f"/api/teams/{team['id']}/topic", json={"custom": "Khác"}).status_code == 403
     assert mate.get(f"/api/teams/{team['id']}").json()["topic"]["key"] == "y-te"
+    # The crown follows whoever leads and the role they hold now, not the role chosen at creation.
+    other_role = next(x for x in team["roles"] if x["id"] != held["id"])
+    assign = {"user_id": mate.user["id"], "team_role_id": other_role["id"]}
+    owner.post(f"/api/teams/{team['id']}/member-role", json=assign)
+    assert owner.post(f"/api/teams/{team['id']}/transfer", json={"user_id": mate.user["id"]}).status_code == 200
+    assert mate.get(f"/api/teams/{team['id']}/coverage").json()["owner_role"] == other_role["id"]
+    mate.post(f"/api/teams/{team['id']}/member-role", json={"user_id": mate.user["id"], "team_role_id": None})
+    assert mate.get(f"/api/teams/{team['id']}/coverage").json()["owner_role"] is None
     # A role that is not in the plan is refused rather than ignored.
     other = make_user("Người khác")
     bad = other.post(

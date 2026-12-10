@@ -433,7 +433,14 @@ def coverage_of(db: Session, team: Team, c: Competition) -> tuple[dict, dict]:
     cov = coverage.team_coverage(db, team, c)
     data = {
         **{k: cov[k] for k in ("team", "members", "max_members", "overall_coverage", "roles_source")},
-        "roles": [{k: r[k] for k in ("role", "coverage", "gaps", "slots", "filled")} for r in cov["roles"]],
+        "topic": (cov["topic"] or {}).get("name"),
+        "roles": [
+            {
+                **{k: r[k] for k in ("role", "coverage", "gaps", "slots", "filled")},
+                "leader_holds": r["key"] == cov["owner_role"],
+            }
+            for r in cov["roles"]
+        ],
         "note": "Độ phủ dựa trên mức bằng chứng kỹ năng của thành viên, không phải trình độ hay khả năng thắng.",
     }
     return data, {"type": "coverage", **cov}
