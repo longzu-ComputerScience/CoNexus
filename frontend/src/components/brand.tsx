@@ -1,4 +1,7 @@
-/** Inline brand marks generated from public/brand/*.svg; the ink follows `currentColor` so they theme. */
+/**
+ * Inline brand marks generated from public/brand/*.svg; the ink follows `currentColor` so they theme, and the nodes
+ * take `--mark-node` where a surface needs a one-colour mark (the brand teal otherwise).
+ */
 
 const SYMBOL = (
   <>
@@ -13,7 +16,7 @@ const SYMBOL = (
         <line x1="40.6" y1="109.15" x2="106.4" y2="136.35"/>
         <line x1="106.4" y1="136.35" x2="160.9" y2="79.6"/>
     </g>
-    <g fill="#0D9488">
+    <g style={{ fill: "var(--mark-node, #0D9488)" }}>
         <circle cx="106.4" cy="22.85" r="10.0"/>
         <circle cx="40.6" cy="50.05" r="10.0"/>
         <circle cx="160.9" cy="79.6" r="10.0"/>

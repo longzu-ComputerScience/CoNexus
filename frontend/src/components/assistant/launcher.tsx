@@ -2,7 +2,7 @@
 
 import clsx from "clsx";
 import { usePathname } from "next/navigation";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { LoaderMark, Mark } from "../brand";
 import { useAssistant } from "./session";
@@ -16,14 +16,25 @@ const Panel = lazy(load);
 const HIDDEN = ["/assistant", "/login", "/register", "/forgot-password", "/reset-password", "/verify-email", "/verify-student", "/onboarding"];
 
 /**
- * A quiet, always-available way to ask about the page being viewed: the logo's mark in a round button at the
- * bottom right. It never opens by itself and never animates while idle; it shows the mark's loader only while a
- * question is actually being answered, and a dot when an answer arrived with the panel closed.
+ * Mounts inside the panel's Suspense boundary, so it runs only once the panel's code has arrived. A layout effect,
+ * so a panel that was already loaded never paints the loading state for a frame.
+ */
+function Ready({ onReady }: { onReady: (ready: boolean) => void }) {
+  useLayoutEffect(() => onReady(true), [onReady]);
+  return null;
+}
+
+/**
+ * A quiet, always-available way to ask about the page being viewed: the logo's mark, white on the brand colour, in a
+ * round button at the bottom right that fits the page margin on desktop. It never opens by itself and never animates
+ * while idle; the mark turns a little under the pointer or a press, shows its loader while a question is being
+ * answered or while the panel loads for the first time, and a dot marks an answer that arrived with the panel closed.
  */
 export function AssistantLauncher() {
   const pathname = usePathname();
   const { open, setOpen, pending, unseen, subject } = useAssistant();
   const [wanted, setWanted] = useState(false);
+  const [ready, setReady] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const hidden = HIDDEN.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   const label = subject ? `Hỏi trợ lý về ${subject.label}` : "Hỏi trợ lý CoNexus";
@@ -32,9 +43,11 @@ export function AssistantLauncher() {
   useEffect(() => {
     if (onFullPage && open) setOpen(false);
   }, [onFullPage, open, setOpen]);
+  // Opened before the panel's code arrived (first use on a slow connection): the button stays and says it is loading.
+  const loading = open && !ready;
   return (
     <>
-      {!hidden && !open && (
+      {!hidden && (!open || loading) && (
         <button
           ref={button}
           type="button"
@@ -44,21 +57,32 @@ export function AssistantLauncher() {
             setWanted(true);
             setOpen(true);
           }}
-          aria-label={unseen ? `${label} (có câu trả lời mới)` : label}
+          aria-busy={loading || undefined}
+          aria-label={loading ? `${label}, đang mở` : unseen ? `${label} (có câu trả lời mới)` : label}
           title={label}
           className={clsx(
-            "fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-30 grid size-12 place-items-center rounded-full",
-            "border border-line-strong bg-surface text-ink shadow-pop",
-            "transition-[translate,background-color] duration-(--motion-press) ease-(--motion-ease-out) hover:bg-surface-2 active:translate-y-px",
+            "group fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-30 grid size-12 place-items-center rounded-full",
+            "bg-brand-strong text-white shadow-pop [--mark-node:white]",
+            "transition-[translate,background-color] duration-(--motion-press) ease-(--motion-ease-out) hover:bg-[var(--brand-strong-hover)] active:translate-y-px",
             "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
           )}
         >
-          {pending ? <LoaderMark className="size-6" /> : <span aria-hidden><Mark className="size-6" /></span>}
-          {unseen && <span aria-hidden className="absolute right-0.5 top-0.5 size-2.5 rounded-full bg-brand ring-2 ring-surface" />}
+          {pending || loading ? (
+            <LoaderMark className="size-7" />
+          ) : (
+            <span
+              aria-hidden
+              className="grid transition-transform duration-(--motion-reveal) ease-(--motion-ease-out) group-hover:rotate-[24deg] group-active:rotate-[48deg] motion-reduce:transition-none motion-reduce:group-hover:rotate-0 motion-reduce:group-active:rotate-0"
+            >
+              <Mark className="size-7" />
+            </span>
+          )}
+          {unseen && !loading && <span aria-hidden className="absolute right-0 top-0 size-3 rounded-full bg-accent ring-2 ring-surface" />}
         </button>
       )}
       {(wanted || open) && (
         <Suspense fallback={null}>
+          <Ready onReady={setReady} />
           <Panel returnFocus={() => setTimeout(() => button.current?.focus(), 0)} />
         </Suspense>
       )}
