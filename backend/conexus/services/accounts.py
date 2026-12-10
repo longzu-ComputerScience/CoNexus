@@ -356,6 +356,8 @@ def delete_account(db: Session, user: User) -> None:
             data={"reason": "user_request"},
         )
     )
+    # Copies of the mail sent to this address (verification, password reset) go too.
+    db.execute(delete(EmailOutbox).where(EmailOutbox.to_address == user.email))
     db.delete(user)
 
 

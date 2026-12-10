@@ -173,3 +173,31 @@ def test_without_mail_delivery_nothing_claims_a_message_was_sent(app, make_user,
     assert outbox_for(db, address) == []
     assert c.post("/api/auth/resend-verification").status_code == 503
     assert c.post("/api/me/student-verification", json={"email": "mssv@st.ueh.edu.vn"}).status_code == 503
+
+
+def test_mail_copies_are_kept_a_week_and_go_with_the_account(make_user, db):
+    """A queued message holds an address (a student mailbox, too) and a link that expires within two days: the copy
+    is removed after a week, and at once when the account it was sent to is deleted."""
+    from datetime import timedelta
+
+    from conexus.db import utcnow
+    from conexus.services.accounts import delete_account
+    from conexus.tasks import MAIL_KEEP_DAYS, housekeeping
+
+    tag = uuid.uuid4().hex[:8]
+    old = EmailOutbox(to_address=f"mssv-{tag}@st.example.edu.vn", subject="Cũ", body_text="x", status="sent")
+    old.created_at = utcnow() - timedelta(days=MAIL_KEEP_DAYS, hours=1)
+    recent = EmailOutbox(to_address=f"recent-{tag}@example.com", subject="Mới", body_text="x", status="sent")
+    db.add_all([old, recent])
+    db.commit()
+    assert housekeeping(db, {})["old_mail"] >= 1
+    assert outbox_for(db, old.to_address) == [] and len(outbox_for(db, recent.to_address)) == 1
+
+    user = make_user()
+    db.add(EmailOutbox(to_address=user.email, subject="Xác nhận", body_text="x", status="sent"))
+    db.commit()
+    from conexus.models import User
+
+    delete_account(db, db.get(User, uuid.UUID(user.user["id"])))
+    db.commit()
+    assert outbox_for(db, user.email) == []

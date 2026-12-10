@@ -153,7 +153,7 @@ function StudentVerification({ profile }: { profile: Profile }) {
       ) : (
         <div className="mt-3 space-y-3">
           <p className="text-sm text-ink-2">
-            Không bắt buộc. Nhập email do trường cấp để nhận liên kết xác minh. CoNexus chỉ lưu tên miền, không lưu địa chỉ email này.
+            Không bắt buộc. Nhập email do trường cấp để nhận liên kết xác minh. CoNexus chỉ giữ tên miền; địa chỉ này chỉ dùng để gửi liên kết và bản sao thư được xóa sau 7 ngày.
             Trường chưa hỗ trợ xác minh tự động vẫn dùng hồ sơ tự khai báo bình thường.
           </p>
           {!mail ? (
