@@ -248,7 +248,8 @@ def load(db: Session) -> dict:
         prof.desired_roles, prof.goals, prof.work_mode = s["roles"], s["goals"], s["mode"]
         prof.weekly_hours, prof.availability = s["hours"], s["avail"]
         prof.visibility, prof.seeking_status = "members", "seeking"
-        prof.contact_info = f"{s['key']}@example.com (dữ liệu thử nghiệm)"
+        # Only the contact itself; the reserved example.com domain already marks the account as fictional.
+        prof.contact_info = email
         for slug, level in s["skills"]:
             sid = skills[slug]
             if db.get(UserSkill, (user.id, sid)) is None:
