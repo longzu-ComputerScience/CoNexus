@@ -59,6 +59,9 @@ function LoginForm() {
         </Field>
         <Button type="submit" className="w-full" size="lg" loading={busy}>Đăng nhập</Button>
         <p className="text-center text-[13px]"><Link href="/forgot-password" className="text-ink-3 hover:text-ink">Quên mật khẩu?</Link></p>
+        <p className="text-center text-[12px] text-ink-3">
+          <Link href="/terms" className="hover:text-ink">Điều khoản sử dụng</Link> · <Link href="/privacy" className="hover:text-ink">Chính sách bảo mật</Link>
+        </p>
       </form>
     </AuthShell>
   );

@@ -93,7 +93,7 @@ test("filters update the result list", async ({ page }) => {
   await expect(page).toHaveURL(/status=all/);
 });
 
-for (const path of ["/", "/login", "/register", "/about/data", "/about/privacy"]) {
+for (const path of ["/", "/login", "/register", "/about/data", "/privacy", "/terms", "/watching"]) {
   test(`no serious accessibility violations on ${path}`, async ({ page }) => {
     await page.goto(path);
     await page.waitForLoadState("networkidle");

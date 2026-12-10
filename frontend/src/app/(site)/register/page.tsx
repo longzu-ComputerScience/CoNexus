@@ -70,8 +70,9 @@ function RegisterForm() {
         </Field>
         <Button type="submit" className="w-full" size="lg" loading={busy}>Tạo tài khoản</Button>
         <p className="text-[12px] leading-relaxed text-ink-3">
-          Khi tạo tài khoản, bạn đồng ý để CoNexus xử lý thông tin hồ sơ nhằm gợi ý cuộc thi và đồng đội. Bạn có thể ẩn hồ sơ,
-          tải xuống hoặc xóa toàn bộ dữ liệu bất kỳ lúc nào. Xem <Link href="/about/privacy" className="link">quyền riêng tư</Link>.
+          Khi tạo tài khoản, bạn đồng ý với <Link href="/terms" className="link">Điều khoản sử dụng</Link> và để CoNexus xử lý
+          thông tin hồ sơ nhằm gợi ý cuộc thi và đồng đội theo <Link href="/privacy" className="link">Chính sách bảo mật</Link>. Bạn có
+          thể ẩn hồ sơ, tải xuống hoặc xóa toàn bộ dữ liệu bất kỳ lúc nào.
         </p>
       </form>
     </AuthShell>
