@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1144 1540" width="1144" height="1540" role="img" aria-label="Vòng đời dữ liệu một cuộc thi trên CoNexus, từ nguồn tới giao diện"><title>Vòng đời dữ liệu một cuộc thi trên CoNexus, từ nguồn tới giao diện</title><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3fb5a7"/></marker><marker id="arrowA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e3a65c"/></marker><marker id="arrowG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8b949e"/></marker></defs><rect width="1144" height="1540" rx="16" fill="#0d1117"/>
+<g transform="translate(16,0)"><text x="28" y="42" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="23" font-weight="700" fill="#e6edf3" text-anchor="start">Từ thông báo trên một trang web tới cuộc thi trên CoNexus</text>
+<text x="28" y="70" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="15" font-weight="400" fill="#b6c0ca" text-anchor="start">Mọi bước chạy trong worker theo lịch, trừ URL người dùng gửi (vào thẳng bước 3).</text>
+<rect x="28" y="96" width="1044" height="126" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+<rect x="28" y="96" width="330" height="126" rx="12" fill="#123430"/>
+<rect x="346" y="96" width="12" height="126" fill="#123430"/>
+<circle cx="62" cy="132" r="17" fill="#25998d"/>
+<text x="62" y="138" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+<text x="92" y="138" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="18" font-weight="700" fill="#e6edf3" text-anchor="start">Nguồn dữ liệu</text>
+<text x="92" y="164" font-family="ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Consolas, 'Liberation Mono', monospace" font-size="13.5" font-weight="400" fill="#8b949e" text-anchor="start">source registry</text>
+<text x="382" y="130" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="15.5" font-weight="400" fill="#b6c0ca" text-anchor="start">28 nguồn đăng ký kèm quyền truy cập, độ tin cậy, chu kỳ.</text>
+<text x="382" y="153" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="15.5" font-weight="400" fill="#b6c0ca" text-anchor="start">9 nguồn được crawl tự động (6 RSS, 3 trang danh sách);</text>
+<text x="382" y="176" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="15.5" font-weight="400" fill="#b6c0ca" text-anchor="start">14 nguồn chỉ đọc theo từng URL được duyệt; Devpost, Kaggle</text>
+<text x="382" y="199" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="15.5" font-weight="400" fill="#b6c0ca" text-anchor="start">và 2 nguồn khác chỉ nhận thủ công; Facebook bị cấm.</text>
+<path d="M 193 224 L 193 244" fill="none" stroke="#3fb5a7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="28" y="248" width="1044" height="104" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+<rect x="28" y="248" width="330" height="104" rx="12" fill="#123430"/>
+<rect x="346" y="248" width="12" height="104" fill="#123430"/>
+<circle cx="62" cy="284" r="17" fill="#25998d"/>
+<text x="62" y="290" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+<text x="92" y="290" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="18" font-weight="700" fill="#e6edf3" text-anchor="start">Phát hiện thông báo</text>
+<text x="92" y="316" font-family="ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Consolas, 'Liberation Mono', monospace" font-size="13.5" font-weight="400" fill="#8b949e" text-anchor="start">source.sync</text>
+<text x="382" y="282" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="15.5" font-weight="400" fill="#b6c0ca" text-anchor="start">Scheduler xếp job khi nguồn đến hạn (12 hoặc 24 giờ).</text>
+<text x="382" y="305" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="15.5" font-weight="400" fill="#b6c0ca" text-anchor="start">Đọc RSS, trang danh sách, sitemap; tiêu đề rõ là tin tức,</text>
+<text x="382" y="328" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="15.5" font-weight="400" fill="#b6c0ca" text-anchor="start">học bổng, tuyển dụng bị loại trước khi tải trang.</text>
+<path d="M 193 354 L 193 374" fill="none" stroke="#3fb5a7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="28" y="378" width="1044" height="104" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+<rect x="28" y="378" width="330" height="104" rx="12" fill="#123430"/>
+<rect x="346" y="378" width="12" height="104" fill="#123430"/>
+<circle cx="62" cy="414" r="17" fill="#25998d"/>
+<text x="62" y="420" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+<text x="92" y="420" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="18" font-weight="700" fill="#e6edf3" text-anchor="start">Thu thập nội dung</text>
+<text x="92" y="446" font-family="ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Consolas, 'Liberation Mono', monospace" font-size="13.5" font-weight="400" fill="#8b949e" text-anchor="start">document.process</text>
+<text x="382" y="412" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="15.5" font-weight="400" fill="#b6c0ca" text-anchor="start">Chỉ http(s) tới địa chỉ IP công khai; tôn trọng robots.txt,</text>
+<text x="382" y="435" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="15.5" font-weight="400" fill="#b6c0ca" text-anchor="start">Crawl-delay và độ trễ 5 đến 10 giây mỗi host; 403, 429 là</text>
+<text x="382" y="458" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="15.5" font-weight="400" fill="#b6c0ca" text-anchor="start">dừng. Trang không đổi (cùng hash) thì không xử lý lại.</text>
+<path d="M 193 484 L 193 504" fill="none" stroke="#3fb5a7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="28" y="508" width="1044" height="104" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+<rect x="28" y="508" width="330" height="104" rx="12" fill="#123430"/>
+<rect x="346" y="508" width="12" height="104" fill="#123430"/>
+<circle cx="62" cy="544" r="17" fill="#25998d"/>
+<text x="62" y="550" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">4</text>
+<text x="92" y="550" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="18" font-weight="700" fill="#e6edf3" text-anchor="start">Phân loại</text>
+<text x="92" y="576" font-family="ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Consolas, 'Liberation Mono', monospace" font-size="13.5" font-weight="400" fill="#8b949e" text-anchor="start">classify.py</text>
+<text x="382" y="542" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="15.5" font-weight="400" fill="#b6c0ca" text-anchor="start">Bộ tín hiệu minh bạch, hiểu dấu tiếng Việt: phải giống cuộc thi</text>
+<text x="382" y="565" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="15.5" font-weight="400" fill="#b6c0ca" text-anchor="start">và có lời mời tham gia. Tin tức, sự kiện, học bổng, tuyển dụng</text>
+<text x="382" y="588" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="15.5" font-weight="400" fill="#b6c0ca" text-anchor="start">bị bỏ qua; trang chưa chắc chắn chuyển cho moderator.</text>
+<path d="M 193 614 L 193 634" fill="none" stroke="#3fb5a7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="28" y="638" width="1044" height="104" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+<rect x="28" y="638" width="330" height="104" rx="12" fill="#123430"/>
+<rect x="346" y="638" width="12" height="104" fill="#123430"/>
+<circle cx="62" cy="674" r="17" fill="#25998d"/>
+<text x="62" y="680" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">5</text>
+<text x="92" y="680" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="18" font-weight="700" fill="#e6edf3" text-anchor="start">Trích xuất có bằng chứng</text>
+<text x="92" y="706" font-family="ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Consolas, 'Liberation Mono', monospace" font-size="13.5" font-weight="400" fill="#8b949e" text-anchor="start">extract.py, semantic.py</text>
+<text x="382" y="672" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="15.5" font-weight="400" fill="#b6c0ca" text-anchor="start">Luật trích mọi trường kèm câu nguồn và độ tin cậy; ngày giữ</text>
+<text x="382" y="695" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="15.5" font-weight="400" fill="#b6c0ca" text-anchor="start">đúng độ chính xác, không tự thêm 23:59. LLM (tùy chọn) đọc</text>
+<text x="382" y="718" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="15.5" font-weight="400" fill="#b6c0ca" text-anchor="start">thêm, nhưng chỉ giữ ý có trích dẫn nằm đúng trên trang.</text>
+<path d="M 193 744 L 193 764" fill="none" stroke="#3fb5a7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="28" y="768" width="1044" height="104" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+<rect x="28" y="768" width="330" height="104" rx="12" fill="#123430"/>
+<rect x="346" y="768" width="12" height="104" fill="#123430"/>
+<circle cx="62" cy="804" r="17" fill="#25998d"/>
+<text x="62" y="810" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">6</text>
+<text x="92" y="810" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="18" font-weight="700" fill="#e6edf3" text-anchor="start">Nhận diện trùng lặp</text>
+<text x="92" y="836" font-family="ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Consolas, 'Liberation Mono', monospace" font-size="13.5" font-weight="400" fill="#8b949e" text-anchor="start">resolve.py</text>
+<text x="382" y="802" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="15.5" font-weight="400" fill="#b6c0ca" text-anchor="start">So series, URL đăng ký, URL chính thức, ban tổ chức, năm và</text>
+<text x="382" y="825" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="15.5" font-weight="400" fill="#b6c0ca" text-anchor="start">kỳ ("lần 3" khác "lần 4"). Điểm từ 0,78 gộp tự động, 0,55</text>
+<text x="382" y="848" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="15.5" font-weight="400" fill="#b6c0ca" text-anchor="start">đến 0,78 chờ duyệt; kỳ mới thành cuộc thi mới cùng series.</text>
+<path d="M 193 874 L 193 894" fill="none" stroke="#3fb5a7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="28" y="898" width="1044" height="104" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+<rect x="28" y="898" width="330" height="104" rx="12" fill="#123430"/>
+<rect x="346" y="898" width="12" height="104" fill="#123430"/>
+<circle cx="62" cy="934" r="17" fill="#25998d"/>
+<text x="62" y="940" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">7</text>
+<text x="92" y="940" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="18" font-weight="700" fill="#e6edf3" text-anchor="start">Đối chiếu nguồn</text>
+<text x="92" y="966" font-family="ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Consolas, 'Liberation Mono', monospace" font-size="13.5" font-weight="400" fill="#8b949e" text-anchor="start">reconcile.py</text>
+<text x="382" y="932" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="15.5" font-weight="400" fill="#b6c0ca" text-anchor="start">Mỗi giá trị lưu nguồn, câu bằng chứng, phương pháp, thời điểm.</text>
+<text x="382" y="955" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="15.5" font-weight="400" fill="#b6c0ca" text-anchor="start">Thứ bậc: moderator, ban tổ chức, chính thức, bán chính thức,</text>
+<text x="382" y="978" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="15.5" font-weight="400" fill="#b6c0ca" text-anchor="start">trang tổng hợp. Ngang hạng mà khác nhau: tạo mâu thuẫn.</text>
+<path d="M 193 1004 L 193 1024" fill="none" stroke="#3fb5a7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="28" y="1028" width="1044" height="224" rx="12" fill="#161b22" stroke="#25998d" stroke-width="1.6"/>
+<circle cx="62" cy="1064" r="17" fill="#25998d"/>
+<text x="62" y="1070" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">8</text>
+<text x="92" y="1070" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="18" font-weight="700" fill="#e6edf3" text-anchor="start">Kiểm tra điều kiện xuất bản</text>
+<text x="92" y="1096" font-family="ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Consolas, 'Liberation Mono', monospace" font-size="13.5" font-weight="400" fill="#8b949e" text-anchor="start">decide_publication</text>
+<text x="382" y="1062" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="15.5" font-weight="400" fill="#b6c0ca" text-anchor="start">Tự công khai chỉ khi đủ cả bốn: nguồn đáng tin (chính thức, bán chính thức</text>
+<text x="382" y="1085" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="15.5" font-weight="400" fill="#b6c0ca" text-anchor="start">hoặc trang tổng hợp), có cách tham gia (hạn đăng ký, hoặc link đăng ký kèm</text>
+<text x="382" y="1108" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="15.5" font-weight="400" fill="#b6c0ca" text-anchor="start">ngày diễn ra), điểm phân loại từ 6 trở lên, không mâu thuẫn ở trường quan trọng.</text>
+<rect x="92" y="1148" width="430" height="84" rx="10" fill="#123430" stroke="#25998d" stroke-width="1.5"/>
+<text x="112" y="1180" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="17" font-weight="700" fill="#5cc6b9" text-anchor="start">Công khai tự động</text>
+<text x="112" y="1206" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="15" font-weight="400" fill="#b6c0ca" text-anchor="start">hiện trên Discover, ghi lại lần công khai đầu</text>
+<rect x="560" y="1148" width="490" height="84" rx="10" fill="#2e2417" stroke="#e3a65c" stroke-width="1.5"/>
+<text x="580" y="1180" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="17" font-weight="700" fill="#e3a65c" text-anchor="start">Hàng chờ kiểm duyệt</text>
+<text x="580" y="1206" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="15" font-weight="400" fill="#b6c0ca" text-anchor="start">thiếu điều kiện, mâu thuẫn, kỳ cũ đã kết thúc</text>
+<path d="M 1050 1190 L 1086 1190 L 1086 938 L 1076 938" fill="none" stroke="#e3a65c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 6" marker-end="url(#arrowA)"/>
+<text x="1093" y="908" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="13.5" fill="#e3a65c" transform="rotate(90 1093 908)" text-anchor="middle">moderator quyết định, giá trị của người không bị ghi đè</text>
+<path d="M 307 1234 L 307 1274" fill="none" stroke="#3fb5a7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="28" y="1278" width="1044" height="92" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+<rect x="28" y="1278" width="330" height="92" rx="12" fill="#123430"/>
+<rect x="346" y="1278" width="12" height="92" fill="#123430"/>
+<circle cx="62" cy="1314" r="17" fill="#25998d"/>
+<text x="62" y="1320" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="16" font-weight="700" fill="#ffffff" text-anchor="middle">9</text>
+<text x="92" y="1320" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="18" font-weight="700" fill="#e6edf3" text-anchor="start">Tìm kiếm và đề xuất</text>
+<text x="92" y="1346" font-family="ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Consolas, 'Liberation Mono', monospace" font-size="13.5" font-weight="400" fill="#8b949e" text-anchor="start">competition.reindex</text>
+<text x="382" y="1312" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="15.5" font-weight="400" fill="#b6c0ca" text-anchor="start">Cập nhật full-text, trigram, embedding (nếu cài); Discover,</text>
+<text x="382" y="1335" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="15.5" font-weight="400" fill="#b6c0ca" text-anchor="start">gợi ý cá nhân và trợ lý chỉ đọc dữ liệu đã công khai.</text>
+<path d="M 193 1372 L 193 1392" fill="none" stroke="#3fb5a7" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow)"/>
+<rect x="28" y="1396" width="1044" height="104" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1.5"/>
+<rect x="28" y="1396" width="330" height="104" rx="12" fill="#123430"/>
+<rect x="346" y="1396" width="12" height="104" fill="#123430"/>
+<circle cx="62" cy="1432" r="17" fill="#25998d"/>
+<text x="62" y="1438" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="14" font-weight="700" fill="#ffffff" text-anchor="middle">10</text>
+<text x="92" y="1438" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="18" font-weight="700" fill="#e6edf3" text-anchor="start">Theo dõi và cập nhật</text>
+<text x="92" y="1464" font-family="ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Consolas, 'Liberation Mono', monospace" font-size="13.5" font-weight="400" fill="#8b949e" text-anchor="start">notify.changes, reminders</text>
+<text x="382" y="1430" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="15.5" font-weight="400" fill="#b6c0ca" text-anchor="start">Đọc lại nguồn theo chu kỳ; thay đổi đáng kể báo cho người</text>
+<text x="382" y="1453" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="15.5" font-weight="400" fill="#b6c0ca" text-anchor="start">theo dõi, hạn đăng ký được nhắc; catalog.enrich bổ sung</text>
+<text x="382" y="1476" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="15.5" font-weight="400" fill="#b6c0ca" text-anchor="start">trường còn thiếu từ trang chính thức đã liên kết.</text>
+<path d="M 28 1456 L 12 1456 L 12 418 L 24 418" fill="none" stroke="#e3a65c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7 6" marker-end="url(#arrowA)"/>
+<text x="7" y="907.0" font-family="'Segoe UI', 'Helvetica Neue', Helvetica, Arial, 'Noto Sans', sans-serif" font-size="13.5" fill="#e3a65c" transform="rotate(-90 7 907.0)" text-anchor="middle">đọc lại trang theo chu kỳ, chỉ xử lý khi nội dung đổi</text></g>
+</svg>

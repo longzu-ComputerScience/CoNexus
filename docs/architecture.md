@@ -102,6 +102,9 @@ the page it came from. Only moderators see it (`image_record` in the admin API).
 as `rejected`, so the same image is not suggested again. Images are loaded from the organizer's host in a fixed
 16:9 box, lazily and without a referrer. There is no image proxy, because an optimiser open to arbitrary hosts
 would be an abuse surface. Downloading approved images into our own storage is deferred.
+This was the first design. Since 2026-12-09 there is a third basis, `source_preview`, which the worker can accept on
+its own after checks, and images are served as our own resized copies: see "Source previews" and "Resized copies"
+under Competition posters.
 
 **Evidence-grounded reading** (`ingestion/semantic.py`, off unless `CONEXUS_SEMANTIC_READING=on`). After the rules
 extraction, the page's public text (never user data) goes to the configured LLM once, with structured output. The
@@ -415,7 +418,8 @@ and covers only pages and images on that site's domain; images from anywhere els
 applies to candidates already found there and to new ones; revoking returns those images to review. Every displayed
 image records why in `image_rights_basis` (`organizer`, `moderator` or `source_policy:<key>`), and
 `python -m conexus.cli poster-report` counts live competitions as official / approved / auto_approved / pending /
-declined / unavailable. No source has a recorded permission today, so no image is shown yet.
+declined / unavailable. No source has a recorded permission
+today; the images shown are source previews (above).
 
 **Resized copies** (`competitions/posters.py`). Declared posters measured 101 KB median and up to 1.5 MB, for a
 96 px frame. When an image becomes displayable, the worker fetches it once through the crawler's Fetcher (public
