@@ -30,10 +30,11 @@ What CoNexus does differently, and none of the products studied do:
   personal accounts or CAPTCHA solving.
 - Crawl delay is the larger of robots.txt `Crawl-delay` and the registry delay (5–10 s), applied per host.
 - No profile is ever created from GitHub or social media for someone who has not registered and opted in.
-- **Images follow the same rule.** A poster found on a page is only a candidate for a moderator. It is shown once
-  the organizer provides it, or a moderator records that the owner permitted its use. Among the first 38
-  candidates were press photos (for example from thanhnien.vn), which may not be reused just because they
-  illustrate an article.
+- **Images need a recorded basis.** An image is shown when the organizer provides it, when a moderator records that
+  the owner permitted its use, or as a credited source preview: the image a competition's own page publishes for
+  link previews, accepted automatically only when every check in `architecture.md` ("Source previews") holds.
+  Everything else waits for a moderator. Among the first 38 candidates were press photos (for example from
+  thanhnien.vn), which may not be reused just because they illustrate an article.
 
 ### Decisions on specific sources
 
@@ -46,7 +47,11 @@ What CoNexus does differently, and none of the products studied do:
 | **brandsvietnam.com community** | `manual_only` | robots.txt allows topics, but pages answer 403 to automated clients |
 | **thitruongtaichinhtiente.vn** | `manual_only` | Same: 403 for automated clients |
 
-## Source registry (22 sources)
+## Source registry (28 sources)
+
+Registered is not the same as crawled. Of the 28 entries in `backend/conexus/data/sources.yaml`, 9 are read on a
+schedule (6 RSS, 3 HTML listings), 14 are read one given URL at a time, 4 are `manual_only` and 1 is `prohibited`.
+The table groups the main ones; the file is the full list.
 
 | Type | Sources | Access |
 |---|---|---|
