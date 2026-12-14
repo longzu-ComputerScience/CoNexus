@@ -101,6 +101,8 @@ class Settings(BaseSettings):
     semantic_timeout_s: float = 120.0
     worker_poll_interval_s: float = 2.0
     scheduler_enabled: bool = True
+    # Restricted first-live drain. Only automatic catalog jobs may run, with no user delivery.
+    notify_changes_hold: bool = False
 
 
 @lru_cache

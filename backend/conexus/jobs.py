@@ -10,8 +10,9 @@ from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from conexus.config import get_settings
 from conexus.db import utcnow
-from conexus.models import Job
+from conexus.models import CompetitionChange, Job
 
 STALE_AFTER = timedelta(minutes=15)
 
@@ -47,6 +48,9 @@ def enqueue(
     max_attempts: int = 4,
 ) -> bool:
     """Insert a job unless an identical one (same dedupe key) is already queued or running."""
+    if kind == "notify.changes" and get_settings().notify_changes_hold and not (payload or {}).get("approved"):
+        hold_changes(db, payload or {})
+        return False
     stmt = insert(Job).values(
         kind=kind,
         payload=payload or {},
@@ -65,7 +69,7 @@ def enqueue(
     return db.execute(stmt.returning(Job.id)).first() is not None
 
 
-def enqueue_periodic(db: Session, kind: str, period: str, payload: dict | None = None) -> bool:
+def enqueue_periodic(db: Session, kind: str, period: str, payload: dict | None = None, *, priority: int = 100) -> bool:
     """Enqueue `kind` at most once for `period` (for example an hour stamp), whatever happened to earlier runs.
 
     `enqueue` alone only dedupes while a job is queued or running, so a finished periodic job would be enqueued
@@ -73,11 +77,39 @@ def enqueue_periodic(db: Session, kind: str, period: str, payload: dict | None =
     key = f"{kind}:{period}"
     if db.scalar(select(Job.id).where(Job.dedupe_key == key).limit(1)) is not None:
         return False
-    return enqueue(db, kind, payload, dedupe_key=key)
+    return enqueue(db, kind, payload, dedupe_key=key, priority=priority)
+
+
+def hold_changes(db: Session, payload: dict) -> int:
+    """Record the decision with the change itself. A later normal drain cannot implicitly release it."""
+    import uuid
+
+    ids = [uuid.UUID(cid) for cid in payload["change_ids"]]
+    db.flush()
+    return db.execute(
+        update(CompetitionChange)
+        .where(
+            CompetitionChange.id.in_(ids),
+            CompetitionChange.is_significant,
+            CompetitionChange.notification_review.is_(None),
+        )
+        .values(notification_review="held")
+    ).rowcount
+
+
+# First live run is an allowlist. Existing e-mail, GitHub, moderation, submissions, poster, semantic and
+# maintenance jobs keep their exact queued state, including attempt count. Unknown job kinds stay out.
+PILOT_FILTER = """AND (
+    kind IN ('source.sync', 'catalog.refresh')
+    OR (kind='notify.changes' AND (payload->>'approved') IS DISTINCT FROM 'true')
+    OR (kind='document.process' AND payload->>'origin' IN ('source.sync','catalog.refresh'))
+)"""
 
 
 def claim(db: Session, worker_id: str, kinds: list[str] | None = None) -> Job | None:
     kind_filter = "AND kind = ANY(:kinds)" if kinds else ""
+    if get_settings().notify_changes_hold:
+        kind_filter += PILOT_FILTER
     row = db.execute(
         text(f"""
             UPDATE jobs SET status = 'running', locked_at = now(), locked_by = :w, attempts = attempts + 1,
@@ -103,7 +135,7 @@ def complete(db: Session, job: Job, result: dict | None) -> None:
     db.commit()
 
 
-def fail(db: Session, job: Job, error: str, *, permanent: bool = False) -> None:
+def fail(db: Session, job: Job, error: str, *, permanent: bool = False, retry_after: float = 0) -> None:
     job.last_error = error[:4000]
     job.locked_by = None
     if permanent:
@@ -115,7 +147,7 @@ def fail(db: Session, job: Job, error: str, *, permanent: bool = False) -> None:
     else:
         backoff = min(3600, 30 * 2**job.attempts) * (0.8 + 0.4 * random.random())
         job.status = "queued"
-        job.run_after = utcnow() + timedelta(seconds=backoff)
+        job.run_after = utcnow() + timedelta(seconds=max(backoff, retry_after))
     db.commit()
 
 
@@ -123,6 +155,8 @@ def recover_stale(db: Session) -> int:
     """Requeue jobs whose worker vanished (crash, kill, sleep). A job that has already used all its attempts is
     marked dead instead, so a job that keeps killing its worker does not loop forever."""
     stale = (Job.status == "running", Job.locked_at < utcnow() - STALE_AFTER)
+    if get_settings().notify_changes_hold:
+        stale += (text("TRUE " + PILOT_FILTER),)
     dead = db.execute(
         update(Job)
         .where(*stale, Job.attempts >= Job.max_attempts)

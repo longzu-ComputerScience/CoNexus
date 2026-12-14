@@ -3,8 +3,9 @@ name: Worker (scheduled drain)
 # The production worker for hosts without an always-on process (README, "Deployment", "Worker"): runs the scheduler
 # once and processes due jobs until the queue is empty or 9 minutes pass, below the 15-minute stale-lock window.
 #
-# Off until the owner turns it on. Nothing runs (and no minutes are used) unless the repository variable
-# CONEXUS_WORKER_SCHEDULE is "on". Then set, as repository secrets: CONEXUS_DATABASE_URL (direct or session-mode
+# Manual pilot and hourly scheduling have separate opt-ins. Manual runs always hold delivery.
+# Scheduled runs also hold until CONEXUS_WORKER_DELIVERY is explicitly "on".
+# Required repository secrets: CONEXUS_DATABASE_URL (direct or session-mode
 # connection, not the transaction pooler), CONEXUS_TOKEN_ENCRYPTION_KEY (the API's key), and optionally
 # CONEXUS_SMTP_HOST / _USER / _PASSWORD, CONEXUS_GITHUB_TOKEN, CONEXUS_GEMINI_API_KEY; as variables:
 # CONEXUS_PUBLIC_WEB_URL, CONEXUS_SMTP_FROM, CONEXUS_LLM_PROVIDER, CONEXUS_LLM_MODEL, CONEXUS_SEMANTIC_READING.
@@ -16,6 +17,12 @@ on:
   schedule:
     - cron: "17 * * * *"
   workflow_dispatch:
+    inputs:
+      confirm_pilot:
+        type: boolean
+        description: Run one restricted live ingestion drain on main
+        required: true
+        default: false
 
 permissions:
   contents: read
@@ -26,7 +33,10 @@ concurrency:
 
 jobs:
   drain:
-    if: vars.CONEXUS_WORKER_SCHEDULE == 'on'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'schedule' && vars.CONEXUS_WORKER_SCHEDULE == 'on') ||
+       (github.event_name == 'workflow_dispatch' && inputs.confirm_pilot && vars.CONEXUS_WORKER_MANUAL == 'on'))
     runs-on: ubuntu-24.04
     timeout-minutes: 14
     defaults:
@@ -34,18 +44,20 @@ jobs:
         working-directory: backend
     env:
       CONEXUS_ENV: production
+      CONEXUS_NOTIFY_CHANGES_HOLD: ${{ github.event_name == 'schedule' && vars.CONEXUS_WORKER_DELIVERY == 'on' && 'false' || 'true' }}
+      CONEXUS_EMBEDDINGS_ENABLED: ${{ github.event_name == 'schedule' && vars.CONEXUS_WORKER_DELIVERY == 'on' && 'true' || 'false' }}
       CONEXUS_DATABASE_URL: ${{ secrets.CONEXUS_DATABASE_URL }}
       CONEXUS_TOKEN_ENCRYPTION_KEY: ${{ secrets.CONEXUS_TOKEN_ENCRYPTION_KEY }}
       CONEXUS_PUBLIC_WEB_URL: ${{ vars.CONEXUS_PUBLIC_WEB_URL }}
-      CONEXUS_SMTP_HOST: ${{ secrets.CONEXUS_SMTP_HOST }}
-      CONEXUS_SMTP_USER: ${{ secrets.CONEXUS_SMTP_USER }}
-      CONEXUS_SMTP_PASSWORD: ${{ secrets.CONEXUS_SMTP_PASSWORD }}
+      CONEXUS_SMTP_HOST: ${{ github.event_name == 'schedule' && vars.CONEXUS_WORKER_DELIVERY == 'on' && secrets.CONEXUS_SMTP_HOST || '' }}
+      CONEXUS_SMTP_USER: ${{ github.event_name == 'schedule' && vars.CONEXUS_WORKER_DELIVERY == 'on' && secrets.CONEXUS_SMTP_USER || '' }}
+      CONEXUS_SMTP_PASSWORD: ${{ github.event_name == 'schedule' && vars.CONEXUS_WORKER_DELIVERY == 'on' && secrets.CONEXUS_SMTP_PASSWORD || '' }}
       CONEXUS_SMTP_FROM: ${{ vars.CONEXUS_SMTP_FROM || 'CoNexus <no-reply@conexus.local>' }}
-      CONEXUS_GITHUB_TOKEN: ${{ secrets.CONEXUS_GITHUB_TOKEN }}
-      CONEXUS_GEMINI_API_KEY: ${{ secrets.CONEXUS_GEMINI_API_KEY }}
+      CONEXUS_GITHUB_TOKEN: ${{ github.event_name == 'schedule' && vars.CONEXUS_WORKER_DELIVERY == 'on' && secrets.CONEXUS_GITHUB_TOKEN || '' }}
+      CONEXUS_GEMINI_API_KEY: ${{ github.event_name == 'schedule' && vars.CONEXUS_WORKER_DELIVERY == 'on' && secrets.CONEXUS_GEMINI_API_KEY || '' }}
       CONEXUS_LLM_PROVIDER: ${{ vars.CONEXUS_LLM_PROVIDER || 'none' }}
       CONEXUS_LLM_MODEL: ${{ vars.CONEXUS_LLM_MODEL }}
-      CONEXUS_SEMANTIC_READING: ${{ vars.CONEXUS_SEMANTIC_READING || 'off' }}
+      CONEXUS_SEMANTIC_READING: ${{ github.event_name == 'schedule' && vars.CONEXUS_WORKER_DELIVERY == 'on' && vars.CONEXUS_SEMANTIC_READING || 'off' }}
       # The embedding model is downloaded once and kept in the Actions cache between runs.
       CONEXUS_EMBEDDING_CACHE_DIR: /home/runner/.cache/conexus/models
     steps:
