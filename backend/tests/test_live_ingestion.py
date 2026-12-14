@@ -340,3 +340,30 @@ def test_cli_sync_does_not_wait_for_documents_from_the_previous_source(db):
     assert queued.kind == "source.sync" and queued.payload["source_id"] == str(src.id)
     db.execute(delete(Job))
     db.commit()
+
+
+def test_contradictory_window_blocks_admin_release_and_late_delivery(db, make_user, monkeypatch):
+    admin = make_user(role="admin")
+    watcher = make_user()
+    base, doc, comp = initial(db, edition="", deadline="24/12/2026")
+    db.add(Watch(user_id=uuid.UUID(watcher.user["id"]), competition_id=comp.id))
+    db.commit()
+    monkeypatch.setattr(get_settings(), "notify_changes_hold", True)
+    pipeline.process_document(db, doc.id, Page(base, "12/01/2027"))
+    change = db.scalar(select(CompetitionChange).where(CompetitionChange.competition_id == comp.id))
+    assert change.notification_review == "held"
+    path = f"/api/admin/operations/changes/{change.id}/release"
+    comp.registration_opens_on = comp.registration_deadline_on + timedelta(days=1)
+    db.commit()
+    data = admin.get("/api/admin/operations").json()
+    assert next(i for i in data["held"] if i["id"] == str(change.id))["release_issue"]
+    assert admin.post(path).status_code == 409
+    comp.registration_opens_on = comp.registration_deadline_on - timedelta(days=5)
+    db.commit()
+    assert admin.post(path).status_code == 200
+    comp.event_ends_on = comp.registration_deadline_on - timedelta(days=2)
+    db.commit()
+    monkeypatch.setattr(get_settings(), "notify_changes_hold", False)
+    job = jobs.claim(db, "test", kinds=["notify.changes"])
+    assert job.payload["approved"] and worker.run_one(db, job)
+    assert job.result["notifications"] == 0

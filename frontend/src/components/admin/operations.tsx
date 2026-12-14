@@ -13,7 +13,7 @@ type SourceHealth = {
   key: string; name: string; last_live: string | null; last_discovery: string | null;
   published_30d: number; interval_hours: number; overdue: boolean; blocked: boolean; failures: number;
 };
-type HeldChange = { id: string; title: string; kind: string; detail: string; at: string };
+type HeldChange = { id: string; title: string; kind: string; detail: string; at: string; release_issue: string | null };
 type Operations = {
   worker: WorkerHealth & { overdue: boolean }; queue: QueueHealth; sources: SourceHealth[];
   can_review: boolean; held: HeldChange[];
@@ -88,8 +88,9 @@ export function OperationsHealth() {
               <strong>{c.title}</strong>
               <p className="break-words">{c.kind} · {c.detail}</p>
               <p className="text-ink-3">{formatDateTime(c.at)}</p>
+              {c.release_issue && <p className="text-bad">{c.release_issue}</p>}
               {data.can_review && <div className="flex gap-2">
-                <Button size="sm" variant="secondary" onClick={() => decide(c.id, "release")}>Duyệt gửi</Button>
+                <Button size="sm" variant="secondary" disabled={!!c.release_issue} onClick={() => decide(c.id, "release")}>Duyệt gửi</Button>
                 <Button size="sm" variant="ghost" onClick={() => decide(c.id, "dismiss")}>Bỏ thông báo</Button>
               </div>}
             </li>

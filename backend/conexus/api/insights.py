@@ -201,10 +201,10 @@ def source_health(db: Session) -> list[dict]:
 
 @router.get("/operations")
 def operations(user: User = Depends(moderator), db: Session = Depends(get_db)):
-    from conexus.ingestion.pipeline import CHANGE_LABELS_VI, _change_body
+    from conexus.ingestion.pipeline import CHANGE_LABELS_VI, _change_body, release_issue
 
     held = db.execute(
-        select(CompetitionChange, Competition.title)
+        select(CompetitionChange, Competition)
         .join(Competition, Competition.id == CompetitionChange.competition_id)
         .where(CompetitionChange.notification_review == "held")
         .order_by(CompetitionChange.detected_at)
@@ -217,12 +217,13 @@ def operations(user: User = Depends(moderator), db: Session = Depends(get_db)):
         "held": [
             {
                 "id": ch.id,
-                "title": title,
+                "title": comp.title,
+                "release_issue": release_issue(comp, ch),
                 "kind": CHANGE_LABELS_VI.get(ch.kind, ch.kind),
                 "detail": _change_body(ch),
                 "at": ch.detected_at,
             }
-            for ch, title in held
+            for ch, comp in held
         ],
     }
 
@@ -239,7 +240,11 @@ def decide_change(
     if not change or change.notification_review != "held":
         raise AppError(409, "not_held", "Thay đổi không còn chờ duyệt.")
     if decision == "release":
-        comp = db.get(Competition, change.competition_id)
+        from conexus.ingestion.pipeline import release_issue
+
+        comp = db.get(Competition, change.competition_id, with_for_update=True)
+        if issue := release_issue(comp, change):
+            raise AppError(409, "outdated_change", issue)
         newer = db.scalar(
             select(CompetitionChange.id)
             .where(
@@ -249,7 +254,7 @@ def decide_change(
             )
             .limit(1)
         )
-        if newer or comp.publication_state not in ("published", "disputed"):
+        if newer:
             raise AppError(409, "outdated_change", "Thông tin đã thay đổi hoặc cuộc thi không còn công khai.")
         jobs.enqueue(
             db, "notify.changes", {"change_ids": [str(change.id)], "approved": True}, dedupe_key=f"reviewed:{change.id}"

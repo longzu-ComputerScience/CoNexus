@@ -20,6 +20,7 @@ from conexus.competitions.service import (
     CRITICAL_FIELDS,
     FIELD_NAMES,
     build_summary,
+    current_value,
     rebuild_requirements,
     refresh_search,
     replace_eligibility,
@@ -1001,6 +1002,26 @@ def _job_reindex(db: Session, payload: dict) -> dict:
     return {"ok": True}
 
 
+def release_issue(comp: Competition, change: CompetitionChange) -> str | None:
+    """Check the current dossier both at approval and when a released job finally runs."""
+    if comp.publication_state not in ("published", "disputed"):
+        return "Cuộc thi không còn công khai."
+    field = change.field_name
+    if field in {"registration_opens_on", "registration_deadline", "event_ends_on"}:
+        dates = [d for d in (comp.registration_opens_on, comp.registration_deadline_on, comp.event_ends_on) if d]
+        if dates != sorted(dates):
+            return "Các mốc đăng ký và kết thúc đang mâu thuẫn. Cần xác minh lại trước khi gửi."
+        current = current_value(comp, field)
+        proposed = change.new_value
+        if field == "registration_deadline" and current and isinstance(proposed, dict):
+            # The extractor can give HH:MM while PostgreSQL returns HH:MM:SS.
+            current = (current["date"], (current["time"] or "")[:5])
+            proposed = (proposed.get("date"), (proposed.get("time") or "")[:5])
+        if current != proposed:
+            return "Mốc thời gian đã thay đổi từ khi ghi nhận thông báo."
+    return None
+
+
 @jobs.handler("notify.changes")
 def _job_notify_changes(db: Session, payload: dict) -> dict:
     from conexus.models import CompetitionInterest
@@ -1015,9 +1036,9 @@ def _job_notify_changes(db: Session, payload: dict) -> dict:
         ch = db.get(CompetitionChange, uuid.UUID(cid), populate_existing=True)
         if ch is None or ch.notification_review in ("held", "dismissed"):
             continue
-        comp = db.get(Competition, ch.competition_id)
+        comp = db.get(Competition, ch.competition_id, populate_existing=True)
         if ch.notification_review == "released" and (
-            comp.publication_state not in ("published", "disputed")
+            release_issue(comp, ch)
             or db.scalar(
                 select(CompetitionChange.id)
                 .where(
