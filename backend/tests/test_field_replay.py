@@ -23,6 +23,8 @@ def test_known_cases_and_syndicated_announcements_are_development_only():
     # The training cutoff (December 6) still permits later entries.
     deadlines = [d["fields"]["entry_deadline"] for d in docs if d["event"] == "khong-mot-minh-2026"]
     assert deadlines == ["2026-12-21"] * 2
+    women = next(d["fields"] for d in docs if d["event"] == "women-biosphere-2027")
+    assert (women["entry_deadline"], women["submission_deadline"]) == ("2027-01-20", "2027-01-21")
     with pytest.raises(ValueError, match="No frozen"):
         sample(gold, "heldout")
 

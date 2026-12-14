@@ -379,7 +379,8 @@ development:
       url: https://ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-5000-eur-tu-cuoc-thi-nhiep-anh-women-and-biosphere-stories-to-tell-do-cac-khu-du-tru-sinh-quyen-emilia-romagna-to-chuc-2027-mien-phi-tham-du-6b180aae6e297c6b9c543f9c
       sha256: 6d1c347a7572d11b01c0739217b35134511d95d1b9d6fcd1ef266eb08df8cf3e
       fields:
-        entry_deadline: '2027-01-21'
+        # Registration closes on Jan 20. Only the submission cutoff (23:59 Italy) falls on Jan 21 in Vietnam.
+        entry_deadline: '2027-01-20'
         submission_deadline: '2027-01-21'
         team_min: null
         team_max: null
