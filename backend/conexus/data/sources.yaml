@@ -222,3 +222,98 @@
 - {key: toyama-museum, name: Toyama Prefectural Museum of Art and Design, homepage: https://tad-toyama.jp/, source_type: community, access_method: manual, reliability: official, permission: unverified, categories: [design], config: {}}
 - {key: ideas4wood, name: Ideas4Wood by TABU, homepage: https://i4w.it/, source_type: company, access_method: manual, reliability: official, permission: unverified, categories: [design], config: {}}
 - {key: nmwp, name: New Media Writing Prize, homepage: https://newmediawritingprize.co.uk/, source_type: community, access_method: manual, reliability: official, permission: unverified, categories: [writing], config: {}}
+
+# Pilot listings are opt-in. Do not turn the existing manual vn-student-union record into a live source
+# on reseed. Its operational status and previously attributed documents must stay intact.
+- key: vn-student-union-activities
+  name: Hội Sinh viên Việt Nam - Hoạt động
+  homepage: https://hoatdong.hoisinhvien.com.vn/hoat-dong
+  source_type: student_union
+  access_method: html_list
+  reliability: official
+  permission: robots_allowed
+  permission_note: "2026-12-14 robots.txt returned 404. Public activities only, facts and short evidence."
+  status: paused
+  categories: [arts, communication]
+  crawl_delay_s: 6
+  update_interval_hours: 12
+  config:
+    list_urls: [https://hoatdong.hoisinhvien.com.vn/hoat-dong]
+    page_url_template: 'https://hoatdong.hoisinhvien.com.vn/hoat-dong?page={page}'
+    max_pages: 3
+    link_pattern: '^https://hoatdong\.hoisinhvien\.com\.vn/(?!hoat-dong$|dang-ky$)[a-z0-9-]+$'
+    title_pattern: '\b(?:cuộc thi|hội thi|contest|competition|challenge|hackathon|olympic|giải đấu)\b'
+    max_entries: 20
+
+- key: uit-activities
+  name: UIT - Tin hoạt động sinh viên
+  homepage: https://www.uit.edu.vn/hoat-dong-sinh-vien
+  organization_name: Trường Đại học Công nghệ Thông tin - ĐHQG-HCM
+  source_type: university
+  access_method: html_list
+  reliability: official
+  permission: robots_allowed
+  permission_note: "2026-12-14 robots.txt allows the activity listing and articles. Facts and short evidence only."
+  status: paused
+  categories: [programming, ai_data]
+  crawl_delay_s: 10
+  update_interval_hours: 24
+  config:
+    list_urls: [https://www.uit.edu.vn/hoat-dong-sinh-vien]
+    page_url_template: 'https://www.uit.edu.vn/hoat-dong-sinh-vien?page={page}'
+    max_pages: 3
+    link_pattern: '^https://www\.uit\.edu\.vn/bai-viet/[a-z0-9-]+$'
+    title_pattern: '\b(?:cuộc thi|hội thi|contest|competition|challenge|hackathon|datathon|olympic|CTF)\b'
+    max_entries: 15
+
+- key: ptit-tel
+  name: PTIT - Khoa Viễn thông 1
+  homepage: https://tel.ptit.edu.vn/
+  source_type: faculty
+  access_method: rss
+  reliability: official
+  permission: robots_allowed
+  permission_note: "2026-12-14 robots.txt allows public RSS and announcements. Facts and short evidence only."
+  status: paused
+  categories: [engineering]
+  crawl_delay_s: 6
+  update_interval_hours: 24
+  config:
+    feed_url: https://tel.ptit.edu.vn/feed/
+    link_pattern: '^https://tel\.ptit\.edu\.vn/[a-z0-9-]+/?$'
+    max_entries: 10
+
+- key: ptit-iec
+  name: PTIT - IEC
+  homepage: https://iec.ptit.edu.vn/
+  source_type: university
+  access_method: rss
+  reliability: official
+  permission: robots_allowed
+  permission_note: "2026-12-14 robots.txt allows public RSS and announcements. Facts and short evidence only."
+  status: paused
+  categories: [startup]
+  crawl_delay_s: 6
+  update_interval_hours: 24
+  config:
+    feed_url: https://iec.ptit.edu.vn/feed/
+    link_pattern: '^https://iec\.ptit\.edu\.vn/[a-z0-9-]+/?$'
+    max_entries: 10
+
+- key: ctu-youth
+  name: Đoàn Thanh niên Đại học Cần Thơ - Thông báo
+  homepage: https://yu.ctu.edu.vn/
+  organization_name: Đại học Cần Thơ
+  source_type: university
+  access_method: rss
+  reliability: official
+  permission: robots_allowed
+  permission_note: "2026-12-14 robots.txt allows public RSS and announcements. Facts and short evidence only."
+  status: paused
+  categories: [arts, communication]
+  crawl_delay_s: 6
+  update_interval_hours: 24
+  config:
+    feed_url: 'https://yu.ctu.edu.vn/thong-bao.feed?type=rss'
+    link_pattern: '^https://yu\.ctu\.edu\.vn/thong-bao/[a-z0-9-]+\.html$'
+    max_entries: 10
