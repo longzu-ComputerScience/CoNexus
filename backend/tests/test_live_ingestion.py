@@ -225,6 +225,55 @@ def test_pilot_allows_only_discovery_and_holds_notifications(db, monkeypatch, ma
     db.commit()
 
 
+def test_source_pilot_scopes_scheduling_claims_and_recovery(db, monkeypatch, make_user):
+    watcher = make_user()
+    src, other = listing(db), listing(db)
+    db.execute(delete(Job))
+    docs = [
+        SourceDocument(source_id=s.id, url=s.homepage + path, submitted_by=user)
+        for s, path, user in [
+            (src, "eligible", None),
+            (src, "submitted", uuid.UUID(watcher.user["id"])),
+            (other, "other", None),
+        ]
+    ]
+    db.add_all(docs)
+    db.flush()
+    for doc in docs:
+        jobs.enqueue(db, "document.process", {"origin": "source.sync", "document_id": str(doc.id)})
+    jobs.enqueue(db, "source.sync", {"source_id": str(other.id)})
+    jobs.enqueue(db, "catalog.refresh", {})
+    jobs.enqueue(db, "document.process", {"origin": "catalog.refresh", "document_id": str(docs[0].id)})
+    jobs.enqueue(
+        db, "document.process", {"origin": "source.sync", "document_id": str(docs[0].id), "force": {"new": True}}
+    )
+    db.commit()
+    with pytest.raises(ValueError):
+        worker.queue_pilot(db, src.key)
+    monkeypatch.setattr(get_settings(), "notify_changes_hold", True)
+    with pytest.raises(ValueError):
+        worker.queue_pilot(db, "not-a-source")
+    other.status = "blocked"
+    db.flush()
+    with pytest.raises(ValueError):
+        worker.queue_pilot(db, other.key)
+    pilot = worker.queue_pilot(db, src.key)
+    assert pilot == str(src.id)
+    assert jobs.claim(db, "pilot", pilot_source_id=pilot).payload == {"source_id": pilot}
+    doc_job = jobs.claim(db, "pilot", pilot_source_id=pilot)
+    assert doc_job.payload["document_id"] == str(docs[0].id)
+    assert jobs.claim(db, "pilot", pilot_source_id=pilot) is None
+    for job in db.scalars(select(Job)):
+        job.status, job.locked_at = "running", utcnow() - timedelta(hours=1)
+    db.commit()
+    assert jobs.recover_stale(db, pilot_source_id=pilot) == 2
+    db.commit()
+    db.expire_all()
+    assert len(db.scalars(select(Job).where(Job.status == "running")).all()) == 6
+    db.execute(delete(Job))
+    db.commit()
+
+
 def test_expired_mail_cannot_leak_after_hold(db, monkeypatch):
     msg = EmailOutbox(
         to_address="user@example.com",

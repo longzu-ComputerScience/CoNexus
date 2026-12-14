@@ -40,6 +40,24 @@ def _stop(*_):
 SCHEDULE_LOCK = 0x0C0E_5C4E  # pg advisory lock id: one scheduler tick at a time across workers
 
 
+def queue_pilot(db, key: str) -> str:
+    """One explicitly requested listing, independent of the automatic scheduler."""
+    src = db.scalar(select(Source).where(Source.key == key))
+    if (
+        not get_settings().notify_changes_hold
+        or not src
+        or src.status != "active"
+        or src.permission in ("prohibited", "manual_only")
+        or src.access_method not in ("rss", "html_list", "sitemap")
+    ):
+        raise ValueError("pilot requires delivery hold and an active, crawlable source")
+    jobs.enqueue(
+        db, "source.sync", {"source_id": str(src.id)}, dedupe_key=f"sync:{src.id}", priority=jobs.SOURCE_SYNC_PRIORITY
+    )
+    db.commit()
+    return str(src.id)
+
+
 def schedule(db) -> int:
     """Enqueue periodic work. Safe to call from every worker on every tick: one tick runs at a time (advisory
     lock), a source sync is deduped while active, and reminders/housekeeping run once per hour."""
@@ -137,7 +155,12 @@ def main(argv: list[str] | None = None) -> None:
         "then exit (for a scheduled job instead of an always-on worker)",
     )
     parser.add_argument("--max-seconds", type=float, default=540.0, help="with --drain: stop claiming after this")
+    parser.add_argument(
+        "--pilot-source", help="only sync this source and process its discovered documents (requires --drain and hold)"
+    )
     args = parser.parse_args(argv)
+    if args.pilot_source is not None and (not args.drain or not args.pilot_source.strip()):
+        parser.error("--pilot-source requires --drain and a source key")
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)  # avoid logging URLs from submitted documents
@@ -146,6 +169,10 @@ def main(argv: list[str] | None = None) -> None:
     settings = get_settings()
     worker_id = f"{socket.gethostname()}:{os.getpid()}"
     Session = session_factory()
+    pilot_source_id = None
+    if args.pilot_source is not None:
+        with Session() as db:
+            pilot_source_id = queue_pilot(db, args.pilot_source)
     last_schedule = None
     deadline = time.monotonic() + args.max_seconds if args.drain else None
     processed = failed = 0
@@ -166,12 +193,12 @@ def main(argv: list[str] | None = None) -> None:
                     log.warning("heartbeat failed: %s", exc)
                 last_beat = time.monotonic()
             if last_schedule is None or (not args.drain and time.monotonic() - last_schedule > 60):
-                if recovered := jobs.recover_stale(db):
+                if recovered := jobs.recover_stale(db, pilot_source_id=pilot_source_id):
                     log.warning("recovered %s stale job(s)", recovered)
-                if settings.scheduler_enabled:
+                if pilot_source_id is None and settings.scheduler_enabled:
                     schedule(db)
                 last_schedule = time.monotonic()
-            job = jobs.claim(db, worker_id)
+            job = jobs.claim(db, worker_id, pilot_source_id=pilot_source_id)
             if job is None:
                 if args.drain:
                     break

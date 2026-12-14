@@ -20,7 +20,7 @@ on:
     inputs:
       confirm_pilot:
         type: boolean
-        description: Run one restricted live ingestion drain on main
+        description: Run one restricted Ybox-only ingestion drain on main
         required: true
         default: false
 
@@ -80,4 +80,9 @@ jobs:
           path: /home/runner/.cache/conexus/models
           key: embeddings-paraphrase-multilingual-MiniLM-L12-v2
       - run: uv sync --frozen --no-dev --extra embeddings --extra llm
-      - run: uv run --no-sync python -m conexus.worker --drain --max-seconds 540
+      - name: Manual pilot (Ybox only)
+        if: github.event_name == 'workflow_dispatch'
+        run: uv run --no-sync python -m conexus.worker --drain --max-seconds 540 --pilot-source ybox-cuoc-thi
+      - name: Scheduled drain
+        if: github.event_name == 'schedule'
+        run: uv run --no-sync python -m conexus.worker --drain --max-seconds 540

@@ -107,10 +107,31 @@ PILOT_FILTER = """AND (
 )"""
 
 
-def claim(db: Session, worker_id: str, kinds: list[str] | None = None) -> Job | None:
+# A manual source pilot must not inherit other discovery, refresh, submission or forced moderation work.
+# Resolve document ownership in the DB rather than trusting the origin string alone.
+SOURCE_PILOT_FILTER = """AND (
+    (kind = 'source.sync' AND payload->>'source_id' = :pilot_source_id)
+    OR (kind = 'document.process' AND payload->>'origin' = 'source.sync'
+        AND payload - 'origin' - 'document_id' = '{}'::jsonb
+        AND EXISTS (SELECT 1 FROM source_documents d
+                    WHERE d.id::text = jobs.payload->>'document_id' AND d.source_id = CAST(:pilot_source_id AS uuid)
+                      AND d.submitted_by IS NULL AND d.superseded_at IS NULL))
+)"""
+
+
+def _pilot_filter(pilot_source_id: str | None) -> str:
+    if pilot_source_id is not None:
+        if not get_settings().notify_changes_hold:
+            raise ValueError("a source pilot requires delivery hold")
+        return SOURCE_PILOT_FILTER
+    return PILOT_FILTER if get_settings().notify_changes_hold else ""
+
+
+def claim(
+    db: Session, worker_id: str, kinds: list[str] | None = None, *, pilot_source_id: str | None = None
+) -> Job | None:
     kind_filter = "AND kind = ANY(:kinds)" if kinds else ""
-    if get_settings().notify_changes_hold:
-        kind_filter += PILOT_FILTER
+    kind_filter += _pilot_filter(pilot_source_id)
     row = db.execute(
         text(f"""
             UPDATE jobs SET status = 'running', locked_at = now(), locked_by = :w, attempts = attempts + 1,
@@ -121,7 +142,7 @@ def claim(db: Session, worker_id: str, kinds: list[str] | None = None) -> Job | 
             )
             RETURNING id
         """),  # noqa: S608 - kind_filter is a fixed literal, values are bound
-        {"w": worker_id, "kinds": kinds},
+        {"w": worker_id, "kinds": kinds, "pilot_source_id": pilot_source_id},
     ).first()
     db.commit()
     # populate_existing: the session may already hold this job with values from before the UPDATE.
@@ -152,12 +173,15 @@ def fail(db: Session, job: Job, error: str, *, permanent: bool = False, retry_af
     db.commit()
 
 
-def recover_stale(db: Session) -> int:
+def recover_stale(db: Session, *, pilot_source_id: str | None = None) -> int:
     """Requeue jobs whose worker vanished (crash, kill, sleep). A job that has already used all its attempts is
     marked dead instead, so a job that keeps killing its worker does not loop forever."""
     stale = (Job.status == "running", Job.locked_at < utcnow() - STALE_AFTER)
-    if get_settings().notify_changes_hold:
-        stale += (text("TRUE " + PILOT_FILTER),)
+    if scope := _pilot_filter(pilot_source_id):
+        clause = text("TRUE " + scope)
+        if pilot_source_id is not None:
+            clause = clause.bindparams(pilot_source_id=pilot_source_id)
+        stale += (clause,)
     dead = db.execute(
         update(Job)
         .where(*stale, Job.attempts >= Job.max_attempts)

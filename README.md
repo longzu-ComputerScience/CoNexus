@@ -268,7 +268,9 @@ khác cần cài trình duyệt một lần bằng `cd frontend && npx playwrigh
   `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`; đổi khóa làm token
   GitHub đã lưu không đọc được nữa).
 - **Worker** dùng PostgreSQL và GitHub Actions. Workflow `.github/workflows/worker.yml` chỉ chạy trên `main`.
-  Bật riêng `CONEXUS_WORKER_MANUAL=on` và xác nhận `confirm_pilot` để chạy thử một lượt có giữ thông báo.
+  Bật riêng `CONEXUS_WORKER_MANUAL=on` và xác nhận `confirm_pilot` để chạy thử riêng Ybox.
+  Lệnh chạy tay cố định `--pilot-source ybox-cuoc-thi`, chỉ nhận sync và tài liệu từ danh sách của nguồn đó.
+  Không chạy scheduler, refresh toàn catalog hoặc xử lý job thông báo chờ. Thay đổi quan trọng mới được giữ lại.
   Lịch mỗi giờ cần `CONEXUS_WORKER_SCHEDULE=on`. Worker theo lịch chỉ xử lý đầy đủ các tác vụ khi
   `CONEXUS_WORKER_DELIVERY=on`. Cả ba tùy chọn đều mặc định tắt. Mỗi lượt dừng nhận job sau 540 giây.
   Dùng chung `CONEXUS_PUBLIC_WEB_URL`, `CONEXUS_DATABASE_URL` ở chế độ session hoặc trực tiếp và
