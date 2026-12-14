@@ -1,8 +1,9 @@
 """Frozen document benchmark: current rules vs evidence-grounded semantic reading vs hybrid.
 
-    python -m eval.semantic_dossier --split dev|validation|heldout [--reuse results.json] [--out name.json]
+    python -m eval.semantic_dossier --split heldout [--reuse results.json | --call-model] [--out name.json]
 
-Input is the local fetch cache only (no network); each page's SHA-256 is checked against the gold file once recorded.
+Only --call-model allows provider requests.
+Source pages come from the local cache and each page's SHA-256 is checked against the gold file once recorded.
 Every method is scored on the same bytes, reference date and labels (eval/gold/semantic_dossier.json). The model's
 validated output is stored in the result so a run can be re-scored without new model calls (--reuse).
 
@@ -24,13 +25,12 @@ from pathlib import Path
 from conexus.assistant.providers import ProviderError, build
 from conexus.competitions.awards import award_tiers
 from conexus.config import get_settings
-from conexus.db import session_factory
 from conexus.ingestion import semantic
 from conexus.ingestion.extract import Extraction, extract_all
 from conexus.ingestion.fetch import Fetcher, FetchError, FetchResult
 from conexus.ingestion.parse import parse
-from conexus.ingestion.pipeline import _institutions
 from conexus.matching.eligibility import PersonFacts, check_person
+from conexus.seed import DATA
 from conexus.text import fold
 from eval.common import write_result
 
@@ -186,20 +186,35 @@ def summarise(rows: list[dict], method: str) -> dict:
 def main(argv: list[str] | None = None) -> dict:
     ap = argparse.ArgumentParser()
     ap.add_argument("--split", required=True)
-    ap.add_argument("--out")
-    ap.add_argument("--reuse", help="earlier result file whose semantic outputs are re-scored without model calls")
+    ap.add_argument("--out", help="New result file, required for live model calls")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--call-model", action="store_true", help="Explicitly allow live model requests")
+    mode.add_argument("--reuse", help="earlier result file whose semantic outputs are re-scored without model calls")
     ap.add_argument("--pause", type=float, default=2.0)
     args = ap.parse_args(argv)
+    if args.reuse == "":
+        ap.error("--reuse needs a file")
+    if args.call_model and not args.out:
+        ap.error("--call-model needs a new output path")
+    if args.out and (GOLD.parent.parent / "results" / args.out).exists():
+        ap.error("Result already exists, specify a new --out")
     gold = json.loads(GOLD.read_text(encoding="utf-8"))
     docs = [d for d in gold["documents"] if d["split"] == args.split]
     reuse = {}
-    if args.reuse:
+    if args.reuse is not None:
         prev = json.loads((Path(__file__).parent / "results" / args.reuse).read_text(encoding="utf-8"))
         reuse = {r["key"]: r.get("semantic") for r in prev["rows"]}
     settings = get_settings()
-    provider = build(settings, "primary")
-    with session_factory()() as db:
-        institutions = _institutions(db)
+    provider = build(settings, "primary") if args.call_model else None
+    if args.call_model and provider is None:
+        ap.error("No provider configured")
+    # Read the same reference data as seed_institutions without touching a configured database.
+    import yaml
+
+    institutions = [
+        (r["name"], [x for x in [r.get("short_name"), *r.get("aliases", [])] if x])
+        for r in yaml.safe_load((DATA / "institutions.yaml").read_text(encoding="utf-8"))
+    ]
     rows, usage, errors, retries = [], [], [], []
     for d in docs:
         try:
@@ -221,6 +236,8 @@ def main(argv: list[str] | None = None) -> dict:
         lead = dict(rv, overview=lead_overview(parsed.text))
         row["scores"]["lead_overview"] = score(d, lead, gold["personas"], page_n)
         sem_json = reuse.get(d["key"])
+        if args.reuse and sem_json is None:
+            errors.append({"key": d["key"], "error": "missing_reuse"})
         if sem_json is None and provider is not None:
             for attempt in range(4):
                 try:
@@ -259,7 +276,9 @@ def main(argv: list[str] | None = None) -> dict:
         rows.append(row)
     result = {
         "split": args.split,
-        "model": f"{settings.llm_provider}:{settings.llm_model}",
+        "model": prev.get("model")
+        if args.reuse
+        else (f"{settings.llm_provider}:{settings.llm_model}" if provider else None),
         "prompt_version": semantic.VERSION,
         "policy": semantic.DEFAULT_POLICY,
         "summary": {m: summarise(rows, m) for m in ("rules", "lead_overview", "semantic", "hybrid")},
@@ -274,7 +293,8 @@ def main(argv: list[str] | None = None) -> dict:
         "transient_retries": retries,
         "rows": rows,
     }
-    write_result(args.out or f"semantic_dossier.{args.split}.json", result, exclusive=True)
+    if args.out:
+        write_result(args.out, result, exclusive=True)
     print(json.dumps(result["summary"], ensure_ascii=False, indent=1))
     print("usage:", result["usage"], "errors:", errors)
     return result

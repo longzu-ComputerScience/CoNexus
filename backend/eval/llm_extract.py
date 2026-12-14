@@ -1,6 +1,6 @@
 """Rules vs evidence-grounded LLM extraction vs hybrid, on the labelled competition pages.
 
-    python -m eval.llm_extract [--gold documents.yaml] [--out llm_extract.dev.json] [--max-chars 12000]
+    python -m eval.llm_extract --call-model [--gold documents.yaml] [--out llm_extract.dev.json] [--max-chars 12000]
 
 For each gold page labelled `competition`: fetch (policy-respecting Fetcher, local cache), parse, run the pipeline's
 rules, and ask the configured LLM (CONEXUS_LLM_PROVIDER/MODEL) for the same six fields. The model must return, for
@@ -27,7 +27,7 @@ from conexus.config import get_settings
 from conexus.ingestion.extract import extract_all
 from conexus.ingestion.fetch import Fetcher, FetchError
 from conexus.ingestion.parse import parse
-from eval.common import load_gold, write_result
+from eval.common import RESULTS, load_gold, write_result
 from eval.documents import FIELDS, _norm, predicted_fields
 
 SYSTEM = """You extract facts about a student competition from one web page. Answer with JSON only.
@@ -149,7 +149,12 @@ def main(argv: list[str] | None = None) -> dict:
     ap.add_argument("--out", default="llm_extract.dev.json")
     ap.add_argument("--max-chars", type=int, default=12000)
     ap.add_argument("--pause", type=float, default=4.5, help="seconds between LLM calls (free-tier rate limits)")
+    ap.add_argument("--call-model", action="store_true", help="Explicitly allow live model requests")
     args = ap.parse_args(argv)
+    if not args.call_model:
+        ap.error("This evaluation makes live model requests. Use --call-model to opt in.")
+    if (RESULTS / args.out).exists():
+        ap.error("Result already exists, specify a new --out")
     settings = get_settings()
     provider = build(settings, "primary")
     if provider is None:

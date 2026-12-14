@@ -47,7 +47,7 @@ def _norm(v):
 def main(argv: list[str] | None = None) -> dict:
     ap = argparse.ArgumentParser()
     ap.add_argument("--gold", default="documents.yaml")
-    ap.add_argument("--out", default="documents.json")
+    ap.add_argument("--out", help="Optional new result file. Existing files are never overwritten.")
     args = ap.parse_args(argv)
     gold = load_gold(args.gold)
     ref_default = gold["reference_date"]
@@ -166,8 +166,9 @@ def main(argv: list[str] | None = None) -> dict:
     )
     print()
     print(table(field_rows, ["url", "field", "gold", "predicted", "verdict"]))
-    path = write_result(args.out, result, exclusive=True)
-    print(f"\nwrote {path}")
+    if args.out:
+        path = write_result(args.out, result, exclusive=True)
+        print(f"\nwrote {path}")
     return result
 
 
