@@ -103,3 +103,36 @@ def test_watchlist_lists_only_competitions_the_person_may_still_see(make_user):
     items = u.get("/api/me/watchlist").json()["items"]
     assert [i["title"] for i in items] == ["Đang mở", "Hạn xa", "Đã kết thúc"]
     assert items[2]["status"] == "closed"
+
+
+def test_same_day_cutoff_in_active_listing_matches_detail(db, anon, monkeypatch):
+    from conexus.competitions import status
+    from conexus.search import retrieval
+
+    now = datetime(2026, 12, 14, 20, 11, tzinfo=status.VN_TZ)
+    monkeypatch.setattr(status, "local_now", lambda: now)
+    monkeypatch.setattr(retrieval, "local_now", lambda: now)
+    tag = "cutoffprobe" + uuid.uuid4().hex[:10]
+    expired, exact, no_time, hidden = rows = [make(f"Cutoff {tag} {n}", "published") for n in range(4)]
+    for c in rows:
+        c.registration_deadline_on = now.date()
+        db.add(c)
+    expired.registration_deadline_time = now.replace(minute=0).time()
+    exact.registration_deadline_time = now.time()
+    hidden.publication_state = "review"
+    db.flush()
+    for c in rows:
+        refresh_search(db, c, with_embedding=False)
+    db.commit()
+
+    def listing(state):
+        r = anon.get("/api/competitions", params={"q": tag, "status": state})
+        assert r.status_code == 200
+        return {item["slug"] for item in r.json()["items"] if tag in item["title"]}
+
+    assert listing("active") == {exact.slug, no_time.slug}
+    assert listing("closed") == {expired.slug}
+    assert listing("all") == {exact.slug, no_time.slug, expired.slug}
+    detail = anon.get(f"/api/competitions/{expired.slug}").json()
+    assert detail["status"] == "closed" and not detail["is_new"]
+    assert anon.get(f"/api/competitions/{hidden.slug}").status_code == 404
