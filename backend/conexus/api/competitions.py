@@ -525,15 +525,20 @@ def submit(body: SubmissionIn, user: User = Depends(verified_user), db: Session 
     if bool(body.url) == bool(body.text):
         raise AppError(422, "invalid_submission", "Gửi một liên kết hoặc nội dung thông báo.")
     if body.url:
+        from conexus.ingestion import policy
         from conexus.ingestion.fetch import BlockedByPolicy, FetchError, assert_public_url
 
         try:
+            with policy.registry(db, manual=True):
+                policy.check(body.url, submitting=True)
             assert_public_url(body.url)
+            doc = pipeline.submit_url(db, body.url, user.id)
         except BlockedByPolicy as exc:
-            raise AppError(422, "url_not_allowed", "Liên kết không hợp lệ hoặc không được phép.") from exc
+            raise AppError(
+                422, "url_not_allowed", "Liên kết không được phép. Bạn có thể gửi nội dung thông báo dạng văn bản."
+            ) from exc
         except FetchError as exc:
             raise AppError(422, "url_unreachable", "Không truy cập được liên kết.") from exc
-        doc = pipeline.submit_url(db, body.url, user.id)
     else:
         doc = pipeline.submit_text(db, body.text, body.title, user.id)
     db.commit()
