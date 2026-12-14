@@ -45,3 +45,37 @@ def test_oversized_html_text_and_other_types_still_fail(monkeypatch):
     f = _fetcher(monkeypatch, b"\0" * 30_000, "application/pdf", max_bytes=20_000)
     with pytest.raises(FetchError, match="too large"):
         f._raw_get("https://example.org/a.pdf", check_robots=False, delay=0)
+
+
+def test_replay_is_offline_and_immutable_even_on_miss_or_refresh(monkeypatch, tmp_path):
+    import hashlib
+    import json
+
+    from conexus.config import get_settings
+
+    url = "https://example.org/a"
+    key = hashlib.sha256(url.encode()).hexdigest()
+    folder = tmp_path / key[:2]
+    folder.mkdir()
+    body = folder / f"{key}.bin"
+    body.write_bytes(b"old")
+    meta = {"final_url": url, "status": 200, "content_type": "text/html"}
+    (folder / f"{key}.json").write_text(json.dumps(meta))
+    monkeypatch.setattr(get_settings(), "fetch_cache_dir", str(tmp_path))
+    f = _fetcher(monkeypatch, b"new", "text/html", 500)
+    assert f.get(url, delay=0).body == b"new"
+    assert f.get(url, delay=0, use_cache=False).body == b"new"
+    f.close()
+    replay = Fetcher(cache="replay")
+    monkeypatch.setattr(replay, "_fetch", lambda *args: pytest.fail("network during replay"))
+    hit = replay.get(url)
+    assert hit.from_cache and hit.body == b"old"
+    with pytest.raises(FetchError, match="missing"):
+        replay.get(url + "2")
+    with pytest.raises(FetchError, match="live"):
+        replay.get(url, use_cache=False)
+    replay.close()
+    assert body.read_bytes() == b"old" and len(list(folder.iterdir())) == 2
+    monkeypatch.setattr(get_settings(), "env", "production")
+    with pytest.raises(ValueError):
+        Fetcher(cache="replay")

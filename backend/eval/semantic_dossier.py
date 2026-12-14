@@ -27,7 +27,7 @@ from conexus.config import get_settings
 from conexus.db import session_factory
 from conexus.ingestion import semantic
 from conexus.ingestion.extract import Extraction, extract_all
-from conexus.ingestion.fetch import FetchResult
+from conexus.ingestion.fetch import Fetcher, FetchError, FetchResult
 from conexus.ingestion.parse import parse
 from conexus.ingestion.pipeline import _institutions
 from conexus.matching.eligibility import PersonFacts, check_person
@@ -39,13 +39,12 @@ REFERENCE_TODAY = date(2026, 12, 7)
 
 
 def cached(url: str) -> tuple[FetchResult, str]:
-    root = Path(get_settings().fetch_cache_dir or "")
-    key = hashlib.sha256(url.encode()).hexdigest()
-    body = (root / key[:2] / f"{key}.bin").read_bytes()
-    meta = json.loads((root / key[:2] / f"{key}.json").read_text(encoding="utf-8"))
-    return FetchResult(url, meta["final_url"], meta["status"], meta["content_type"], body), hashlib.sha256(
-        body
-    ).hexdigest()
+    replay = Fetcher(cache="replay")
+    try:
+        response = replay.get(url)
+        return response, hashlib.sha256(response.body).hexdigest()
+    finally:
+        replay.close()
 
 
 def persona_facts(p: dict) -> PersonFacts:
@@ -205,7 +204,7 @@ def main(argv: list[str] | None = None) -> dict:
     for d in docs:
         try:
             fetched, sha = cached(d["url"])
-        except FileNotFoundError:
+        except FetchError:
             errors.append({"key": d["key"], "error": "not_in_cache"})
             continue
         if d.get("sha256") and d["sha256"] != sha:
@@ -275,7 +274,7 @@ def main(argv: list[str] | None = None) -> dict:
         "transient_retries": retries,
         "rows": rows,
     }
-    write_result(args.out or f"semantic_dossier.{args.split}.json", result)
+    write_result(args.out or f"semantic_dossier.{args.split}.json", result, exclusive=True)
     print(json.dumps(result["summary"], ensure_ascii=False, indent=1))
     print("usage:", result["usage"], "errors:", errors)
     return result

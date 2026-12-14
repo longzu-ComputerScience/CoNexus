@@ -2,8 +2,8 @@
 
     python -m eval.documents [--gold documents.yaml] [--out documents.json]
 
-Fetches each URL through the normal Fetcher (robots.txt, SSRF guard, politeness; CONEXUS_FETCH_CACHE_DIR reuses a
-local cache), then runs the same classify + extract_all used by the pipeline. Nothing is written to the database.
+Reads each URL offline from CONEXUS_FETCH_CACHE_DIR (missing pages are errors), then runs the same
+classify + extract_all used by the pipeline. Nothing is written to the database.
 """
 
 from __future__ import annotations
@@ -55,7 +55,7 @@ def main(argv: list[str] | None = None) -> dict:
     n_sample = Counter(d.get("stratum", "all") for d in gold["documents"])
     weight = {s: (strata[s] / n_sample[s]) if s in strata else 1.0 for s in n_sample}
 
-    fetcher = Fetcher()
+    fetcher = Fetcher(cache="replay")
     rows, field_rows, errors = [], [], []
     w = defaultdict(float)  # weighted confusion counts
     raw = Counter()
@@ -166,7 +166,7 @@ def main(argv: list[str] | None = None) -> dict:
     )
     print()
     print(table(field_rows, ["url", "field", "gold", "predicted", "verdict"]))
-    path = write_result(args.out, result)
+    path = write_result(args.out, result, exclusive=True)
     print(f"\nwrote {path}")
     return result
 

@@ -55,8 +55,7 @@ class Settings(BaseSettings):
     crawler_default_delay_s: float = 5.0
     crawler_max_bytes: int = 5_000_000
     crawler_timeout_s: float = 20.0
-    # Development/evaluation only: keep fetched bodies on local disk so documents can be re-processed without
-    # hitting the source again. Leave unset in production (third-party text is not retained there).
+    # Read-only evaluation corpus. Never read or populated by live ingestion.
     fetch_cache_dir: str | None = None
 
     # Optional providers. Each feature degrades to a deterministic path when unset.

@@ -11,8 +11,9 @@ from conexus.competitions.service import build_summary, refresh_search, replace_
 from conexus.config import get_settings
 from conexus.db import session_factory
 from conexus.ingestion.extract import extract_all
+from conexus.ingestion.fetch import Fetcher, FetchError
 from conexus.ingestion.parse import parse
-from conexus.ingestion.pipeline import _institutions, fetcher
+from conexus.ingestion.pipeline import _institutions
 from conexus.ingestion.reconcile import reconcile
 from conexus.models import Competition, FieldValue, SourceDocument
 
@@ -24,6 +25,7 @@ def run(apply: bool) -> Counter:
     if url.host not in ("localhost", "127.0.0.1", "::1") or url.database != "conexus":
         raise SystemExit("This replay requires the local conexus database.")
     stats = Counter()
+    replay = Fetcher(cache="replay")
     with session_factory()() as db:
         query = select(Competition).where(Competition.publication_state.in_(("published", "disputed")))
         institutions = _institutions(db)
@@ -33,10 +35,13 @@ def run(apply: bool) -> Counter:
             if len(docs) != 1 or c.publication_state != "published" or c.data_origin != "ingested":
                 continue
             doc = docs[0]
-            paths = fetcher()._cache_paths(doc.url)
-            if not paths or not all(p.is_file() for p in paths) or not doc.fetched_at or doc.state != "resolved":
+            if not doc.fetched_at or doc.state != "resolved":
                 continue
-            response = fetcher().get(doc.url)
+            try:
+                response = replay.get(doc.url)
+            except FetchError:
+                stats["missing_or_invalid"] += 1
+                continue
             if hashlib.sha256(response.body).digest() != doc.content_hash:
                 continue
             if db.scalar(

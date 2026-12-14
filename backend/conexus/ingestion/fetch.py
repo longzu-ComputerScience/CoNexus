@@ -12,6 +12,7 @@ import time
 import urllib.robotparser
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
 import httpx
@@ -54,6 +55,7 @@ class FetchResult:
     status: int
     content_type: str
     body: bytes
+    from_cache: bool = False
 
     @property
     def text(self) -> str:
@@ -129,8 +131,15 @@ class Fetcher:
         timeout: float | None = None,
         max_bytes: int | None = None,
         content_types: tuple[str, ...] = ALLOWED_CONTENT_TYPES,
+        *,
+        cache: Literal["off", "replay"] = "off",
     ):
         s = get_settings()
+        if cache not in ("off", "replay"):
+            raise ValueError("Unknown fetch mode")
+        if cache == "replay" and (s.env == "production" or not s.fetch_cache_dir):
+            raise ValueError("Replay needs an explicit evaluation cache outside production")
+        self.replay_dir = Path(s.fetch_cache_dir) if cache == "replay" else None
         self.content_types = content_types
         self.user_agent = user_agent or s.crawler_user_agent
         self.timeout = timeout or s.crawler_timeout_s
@@ -229,28 +238,26 @@ class Fetcher:
                 raise FetchError(f"network error fetching {current}: {exc.__class__.__name__}") from exc
         raise FetchError("too many redirects", permanent=True)
 
-    def _cache_paths(self, url: str) -> tuple[Path, Path] | None:
-        root = get_settings().fetch_cache_dir
-        if not root:
-            return None
-        key = hashlib.sha256(url.encode()).hexdigest()
-        base = Path(root) / key[:2]
-        return base / f"{key}.bin", base / f"{key}.json"
-
     def get(self, url: str, *, delay: float | None = None, use_cache: bool = True) -> FetchResult:
-        paths = self._cache_paths(url)
-        if paths and use_cache and paths[0].exists():
-            meta = json.loads(paths[1].read_text(encoding="utf-8"))
-            return FetchResult(url, meta["final_url"], meta["status"], meta["content_type"], paths[0].read_bytes())
-        res = self._fetch(url, delay)
-        if paths:
-            paths[0].parent.mkdir(parents=True, exist_ok=True)
-            paths[0].write_bytes(res.body)
-            paths[1].write_text(
-                json.dumps({"final_url": res.final_url, "status": res.status, "content_type": res.content_type}),
-                encoding="utf-8",
+        """Live never touches the corpus. Replay is read-only, including on a miss or forced refresh."""
+        if self.replay_dir is None:
+            return self._fetch(url, delay)
+        if not use_cache:
+            raise FetchError("live fetch requested during replay", permanent=True)
+        key = hashlib.sha256(url.encode()).hexdigest()
+        base = self.replay_dir / key[:2]
+        try:
+            meta = json.loads((base / f"{key}.json").read_text(encoding="utf-8"))
+            return FetchResult(
+                url,
+                meta["final_url"],
+                meta["status"],
+                meta["content_type"],
+                (base / f"{key}.bin").read_bytes(),
+                from_cache=True,
             )
-        return res
+        except (OSError, ValueError, TypeError, KeyError) as exc:
+            raise FetchError(f"missing or invalid replay entry {key}", permanent=True) from exc
 
     def _fetch(self, url: str, delay: float | None) -> FetchResult:
         res = self._raw_get(

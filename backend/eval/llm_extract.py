@@ -155,7 +155,7 @@ def main(argv: list[str] | None = None) -> dict:
     if provider is None:
         raise SystemExit("no LLM provider configured (CONEXUS_LLM_PROVIDER / CONEXUS_LLM_MODEL and its key)")
     gold = load_gold(args.gold)
-    fetcher = Fetcher()
+    fetcher = Fetcher(cache="replay")
     stats = {m: {k: Counter() for k in FIELDS} for m in ("rules", "llm", "hybrid")}
     checks, usage, rows, errors = Counter(), [], [], []
     disagreements = 0
@@ -225,7 +225,7 @@ def main(argv: list[str] | None = None) -> dict:
         "errors": errors,
         "mistakes": rows,
     }
-    write_result(args.out, result)
+    write_result(args.out, result, exclusive=True)
     for name, s in result["methods"].items():
         print(
             f"{name:7} precision={s['precision']} recall={s['recall']} wrong/invented={s['errors_wrong_or_invented']}"
