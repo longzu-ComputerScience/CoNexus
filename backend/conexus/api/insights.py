@@ -7,6 +7,7 @@ competitions published without a human look), not every count the database can p
 from __future__ import annotations
 
 import re
+import uuid
 from datetime import date, timedelta
 from typing import Literal
 
@@ -15,13 +16,25 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
-from conexus import analytics
-from conexus.api.deps import client_key, optional_user, require_role
+from conexus import analytics, jobs
+from conexus.api.deps import audit, client_key, optional_user, require_role
 from conexus.competitions.service import CRITICAL_FIELDS
 from conexus.competitions.status import status_sql
 from conexus.db import get_db, utcnow
 from conexus.errors import AppError
-from conexus.models import Competition, Job, OrganizerClaim, Report, ReviewItem, Source, User, WorkerHeartbeat
+from conexus.models import (
+    Competition,
+    CompetitionChange,
+    Job,
+    OrganizerClaim,
+    Report,
+    ReviewItem,
+    Source,
+    SourceDocument,
+    User,
+    WorkerHeartbeat,
+)
+from conexus.models.ops import SourceSyncRun
 from conexus.security import rate_limit
 
 public = APIRouter(tags=["analytics"])
@@ -31,7 +44,7 @@ admin_only = require_role("admin")
 
 STALE_AFTER = timedelta(days=14)
 WORKER_ALIVE = timedelta(minutes=2)  # loop workers beat every 30 s
-DRAIN_RECENT = timedelta(hours=2)  # a scheduled drain counts as healthy for this long
+DRAIN_RECENT = timedelta(hours=3)  # a scheduled drain counts as healthy for this long
 
 
 # --------------------------------------------------------------------------------------------- event beacon
@@ -92,6 +105,7 @@ def worker_health(db: Session) -> dict:
         state = "never_seen"
     return {
         "state": state,
+        "overdue": not beats or now - beats[0].last_seen_at > DRAIN_RECENT,
         "workers": [
             {
                 "worker_id": b.worker_id,
@@ -133,9 +147,119 @@ def queue_health(db: Session) -> dict:
     }
 
 
+def source_health(db: Session) -> list[dict]:
+    now = utcnow()
+    successful = SourceSyncRun.live & SourceSyncRun.error.is_(None)
+    times = {
+        sid: (last, discovery)
+        for sid, last, discovery in db.execute(
+            select(
+                SourceSyncRun.source_id,
+                func.max(SourceSyncRun.finished_at),
+                func.max(SourceSyncRun.finished_at).filter(SourceSyncRun.new_urls > 0),
+            )
+            .where(successful)
+            .group_by(SourceSyncRun.source_id)
+        )
+    }
+    published = dict(
+        db.execute(
+            select(SourceDocument.source_id, func.count(func.distinct(Competition.id)))
+            .join(Competition, Competition.id == SourceDocument.competition_id)
+            .where(
+                Competition.first_published_at >= now - timedelta(days=30),
+                Competition.publication_state.in_(("published", "disputed")),
+            )
+            .group_by(SourceDocument.source_id)
+        ).all()
+    )
+    rows = []
+    for src in db.scalars(
+        select(Source)
+        .where(
+            Source.access_method.in_(("rss", "html_list", "sitemap")),
+            Source.status.in_(("active", "blocked")),
+        )
+        .order_by(Source.key)
+    ):
+        last, discovery = times.get(src.id, (None, None))
+        rows.append(
+            {
+                "key": src.key,
+                "name": src.name,
+                "last_live": last,
+                "last_discovery": discovery,
+                "published_30d": published.get(src.id, 0),
+                "interval_hours": src.effective_interval_hours,
+                "overdue": now - (last or src.created_at) > timedelta(hours=2 * src.update_interval_hours),
+                "blocked": src.status == "blocked",
+                "failures": src.consecutive_failures,
+            }
+        )
+    return rows
+
+
 @router.get("/operations")
-def operations(_: User = Depends(moderator), db: Session = Depends(get_db)):
-    return {"worker": worker_health(db), "queue": queue_health(db)}
+def operations(user: User = Depends(moderator), db: Session = Depends(get_db)):
+    from conexus.ingestion.pipeline import CHANGE_LABELS_VI, _change_body
+
+    held = db.execute(
+        select(CompetitionChange, Competition.title)
+        .join(Competition, Competition.id == CompetitionChange.competition_id)
+        .where(CompetitionChange.notification_review == "held")
+        .order_by(CompetitionChange.detected_at)
+    )
+    return {
+        "worker": worker_health(db),
+        "queue": queue_health(db),
+        "sources": source_health(db),
+        "can_review": user.role == "admin",
+        "held": [
+            {
+                "id": ch.id,
+                "title": title,
+                "kind": CHANGE_LABELS_VI.get(ch.kind, ch.kind),
+                "detail": _change_body(ch),
+                "at": ch.detected_at,
+            }
+            for ch, title in held
+        ],
+    }
+
+
+@router.post("/operations/changes/{change_id}/{decision}")
+def decide_change(
+    change_id: uuid.UUID,
+    decision: Literal["release", "dismiss"],
+    request: Request,
+    user: User = Depends(admin_only),
+    db: Session = Depends(get_db),
+):
+    change = db.get(CompetitionChange, change_id, with_for_update=True)
+    if not change or change.notification_review != "held":
+        raise AppError(409, "not_held", "Thay đổi không còn chờ duyệt.")
+    if decision == "release":
+        comp = db.get(Competition, change.competition_id)
+        newer = db.scalar(
+            select(CompetitionChange.id)
+            .where(
+                CompetitionChange.competition_id == change.competition_id,
+                CompetitionChange.field_name == change.field_name,
+                CompetitionChange.detected_at > change.detected_at,
+            )
+            .limit(1)
+        )
+        if newer or comp.publication_state not in ("published", "disputed"):
+            raise AppError(409, "outdated_change", "Thông tin đã thay đổi hoặc cuộc thi không còn công khai.")
+        jobs.enqueue(
+            db, "notify.changes", {"change_ids": [str(change.id)], "approved": True}, dedupe_key=f"reviewed:{change.id}"
+        )
+        change.notification_review = "released"
+    else:
+        change.notification_review = "dismissed"
+    audit(db, request, user, f"notification.{decision}", "competition_change", str(change.id))
+    db.commit()
+    return {"status": change.notification_review}
 
 
 # ------------------------------------------------------------------------------------------------- dashboard
