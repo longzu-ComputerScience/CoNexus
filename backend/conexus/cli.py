@@ -33,7 +33,13 @@ def cmd_sync(args) -> None:
             q = select(Source).where(Source.key.in_(args.source))
         n = 0
         for src in db.scalars(q):
-            n += jobs.enqueue(db, "source.sync", {"source_id": str(src.id)}, dedupe_key=f"sync:{src.id}")
+            n += jobs.enqueue(
+                db,
+                "source.sync",
+                {"source_id": str(src.id)},
+                dedupe_key=f"sync:{src.id}",
+                priority=jobs.SOURCE_SYNC_PRIORITY,
+            )
         db.commit()
         print(f"queued {n} source syncs")
 

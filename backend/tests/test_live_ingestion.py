@@ -324,3 +324,19 @@ def test_dismissed_change_and_supplemental_evidence_stay_silent(db, make_user, m
     assert admin.post(f"{path}/release").status_code == 409
     monkeypatch.setattr(get_settings(), "notify_changes_hold", False)
     assert pipeline._job_notify_changes(db, {"change_ids": [str(change.id)]}) == {"notifications": 0}
+
+
+def test_cli_sync_does_not_wait_for_documents_from_the_previous_source(db):
+    from argparse import Namespace
+
+    from conexus.cli import cmd_sync
+
+    db.execute(delete(Job))
+    src = listing(db)
+    jobs.enqueue(db, "document.process", {"origin": "source.sync"}, priority=50)
+    db.commit()
+    cmd_sync(Namespace(source=[src.key]))
+    queued = jobs.claim(db, "test")
+    assert queued.kind == "source.sync" and queued.payload["source_id"] == str(src.id)
+    db.execute(delete(Job))
+    db.commit()

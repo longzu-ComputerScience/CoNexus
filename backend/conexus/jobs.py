@@ -15,6 +15,7 @@ from conexus.db import utcnow
 from conexus.models import CompetitionChange, Job
 
 STALE_AFTER = timedelta(minutes=15)
+SOURCE_SYNC_PRIORITY = 40  # Ahead of refresh (45) and the documents a listing queues (50).
 
 
 class RetryableError(Exception):

@@ -55,7 +55,11 @@ def schedule(db) -> int:
             continue
         due = src.last_run_at is None or now - src.last_run_at >= timedelta(hours=src.effective_interval_hours)
         if due and jobs.enqueue(
-            db, "source.sync", {"source_id": str(src.id)}, dedupe_key=f"sync:{src.id}", priority=40
+            db,
+            "source.sync",
+            {"source_id": str(src.id)},
+            dedupe_key=f"sync:{src.id}",
+            priority=jobs.SOURCE_SYNC_PRIORITY,
         ):
             n += 1
     n += jobs.enqueue_periodic(db, "catalog.refresh", now.strftime("%Y%m%d"), priority=45)
