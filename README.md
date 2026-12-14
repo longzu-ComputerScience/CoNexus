@@ -226,8 +226,10 @@ Thiếu cấu hình nào thì tính năng tương ứng tự ẩn hoặc chạy 
   `http://localhost:3010/api/auth/google/callback`). Chỉ xin `openid email profile`. Thiếu biến: nút Google không hiện.
 - **Mô hình ngôn ngữ cho trợ lý**: `CONEXUS_LLM_PROVIDER` (`gemini`, `anthropic`, `openai`, `openai_compatible`),
   `CONEXUS_LLM_MODEL` (bắt buộc, đúng mã model tài khoản của bạn gọi được) và khóa tương ứng, ví dụ
-  `CONEXUS_GEMINI_API_KEY`. Có thể khai báo nhà cung cấp dự phòng (`CONEXUS_LLM_FALLBACK_*`). Đọc trang cuộc thi bằng
-  mô hình: `CONEXUS_SEMANTIC_READING=on`. Thiếu: trợ lý trả lời từ cơ sở dữ liệu, có ghi chú.
+  `CONEXUS_GEMINI_API_KEY`. Có thể khai báo nhà cung cấp dự phòng (`CONEXUS_LLM_FALLBACK_*`).
+  Khi thiếu mô hình, trợ lý trả lời từ cơ sở dữ liệu và ghi rõ chế độ. Việc đọc trang cuộc thi bằng mô hình
+  mặc định tắt. Chỉ job do `catalog.enrich` chọn mới có thể gọi mô hình khi `CONEXUS_SEMANTIC_READING=on`
+  và worker đã rời chế độ chạy thử.
 - **GitHub**: `CONEXUS_GITHUB_TOKEN` tăng giới hạn API công khai; `CONEXUS_GITHUB_OAUTH_CLIENT_ID/SECRET` cho xác minh
   quyền sở hữu repository bằng một cú nhấp. Thiếu: vẫn phân tích được repository công khai, chậm hơn.
 - **Email (SMTP)**: `CONEXUS_SMTP_HOST`, `_PORT`, `_USER`, `_PASSWORD`, `_FROM`. Khi phát triển mà không có SMTP, thư
@@ -265,11 +267,14 @@ khác cần cài trình duyệt một lần bằng `cd frontend && npx playwrigh
   `CONEXUS_PUBLIC_WEB_URL` (origin công khai cố định) và `CONEXUS_TOKEN_ENCRYPTION_KEY` cố định (tạo một lần bằng
   `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"`; đổi khóa làm token
   GitHub đã lưu không đọc được nữa).
-- **Worker**: Vercel Function không chạy được tiến trình thường trực. `.github/workflows/worker.yml` chạy
-  `python -m conexus.worker --drain --max-seconds 540` mỗi giờ trên GitHub Actions (miễn phí với repository công khai),
-  tắt mặc định: chỉ chạy khi biến repository `CONEXUS_WORKER_SCHEDULE` là `on` và đã có các secret
-  `CONEXUS_DATABASE_URL`, `CONEXUS_TOKEN_ENCRYPTION_KEY` cùng biến `CONEXUS_PUBLIC_WEB_URL`. Thiếu worker thì không có
-  crawl, nhắc hạn, thông báo thay đổi và ảnh poster mới.
+- **Worker** dùng PostgreSQL và GitHub Actions. Workflow `.github/workflows/worker.yml` chỉ chạy trên `main`.
+  Bật riêng `CONEXUS_WORKER_MANUAL=on` và xác nhận `confirm_pilot` để chạy thử một lượt có giữ thông báo.
+  Lịch mỗi giờ cần `CONEXUS_WORKER_SCHEDULE=on`. Worker theo lịch chỉ xử lý đầy đủ các tác vụ khi
+  `CONEXUS_WORKER_DELIVERY=on`. Cả ba tùy chọn đều mặc định tắt. Mỗi lượt dừng nhận job sau 540 giây.
+  Dùng chung `CONEXUS_PUBLIC_WEB_URL`, `CONEXUS_DATABASE_URL` ở chế độ session hoặc trực tiếp và
+  `CONEXUS_TOKEN_ENCRYPTION_KEY` của API. Không chạy hai crawler cùng lúc trên một danh mục.
+- **Đọc nguồn** luôn dùng dữ liệu trực tiếp. `CONEXUS_FETCH_CACHE_DIR` chỉ dành cho đánh giá ngoại tuyến.
+  Xem [kết quả diễn tập và các bước phê duyệt](docs/ingestion-rollout.md) trước khi chạy trên production.
 
 Không chạy `cli reprocess --reset` hay `dev-fixtures` với cơ sở dữ liệu production (cả hai từ chối khi
 `CONEXUS_ENV=production`); bộ test từ chối mọi máy chủ cơ sở dữ liệu khác localhost ngoài CI.
