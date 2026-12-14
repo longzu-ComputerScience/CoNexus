@@ -257,12 +257,15 @@ def test_source_pilot_scopes_scheduling_claims_and_recovery(db, monkeypatch, mak
     db.flush()
     with pytest.raises(ValueError):
         worker.queue_pilot(db, other.key)
+    started = utcnow()
     pilot = worker.queue_pilot(db, src.key)
     assert pilot == str(src.id)
+    assert jobs.drain_outcome(db, started, pilot_source_id=pilot)["due"] == 2
     assert jobs.claim(db, "pilot", pilot_source_id=pilot).payload == {"source_id": pilot}
     doc_job = jobs.claim(db, "pilot", pilot_source_id=pilot)
     assert doc_job.payload["document_id"] == str(docs[0].id)
     assert jobs.claim(db, "pilot", pilot_source_id=pilot) is None
+    assert jobs.drain_outcome(db, started, pilot_source_id=pilot)["running"] == 2
     for job in db.scalars(select(Job)):
         job.status, job.locked_at = "running", utcnow() - timedelta(hours=1)
     db.commit()
@@ -270,6 +273,9 @@ def test_source_pilot_scopes_scheduling_claims_and_recovery(db, monkeypatch, mak
     db.commit()
     db.expire_all()
     assert len(db.scalars(select(Job).where(Job.status == "running")).all()) == 6
+    for _ in range(2):
+        jobs.complete(db, jobs.claim(db, "pilot", pilot_source_id=pilot), {})
+    assert not any(jobs.drain_outcome(db, started, pilot_source_id=pilot).values())
     db.execute(delete(Job))
     db.commit()
 

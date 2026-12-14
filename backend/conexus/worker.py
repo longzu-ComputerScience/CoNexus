@@ -212,9 +212,13 @@ def main(argv: list[str] | None = None) -> None:
             beat(db, worker_id, mode, started_at, processed - failed, failed, stopped=True)
         except Exception as exc:  # noqa: BLE001
             log.warning("final heartbeat failed: %s", exc)
-    log.info("worker %s stopped after %s job(s), %s failures", worker_id, processed, failed)
-    if args.drain and failed:
-        raise SystemExit(1)
+        if args.drain:
+            outcome = jobs.drain_outcome(db, started_at, pilot_source_id=pilot_source_id)
+    log.info("worker %s stopped attempts=%s failed_attempts=%s", worker_id, processed, failed)
+    if args.drain:
+        log.info("drain outcome %s", " ".join(f"{key}={n}" for key, n in outcome.items()))
+        if any(outcome.values()):
+            raise SystemExit(1)
 
 
 if __name__ == "__main__":

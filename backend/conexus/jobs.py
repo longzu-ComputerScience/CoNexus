@@ -149,6 +149,30 @@ def claim(
     return db.get(Job, row[0], populate_existing=True) if row else None
 
 
+def drain_outcome(db: Session, started_at: datetime, *, pilot_source_id: str | None = None) -> dict[str, int]:
+    """Inspect the claim scope, excluding future first runs and historical dead letters."""
+    scope = _pilot_filter(pilot_source_id)
+    row = (
+        db.execute(
+            text(f"""
+            SELECT
+              count(*) FILTER (WHERE status IN ('failed', 'dead')) AS terminal,
+              count(*) FILTER (WHERE status = 'queued' AND run_after <= now()) AS due,
+              count(*) FILTER (WHERE status = 'queued' AND run_after > now()) AS retry_pending,
+              count(*) FILTER (WHERE status = 'running') AS running
+            FROM jobs
+            WHERE ((status IN ('failed', 'dead') AND finished_at >= :started_at)
+               OR (status = 'queued' AND (run_after <= now() OR attempts > 0))
+               OR status = 'running') {scope}
+        """),  # noqa: S608 - same fixed fragments as claim, with bound values
+            {"started_at": started_at, "pilot_source_id": pilot_source_id},
+        )
+        .mappings()
+        .one()
+    )
+    return dict(row)
+
+
 def complete(db: Session, job: Job, result: dict | None) -> None:
     job.status = "succeeded"
     job.result = result or {}
