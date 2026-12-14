@@ -89,7 +89,10 @@ def cmd_reprocess(args) -> None:
             db.execute(delete(Competition).where(Competition.data_origin == "ingested"))
             db.commit()
         n = 0
-        for doc in db.scalars(select(SourceDocument).where(SourceDocument.url.not_like("submission:%"))):
+        current = select(SourceDocument).where(
+            SourceDocument.superseded_at.is_(None), SourceDocument.url.not_like("submission:%")
+        )
+        for doc in db.scalars(current):
             if doc.fetched_at is None:
                 pre = classify(doc.title or "", "")
                 if pre.label in ("scholarship", "recruitment", "event", "other") and pre.score >= 4.0:
@@ -297,7 +300,9 @@ def cmd_enrich_catalog(args) -> None:
             competition = db.scalar(select(Competition).where(Competition.slug == match["slug"]))
             if competition is None:
                 raise SystemExit(f"unknown local edition {match['slug']}")
-            doc = db.scalar(select(SourceDocument).where(SourceDocument.url == url))
+            doc = db.scalar(
+                select(SourceDocument).where(SourceDocument.url == url, SourceDocument.superseded_at.is_(None))
+            )
             if doc is None:
                 doc = SourceDocument(url=url, source_id=source.id)
                 db.add(doc)
