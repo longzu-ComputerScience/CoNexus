@@ -222,11 +222,39 @@ def _past_old_edition(comp: Competition) -> bool:
     return old and status_of(comp) not in ACTIVE_STATUSES
 
 
+DATE_FIELDS = {"registration_opens_on", "registration_deadline", "event_ends_on"}
+
+
+def _invalid_date_order(comp: Competition) -> bool:
+    # Dates have day precision. Missing milestones do not prevent comparing the remaining pair.
+    dates = [d for d in (comp.registration_opens_on, comp.registration_deadline_on, comp.event_ends_on) if d]
+    return dates != sorted(dates)
+
+
+def _hold_invalid_dates(comp: Competition) -> str | None:
+    if comp.publication_state != "archived" and _invalid_date_order(comp):
+        comp.publication_state = "review"
+        return "date_order"
+    return None
+
+
+def _date_review(db: Session, doc: SourceDocument, comp: Competition) -> None:
+    _review(
+        db,
+        "low_confidence",
+        doc,
+        f"Cần xác minh thứ tự ngày đăng ký và kết thúc: {comp.title}",
+        {"reason": "date_order", "competition_id": str(comp.id)},
+    )
+
+
 def decide_publication(
     comp: Competition, reliability: str, cls_score: float, conflicts: list[str], *, link_from_reading: bool = False
-) -> None:
+) -> str | None:
     """`link_from_reading`: the registration link was found only by the LLM reading; it is shown, but the decision to
     publish without a moderator stays on what the rules extraction established, as evaluated."""
+    if reason := _hold_invalid_dates(comp):
+        return reason
     critical_conflict = any(c in CRITICAL_FIELDS for c in conflicts)
     if critical_conflict:
         if comp.publication_state == "published":
@@ -565,19 +593,23 @@ def ingest_parsed(
         comp.last_checked_at = doc.fetched_at
     if comp.edition_year is None:
         comp.edition_year = edition_year(comp.title, comp.registration_deadline_on, comp.event_ends_on)
-    decide_publication(
+    reason = decide_publication(
         comp,
         reliability,
         cls.score,
         result.conflicts,
         link_from_reading="registration_from_reading_only" in ex.notes,
     )
+    if reason:
+        _date_review(db, doc, comp)
     doc.state, doc.competition_id = "resolved", comp.id
     doc.match_score, doc.match_method = res.score, f"{res.method}:{res.decision}"
     db.flush()
     refresh_search(db, comp)
     significant = [c for c in result.changes if c.is_significant]
-    if significant and comp.publication_state in ("published", "disputed"):
+    if significant and reason:
+        jobs.hold_changes(db, {"change_ids": [str(c.id) for c in significant]})
+    elif significant and comp.publication_state in ("published", "disputed"):
         jobs.enqueue(db, "notify.changes", {"change_ids": [str(c.id) for c in significant]})
     return {
         "state": "resolved",
@@ -587,6 +619,7 @@ def ingest_parsed(
         "conflicts": result.conflicts,
         "changes": [c.kind for c in result.changes],
         "publication": comp.publication_state,
+        **({"reason": reason} if reason else {}),
     }
 
 
@@ -738,8 +771,10 @@ def ingest_catalog_evidence(
     if response is not None and not response.from_cache:
         comp.last_checked_at = doc.fetched_at
     comp.summary = build_summary(comp)
-    decide_publication(comp, "official", 0, result.conflicts)
-    if get_settings().notify_changes_hold and comp.publication_state in ("published", "disputed"):
+    reason = decide_publication(comp, "official", 0, result.conflicts)
+    if reason:
+        _date_review(db, doc, comp)
+    if reason or (get_settings().notify_changes_hold and comp.publication_state in ("published", "disputed")):
         db.flush()
         significant = [str(ch.id) for ch in result.changes if ch.is_significant]
         if significant:
@@ -753,6 +788,7 @@ def ingest_catalog_evidence(
         "conflicts": result.conflicts,
         "changes": [c.kind for c in result.changes],
         "publication": comp.publication_state,
+        **({"reason": reason} if reason else {}),
     }
 
 
@@ -924,12 +960,16 @@ def process_document(
     ):
         doc.fetched_at, doc.http_status, doc.content_type = utcnow(), res.status, res.content_type[:120]
         doc.final_url, doc.error = res.final_url, None
+        out = {"state": doc.state, "unchanged": True}
         if doc.competition_id:
-            comp = db.get(Competition, doc.competition_id)
+            comp = db.get(Competition, doc.competition_id, with_for_update=True)
             if comp:
                 comp.last_checked_at = utcnow()
+                if comp.publication_state in ("published", "disputed") and (reason := _hold_invalid_dates(comp)):
+                    _date_review(db, doc, comp)
+                    out.update(reason=reason, publication=comp.publication_state)
         db.commit()
-        return {"state": doc.state, "unchanged": True}
+        return out
     try:
         parsed = parse(res)
     except ValueError as exc:
@@ -952,6 +992,8 @@ def _review(db: Session, kind: str, doc: SourceDocument, summary: str, payload: 
     key = f"{kind}:{doc.id}"
     if payload.get("reason") == "previous_evidence_unconfirmed":
         key += ":evidence"
+    elif payload.get("reason") == "date_order":
+        key += f":date_order:{payload['competition_id']}"
     item = db.scalar(select(ReviewItem).where(ReviewItem.dedupe_key == key))
     if item is None:
         db.add(
@@ -959,6 +1001,7 @@ def _review(db: Session, kind: str, doc: SourceDocument, summary: str, payload: 
                 kind=kind,
                 document_id=doc.id,
                 dedupe_key=key,
+                competition_id=uuid.UUID(payload["competition_id"]) if payload.get("reason") == "date_order" else None,
                 summary=summary[:400],
                 payload={**payload, "url": doc.url},
             )
@@ -1007,9 +1050,8 @@ def release_issue(comp: Competition, change: CompetitionChange) -> str | None:
     if comp.publication_state not in ("published", "disputed"):
         return "Cuộc thi không còn công khai."
     field = change.field_name
-    if field in {"registration_opens_on", "registration_deadline", "event_ends_on"}:
-        dates = [d for d in (comp.registration_opens_on, comp.registration_deadline_on, comp.event_ends_on) if d]
-        if dates != sorted(dates):
+    if field in DATE_FIELDS:
+        if _invalid_date_order(comp):
             return "Các mốc đăng ký và kết thúc đang mâu thuẫn. Cần xác minh lại trước khi gửi."
         current = current_value(comp, field)
         proposed = change.new_value
@@ -1037,6 +1079,10 @@ def _job_notify_changes(db: Session, payload: dict) -> dict:
         if ch is None or ch.notification_review in ("held", "dismissed"):
             continue
         comp = db.get(Competition, ch.competition_id, populate_existing=True)
+        if comp.publication_state not in ("published", "disputed"):
+            continue
+        if ch.field_name in DATE_FIELDS and _invalid_date_order(comp):
+            continue
         if ch.notification_review == "released" and (
             release_issue(comp, ch)
             or db.scalar(

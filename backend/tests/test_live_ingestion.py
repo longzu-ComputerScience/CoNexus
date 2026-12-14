@@ -1,7 +1,7 @@
 """Contract tests for discovery in a live worker. HTTP is always intercepted."""
 
 import uuid
-from datetime import timedelta
+from datetime import date, timedelta
 
 import httpx
 import pytest
@@ -14,7 +14,7 @@ from conexus.db import utcnow
 from conexus.ingestion import fetch, pipeline, policy
 from conexus.ingestion.fetch import BlockedByPolicy, Fetcher, FetchResult
 from conexus.ingestion.refresh import refresh
-from conexus.models import Competition, CompetitionChange, EmailOutbox, Job, SourceDocument, Watch
+from conexus.models import Competition, CompetitionChange, EmailOutbox, Job, ReviewItem, SourceDocument, Watch
 from conexus.models.ops import FetchCooldown, SourceSyncRun
 from conexus.tasks import deliver_email
 from tests.test_editions import Page, initial
@@ -340,6 +340,76 @@ def test_cli_sync_does_not_wait_for_documents_from_the_previous_source(db):
     assert queued.kind == "source.sync" and queued.payload["source_id"] == str(src.id)
     db.execute(delete(Job))
     db.commit()
+
+
+@pytest.mark.parametrize(
+    "opens,deadline,end,expected",
+    [
+        (None, "2027-08-19", "2027-02-20", "review"),  # Hiểu pháp luật
+        ("2027-01-09", "2026-12-25", None, "review"),  # S-Talent check-in
+        ("2027-03-01", None, "2027-02-28", "review"),
+        ("2027-02-20", "2027-02-20", "2027-02-20", "published"),
+        ("2027-02-20", None, "2027-02-20", "published"),
+        ("2027-02-20", "2027-02-21", "2027-02-22", "published"),
+        (None, "2027-02-20", None, "published"),
+        (None, None, None, "review"),  # no core facts, not a date conflict
+    ],
+)
+def test_publication_date_order(opens, deadline, end, expected):
+    comp = Competition(
+        title="Window",
+        publication_state="draft",
+        registration_url="https://example.org/form",
+        registration_opens_on=date.fromisoformat(opens) if opens else None,
+        registration_deadline_on=date.fromisoformat(deadline) if deadline else None,
+        event_ends_on=date.fromisoformat(end) if end else None,
+    )
+    reason = pipeline.decide_publication(comp, "aggregator", 6, [])
+    assert comp.publication_state == expected
+    assert reason == ("date_order" if expected == "review" and (opens or end) else None)
+
+
+@pytest.mark.parametrize("state", ["published", "disputed", "archived"])
+def test_invalid_dates_on_unchanged_page_preserve_history(db, state):
+    base, doc, comp = initial(db, edition="", deadline="24/12/2026")
+    first = comp.first_published_at
+    comp.publication_state = state
+    comp.event_ends_on = date(2026, 12, 23)
+    db.commit()
+    page = Page(base + " ", "24/12/2026")
+    result = pipeline.process_document(db, doc.id, page)
+    assert result["unchanged"]
+    assert comp.first_published_at == first and doc.competition_id == comp.id
+    if state == "archived":
+        assert comp.publication_state == state and "reason" not in result
+        return
+    assert result["reason"] == "date_order" and comp.publication_state == "review"
+    review = db.scalars(select(ReviewItem).where(ReviewItem.competition_id == comp.id)).one()
+    assert review.payload["reason"] == "date_order" and review.status == "open"
+
+
+def test_extension_after_event_end_requires_review_even_when_previously_public(db):
+    base, doc, comp = initial(db, edition="", deadline="24/12/2026")
+    comp.event_ends_on = date(2026, 12, 31)
+    db.commit()
+    result = pipeline.process_document(db, doc.id, Page(base, "12/01/2027"))
+    assert result["reason"] == "date_order" and result["publication"] == "review"
+    changes = db.scalars(select(CompetitionChange).where(CompetitionChange.competition_id == comp.id)).all()
+    assert any(ch.kind == "deadline_extended" and ch.is_significant for ch in changes)
+    assert all(
+        ch.notification_review == "held" and pipeline.release_issue(comp, ch) for ch in changes if ch.is_significant
+    )
+
+
+def test_date_reread_cannot_leave_an_invalid_public_window(db):
+    from conexus.ingestion.reread import reread
+
+    base, doc, comp = initial(db, edition="", deadline="24/12/2026")
+    comp.event_ends_on = date(2026, 12, 31)
+    db.commit()
+    reread(db, doc.id, {"registration_deadline"}, Page(base, "12/01/2027"))
+    assert comp.publication_state == "review"
+    assert db.scalar(select(ReviewItem).where(ReviewItem.competition_id == comp.id)).payload["reason"] == "date_order"
 
 
 def test_contradictory_window_blocks_admin_release_and_late_delivery(db, make_user, monkeypatch):

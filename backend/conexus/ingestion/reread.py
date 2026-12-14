@@ -102,7 +102,15 @@ def plan(db: Session) -> dict:
 
 
 def reread(db: Session, doc_id: uuid.UUID, fields: set[str], f=None) -> dict:
-    from conexus.ingestion.pipeline import _institutions, _reliability, fetcher, semantic_reading
+    from conexus.ingestion.pipeline import (
+        DATE_FIELDS,
+        _date_review,
+        _hold_invalid_dates,
+        _institutions,
+        _reliability,
+        fetcher,
+        semantic_reading,
+    )
 
     doc = db.get(SourceDocument, doc_id, with_for_update=True, populate_existing=True)
     fields = fields & FIELD_NAMES
@@ -170,7 +178,11 @@ def reread(db: Session, doc_id: uuid.UUID, fields: set[str], f=None) -> dict:
     }
     doc.extraction = stored
     significant = [c for c in result.changes if c.is_significant]
-    if significant and comp.publication_state in ("published", "disputed"):
+    if fields & DATE_FIELDS and _hold_invalid_dates(comp):
+        _date_review(db, doc, comp)
+        if significant:
+            jobs.hold_changes(db, {"change_ids": [str(c.id) for c in significant]})
+    elif significant and comp.publication_state in ("published", "disputed"):
         db.flush()
         jobs.enqueue(db, "notify.changes", {"change_ids": [str(c.id) for c in significant]})
     comp.summary = build_summary(comp)
