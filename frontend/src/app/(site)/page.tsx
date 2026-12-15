@@ -61,6 +61,9 @@ export default async function DiscoveryPage(props: PageProps<"/">) {
   // Pinned competitions show on the first page only; later pages still leave them out of the list.
   const firstPage = !sp.page || sp.page === "1";
   const aboveList = suggested.length + (data?.featured?.listed ?? 0);
+  // Open competitions already on screen above the list (the pinned row shows on the first page only): an empty list
+  // under them means "nothing else", not "nothing open".
+  const openAbove = suggested.length + (firstPage ? (data?.featured?.listed ?? 0) : 0);
   const pastMatches = data?.inactive_total ?? 0;
   const allStatuses = (() => {
     const p = new URLSearchParams(query);
@@ -139,7 +142,16 @@ export default async function DiscoveryPage(props: PageProps<"/">) {
                 Có {pastMatches} cuộc thi đã đóng đăng ký hoặc đã kết thúc khớp với tìm kiếm này.
               </EmptyState>
             )}
-            {data && data.items.length === 0 && pastMatches === 0 && (
+            {data && data.items.length === 0 && pastMatches === 0 && openAbove > 0 && (
+              <EmptyState
+                title="Không còn cuộc thi nào khác còn hạn đăng ký"
+                action={<ButtonLink href="/?status=all" variant="secondary" size="sm">Xem cả cuộc thi đã kết thúc</ButtonLink>}
+              >
+                Các cuộc thi còn hạn đăng ký đều đang hiển thị ở trên. Nếu bạn biết một cuộc thi chưa có ở đây, hãy{" "}
+                <Link className="link" href="/submit">gửi thông tin cho chúng tôi</Link>.
+              </EmptyState>
+            )}
+            {data && data.items.length === 0 && pastMatches === 0 && openAbove === 0 && (
               <EmptyState
                 title={filtered ? "Không có cuộc thi phù hợp" : "Chưa có cuộc thi nào còn hạn đăng ký"}
                 action={
