@@ -37,6 +37,15 @@ async function otherAccount(browser: Browser, info: TestInfo, email: string, pho
   return page;
 }
 
+/** My teams' "Cuộc thi bạn đang tìm đội", with every competition shown (it opens with the first three). */
+async function allSeeking(page: Page) {
+  const seeking = page.getByRole("region", { name: "Cuộc thi bạn đang tìm đội" });
+  await expect(seeking).toBeVisible();
+  const more = seeking.getByRole("button", { name: /^Xem thêm \d+ cuộc thi$/ });
+  if (await more.isVisible()) await more.click();
+  return seeking;
+}
+
 /** The PUT the dialog sends when "Lưu" is pressed, as the API received it. */
 function nextInterestSave(page: Page, slug: string) {
   return page
@@ -433,9 +442,10 @@ test("links to a competition's teammates follow what its page shows", async ({ p
     await expect(page).toHaveURL(new RegExp(`/competitions/${SOLO}$`));
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cuộc thi kiểm thử dành cho cá nhân");
 
-    // My teams → "Đang tìm đội": the page of an individual-only competition, the teammates of the others.
+    // My teams → "Cuộc thi bạn đang tìm đội": the page of an individual-only competition, the teammates of the others.
+    // The account is in more lists than the section shows at first, so open them all.
     await page.goto("/me/teams");
-    const seeking = page.getByRole("region", { name: "Đang tìm đội" });
+    const seeking = await allSeeking(page);
     await expect(seeking.getByRole("link", { name: "Cuộc thi kiểm thử dành cho cá nhân" })).toHaveAttribute("href", `/competitions/${SOLO}`);
     await expect(seeking.getByRole("link", { name: "Cuộc thi kiểm thử cho cá nhân hoặc đội" })).toHaveAttribute("href", `/competitions/${SOLO_OR_TEAM}#teammates`);
     await expect(seeking.getByRole("link", { name: /nguồn ghi khác nhau/ })).toHaveAttribute("href", `/competitions/${CONFLICT}`);
@@ -445,7 +455,7 @@ test("links to a competition's teammates follow what its page shows", async ({ p
     await expect(page.getByRole("heading", { name: "Tìm đồng đội" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Tạo đội", exact: true })).toBeVisible();
     await page.goto("/me/teams");
-    await page.getByRole("region", { name: "Đang tìm đội" }).getByRole("link", { name: "Cuộc thi kiểm thử cho cá nhân hoặc đội" }).click();
+    await (await allSeeking(page)).getByRole("link", { name: "Cuộc thi kiểm thử cho cá nhân hoặc đội" }).click();
     await expect(tab(page, "Đội đang tuyển")).toHaveAttribute("aria-selected", "true");
 
     // An entry made alone stays reachable from My teams.

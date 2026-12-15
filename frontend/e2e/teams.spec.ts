@@ -43,6 +43,10 @@ test("each row of My Teams opens one place: the team, or the competition's recru
     await page.goto(`/competitions/${other.slug}`);
     await page.getByRole("tab", { name: /Người đang tìm đội/ }).click();
     await page.goto("/me/teams");
+    // The section opens with three competitions; this account is in more lists than that, so show them all.
+    await expect(page.getByRole("region", { name: "Cuộc thi bạn đang tìm đội" })).toBeVisible();
+    const more = page.getByRole("button", { name: /^Xem thêm \d+ cuộc thi$/ });
+    if (await more.isVisible()) await more.click();
     const seeking = page.getByRole("listitem").filter({ has: page.locator(`a[href="/competitions/${other.slug}#teammates"]`) });
     await seeking.click({ position: { x: 20, y: 50 } });
     await expect(page).toHaveURL(new RegExp(`/competitions/${other.slug}#teammates$`));
@@ -124,5 +128,170 @@ test("the owner manages a member from a compact menu that never squeezes the mem
     await disbandTeam(ownerCtx.request, team.id);
     await ownerCtx.close();
     await mateCtx.close();
+  }
+});
+
+/** A new account with nothing yet (no team, no list, no request); e-mail confirmation is off in the e2e stack. */
+async function freshAccount(playwright: import("@playwright/test").PlaywrightWorkerArgs["playwright"], baseURL: string, name: string) {
+  const request = await playwright.request.newContext({ baseURL });
+  const email = `e2e-moi-${Date.now()}-${Math.floor(Math.random() * 1000)}@example.com`;
+  await api(request, "POST", "/api/auth/register", { email, password: "e2e-password-2026", display_name: name });
+  return { request, email, password: "e2e-password-2026" };
+}
+
+test("someone whose only news is a request they sent sees it waiting, can withdraw it, and then sees the empty page", async ({ page, playwright }, info) => {
+  const baseURL = info.project.use.baseURL!;
+  const me = await freshAccount(playwright, baseURL, "Sinh viên chờ duyệt");
+  const owner = await playwright.request.newContext({ baseURL });
+  await apiLogin(owner, "ngochan@example.com");
+  const name = `E2E chờ duyệt ${Date.now() % 100000}`;
+  const team = await createTeam(owner, name, [{ title: "Thuyết trình", skill: "thuyết trình" }], [me.request]);
+  try {
+    await api(me.request, "POST", `/api/teams/${team.id}/join-requests`, {});
+    await login(page, me.email, me.password);
+    await page.goto("/me/teams");
+    const waiting = page.getByRole("region", { name: "Đang chờ đội duyệt" });
+    await expect(waiting).toBeVisible();
+    await expect(page.getByText("Bạn chưa tham gia đội nào")).toHaveCount(0);
+    const row = waiting.getByRole("listitem").filter({ has: page.getByRole("link", { name, exact: true }) });
+    await expect(row).toContainText("gửi ");
+
+    await row.getByRole("button", { name: "Rút yêu cầu" }).click();
+    await expect(page.getByText(`Đã rút yêu cầu vào đội ${name}.`)).toBeVisible();
+    // Nothing else is left, so the page says so and points to the next step.
+    await expect(waiting).toHaveCount(0);
+    await expect(page.getByText("Bạn chưa tham gia đội nào")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Tìm cuộc thi" })).toBeVisible();
+    // The team no longer has it to review; the person's own list keeps it as withdrawn.
+    const forOwner = await api<{ to_review: { team: { id: string } }[] }>(owner, "GET", "/api/me/applications");
+    expect(forOwner.to_review.filter((a) => a.team.id === team.id)).toEqual([]);
+    await page.getByRole("link", { name: "Lời mời và kết nối" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lời mời và kết nối");
+    await page.getByRole("tab", { name: /Yêu cầu của tôi/ }).click();
+    await expect(page.getByRole("listitem").filter({ hasText: name })).toContainText("Đã thu hồi");
+  } finally {
+    await disbandTeam(owner, team.id);
+    await owner.dispose();
+    await me.request.dispose();
+  }
+});
+
+test("an owner sees the two latest of each kind of answer, folded, opens one in place, and reaches the rest on the right tab", async ({ page, playwright }, info) => {
+  const baseURL = info.project.use.baseURL!;
+  const owner = await playwright.request.newContext({ baseURL });
+  await apiLogin(owner, "quochuy@example.com");
+  const ownerId = (await api<Me>(owner, "GET", "/api/auth/me")).user.id;
+  const stamp = Date.now() % 100000;
+  // Three people ask to join the owner's team...
+  const askers = [];
+  for (const n of [1, 2, 3]) askers.push(await freshAccount(playwright, baseURL, `Người Xin Vào ${n} ${stamp}`));
+  const mine = await createTeam(owner, `E2E đội mình ${stamp}`, [{ title: "Thuyết trình", skill: "thuyết trình" }], askers.map((a) => a.request));
+  // ...and three other teams invite the owner (in competitions where the owner has no team).
+  const inviters: { request: import("@playwright/test").APIRequestContext; team: { id: string; slug: string } }[] = [];
+  try {
+    for (const [n, a] of askers.entries()) {
+      await api(a.request, "POST", `/api/teams/${mine.id}/join-requests`, { message: `Lời nhắn ${n + 1}: mình làm được phần thuyết trình và kịch bản.` });
+    }
+    for (const [n, email] of ["maikhanh@example.com", "thaovy@example.com", "ductri@example.com"].entries()) {
+      const r = await playwright.request.newContext({ baseURL });
+      await apiLogin(r, email);
+      const team = await createTeam(r, `E2E đội mời ${n + 1} ${stamp}`, [{ title: "Lập trình", skill: "python" }], [owner], [mine.slug]);
+      inviters.push({ request: r, team });
+      await api(r, "POST", `/api/teams/${team.id}/invitations`, { invites: [{ user_id: ownerId, message: `Lời mời ${n + 1}: đội cần bạn lo phần phần cứng.` }] });
+    }
+
+    await login(page, "quochuy@example.com");
+    await page.goto("/me/teams");
+    const todo = page.getByRole("region", { name: "Cần bạn trả lời" });
+    const invites = todo.getByRole("list", { name: /^Lời mời vào đội/ });
+    const requests = todo.getByRole("list", { name: /^Xin vào đội của bạn/ });
+    // The heading counts every pending one; the list shows the latest two.
+    await expect(todo.getByRole("heading", { name: /^Lời mời vào đội \(3\)$/ })).toBeVisible();
+    await expect(todo.getByRole("heading", { name: /^Xin vào đội của bạn \(3\)$/ })).toBeVisible();
+    await expect(invites.getByRole("listitem")).toHaveCount(2);
+    await expect(requests.getByRole("listitem")).toHaveCount(2);
+    await expect(invites).toContainText(`E2E đội mời 3 ${stamp}`);
+    await expect(invites).toContainText(`E2E đội mời 2 ${stamp}`);
+    await expect(invites).not.toContainText(`E2E đội mời 1 ${stamp}`);
+    await expect(requests).toContainText(`Người Xin Vào 3 ${stamp}`);
+    await expect(requests).not.toContainText(`Người Xin Vào 1 ${stamp}`);
+
+    // Folded: who and which team, and when; the competition, the message and the answers wait behind "Xem chi tiết".
+    const inviteCompetition = (await api<{ title: string }>(owner, "GET", `/api/competitions/${inviters[2].team.slug}`)).title;
+    const invite = invites.getByRole("listitem").filter({ hasText: `E2E đội mời 3 ${stamp}` });
+    await expect(invite).toContainText("mời bạn vào đội");
+    // The second line is only when it was sent, with no word before it.
+    await expect(invite.locator("p").nth(1)).toHaveText(/^(vừa xong|\d+ phút trước)$/);
+    await expect(invite.getByText(inviteCompetition, { exact: true })).toBeHidden();
+    await expect(invite.getByText("Lời mời 3:")).toBeHidden();
+    await expect(invite.getByRole("button", { name: "Vào đội" })).toBeHidden();
+    const more = invite.getByRole("button", { name: "Xem chi tiết" });
+    await expect(more).toHaveAttribute("aria-expanded", "false");
+    // The same text button as on a phone: on the left under the text, no border, a tap area 40 px tall.
+    const [moreBox, inviteBox] = [(await more.boundingBox())!, (await invite.boundingBox())!];
+    expect(moreBox.height).toBeGreaterThanOrEqual(40);
+    expect(moreBox.x - inviteBox.x).toBeLessThanOrEqual(12);
+    expect(await more.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe("0px");
+    await more.click();
+    const less = invite.getByRole("button", { name: "Thu gọn" });
+    await expect(less).toHaveAttribute("aria-expanded", "true");
+    // The details open with the competition's name alone, no label before it.
+    await expect(invite.locator("[id$='-detail'] > p").first()).toHaveText(inviteCompetition);
+    await expect(invite.getByText("Lời mời 3: đội cần bạn lo phần phần cứng.")).toBeVisible();
+    await expect(invite.getByRole("button", { name: "Vào đội" })).toBeVisible();
+    await expect(invite.getByRole("button", { name: "Từ chối" })).toBeVisible();
+    // The keyboard folds it again.
+    await less.focus();
+    await page.keyboard.press("Enter");
+    await expect(invite.getByRole("button", { name: "Xem chi tiết" })).toHaveAttribute("aria-expanded", "false");
+    await expect(invite.getByRole("button", { name: "Vào đội" })).toBeHidden();
+
+    // "Xem tất cả" opens the tab that holds the rest, and a reload keeps it.
+    await todo.getByRole("link", { name: "Xem tất cả 3 lời mời" }).click();
+    await expect(page).toHaveURL(/\/me\/invitations\?tab=invites$/);
+    await expect(page.getByRole("tab", { name: /Lời mời vào đội/ })).toHaveAttribute("aria-selected", "true");
+    await page.goto("/me/teams");
+    await todo.getByRole("link", { name: "Xem tất cả 3 yêu cầu" }).click();
+    await expect(page).toHaveURL(/\/me\/invitations\?tab=review$/);
+    const reviewTab = page.getByRole("tab", { name: /Cần tôi duyệt/ });
+    await expect(reviewTab).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("tabpanel")).toContainText(`Người Xin Vào 1 ${stamp}`);
+    await page.reload();
+    await expect(reviewTab).toHaveAttribute("aria-selected", "true");
+    // Choosing another tab is kept in the address too.
+    await page.getByRole("tab", { name: /Kết nối/ }).click();
+    await expect(page).toHaveURL(/tab=connections/);
+    await page.reload();
+    await expect(page.getByRole("tab", { name: /Kết nối/ })).toHaveAttribute("aria-selected", "true");
+    // The plain link at the top still opens the page as it always did.
+    await page.goto("/me/teams");
+    await page.getByRole("link", { name: "Lời mời và kết nối" }).click();
+    await expect(page).toHaveURL(/\/me\/invitations$/);
+    await expect(page.getByRole("tab", { name: /Lời mời vào đội/ })).toHaveAttribute("aria-selected", "true");
+
+    // An answer given from an opened row goes through and the group updates.
+    await page.goto("/me/teams");
+    const request = requests.getByRole("listitem").filter({ hasText: `Người Xin Vào 3 ${stamp}` });
+    await expect(request).toContainText(`xin vào E2E đội mình ${stamp}`);
+    const myCompetition = (await api<{ title: string }>(owner, "GET", `/api/competitions/${mine.slug}`)).title;
+    await expect(request.getByText(myCompetition, { exact: true })).toBeHidden();
+    await request.getByRole("button", { name: "Xem chi tiết" }).click();
+    await expect(request.locator("[id$='-detail'] > p").first()).toHaveText(myCompetition);
+    await expect(request.getByText("Lời nhắn 3: mình làm được phần thuyết trình và kịch bản.")).toBeVisible();
+    await expect(request.getByText("Thuyết trình", { exact: true })).toHaveCount(0); // no role asked for
+    await request.getByRole("button", { name: "Nhận vào đội" }).click();
+    await expect(page.getByText(`Người Xin Vào 3 ${stamp} đã vào đội.`)).toBeVisible();
+    await expect(todo.getByRole("heading", { name: /^Xin vào đội của bạn \(2\)$/ })).toBeVisible();
+    await expect(requests.getByRole("listitem")).toHaveCount(2);
+    await expect(todo.getByRole("link", { name: /Xem tất cả \d+ yêu cầu/ })).toHaveCount(0);
+    // The team row says in words who the person is in it.
+    await expect(page.getByRole("region", { name: "Đội đang tham gia" }).getByRole("listitem").filter({ hasText: `E2E đội mình ${stamp}` })).toContainText("Trưởng nhóm");
+  } finally {
+    for (const i of inviters) {
+      await disbandTeam(i.request, i.team.id);
+      await i.request.dispose();
+    }
+    await disbandTeam(owner, mine.id);
+    for (const r of [owner, ...askers.map((a) => a.request)]) await r.dispose();
   }
 });

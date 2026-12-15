@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { login } from "./helpers";
+import { api, apiLogin, createTeam, disbandTeam, login } from "./helpers";
 
 async function noHorizontalOverflow(page: import("@playwright/test").Page) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -86,4 +86,101 @@ test("on a phone a toast and the end of the page leave the assistant launcher's 
       .map((a) => a.textContent);
   });
   expect(covered).toEqual([]);
+});
+
+test("on a phone My teams keeps each answer easy to reach: long names wrap, details open in place, links and buttons stay uncovered", async ({ page, playwright }, info) => {
+  const inviter = await playwright.request.newContext({ baseURL: info.project.use.baseURL });
+  const invitee = await playwright.request.newContext({ baseURL: info.project.use.baseURL });
+  await apiLogin(inviter, "maikhanh@example.com");
+  await apiLogin(invitee, "giabao@example.com");
+  const name = `E2E Liên minh Thiết kế và Truyền thông Sinh viên Toàn quốc ${Date.now() % 100000}`;
+  const team = await createTeam(inviter, name, [{ title: "Thiết kế giao diện", skill: "figma" }], [invitee]);
+  try {
+    const me = await api<{ user: { id: string } }>(invitee, "GET", "/api/auth/me");
+    const message = "Chào bạn, đội mình cần một người lo giao diện và slide thuyết trình, mình rất mong bạn tham gia cùng đội trong mùa giải này nhé!";
+    await api(inviter, "POST", `/api/teams/${team.id}/invitations`, { invites: [{ user_id: me.user.id, message }] });
+    await login(page, "giabao@example.com");
+    await page.goto("/me/teams");
+    const row = page.getByRole("list", { name: /^Lời mời vào đội/ }).getByRole("listitem").filter({ hasText: name });
+    const competition = (await api<{ title: string }>(inviter, "GET", `/api/competitions/${team.slug}`)).title;
+    const details = row.getByRole("button", { name: "Xem chi tiết" });
+    await expect(details).toBeVisible();
+    // Folded: the sentence and when it was sent; the competition waits behind the button.
+    await expect(row.locator("p").nth(1)).toHaveText(/^(vừa xong|\d+ phút trước)$/);
+    await expect(row.getByText(competition, { exact: true })).toBeHidden();
+    // A text button on the left under the text (its words line up with the sentence), no border, 40 px tall.
+    const onTheLeft = async (b: typeof details) => {
+      const [box, what] = [(await b.boundingBox())!, (await row.locator("p").first().boundingBox())!];
+      expect(box.height).toBeGreaterThanOrEqual(40);
+      expect(Math.abs(box.x + 8 - what.x)).toBeLessThanOrEqual(1);
+      expect(await b.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe("0px");
+    };
+    await onTheLeft(details);
+    await details.tap();
+    await expect(row.getByText(message)).toBeVisible();
+    await expect(row.locator("[id$='-detail'] > p").first()).toHaveText(competition);
+    const fold = row.getByRole("button", { name: "Thu gọn" });
+    await expect(fold).toHaveAttribute("aria-expanded", "true");
+    await onTheLeft(fold);
+    // The keyboard folds and opens it again.
+    await fold.focus();
+    await page.keyboard.press("Enter");
+    await expect(row.getByRole("button", { name: "Xem chi tiết" })).toHaveAttribute("aria-expanded", "false");
+    await expect(row.getByText(message)).toBeHidden();
+    await page.keyboard.press("Space");
+    await expect(fold).toHaveAttribute("aria-expanded", "true");
+    const accept = row.getByRole("button", { name: "Vào đội" });
+    await expect(accept).toBeVisible();
+    await noHorizontalOverflow(page);
+    // The team's name (a link) can be reached with the launcher on screen, wherever the long name wraps.
+    const teamLink = row.getByRole("link", { name, exact: true });
+    await teamLink.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    const linkHit = await teamLink.evaluate((el) =>
+      [...el.getClientRects()].some((r) => document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest("a") === el),
+    );
+    expect(linkHit).toBe(true);
+    // Brought level with the launcher, the toggle (on the left, away from it) still takes a tap right there. The row sits
+    // high on the page, so where scrolling cannot bring it down that far the screen is made shorter instead (as when the
+    // browser's bars or the keyboard take room).
+    const screen = page.viewportSize()!;
+    const level = async (b: typeof fold) => {
+      await page.setViewportSize(screen);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      let launcher = (await page.locator("button.launcher").boundingBox())!;
+      const box = (await b.boundingBox())!;
+      const dy = box.y + box.height / 2 - (launcher.y + launcher.height / 2);
+      if (dy >= 0) await page.evaluate((d) => window.scrollBy(0, d), dy);
+      else await page.setViewportSize({ width: screen.width, height: Math.round(screen.height + dy) });
+      launcher = (await page.locator("button.launcher").boundingBox())!;
+      const at = (await b.boundingBox())!;
+      expect(at.x + at.width).toBeLessThan(launcher.x);
+      expect(Math.abs(at.y + at.height / 2 - (launcher.y + launcher.height / 2))).toBeLessThanOrEqual(2);
+      expect(await b.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest("button") === el;
+      })).toBe(true);
+      await page.touchscreen.tap(at.x + at.width / 2, at.y + at.height / 2);
+    };
+    await level(fold);
+    await expect(row.getByRole("button", { name: "Xem chi tiết" })).toHaveAttribute("aria-expanded", "false");
+    await level(row.getByRole("button", { name: "Xem chi tiết" }));
+    await expect(fold).toHaveAttribute("aria-expanded", "true");
+    await page.setViewportSize(screen);
+    await noHorizontalOverflow(page);
+    for (const b of [accept, row.getByRole("button", { name: "Từ chối" })]) {
+      expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(40);
+      // Brought to the bottom of the screen, where the assistant launcher sits, the button still takes its own taps.
+      await b.evaluate((el) => el.scrollIntoView({ block: "end" }));
+      await page.evaluate(() => window.scrollBy(0, 8));
+      const hit = await b.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest("button") === el;
+      });
+      expect(hit).toBe(true);
+    }
+  } finally {
+    await disbandTeam(inviter, team.id);
+    await inviter.dispose();
+    await invitee.dispose();
+  }
 });

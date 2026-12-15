@@ -70,7 +70,7 @@ test("team owner composes a team, invites, and the invitee accepts", async ({ pa
   const p2 = await ctx.newPage();
   await login(p2, `${FIXTURE_EMAIL[invited!.user.display_name]}@example.com`);
   await p2.goto("/me/invitations");
-  await p2.locator("li", { hasText: teamName }).getByRole("button", { name: "Đồng ý" }).click();
+  await p2.locator("li", { hasText: teamName }).getByRole("button", { name: "Vào đội" }).click();
   await expect(p2.getByText(/Bạn đã vào đội/)).toBeVisible();
   await ctx.close();
 

@@ -49,9 +49,11 @@ export async function createTeam(
   roles: { title: string; skill: string; importance?: "critical" | "important" | "nice" }[],
   /** Accounts that will join: the competition must not rule them out (e.g. a city-only competition). */
   joiners: APIRequestContext[] = [],
+  /** Competitions to leave alone (e.g. one where an invitee already has a team made by the same test). */
+  avoid: string[] = [],
 ): Promise<{ id: string; slug: string }> {
   const mine = await api<MyTeams>(request, "GET", "/api/me/teams");
-  const taken = new Set(mine.teams.map((t) => t.competition.slug));
+  const taken = new Set([...mine.teams.map((t) => t.competition.slug), ...avoid]);
   const list = await api<{ items: { slug: string }[] }>(request, "GET", "/api/competitions?page_size=50");
   let slug: string | undefined;
   for (const s of list.items.map((c) => c.slug).filter((x) => !taken.has(x))) {
