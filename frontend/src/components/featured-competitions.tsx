@@ -19,7 +19,7 @@ export function FeaturedCompetitions({ items }: { items: Card[] }) {
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((c, i) => (
           <li key={c.id} className="min-w-0">
-            <CompetitionCard c={c} priority={i < 3} />
+            <CompetitionCard c={c} priority={i < 3} frame />
           </li>
         ))}
       </ul>

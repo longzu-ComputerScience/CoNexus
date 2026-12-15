@@ -7,6 +7,7 @@ import { CATEGORY_LABEL, daysUntil, formatDate, formatVND, MODE_LABEL, relativeD
 import { teammatesHref } from "@/lib/registration";
 import type { CompetitionCard as Card, CompetitionStatus } from "@/lib/types";
 import { posterMorphName } from "@/lib/motion";
+import { Mark } from "./brand";
 import { PosterBand } from "./cover-image";
 import { IntentLink } from "./intent-link";
 import { LinkPending } from "./link-pending";
@@ -118,8 +119,24 @@ function DeadlineLine({ c }: { c: Card }) {
   );
 }
 
-/** morph: this card's poster moves into the competition page's header on opening (unique names: one list per page). */
-export function CompetitionCard({ c, priority, morph, children }: { c: Card; priority?: boolean; morph?: boolean; children?: ReactNode }) {
+/** What a card shows in its poster frame when there is no poster, or it did not load: the frame keeps its size, so
+ *  the rest of the card stays level with its neighbours. Decorative; the card's title says what it is. */
+function NoPoster({ failed }: { failed?: boolean }) {
+  return (
+    <div aria-hidden className="flex size-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-brand-soft to-surface-2 text-ink-3">
+      <Mark title="" className="size-9 opacity-50" />
+      <span className="text-[12.5px]">{failed ? "Không tải được poster" : "Chưa có poster"}</span>
+    </div>
+  );
+}
+
+/**
+ * morph: this card's poster moves into the competition page's header on opening (unique names: one list per page).
+ * frame (Discover): every card keeps a poster frame of the same height, with a stand-in when there is no poster or it
+ * fails to load, so in a grid the frame, status, deadline and title start at the same height across a row; the poster
+ * frame also opens the card. Without it a card with no poster starts with its status and only the text area opens it.
+ */
+export function CompetitionCard({ c, priority, morph, frame, children }: { c: Card; priority?: boolean; morph?: boolean; frame?: boolean; children?: ReactNode }) {
   const size = teamSize(c.team_min, c.team_max, c.solo_allowed);
   const prize = c.prize_total_vnd ? formatVND(c.prize_total_vnd) : null;
   const where = c.participation_mode === "unknown" ? c.venue_city : [MODE_LABEL[c.participation_mode], c.venue_city].filter(Boolean).join(" · ");
@@ -138,11 +155,23 @@ export function CompetitionCard({ c, priority, morph, children }: { c: Card; pri
       className={clsx(
         "group relative flex h-full flex-col overflow-hidden rounded-lg border border-line bg-surface",
         "transition-[border-color,box-shadow] duration-150 hover:border-line-strong hover:shadow-pop has-[[data-loading]]:border-brand",
-        "has-[.card-link:focus-visible]:outline-2 has-[.card-link:focus-visible]:outline-offset-2 has-[.card-link:focus-visible]:outline-[var(--focus)]",
+        "has-[.card-link:focus-visible]:outline-2 has-[.card-link:focus-visible]:outline-offset-2 has-[.card-link:focus-visible]:outline-[color:var(--focus)]",
       )}
     >
-      {c.image && <PosterBand image={c.image} priority={priority} morph={morph ? posterMorphName(c.slug) : undefined} className="h-32 border-b border-line" />}
-      <div className="relative flex flex-1 flex-col p-4">
+      {c.image ? (
+        <PosterBand
+          image={c.image}
+          priority={priority}
+          morph={morph ? posterMorphName(c.slug) : undefined}
+          fallback={frame ? <NoPoster failed /> : undefined}
+          className={clsx(frame ? "h-40 shrink-0" : "h-32", "border-b border-line")}
+        />
+      ) : (
+        frame && <div data-card-frame className="h-40 shrink-0 overflow-hidden border-b border-line"><NoPoster /></div>
+      )}
+      {/* With a frame this is not positioned, so the title link's stretched area and its pending bar take the whole
+          card, poster frame included; without one they stay within the text area. */}
+      <div className={clsx(!frame && "relative", "flex flex-1 flex-col p-4")}>
         <div>
         <div className="flex items-center gap-3">
           <DeadlineTile c={c} />
