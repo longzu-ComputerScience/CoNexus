@@ -47,7 +47,7 @@ test("a team that does not exist says so; a server failure offers a retry instea
 
   const name = `Đội thử lỗi ${Date.now() % 100000}`;
   const team = await createTeam(page.request, name, [{ title: "Thuyết trình", skill: "thuyết trình" }]);
-  const askTeam = page.getByRole("button", { name: `Hỏi trợ lý về ${name}` });
+  const askTeam = page.getByRole("button", { name: `Hỏi trợ lý CoNexus về ${name}` });
   try {
     const fail = await flaky(page, new RegExp(`/api/teams/${team.id}$`));
     await page.goto(`/teams/${team.id}`);

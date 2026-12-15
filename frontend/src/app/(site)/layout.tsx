@@ -12,7 +12,9 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
         {children}
       </main>
       <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-6 text-[13px] text-ink-3 sm:px-6">
+        {/* Below lg the links can reach the bottom right: the extra bottom room keeps the last row clear of the
+            assistant launcher (48 px tall, 16 px up) at the end of every page. */}
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 pb-24 pt-6 text-[13px] text-ink-3 sm:px-6 lg:pb-6">
           <span>© {new Date().getFullYear()} CoNexus</span>
           <Link href="/about/data" className="hover:text-ink">Nguồn dữ liệu</Link>
           <Link href="/privacy" className="hover:text-ink">Chính sách bảo mật</Link>

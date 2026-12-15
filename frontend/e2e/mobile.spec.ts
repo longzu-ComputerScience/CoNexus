@@ -37,7 +37,7 @@ test("signed-in pages fit a phone screen", async ({ page }) => {
 
 test("on a phone the assistant is a sheet over the page, and closes back to it", async ({ page }) => {
   await page.goto("/competitions/startup-challenge-2027");
-  await page.getByRole("button", { name: "Hỏi trợ lý về Startup Challenge 2027" }).click();
+  await page.getByRole("button", { name: "Hỏi trợ lý CoNexus về Startup Challenge 2027" }).click();
   const sheet = page.getByRole("dialog", { name: "Trợ lý CoNexus" });
   await expect(sheet.getByRole("button", { name: "Cuộc thi này yêu cầu những gì?" })).toBeVisible();
   const box = (await sheet.boundingBox())!;
@@ -48,4 +48,42 @@ test("on a phone the assistant is a sheet over the page, and closes back to it",
   await sheet.getByRole("button", { name: "Đóng" }).click();
   await expect(sheet).toBeHidden();
   await expect(page).toHaveURL(/\/competitions\/startup-challenge-2027$/);
+});
+
+test("on a phone a toast and the end of the page leave the assistant launcher's taps alone", async ({ page }) => {
+  await login(page, "giabao@example.com");
+  await page.goto("/");
+  await page.getByRole("button", { name: "Mở menu" }).click();
+  await page.getByRole("button", { name: "Đăng xuất" }).click();
+  await expect(page.getByText("Đã đăng xuất.")).toBeVisible();
+  // Points across the launcher (inside its rounded ends) all reach the launcher, not the toast or its close button.
+  const reach = () =>
+    page.evaluate(() => {
+      const l = document.querySelector("button.launcher")!.getBoundingClientRect();
+      const y = l.top + l.height / 2;
+      const x = l.left + l.width / 2;
+      return [[l.left + 24, y], [x, y], [l.right - 24, y], [x, l.top + 4], [x, l.bottom - 4]].every(([px, py]) =>
+        document.elementFromPoint(px, py)?.closest("button.launcher"),
+      );
+    });
+  expect(await reach()).toBe(true);
+  // A real tap, with the toast still up, opens the assistant.
+  await expect(page.getByText("Đã đăng xuất.")).toBeVisible();
+  await page.getByRole("button", { name: "Hỏi trợ lý CoNexus" }).click();
+  const sheet = page.getByRole("dialog", { name: "Trợ lý CoNexus" });
+  await expect(sheet).toBeVisible();
+  await sheet.getByRole("button", { name: "Đóng" }).click();
+  await expect(sheet).toBeHidden();
+  // At the end of the page no footer link sits under the launcher.
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const covered = await page.evaluate(() => {
+    const l = document.querySelector("button.launcher")!.getBoundingClientRect();
+    return [...document.querySelectorAll("footer a")]
+      .filter((a) => {
+        const r = a.getBoundingClientRect();
+        return !(r.bottom <= l.top || r.top >= l.bottom || r.right <= l.left || r.left >= l.right);
+      })
+      .map((a) => a.textContent);
+  });
+  expect(covered).toEqual([]);
 });

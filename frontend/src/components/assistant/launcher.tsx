@@ -27,12 +27,14 @@ const HELLO = "conexus-launcher-hello";
 const HIDDEN = ["/assistant", "/login", "/register", "/forgot-password", "/reset-password", "/verify-email", "/verify-student", "/onboarding"];
 
 /**
- * A quiet, always-available way to ask about the page being viewed: the logo's mark, white on the brand colour, in a
- * round button with a soft brand halo at the bottom right, inside the page margin on desktop. The halo carries the
- * state, so it reads without motion too: wider under the pointer or focus, tighter on a press, amber while an answer
- * is being written. The mark's nodes light up once along the network on hover, and once when a session starts; it
- * never loops while idle. Pointer and keyboard users see a short label beside it. A dot marks an answer that arrived
- * with the panel closed. Styles: .launcher in globals.css.
+ * An always-available way to ask about the page being viewed: a deep, slightly see-through teal pill at the bottom
+ * right with the CoNexus mark and name, on every screen. Under the pointer or keyboard focus a tooltip says what it
+ * does ("Hỏi trợ lý", or "Hỏi trợ lý về …" when the page is about something), and the accessible name says the same
+ * with the name in it. A ring carries the state, so it reads without motion too: under the pointer or focus, and amber
+ * while an answer is being written. While it is on screen (the panel closed), two translucent rings spread from it and
+ * fade a beat apart every 3 s, paused while the tab is hidden; once per session a pass of light also runs along the
+ * mark's nodes. With reduced motion it is simply there. A dot marks an answer that arrived with the panel closed.
+ * Styles: .launcher in globals.css.
  */
 export function AssistantLauncher() {
   const pathname = usePathname();
@@ -43,7 +45,8 @@ export function AssistantLauncher() {
   if (open && !wanted) setWanted(true);
   const button = useRef<HTMLButtonElement>(null);
   const hidden = HIDDEN.some((p) => pathname === p || pathname.startsWith(`${p}/`));
-  const label = subject ? `Hỏi trợ lý về ${subject.label}` : "Hỏi trợ lý CoNexus";
+  const tip = subject ? `Hỏi trợ lý về ${subject.label}` : "Hỏi trợ lý";
+  const label = subject ? `Hỏi trợ lý CoNexus về ${subject.label}` : "Hỏi trợ lý CoNexus";
   // The full page shows the same conversation; the panel beside it would be a second copy.
   const onFullPage = pathname === "/assistant";
   useEffect(() => {
@@ -68,14 +71,37 @@ export function AssistantLauncher() {
     if (!el) return;
     try {
       if (sessionStorage.getItem(HELLO)) return;
-      sessionStorage.setItem(HELLO, "1");
     } catch {
       return;
     }
+    // Marked as done only once it has played, so an effect that is undone at once (Strict Mode, leaving the page
+    // within the second) neither leaves the greeting stuck on nor uses up the session's one greeting.
     el.dataset.hello = "";
-    const t = setTimeout(() => delete el.dataset.hello, 1600);
-    return () => clearTimeout(t);
+    const t = setTimeout(() => {
+      delete el.dataset.hello;
+      try {
+        sessionStorage.setItem(HELLO, "1");
+      } catch {
+        /* storage unavailable: it may greet again on the next page */
+      }
+    }, 1000);
+    return () => {
+      clearTimeout(t);
+      delete el.dataset.hello;
+    };
   }, [hidden]);
+  // The rings pause while the tab is hidden, and pick up where they were when it is shown again.
+  useEffect(() => {
+    const el = button.current;
+    if (!el) return;
+    const sync = () => {
+      if (document.hidden) el.dataset.paused = "";
+      else delete el.dataset.paused;
+    };
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    return () => document.removeEventListener("visibilitychange", sync);
+  }, [hidden, open]);
   const returnFocus = useCallback(() => setTimeout(() => button.current?.focus(), 0), []);
   const loading = open && !Panel;
   const busy = pending || loading;
@@ -92,15 +118,18 @@ export function AssistantLauncher() {
           aria-label={loading ? `${label}, đang mở` : pending ? `${label}, đang trả lời` : unseen ? `${label} (có câu trả lời mới)` : label}
           data-pending={busy || undefined}
           className={clsx(
-            "launcher group fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-30 grid size-12 place-items-center rounded-full",
-            "bg-brand-strong text-white [--mark-node:white] hover:bg-[var(--brand-strong-hover)] active:bg-[var(--brand-strong-hover)]",
-            "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand",
+            "launcher group fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-30 flex h-12 items-center gap-2 rounded-full pl-3 pr-4",
+            "whitespace-nowrap text-[15px] font-semibold",
+            "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[color:var(--focus)]",
           )}
         >
-          {busy ? <LoaderMark className="size-7" /> : <span aria-hidden className="launcher-mark grid"><Mark className="size-7" /></span>}
-          {unseen && !loading && <span aria-hidden className="animate-in absolute -right-0.5 -top-0.5 size-3 rounded-full bg-accent ring-2 ring-surface" />}
-          <span aria-hidden className="pointer-events-none absolute right-full top-1/2 mr-3 max-w-64 -translate-y-1/2 truncate rounded-md border border-line bg-surface px-2.5 py-1 text-[13px] font-medium text-ink opacity-0 shadow-pop transition-opacity duration-(--motion-reveal) group-hover:opacity-100 group-focus-visible:opacity-100">
-            {label}
+          <span aria-hidden className="launcher-mark grid">{busy ? <LoaderMark className="size-6" /> : <Mark className="size-6" />}</span>
+          {/* Read out through aria-label, which contains this same word (label in name). */}
+          <span aria-hidden>CoNexus</span>
+          {unseen && !loading && <span aria-hidden className="animate-in absolute right-0 top-0 size-3 rounded-full bg-accent ring-2 ring-surface" />}
+          {/* The tooltip repeats the accessible name, so it is hidden from assistive technology. */}
+          <span aria-hidden data-launcher-tip className="pointer-events-none absolute bottom-full right-0 mb-3 max-w-64 truncate rounded-md border border-line bg-surface px-2.5 py-1 text-[13px] font-medium text-ink opacity-0 shadow-pop transition-opacity duration-(--motion-reveal) group-hover:opacity-100 group-focus-visible:opacity-100">
+            {tip}
           </span>
         </button>
       )}

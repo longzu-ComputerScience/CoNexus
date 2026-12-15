@@ -41,6 +41,14 @@
   --ev-5: #134e4a;
   --ev-none: #ecece8;
   --viz-reference: #9aa0aa;
+
+  /* Assistant launcher: deep teal at 90 %, over a blur of what is behind it. Worst case is pure white behind (a light
+     poster): label 5.13:1, mark nodes 3.97:1. Its rings are a lighter, translucent teal. */
+  --assistant-bg: rgb(11 107 99 / 0.9);
+  --assistant-bg-hover: rgb(9 92 85 / 0.94);
+  --assistant-ink: #ffffff;
+  --assistant-mark: #a7f0e4;
+  --assistant-ring: var(--brand);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -77,6 +85,10 @@
     --ev-5: #8fe0d4;
     --ev-none: #2a2d33;
     --viz-reference: #6c727c;
+    --assistant-bg: rgb(13 112 104 / 0.9);
+    --assistant-bg-hover: rgb(11 107 99 / 0.94);
+    --assistant-mark: #b3efe6;
+    --assistant-ring: #5cc6b9;
   }
 }
 
@@ -113,6 +125,11 @@
   --ev-5: #8fe0d4;
   --ev-none: #2a2d33;
   --viz-reference: #6c727c;
+  /* Launcher #0d7068 at 90 %: on this paper label 6.73:1; with pure white behind label 4.83:1, mark nodes 3.77:1. */
+  --assistant-bg: rgb(13 112 104 / 0.9);
+  --assistant-bg-hover: rgb(11 107 99 / 0.94);
+  --assistant-mark: #b3efe6;
+  --assistant-ring: #5cc6b9;
 }
 
 @theme inline {
@@ -389,45 +406,89 @@
   .logo-loader circle { animation: none; }
 }
 
-/* Assistant launcher (components/assistant/launcher.tsx). The halo is a box-shadow, so its states also show under
-   reduced motion, where only the lift, the press scale and the node sequence go. */
+/* Assistant launcher (components/assistant/launcher.tsx). A deep, slightly see-through teal pill with a shadow and a
+   hairline edge (so it holds its shape on a dark page or a poster); a ring shows the state (pointer or focus, amber
+   while answering). That ring is a box-shadow, so it shows with reduced motion too. Two translucent rings spread from
+   it and fade, a beat apart, every 3 s while it is on screen (after the launcher in Sắc Việt's Remix Studio); the pill
+   itself never pulses. They pause while the tab is hidden and stop while the panel is opening. Everything that moves
+   sits in the no-preference block, so with reduced motion there is nothing to override. */
 .launcher {
-  --halo: color-mix(in srgb, var(--brand) 22%, transparent);
-  --halo-size: 4px;
-  box-shadow: 0 0 0 var(--halo-size) var(--halo), var(--shadow-pop);
+  --ring: transparent;
+  --ring-size: 0px;
+  --pulse: 3s;
+  --pulse-stagger: 1s;
+  background: var(--assistant-bg);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: var(--assistant-ink);
+  box-shadow: 0 0 0 var(--ring-size) var(--ring), inset 0 0 0 1px rgb(255 255 255 / 0.14), var(--shadow-pop);
   transition: background-color var(--motion-press), box-shadow var(--motion-reveal) var(--motion-ease-out),
     translate var(--motion-press) var(--motion-ease-out), scale var(--motion-press) var(--motion-ease-out);
 }
-.launcher svg g:first-child {
+/* The two rings: drawn around the pill, never hit by the pointer, invisible unless they play. */
+.launcher::before,
+.launcher::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid color-mix(in srgb, var(--assistant-ring) 55%, transparent);
+  border-radius: inherit;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--assistant-ring) 20%, transparent);
+  opacity: 0;
+  pointer-events: none;
+}
+.launcher-mark {
+  color: var(--assistant-ink);
+  --mark-node: var(--assistant-mark);
+}
+.launcher-mark svg:not(.logo-loader) g:first-child {
   opacity: 0.8; /* lines a step back from the nodes, as in the loader */
 }
 .launcher:hover,
 .launcher:focus-visible {
-  --halo: color-mix(in srgb, var(--brand) 34%, transparent);
-  --halo-size: 6px;
-  translate: 0 -1px;
+  --ring: color-mix(in srgb, var(--assistant-ring) 35%, transparent);
+  --ring-size: 4px;
+  background: var(--assistant-bg-hover);
 }
 .launcher:active {
-  --halo: color-mix(in srgb, var(--brand) 48%, transparent);
-  --halo-size: 3px;
-  translate: none;
-  scale: 0.92;
+  --ring: color-mix(in srgb, var(--assistant-ring) 50%, transparent);
+  --ring-size: 2px;
 }
 .launcher[data-pending] {
-  --halo: color-mix(in srgb, var(--accent) 55%, transparent);
+  --ring: color-mix(in srgb, var(--accent) 60%, transparent);
+  --ring-size: 3px;
 }
-.launcher:hover .launcher-mark circle,
-.launcher[data-hello] .launcher-mark circle {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: launcher-node 0.6s var(--motion-ease-out) 1 backwards;
-}
-.launcher-mark circle:nth-child(2) { animation-delay: 0.1s; }
-.launcher-mark circle:nth-child(4) { animation-delay: 0.2s; }
-.launcher-mark circle:nth-child(5) { animation-delay: 0.3s; }
-.launcher-mark circle:nth-child(3) { animation-delay: 0.4s; }
-.launcher[data-hello] {
-  animation: launcher-hello 1.4s var(--motion-ease-out) 0.3s 1 both;
+@media (prefers-reduced-motion: no-preference) {
+  .launcher:hover,
+  .launcher:focus-visible {
+    translate: 0 -1px;
+  }
+  .launcher:active {
+    translate: none;
+    scale: 0.96;
+  }
+  /* One pass of light along the mark's nodes (top, left, lower left, bottom, right), under the pointer and once per
+     session on arrival. The delay is set with the animation so the shorthand does not reset it. */
+  .launcher:hover .launcher-mark svg:not(.logo-loader) circle,
+  .launcher[data-hello] .launcher-mark svg:not(.logo-loader) circle {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: launcher-node 0.5s var(--motion-ease-out) var(--node-delay, 0s) 1 backwards;
+  }
+  .launcher-mark circle:nth-child(2) { --node-delay: 0.08s; }
+  .launcher-mark circle:nth-child(4) { --node-delay: 0.16s; }
+  .launcher-mark circle:nth-child(5) { --node-delay: 0.24s; }
+  .launcher-mark circle:nth-child(3) { --node-delay: 0.32s; }
+  .launcher:not([aria-busy])::before {
+    animation: launcher-ring var(--pulse) ease-out infinite both;
+  }
+  .launcher:not([aria-busy])::after {
+    animation: launcher-ring var(--pulse) ease-out var(--pulse-stagger) infinite both;
+  }
+  .launcher[data-paused]::before,
+  .launcher[data-paused]::after {
+    animation-play-state: paused;
+  }
 }
 /* A node lights up and settles back: one pass along the network, not the loader's loop. */
 @keyframes launcher-node {
@@ -435,27 +496,21 @@
     transform: scale(1.45);
   }
 }
-@keyframes launcher-hello {
-  0% { box-shadow: 0 0 0 4px var(--halo), var(--shadow-pop); }
-  40% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--brand) 14%, transparent), var(--shadow-pop); }
-  100% { box-shadow: 0 0 0 4px var(--halo), var(--shadow-pop); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .launcher:hover,
-  .launcher:focus-visible,
-  .launcher:active {
-    translate: none;
-    scale: none;
+/* A ring appears at the pill's edge, grows by the same 12 px on every side (inset, not scale, so a wide pill does
+   not stretch it) and is gone at 80 % of the cycle, leaving a short rest before the next. */
+@keyframes launcher-ring {
+  0% {
+    inset: 0;
+    opacity: 0;
   }
-  .launcher .launcher-mark circle {
-    animation: none;
+  12% {
+    opacity: 0.9;
   }
-  .launcher[data-hello] {
-    animation-name: launcher-hello-still; /* the halo brightens and settles; it does not grow */
+  80%,
+  100% {
+    inset: -12px;
+    opacity: 0;
   }
-}
-@keyframes launcher-hello-still {
-  40% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--brand) 45%, transparent), var(--shadow-pop); }
 }
 
 /* A wait that outlasts this delay is shown; a faster one never flashes anything. The delay is not a minimum: the

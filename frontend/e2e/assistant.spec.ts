@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, test } from "@playwright/test";
 
 import { login } from "./helpers";
 
@@ -49,7 +49,7 @@ test("from a competition page the assistant opens beside it and checks the stude
   // Closing hands the keyboard back to the launcher; the conversation stays for the next page and the full view.
   await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();
-  await expect(page.getByRole("button", { name: "Hỏi trợ lý về Startup Challenge 2027" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Hỏi trợ lý CoNexus về Startup Challenge 2027" })).toBeFocused();
   // Kept in memory only (not in storage), so it survives moving around the site, not a reload.
   await page.getByRole("navigation").getByRole("link", { name: "Trợ lý", exact: true }).click();
   await expect(page).toHaveURL(/\/assistant$/);
@@ -61,4 +61,125 @@ test("the full assistant page still opens with a competition from a link", async
   await page.goto("/assistant?c=startup-challenge-2027");
   await expect(page.getByRole("link", { name: "Startup Challenge 2027" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Cuộc thi này yêu cầu những gì?" })).toBeVisible();
+});
+
+// What moves on the launcher: the button itself, its two greeting rings and each node of the mark.
+const motion = (launcher: Locator) =>
+  launcher.evaluate((el) => {
+    const name = (e: Element, pseudo?: string) => getComputedStyle(e, pseudo).animationName;
+    return {
+      button: name(el),
+      rings: [name(el, "::before"), name(el, "::after")],
+      nodes: [...el.querySelectorAll(".launcher-mark circle")].map((c) => name(c)),
+    };
+  });
+const still = { button: "none", rings: ["none", "none"], nodes: ["none", "none", "none", "none", "none"] };
+// At rest with motion allowed: only the two rings move; the pill itself never pulses.
+const looping = { ...still, rings: ["launcher-ring", "launcher-ring"] };
+
+test("the launcher shows the CoNexus name, says what it does on hover and focus, keeps two rings going, and shows answering and a new answer", async ({ page, browser }) => {
+  await page.goto("/");
+  const launcher = page.getByRole("button", { name: "Hỏi trợ lý CoNexus" });
+  const tip = launcher.locator("[data-launcher-tip]");
+  // At rest: the mark and the name, and no tooltip.
+  await expect(launcher.locator(".launcher-mark svg")).toBeVisible();
+  await expect(launcher.getByText("CoNexus", { exact: true })).toBeVisible();
+  await expect(tip).toHaveCSS("opacity", "0");
+  // While it is on screen two rings spread every 3 s, the second a second behind, and never take a click. Once per
+  // session a pass of light runs along the nodes, over within a second; not again on the next page.
+  await expect(launcher).toHaveAttribute("data-hello", "");
+  const hello = await launcher.evaluate((el) => {
+    const s = (pseudo: string) => getComputedStyle(el, pseudo);
+    return {
+      rings: [s("::before"), s("::after")].map((r) => [r.animationName, r.animationDuration, r.animationDelay, r.animationIterationCount, r.pointerEvents]),
+      nodes: [...el.querySelectorAll(".launcher-mark circle")].map((c) => getComputedStyle(c).animationName),
+      nodesEnd: Math.max(
+        ...el
+          .getAnimations({ subtree: true })
+          .filter((a) => (a as CSSAnimation).animationName === "launcher-node")
+          .map((a) => Number(a.effect!.getComputedTiming().endTime)),
+      ),
+    };
+  });
+  expect(hello.rings).toEqual([
+    ["launcher-ring", "3s", "0s", "infinite", "none"],
+    ["launcher-ring", "3s", "1s", "infinite", "none"],
+  ]);
+  expect(hello.nodes).toEqual(Array(5).fill("launcher-node"));
+  expect(hello.nodesEnd).toBeLessThanOrEqual(1000);
+  await expect(launcher).not.toHaveAttribute("data-hello", { timeout: 1500 });
+  expect(await motion(launcher)).toEqual(looping);
+  // A hidden tab pauses the rings where they are; shown again, they go on.
+  const visibility = (hidden: boolean) =>
+    page.evaluate((h) => {
+      Object.defineProperty(document, "hidden", { configurable: true, get: () => h });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }, hidden);
+  const playState = () => launcher.evaluate((el) => [getComputedStyle(el, "::before").animationPlayState, getComputedStyle(el, "::after").animationPlayState]);
+  await visibility(true);
+  await expect(launcher).toHaveAttribute("data-paused", "");
+  expect(await playState()).toEqual(["paused", "paused"]);
+  await visibility(false);
+  await expect(launcher).not.toHaveAttribute("data-paused");
+  expect(await playState()).toEqual(["running", "running"]);
+  await page.goto("/watching");
+  await expect(launcher).toBeVisible();
+  await page.waitForTimeout(300);
+  await expect(launcher).not.toHaveAttribute("data-hello");
+
+  // The tooltip says what it does, under the pointer and under keyboard focus; on a competition it names it.
+  await launcher.hover();
+  await expect(tip).toHaveText("Hỏi trợ lý");
+  await expect(tip).toHaveCSS("opacity", "1");
+  await page.goto("/competitions/startup-challenge-2027");
+  const about = page.getByRole("button", { name: "Hỏi trợ lý CoNexus về Startup Challenge 2027" });
+  await about.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(about).toBeFocused();
+  await expect(about.locator("[data-launcher-tip]")).toHaveText("Hỏi trợ lý về Startup Challenge 2027");
+  await expect(about.locator("[data-launcher-tip]")).toHaveCSS("opacity", "1");
+  await page.keyboard.press("Enter");
+  const beside = page.getByRole("dialog", { name: "Trợ lý CoNexus" });
+  await expect(beside).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(beside).toBeHidden();
+  await expect(about).toBeFocused();
+
+  // With reduced motion nothing on it moves, in the greeting or under the pointer: not the button, not either ring,
+  // not any node of the mark. The focus ring still shows.
+  const calm = await browser.newContext({ reducedMotion: "reduce", baseURL: new URL(page.url()).origin });
+  const quiet = await calm.newPage();
+  await quiet.goto("/");
+  const q = quiet.getByRole("button", { name: "Hỏi trợ lý CoNexus" });
+  await expect(q).toHaveAttribute("data-hello", "");
+  expect(await motion(q)).toEqual(still);
+  await q.hover();
+  expect(await motion(q)).toEqual(still);
+  await expect(q.locator("[data-launcher-tip]")).toHaveCSS("opacity", "1");
+  await q.focus();
+  await quiet.keyboard.press("Shift+Tab");
+  await quiet.keyboard.press("Tab");
+  await expect(q).toBeFocused();
+  await expect(q).toHaveCSS("outline-style", "solid");
+  expect(await motion(q)).toEqual(still);
+  await calm.close();
+
+  // An answer that takes a while: the closed launcher says it is being written, then that it has arrived.
+  await page.goto("/");
+  await page.route("**/api/assistant/chat", async (route) => {
+    await new Promise((r) => setTimeout(r, 2500));
+    await route.continue();
+  });
+  await page.getByRole("button", { name: "Hỏi trợ lý CoNexus" }).click();
+  const panel = page.getByRole("dialog", { name: "Trợ lý CoNexus" });
+  await panel.getByRole("button", { name: "Tìm cuộc thi AI online còn hạn đăng ký" }).click();
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  await expect(page.getByRole("button", { name: "Hỏi trợ lý CoNexus, đang trả lời" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Hỏi trợ lý CoNexus (có câu trả lời mới)" })).toBeVisible({ timeout: 20_000 });
+  await page.keyboard.press("Enter");
+  await expect(panel.locator(".assistant-turn")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Hỏi trợ lý CoNexus" })).toBeFocused();
 });
