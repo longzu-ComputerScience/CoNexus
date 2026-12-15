@@ -44,15 +44,20 @@ function TeamPage() {
   const [leaving, setLeaving] = useState(false);
   const [toggling, setToggling] = useState(false);
   const assistant = useAssistant();
+  // A team already on screen stays when a refresh fails for a passing reason; a refusal (401, 403, 404) removes it,
+  // with every action it offered and the assistant's context.
+  const failed = failureShown(error, Boolean(team));
   // A member asks about their own team (the server checks membership again); anyone else about its competition.
   useAssistantSubject(
-    !team ? null : team.viewer.is_member ? { kind: "team", teamId: team.id, label: team.name } : { kind: "competition", slug: team.competition.slug, label: team.competition.title },
+    !team || failed
+      ? null
+      : team.viewer.is_member
+        ? { kind: "team", teamId: team.id, label: team.name }
+        : { kind: "competition", slug: team.competition.slug, label: team.competition.title },
   );
 
   // "Not found" only when the API says so. Any other failure says what happened and, when it may pass, offers a retry.
-  // A team already on screen stays when a refresh fails for a passing reason; a refusal (401, 403, 404) removes it,
-  // with every action it offered.
-  if (failureShown(error, Boolean(team))) {
+  if (failed) {
     return (
       <div className="mx-auto max-w-lg px-4 py-16">
         {error instanceof ApiError && error.status === 404 ? (

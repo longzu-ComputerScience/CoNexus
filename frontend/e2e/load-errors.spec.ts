@@ -45,7 +45,9 @@ test("a team that does not exist says so; a server failure offers a retry instea
   await expect(page.getByText("Không tìm thấy đội")).toBeVisible();
   await expect(page.getByRole("button", { name: "Thử lại" })).toHaveCount(0);
 
-  const team = await createTeam(page.request, `Đội thử lỗi ${Date.now() % 100000}`, [{ title: "Thuyết trình", skill: "thuyết trình" }]);
+  const name = `Đội thử lỗi ${Date.now() % 100000}`;
+  const team = await createTeam(page.request, name, [{ title: "Thuyết trình", skill: "thuyết trình" }]);
+  const askTeam = page.getByRole("button", { name: `Hỏi trợ lý về ${name}` });
   try {
     const fail = await flaky(page, new RegExp(`/api/teams/${team.id}$`));
     await page.goto(`/teams/${team.id}`);
@@ -62,6 +64,16 @@ test("a team that does not exist says so; a server failure offers a retry instea
     await refresh(page, fail);
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Đội thử lỗi");
     await expect(page.getByText("Không tải được dữ liệu")).toHaveCount(0);
+    // The assistant keeps the team as its context, and opens and closes as before.
+    await expect(askTeam).toBeVisible();
+    await askTeam.click();
+    const panel = page.getByRole("dialog", { name: "Trợ lý CoNexus" });
+    await expect(panel.getByText("Đang hỏi về")).toBeVisible();
+    await expect(panel.getByRole("link", { name })).toBeVisible();
+    await expect(panel.locator("[data-assistant-input]")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(panel).toBeHidden();
+    await expect(askTeam).toBeFocused();
     // A refusal (403: no longer allowed to see it) removes the team and every action it offered.
     const actions = page.getByRole("button", { name: /^(Rời đội|Chỉnh vai trò|Soạn mô tả tuyển)$/ });
     await expect(actions.first()).toBeVisible();
@@ -71,10 +83,19 @@ test("a team that does not exist says so; a server failure offers a retry instea
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(0);
     await expect(page.getByRole("tab")).toHaveCount(0);
     await expect(actions).toHaveCount(0);
-    // And a team that has gone (404) says so.
+    // Nor does the assistant keep asking about it.
+    await expect(askTeam).toHaveCount(0);
+    await page.getByRole("button", { name: "Hỏi trợ lý CoNexus" }).click();
+    await expect(panel.getByRole("link", { name })).toHaveCount(0);
+    await expect(panel.getByText("Đang hỏi về")).toHaveCount(0);
+    await expect(panel.locator("[data-assistant-input]")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("button", { name: "Hỏi trợ lý CoNexus" })).toBeFocused();
+    // And a team that has gone (404) says so, with no context either.
     fail.status = 404;
     await refresh(page, fail);
     await expect(page.getByText("Không tìm thấy đội")).toBeVisible();
+    await expect(askTeam).toHaveCount(0);
     fail.on = false;
     fail.status = 503;
 
