@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import useSWR from "swr";
 
+import { failureShown, LoadFailed } from "@/components/load-failed";
 import { Tip } from "@/components/overlay";
 import { useToast } from "@/components/toast";
 import { Button, EmptyState, Note, Panel, SectionTitle, Skeleton } from "@/components/ui";
@@ -165,7 +166,9 @@ export function Composer({ team, onInvited }: { team: TeamView; onInvited: () =>
     }
   }
 
-  if (error) return <Note tone="bad">{(error as Error).message}</Note>;
+  // A refresh that fails for a passing reason keeps the candidates on screen; with nothing loaded yet, or when the
+  // server refuses (the person left the team, the session ended), say why instead.
+  if (failureShown(error, Boolean(state))) return <LoadFailed error={error} retry={() => mutate()} />;
   if (!state || !weights) return <Skeleton className="h-[480px]" />;
   if (state.requirements.length === 0) {
     return <EmptyState title="Đội chưa có vai trò hoặc kỹ năng cần tuyển">Trưởng nhóm hãy thêm vai trò ở tab Tổng quan để Team Composer có thể so khớp ứng viên.</EmptyState>;

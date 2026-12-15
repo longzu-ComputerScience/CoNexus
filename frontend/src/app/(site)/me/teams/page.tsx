@@ -10,6 +10,7 @@ import { RequireLogin } from "@/components/require-login";
 import { ApplicationActions } from "@/components/team/application-actions";
 import { ButtonLink, EmptyState, Skeleton } from "@/components/ui";
 import { formatDeadline } from "@/lib/format";
+import { teammatesHref } from "@/lib/registration";
 import type { ApplicationView, CompetitionCard } from "@/lib/types";
 
 type MyTeam = {
@@ -72,7 +73,7 @@ function MyTeams() {
       {nothing ? (
         <div className="mt-6">
           <EmptyState title="Bạn chưa tham gia đội nào" action={<ButtonLink href="/">Tìm cuộc thi</ButtonLink>}>
-            Chọn một cuộc thi để tạo đội, xin vào đội đang tuyển hoặc bật hiển thị trong danh sách tìm đội.
+            Chọn một cuộc thi để tạo đội, xin vào đội đang tuyển hoặc tham gia danh sách tìm đội.
           </EmptyState>
         </div>
       ) : (
@@ -132,8 +133,9 @@ function MyTeams() {
                   {seeking.map((c) => (
                     <li key={c.id} className={ROW}>
                       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                        {/* The row opens the competition's list of recruiting teams (TeammateTabs opens that tab). */}
-                        <Link href={`/competitions/${c.slug}#teammates`} className={ROW_LINK}>{c.title}</Link>
+                        {/* The row opens the competition's list of recruiting teams (TeammateTabs opens that tab), or the
+                            competition page when it is entered alone and has no such list. */}
+                        <Link href={teammatesHref(c).href} className={ROW_LINK}>{c.title}</Link>
                         {c.teams_recruiting ? <span className="tabular text-[13px] text-ink-3">{c.teams_recruiting} đội đang tuyển</span> : null}
                       </div>
                       <p className="mt-1 flex flex-wrap gap-x-3 text-[13px]">

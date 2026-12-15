@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { CATEGORY_LABEL, daysUntil, formatDate, formatVND, MODE_LABEL, relativeDeadline, STATUS_LABEL, teamSize, timeAgo, todayVN } from "@/lib/format";
+import { teammatesHref } from "@/lib/registration";
 import type { CompetitionCard as Card, CompetitionStatus } from "@/lib/types";
 import { posterMorphName } from "@/lib/motion";
 import { PosterBand } from "./cover-image";
@@ -128,7 +129,9 @@ export function CompetitionCard({ c, priority, morph, children }: { c: Card; pri
   const stale = c.last_checked_at && daysUntil(c.last_checked_at.slice(0, 10)) <= -STALE_DAYS;
   const verified = c.verification === "organizer_verified";
   const href = `/competitions/${c.slug}`;
-  const footer = teams > 0 || pool > 0 || verified || stale || unconfirmed.length > 0;
+  const teammates = teammatesHref(c);
+  const seeking = (teams > 0 || pool > 0) && teammates.section;
+  const footer = seeking || verified || stale || unconfirmed.length > 0;
 
   return (
     <article
@@ -179,9 +182,10 @@ export function CompetitionCard({ c, priority, morph, children }: { c: Card; pri
       </div>
       {footer && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line px-4 py-2.5 text-[12.5px]">
-          {(teams > 0 || pool > 0) && (
-            // A real link above the card's stretched link, not nested inside it.
-            <Link href={`${href}#teammates`} className="relative z-10 font-medium text-brand-ink hover:underline underline-offset-4">
+          {seeking && (
+            // A real link above the card's stretched link, not nested inside it. Not for an individual-only
+            // competition: its page has no teammates section (the card itself still opens the page).
+            <Link href={teammates.href} className="relative z-10 font-medium text-brand-ink hover:underline underline-offset-4">
               {[teams > 0 && `${teams} đội đang tuyển`, pool > 0 && `${pool} người tìm đội`].filter(Boolean).join(" · ")}
             </Link>
           )}

@@ -2,6 +2,26 @@ import type { CompetitionDetail } from "@/lib/types";
 
 export type RegistrationForm = CompetitionDetail["entry_forms"][number];
 
+/**
+ * The record says the competition is entered alone: at most one person, and the sources do not disagree about the team
+ * size. Then team actions (build a team, find teammates, recruit) are not offered. A team size that is unknown, in
+ * dispute, or allows one person or a team (`team_max` > 1, with `solo_allowed`) keeps the team actions.
+ */
+export function individualOnly(c: { team_max: number | null; conflicts?: string[] }): boolean {
+  return c.team_max === 1 && !(c.conflicts ?? []).includes("team_size");
+}
+
+/**
+ * Where a link to "this competition's teammates" goes: the teammates section when the page shows one, otherwise the
+ * competition page itself (an individual-only competition has no such section). Lists and cards do not carry the
+ * sources' conflicts, so there `team_max === 1` alone sends to the page top; the page, which knows of a disputed
+ * team size, may still show the section.
+ */
+export function teammatesHref(c: { slug: string; team_max: number | null; conflicts?: string[] }): { href: string; section: boolean } {
+  const section = !individualOnly(c);
+  return { href: `/competitions/${c.slug}${section ? "#teammates" : ""}`, section };
+}
+
 function webUrl(value: string | null): string | null {
   if (!value) return null;
   try {

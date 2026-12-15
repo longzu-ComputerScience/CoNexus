@@ -1,12 +1,13 @@
 "use client";
 
 import { Crown } from "lucide-react";
-import Link from "next/link";
 import { useState } from "react";
 import useSWR from "swr";
 
+import { openTeammates } from "@/components/hub/teammates";
 import { choiceQuery, effectiveChoice, planMatches, planSummary, TopicPicker, type TopicChoice } from "@/components/hub/topic-picker";
 import { ButtonLink, Note, Skeleton } from "@/components/ui";
+import { individualOnly } from "@/lib/registration";
 import type { CompetitionDetail, RolePlan, Topic } from "@/lib/types";
 
 type RoleRow = { key: string; role: string; coverage: number; gaps: string[]; slots: number; filled: number };
@@ -43,7 +44,7 @@ export function RoleSection({ competition: c }: { competition: CompetitionDetail
       )}
       {team && !data && !error && <Skeleton className="h-64" />}
       {team && data && data.roles.length > 0 ? (
-        <TeamView data={data} />
+        <TeamView data={data} recruit={!individualOnly(c)} />
       ) : (
         c.role_plan && (!team || data || error) && <PlanView c={c} failed={Boolean(team && error)} />
       )}
@@ -64,7 +65,8 @@ function PlanView({ c, failed }: { c: CompetitionDetail; failed: boolean }) {
   const stale = !fresh;
   const individual = c.team_max === 1;
   const axes: Axis[] = plan.roles.map((r) => ({ key: r.key, label: r.title, value: null }));
-  const canCreate = !c.me?.team && !["closed", "ended", "cancelled"].includes(c.status);
+  // Not for a competition entered alone (team_max 1 with no conflicting source): no team to build or to look for.
+  const canCreate = !c.me?.team && !["closed", "ended", "cancelled"].includes(c.status) && !individualOnly(c);
   if (plan.roles.length === 0) return null;
   return (
     <div className="rounded-lg border border-line bg-surface p-4">
@@ -100,14 +102,23 @@ function PlanView({ c, failed }: { c: CompetitionDetail; failed: boolean }) {
       {canCreate && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <ButtonLink href={`/teams/new?competition=${c.slug}${q ? `&${q}` : ""}`} variant="secondary" size="sm">Tạo đội với các vai trò này</ButtonLink>
-          <Link href="#teammates" className="px-2 text-sm text-brand-ink hover:underline">Tìm đội đang tuyển</Link>
+          <a
+            href="#teammates"
+            className="px-2 text-sm text-brand-ink hover:underline"
+            onClick={(e) => {
+              e.preventDefault();
+              openTeammates("teams");
+            }}
+          >
+            Tìm đội đang tuyển
+          </a>
         </div>
       )}
     </div>
   );
 }
 
-function TeamView({ data }: { data: Coverage }) {
+function TeamView({ data, recruit }: { data: Coverage; recruit: boolean }) {
   const own = data.roles_source === "team";
   const axes: Axis[] = data.roles.map((r) => ({ key: r.key, label: r.role, value: r.coverage, crown: r.key === data.owner_role }));
   return (
@@ -148,12 +159,15 @@ function TeamView({ data }: { data: Coverage }) {
           nhưng chỉ đảm nhận một; “vị trí” đếm người đã nhận vai trò đó.
         </p>
       </details>
-      <div className="mt-3 flex flex-wrap gap-2">
-        <ButtonLink href={`/teams/${data.team_id}?tab=composer`} variant="secondary" size="sm">Tìm người bù chỗ thiếu</ButtonLink>
-        {data.roles.some((r) => r.gaps.length > 0) && (
-          <ButtonLink href={`/teams/${data.team_id}?recruit=1`} variant="ghost" size="sm">Soạn mô tả tuyển người</ButtonLink>
-        )}
-      </div>
+      {/* An entry made alone has no one to recruit. */}
+      {recruit && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <ButtonLink href={`/teams/${data.team_id}?tab=composer`} variant="secondary" size="sm">Tìm người bù chỗ thiếu</ButtonLink>
+          {data.roles.some((r) => r.gaps.length > 0) && (
+            <ButtonLink href={`/teams/${data.team_id}?recruit=1`} variant="ghost" size="sm">Soạn mô tả tuyển người</ButtonLink>
+          )}
+        </div>
+      )}
     </div>
   );
 }

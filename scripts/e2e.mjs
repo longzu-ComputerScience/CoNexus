@@ -102,6 +102,10 @@ const e2eEnv = {
 run(python[0], ["-m", "alembic", "upgrade", "head"], { cwd: backendDir, env: e2eEnv });
 run(python[0], ["-m", "conexus.cli", "seed"], { cwd: backendDir, env: e2eEnv });
 run(python[0], ["-m", "conexus.cli", "dev-fixtures"], { cwd: backendDir, env: e2eEnv });
+// Fixed competitions for tests that need a given shape of data (team size, eligibility groups, submission rounds),
+// independent of what the local crawl found. Only ever written to the e2e database (the script checks).
+// E2E_DROP_COMPETITIONS=<slug>,… removes those from this copy first (to check a corpus without them).
+say(run(python[0], [path.join(frontendDir, "e2e", "fixtures", "competitions.py")], { cwd: backendDir, env: e2eEnv }).trim());
 if (noPosters) {
   psql(DB, "UPDATE competitions SET image_rights = 'unreviewed', image_rights_basis = NULL WHERE image_rights = 'source_preview'");
   say("source previews hidden (--no-posters)");

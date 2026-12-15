@@ -4,12 +4,12 @@ import * as Menu from "@radix-ui/react-dropdown-menu";
 import clsx from "clsx";
 import { Bell, ChevronDown, LogOut, Menu as MenuIcon, Moon, Settings, Shield, Sun, Trophy, User, X } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import useSWR from "swr";
 
 import { apiSend, fetcher } from "@/lib/api";
-import { hasRole, useMailAvailable, useMe, verificationPending } from "@/lib/auth";
+import { authHref, hasRole, useMailAvailable, useMe, verificationPending } from "@/lib/auth";
 import { Logo } from "./brand";
 import { useToast } from "./toast";
 import { Avatar, ButtonLink } from "./ui";
@@ -110,12 +110,7 @@ export function Header() {
           )}
           {me === null && (
             <div className="hidden items-center gap-2 sm:flex">
-              <ButtonLink href={`/login?next=${encodeURIComponent(pathname)}`} variant="ghost" size="sm">
-                Đăng nhập
-              </ButtonLink>
-              <ButtonLink href="/register" size="sm">
-                Tạo tài khoản
-              </ButtonLink>
+              <AuthLinks layout="bar" />
             </div>
           )}
           {loggedIn && me && (
@@ -178,14 +173,49 @@ export function Header() {
             </>
           ) : (
             <div className="flex gap-2 pt-1">
-              <ButtonLink href="/login" variant="secondary" className="flex-1">Đăng nhập</ButtonLink>
-              <ButtonLink href="/register" className="flex-1">Tạo tài khoản</ButtonLink>
+              <AuthLinks layout="menu" />
             </div>
           )}
         </nav>
       )}
       {loggedIn && verificationPending(me) && <VerifyBanner />}
     </header>
+  );
+}
+
+/**
+ * "Đăng nhập" and "Tạo tài khoản", in the bar (from `sm` up) and in the phone menu, built the same way: both come back to
+ * the page on screen with its query (a search, filters), so signing in never loses the place. Reading the query needs
+ * a Suspense boundary on prerendered pages; until it resolves the links carry the path alone.
+ */
+function AuthLinks({ layout }: { layout: "bar" | "menu" }) {
+  const pathname = usePathname();
+  return (
+    <Suspense fallback={<AuthLinkButtons back={pathname} layout={layout} />}>
+      <AuthLinksWithQuery layout={layout} />
+    </Suspense>
+  );
+}
+
+function AuthLinksWithQuery({ layout }: { layout: "bar" | "menu" }) {
+  const pathname = usePathname();
+  const query = useSearchParams().toString();
+  return <AuthLinkButtons back={query ? `${pathname}?${query}` : pathname} layout={layout} />;
+}
+
+function AuthLinkButtons({ back, layout }: { back: string; layout: "bar" | "menu" }) {
+  // The login and register pages themselves have no page to come back to.
+  const target = back.startsWith("/login") || back.startsWith("/register") ? "/" : back;
+  const bar = layout === "bar";
+  return (
+    <>
+      <ButtonLink href={authHref(target)} variant={bar ? "ghost" : "secondary"} size={bar ? "sm" : "md"} className={bar ? undefined : "flex-1"}>
+        Đăng nhập
+      </ButtonLink>
+      <ButtonLink href={authHref(target, "register")} size={bar ? "sm" : "md"} className={bar ? undefined : "flex-1"}>
+        Tạo tài khoản
+      </ButtonLink>
+    </>
   );
 }
 

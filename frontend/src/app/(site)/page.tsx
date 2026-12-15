@@ -3,9 +3,10 @@ import Link from "next/link";
 import { CompetitionCard } from "@/components/competition-card";
 import { CompetitionTabs } from "@/components/competition-tabs";
 import { DiscoveryControls, DiscoveryProvider, Pagination, ResultsRegion, ResultsStatus } from "@/components/discovery-controls";
+import { ServerLoadFailed } from "@/components/load-failed";
 import { Recommendations } from "@/components/recommendations";
 import { TrackSearch } from "@/components/track";
-import { ButtonLink, EmptyState, Note } from "@/components/ui";
+import { ButtonLink, EmptyState } from "@/components/ui";
 import { serverGet } from "@/lib/server-api";
 import type { CompetitionCard as Card } from "@/lib/types";
 
@@ -106,9 +107,9 @@ export default async function DiscoveryPage(props: PageProps<"/">) {
           </div>
           <ResultsRegion>
             {failed && (
-              <Note tone="bad" title="Không tải được danh sách cuộc thi">
-                Máy chủ dữ liệu đang tạm thời không phản hồi. Vui lòng tải lại trang sau ít phút.
-              </Note>
+              <ServerLoadFailed title="Không tải được danh sách cuộc thi">
+                Máy chủ dữ liệu đang tạm thời không phản hồi. Bấm “Thử lại” để tải lại với tìm kiếm và bộ lọc hiện tại.
+              </ServerLoadFailed>
             )}
             {data && data.items.length === 0 && pastMatches > 0 && (
               // Nothing open matches, but past competitions do: an honest "not now", not "nothing like this".
