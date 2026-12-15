@@ -94,6 +94,7 @@ class Competition(Base):
         Index("ix_competitions_search", "search_document", postgresql_using="gin"),
         Index("ix_competitions_deadline", "registration_deadline_on"),
         Index("ix_competitions_series", "series_key", "edition_year"),
+        Index("ix_competitions_pinned", "pinned_at", postgresql_where=text("pinned_at IS NOT NULL")),
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -158,6 +159,10 @@ class Competition(Base):
     verification: Mapped[str] = mapped_column(String(24), default="unverified")
     data_origin: Mapped[str] = mapped_column(String(16), default="ingested")
     managed_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    # Admin pin: Discover's "Cuộc thi nổi bật" for everyone while the competition is public. Written only by the admin
+    # pin endpoint; ingestion, re-reads and field edits never touch it, so a source update keeps the pin.
+    pinned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    pinned_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     last_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     search_document: Mapped[str | None] = mapped_column(TSVECTOR)
     embedding: Mapped[list[float] | None] = mapped_column(Vector(EMBEDDING_DIM))
