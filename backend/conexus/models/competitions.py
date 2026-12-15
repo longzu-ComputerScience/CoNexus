@@ -18,6 +18,7 @@ from sqlalchemy import (
     Time,
     event,
     select,
+    text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TSVECTOR
 from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
@@ -93,6 +94,7 @@ class Competition(Base):
         Index("ix_competitions_search", "search_document", postgresql_using="gin"),
         Index("ix_competitions_deadline", "registration_deadline_on"),
         Index("ix_competitions_series", "series_key", "edition_year"),
+        Index("ix_competitions_pinned", "pinned_at", postgresql_where=text("pinned_at IS NOT NULL")),
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -157,6 +159,10 @@ class Competition(Base):
     verification: Mapped[str] = mapped_column(String(24), default="unverified")
     data_origin: Mapped[str] = mapped_column(String(16), default="ingested")
     managed_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    # Admin pin: Discover's "Cuộc thi nổi bật" for everyone while the competition is public. Written only by the admin
+    # pin endpoint; ingestion, re-reads and field edits never touch it, so a source update keeps the pin.
+    pinned_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    pinned_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     last_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     search_document: Mapped[str | None] = mapped_column(TSVECTOR)
     embedding: Mapped[list[float] | None] = mapped_column(Vector(EMBEDDING_DIM))
@@ -291,6 +297,11 @@ class Source(Base):
     last_error: Mapped[str | None] = mapped_column(Text)
     consecutive_failures: Mapped[int] = mapped_column(Integer, default=0)
     total_documents: Mapped[int] = mapped_column(Integer, default=0)
+
+    @property
+    def effective_interval_hours(self) -> int:
+        return self.update_interval_hours * 2 ** min(2, self.consecutive_failures or 0)
+
     created_at: Mapped[datetime] = ts_created()
     updated_at: Mapped[datetime] = ts_updated()
 
@@ -301,11 +312,16 @@ DOC_STATES = ("fetched", "skipped", "extracted", "resolved", "needs_review", "fa
 
 class SourceDocument(Base):
     __tablename__ = "source_documents"
-    __table_args__ = (choice("classification", DOC_CLASSES), choice("state", DOC_STATES))
+    __table_args__ = (
+        choice("classification", DOC_CLASSES),
+        choice("state", DOC_STATES),
+        Index("uq_source_documents_current_url", "url", unique=True, postgresql_where=text("superseded_at IS NULL")),
+    )
 
     id: Mapped[uuid.UUID] = uuid_pk()
     source_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("sources.id", ondelete="SET NULL"), index=True)
-    url: Mapped[str] = mapped_column(String(1000), unique=True)
+    url: Mapped[str] = mapped_column(String(1000))
+    superseded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     final_url: Mapped[str | None] = mapped_column(String(1000))
     title: Mapped[str | None] = mapped_column(String(500))
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -396,6 +412,7 @@ class CompetitionChange(Base):
     )
     detected_at: Mapped[datetime] = ts_created()
     is_significant: Mapped[bool] = mapped_column(Boolean, default=True)
+    notification_review: Mapped[str | None] = mapped_column(String(12))
 
 
 class OrganizerClaim(Base):

@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from conexus import jobs
 from conexus.api.deps import audit, require_role
-from conexus.competitions import image_relevance
+from conexus.competitions import featured, image_relevance
 from conexus.competitions.editing import CompetitionEdit, apply_edit
 from conexus.competitions.service import CRITICAL_FIELDS, refresh_search
 from conexus.competitions.views import card, detail, provenance
@@ -39,6 +39,7 @@ from conexus.models import (
     UserSession,
     Watch,
 )
+from conexus.models.competitions import PUBLIC_STATES
 from conexus.notify import notify
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -407,10 +408,13 @@ def admin_competitions(
     verification: str | None = None,
     origin: str | None = None,
     image_rights: str | None = None,
+    pinned: bool | None = None,
     q: str | None = Query(default=None, max_length=200),
     limit: int = Query(default=100, le=300),
 ):
     stmt = select(Competition)
+    if pinned is not None:
+        stmt = stmt.where(Competition.pinned_at.is_not(None) if pinned else Competition.pinned_at.is_(None))
     if state:
         stmt = stmt.where(Competition.publication_state == state)
     if verification:
@@ -422,7 +426,17 @@ def admin_competitions(
     if q:
         stmt = stmt.where(func.lower(func.unaccent(Competition.title)).contains(func.lower(func.unaccent(q))))
     rows = db.scalars(stmt.order_by(Competition.updated_at.desc()).limit(limit)).all()
-    return {"items": [{**card(c), "verification": c.verification, "image_rights": c.image_rights} for c in rows]}
+    return {
+        "items": [
+            {
+                **card(c),
+                "verification": c.verification,
+                "image_rights": c.image_rights,
+                "pinned_at": c.pinned_at.isoformat() if c.pinned_at else None,
+            }
+            for c in rows
+        ]
+    }
 
 
 @router.get("/competitions/{comp_id}")
@@ -433,6 +447,7 @@ def admin_competition(comp_id: uuid.UUID, _: User = Depends(moderator), db: Sess
     docs = db.scalars(select(SourceDocument).where(SourceDocument.competition_id == comp.id)).all()
     return {
         **detail(db, comp),
+        "pinned_at": comp.pinned_at.isoformat() if comp.pinned_at else None,
         "provenance": provenance(db, comp, include_candidates=True),
         # Including an unreviewed candidate found on a source page, which the public API never returns.
         "image_record": {
@@ -504,6 +519,38 @@ def set_state(
     )
     db.commit()
     return card(comp)
+
+
+class PinIn(BaseModel):
+    pinned: bool
+
+
+@router.post("/competitions/{comp_id}/pin")
+def set_pin(
+    comp_id: uuid.UUID, body: PinIn, request: Request, user: User = Depends(admin_only), db: Session = Depends(get_db)
+):
+    """Pin to, or unpin from, Discover's featured row (admins only). Only a public competition can be pinned; one that
+    later leaves the public states keeps its pin but is not shown (see competitions.featured)."""
+    comp = db.get(Competition, comp_id)
+    if comp is None:
+        raise not_found()
+    if body.pinned and comp.pinned_at is None:
+        if comp.publication_state not in PUBLIC_STATES:
+            raise AppError(422, "not_public", "Chỉ ghim được cuộc thi đang công khai.")
+        if len(featured.pinned(db)) >= featured.MAX_PINNED:
+            raise AppError(
+                422,
+                "too_many_pins",
+                f"Đã ghim {featured.MAX_PINNED} cuộc thi. Bỏ ghim một cuộc thi trước khi ghim thêm.",
+            )
+        comp.pinned_at, comp.pinned_by_user_id = utcnow(), user.id
+        audit(db, request, user, "competition.pinned", "competition", str(comp.id), {"title": comp.title})
+    elif not body.pinned and comp.pinned_at is not None:
+        before = comp.pinned_at.isoformat()
+        comp.pinned_at = comp.pinned_by_user_id = None
+        audit(db, request, user, "competition.unpinned", "competition", str(comp.id), {"pinned_at": before})
+    db.commit()
+    return {**card(comp), "pinned_at": comp.pinned_at.isoformat() if comp.pinned_at else None}
 
 
 @router.patch("/competitions/{comp_id}")

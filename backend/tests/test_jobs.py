@@ -238,3 +238,68 @@ def test_pooled_connections_are_pinged_only_after_sitting_idle(monkeypatch):
         assert pings
     finally:
         engine.dispose()
+
+
+def test_drain_recovers_same_job_without_erasing_failed_attempt(q, test_handlers, monkeypatch, caplog):
+    from conexus import worker
+
+    # Collapse the retry delay, keeping the real claim/fail/complete transitions.
+    monkeypatch.setattr(jobs, "utcnow", lambda: utcnow() - timedelta(minutes=5))
+    calls = []
+
+    def once(db, payload):
+        calls.append(1)
+        if len(calls) == 1:
+            raise jobs.RetryableError("temporary")
+
+    monkeypatch.setitem(jobs.HANDLERS, "test.flaky", once)
+    jobs.enqueue(q, "test.flaky")
+    q.commit()
+    with caplog.at_level("INFO", logger="conexus.worker"):
+        worker.main(["--drain"])
+    job = q.scalars(select(Job)).one()
+    assert (job.status, job.attempts) == ("succeeded", 2)
+    assert "failed_attempts=1" in caplog.text and "retry_pending=0" in caplog.text
+
+
+@pytest.mark.parametrize(
+    "kind,limit,expected",
+    [("test.broken", 4, "failed"), ("test.flaky", 1, "dead"), ("test.flaky", 3, "queued")],
+)
+def test_drain_reports_unresolved_failure_despite_other_success(q, test_handlers, kind, limit, expected):
+    from conexus import worker
+
+    jobs.enqueue(q, kind, max_attempts=limit)
+    jobs.enqueue(q, "test.ok")
+    q.commit()
+    with pytest.raises(SystemExit) as exc:
+        worker.main(["--drain"])
+    assert exc.value.code == 1
+    assert count(q, status=expected) == 1 and count(q, status="succeeded") == 1
+
+
+def test_drain_reports_due_backlog_and_ignores_excluded_work(q, test_handlers, monkeypatch):
+    from conexus import worker
+
+    jobs.enqueue(q, "test.ok")
+    q.commit()
+    with pytest.raises(SystemExit) as exc:
+        worker.main(["--drain", "--max-seconds", "0"])
+    assert exc.value.code == 1 and count(q, status="queued") == 1
+    monkeypatch.setattr(worker.get_settings(), "notify_changes_hold", True)
+    worker.main(["--drain"])
+    assert count(q, status="queued") == 1
+
+
+def test_drain_fails_for_newly_dead_stale_job_only(q, test_handlers):
+    from conexus import worker
+
+    jobs.enqueue(q, "test.ok", max_attempts=1)
+    job = jobs.claim(q, "crashed")
+    job.locked_at = utcnow() - timedelta(hours=1)
+    q.commit()
+    with pytest.raises(SystemExit) as exc:
+        worker.main(["--drain"])
+    assert exc.value.code == 1 and count(q, status="dead") == 1
+    worker.main(["--drain"])  # historical failure is still recorded, not a new drain failure
+    assert count(q, status="dead") == 1

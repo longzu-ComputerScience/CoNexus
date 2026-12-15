@@ -25,10 +25,11 @@ const VIEWS: Record<string, { label: string; filters: Record<string, string> }> 
   disputed: { label: "Tranh chấp", filters: { state: "disputed" } },
   posters: { label: "Ảnh chưa xét quyền", filters: { image_rights: "unreviewed" } },
   published: { label: "Đã đăng", filters: { state: "published" } },
+  pinned: { label: "Đang ghim", filters: { pinned: "true" } },
   all: { label: "Tất cả", filters: {} },
 };
 
-export function Competitions() {
+export function Competitions({ canPin = false }: { canPin?: boolean }) {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -40,7 +41,7 @@ export function Competitions() {
     for (const [k, v] of Object.entries(patch)) if (v) next.set(k, v); else next.delete(k);
     router.replace(`${pathname}${next.size ? `?${next}` : ""}`, { scroll: false });
   };
-  const { data, error, mutate } = useSWR<{ items: (CompetitionCard & { verification: string; image_rights: string | null })[] }>(
+  const { data, error, mutate } = useSWR<{ items: (CompetitionCard & { verification: string; image_rights: string | null; pinned_at: string | null })[] }>(
     `/api/admin/competitions?${new URLSearchParams({ ...VIEWS[view].filters, ...(q ? { q } : {}) })}`,
   );
   return (
@@ -60,7 +61,7 @@ export function Competitions() {
             <tbody className="divide-y divide-line">
               {data.items.map((c) => (
                 <tr key={c.id} className="align-top">
-                  <td className="max-w-md px-3 py-2"><p className="font-medium">{c.title}</p><p className="text-[12px] text-ink-3">{c.data_origin === "ingested" ? "Thu thập tự động" : c.data_origin}{c.verification === "unverified" ? " · chưa đối chiếu" : ""}</p></td>
+                  <td className="max-w-md px-3 py-2"><p className="font-medium">{c.title}{c.pinned_at && <Badge className="ml-2 align-middle">Đang ghim</Badge>}</p><p className="text-[12px] text-ink-3">{c.data_origin === "ingested" ? "Thu thập tự động" : c.data_origin}{c.verification === "unverified" ? " · chưa đối chiếu" : ""}</p></td>
                   <td className="px-3 py-2 text-ink-2">{STATE_LABEL[c.publication_state] ?? c.publication_state}</td>
                   <td className="tabular px-3 py-2 text-ink-2">{c.deadline?.date ?? "Chưa công bố"}</td>
                   <td className="px-3 py-2 text-ink-3">{c.image_rights ? RIGHTS_LABEL[c.image_rights] ?? c.image_rights : "Không có"}</td>
@@ -72,23 +73,27 @@ export function Competitions() {
           </table>
         </div>
       )}
-      {open && <CompetitionModeration id={open} onClose={() => { set({ open: null }); mutate(); }} />}
+      {open && <CompetitionModeration id={open} canPin={canPin} onClose={() => { set({ open: null }); mutate(); }} />}
     </div>
   );
 }
 
-export function CompetitionModeration({ id, onClose }: { id: string; onClose: () => void }) {
+export function CompetitionModeration({ id, canPin = false, onClose }: { id: string; canPin?: boolean; onClose: () => void }) {
   const act = useAction();
-  const { data, error, mutate } = useSWR<CompetitionDetail & { image_record: ImageRecord | null; documents: { id: string; url: string; title: string | null; state: string; match_score: number | null; match_method: string | null }[] }>(`/api/admin/competitions/${id}`);
+  const { data, error, mutate } = useSWR<CompetitionDetail & { pinned_at: string | null; image_record: ImageRecord | null; documents: { id: string; url: string; title: string | null; state: string; match_score: number | null; match_method: string | null }[] }>(`/api/admin/competitions/${id}`);
   const [split, setSplit] = useState<string[]>([]);
   const [target, setTarget] = useState("");
   const setState = (body: object, ok: string) => act(() => apiSend("POST", `/api/admin/competitions/${id}/state`, body), ok, () => mutate());
+  const setPin = (pinned: boolean) =>
+    act(() => apiSend("POST", `/api/admin/competitions/${id}/pin`, { pinned }), pinned ? "Đã ghim lên mục Cuộc thi nổi bật." : "Đã bỏ ghim.", () => mutate());
+  const isPublic = data?.publication_state === "published" || data?.publication_state === "disputed";
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()} wide title={data?.title ?? "Cuộc thi"}>
       {error && !data ? <LoadFailed error={error} retry={() => mutate()} /> : !data ? <Skeleton className="h-60" /> : (
         <div className="space-y-6">
           <div className="flex flex-wrap gap-2">
             <Badge>{data.publication_state}</Badge><Badge>{data.verification}</Badge>
+            {data.pinned_at && <Badge>{isPublic ? "Đang ghim" : "Đang ghim, ẩn vì không công khai"}</Badge>}
             <Link className="link text-sm" href={`/competitions/${data.slug}`} target="_blank">Xem trang công khai</Link>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -97,6 +102,11 @@ export function CompetitionModeration({ id, onClose }: { id: string; onClose: ()
             <Button size="sm" variant="secondary" onClick={() => setState({ publication_state: "archived" }, "Đã lưu trữ.")}>Lưu trữ</Button>
             <Button size="sm" variant="danger" onClick={() => setState({ lifecycle_flag: "cancelled" }, "Đã đánh dấu hủy và thông báo người theo dõi.")}>Đánh dấu hủy</Button>
             <Button size="sm" variant="secondary" onClick={() => setState({ lifecycle_flag: "postponed" }, "Đã đánh dấu tạm hoãn.")}>Tạm hoãn</Button>
+            {canPin && (data.pinned_at ? (
+              <Button size="sm" variant="secondary" onClick={() => setPin(false)}>Bỏ ghim</Button>
+            ) : (
+              <Button size="sm" variant="secondary" disabled={!isPublic} title={isPublic ? undefined : "Chỉ ghim được cuộc thi đang công khai"} onClick={() => setPin(true)}>Ghim lên Khám phá</Button>
+            ))}
           </div>
           <Panel className="p-4">
             <ImagePanel key={data.image_record?.url ?? "none"} record={data.image_record} endpoint={`/api/admin/competitions/${id}`} mode="moderator" onSaved={() => mutate()} />

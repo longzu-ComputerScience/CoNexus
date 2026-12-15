@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CompetitionCard } from "@/components/competition-card";
 import { CompetitionTabs } from "@/components/competition-tabs";
 import { DiscoveryControls, DiscoveryProvider, Pagination, ResultsRegion, ResultsStatus } from "@/components/discovery-controls";
+import { FeaturedCompetitions } from "@/components/featured-competitions";
 import { ServerLoadFailed } from "@/components/load-failed";
 import { Recommendations } from "@/components/recommendations";
 import { TrackSearch } from "@/components/track";
@@ -19,6 +20,9 @@ type ListResponse = {
   category_counts: Record<string, number> | null;
   /** Suggestions shown above the list (signed in, browsing); the list leaves them out. */
   suggestions: { items: Card[] } | null;
+  /** Pinned competitions shown above everything (default view); the list and suggestions leave them out. `listed`
+   * counts those the list would otherwise have held. */
+  featured: { items: Card[]; listed: number } | null;
   /** Only for an empty search over open competitions: how many match in any status. */
   inactive_total?: number | null;
 };
@@ -43,15 +47,20 @@ export default async function DiscoveryPage(props: PageProps<"/">) {
   let data: ListResponse | null = null;
   let failed = false;
   try {
-    // One request: the suggestions and the list are decided together, so the list can leave the suggestions out.
+    // One request: the pinned competitions, the suggestions and the list are decided together, so the list can leave
+    // the others out.
     data = await serverGet<ListResponse>(
-      `/api/competitions?page_size=${PAGE_SIZE}${filtered ? "" : "&suggest=true"}${query ? `&${query}` : ""}`,
+      `/api/competitions?page_size=${PAGE_SIZE}${filtered ? "" : "&suggest=true&featured=true"}${query ? `&${query}` : ""}`,
     );
   } catch {
     failed = true;
   }
   const q = typeof sp.q === "string" ? sp.q : "";
   const suggested = data?.suggestions?.items ?? [];
+  const featured = data?.featured?.items ?? [];
+  // Pinned competitions show on the first page only; later pages still leave them out of the list.
+  const firstPage = !sp.page || sp.page === "1";
+  const aboveList = suggested.length + (data?.featured?.listed ?? 0);
   const pastMatches = data?.inactive_total ?? 0;
   const allStatuses = (() => {
     const p = new URLSearchParams(query);
@@ -76,8 +85,13 @@ export default async function DiscoveryPage(props: PageProps<"/">) {
           initialQuery={q}
           understood={data?.understood ?? []}
           categoryCounts={data?.category_counts ?? null}
-          total={data ? data.total + suggested.length : null}
+          total={data ? data.total + aboveList : null}
         />
+        {featured.length > 0 && firstPage && (
+          <ResultsRegion>
+            <FeaturedCompetitions items={featured} />
+          </ResultsRegion>
+        )}
         {/* Suggestions belong to the same answer as the list: they dim with it while a change loads. */}
         {data?.suggestions && (
           <ResultsRegion>
@@ -97,7 +111,7 @@ export default async function DiscoveryPage(props: PageProps<"/">) {
             <h2 id="results-title" className="text-[15px] font-semibold text-ink">
               {data ? (
                 <span className="tabular">
-                  {data.total} cuộc thi{filtered ? " phù hợp" : suggested.length > 0 ? " khác" : ""}
+                  {data.total} cuộc thi{filtered ? " phù hợp" : suggested.length > 0 || featured.length > 0 ? " khác" : ""}
                 </span>
               ) : (
                 "Kết quả"

@@ -1,6 +1,7 @@
 """Background worker: runs queued jobs and a lightweight scheduler (source syncs, reminders, housekeeping).
 
-Run with `python -m conexus.worker`. Several workers may run concurrently; claiming uses SKIP LOCKED.
+Run with `python -m conexus.worker`. Keep one crawler per catalog.
+SKIP LOCKED coordinates claims but host delays are process-local.
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from sqlalchemy.dialects.postgresql import insert
 import conexus.competitions.posters  # noqa: F401  (registers the poster rendition job)
 import conexus.ingestion.enrich  # noqa: F401  (registers the catalog enrichment job)
 import conexus.ingestion.pipeline  # noqa: F401  (registers ingestion job handlers)
+import conexus.ingestion.refresh  # noqa: F401
 import conexus.ingestion.reread  # noqa: F401  (registers the field re-read jobs)
 import conexus.tasks  # noqa: F401  (registers remaining job handlers)
 from conexus import jobs
@@ -38,6 +40,24 @@ def _stop(*_):
 SCHEDULE_LOCK = 0x0C0E_5C4E  # pg advisory lock id: one scheduler tick at a time across workers
 
 
+def queue_pilot(db, key: str) -> str:
+    """One explicitly requested listing, independent of the automatic scheduler."""
+    src = db.scalar(select(Source).where(Source.key == key))
+    if (
+        not get_settings().notify_changes_hold
+        or not src
+        or src.status != "active"
+        or src.permission in ("prohibited", "manual_only")
+        or src.access_method not in ("rss", "html_list", "sitemap")
+    ):
+        raise ValueError("pilot requires delivery hold and an active, crawlable source")
+    jobs.enqueue(
+        db, "source.sync", {"source_id": str(src.id)}, dedupe_key=f"sync:{src.id}", priority=jobs.SOURCE_SYNC_PRIORITY
+    )
+    db.commit()
+    return str(src.id)
+
+
 def schedule(db) -> int:
     """Enqueue periodic work. Safe to call from every worker on every tick: one tick runs at a time (advisory
     lock), a source sync is deduped while active, and reminders/housekeeping run once per hour."""
@@ -49,9 +69,21 @@ def schedule(db) -> int:
     for src in db.scalars(
         select(Source).where(Source.status == "active", Source.access_method.in_(("rss", "html_list", "sitemap")))
     ):
-        due = src.last_run_at is None or now - src.last_run_at >= timedelta(hours=src.update_interval_hours)
-        if due and jobs.enqueue(db, "source.sync", {"source_id": str(src.id)}, dedupe_key=f"sync:{src.id}"):
+        if src.permission in ("prohibited", "manual_only"):
+            continue
+        due = src.last_run_at is None or now - src.last_run_at >= timedelta(hours=src.effective_interval_hours)
+        if due and jobs.enqueue(
+            db,
+            "source.sync",
+            {"source_id": str(src.id)},
+            dedupe_key=f"sync:{src.id}",
+            priority=jobs.SOURCE_SYNC_PRIORITY,
+        ):
             n += 1
+    n += jobs.enqueue_periodic(db, "catalog.refresh", now.strftime("%Y%m%d"), priority=45)
+    if get_settings().notify_changes_hold:
+        db.commit()
+        return n
     hour = now.strftime("%Y%m%d%H")
     n += jobs.enqueue_periodic(db, "reminders.deadlines", hour)
     n += jobs.enqueue_periodic(db, "housekeeping", hour)
@@ -96,7 +128,7 @@ def run_one(db, job) -> bool:
     try:
         result = fn(db, job.payload)
         jobs.complete(db, job, result)
-        log.info("job %s %s ok %s", job.kind, job.id, result)
+        log.info("job %s %s succeeded", job.kind, job.id)
         return True
     except jobs.PermanentError as exc:
         db.rollback()
@@ -104,7 +136,10 @@ def run_one(db, job) -> bool:
         log.warning("job %s %s failed permanently: %s", job.kind, job.id, exc)
     except Exception as exc:
         db.rollback()
-        jobs.fail(db, db.merge(job), f"{exc.__class__.__name__}: {exc}\n{traceback.format_exc()[-1500:]}")
+        retry = getattr(exc.__cause__, "retry_after", 0) or getattr(exc, "retry_after", 0)
+        jobs.fail(
+            db, db.merge(job), f"{exc.__class__.__name__}: {exc}\n{traceback.format_exc()[-1500:]}", retry_after=retry
+        )
         log.warning("job %s %s failed (attempt %s): %s", job.kind, job.id, job.attempts, exc)
     return False
 
@@ -120,15 +155,25 @@ def main(argv: list[str] | None = None) -> None:
         "then exit (for a scheduled job instead of an always-on worker)",
     )
     parser.add_argument("--max-seconds", type=float, default=540.0, help="with --drain: stop claiming after this")
+    parser.add_argument(
+        "--pilot-source", help="only sync this source and process its discovered documents (requires --drain and hold)"
+    )
     args = parser.parse_args(argv)
+    if args.pilot_source is not None and (not args.drain or not args.pilot_source.strip()):
+        parser.error("--pilot-source requires --drain and a source key")
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)  # avoid logging URLs from submitted documents
     signal.signal(signal.SIGINT, _stop)
     signal.signal(signal.SIGTERM, _stop)
     settings = get_settings()
     worker_id = f"{socket.gethostname()}:{os.getpid()}"
     Session = session_factory()
-    last_schedule = 0.0
+    pilot_source_id = None
+    if args.pilot_source is not None:
+        with Session() as db:
+            pilot_source_id = queue_pilot(db, args.pilot_source)
+    last_schedule = None
     deadline = time.monotonic() + args.max_seconds if args.drain else None
     processed = failed = 0
     mode = "drain" if args.drain else "loop"
@@ -147,13 +192,13 @@ def main(argv: list[str] | None = None) -> None:
                     db.rollback()
                     log.warning("heartbeat failed: %s", exc)
                 last_beat = time.monotonic()
-            if time.monotonic() - last_schedule > 60:
-                if recovered := jobs.recover_stale(db):
+            if last_schedule is None or (not args.drain and time.monotonic() - last_schedule > 60):
+                if recovered := jobs.recover_stale(db, pilot_source_id=pilot_source_id):
                     log.warning("recovered %s stale job(s)", recovered)
-                if settings.scheduler_enabled:
+                if pilot_source_id is None and settings.scheduler_enabled:
                     schedule(db)
                 last_schedule = time.monotonic()
-            job = jobs.claim(db, worker_id)
+            job = jobs.claim(db, worker_id, pilot_source_id=pilot_source_id)
             if job is None:
                 if args.drain:
                     break
@@ -167,7 +212,13 @@ def main(argv: list[str] | None = None) -> None:
             beat(db, worker_id, mode, started_at, processed - failed, failed, stopped=True)
         except Exception as exc:  # noqa: BLE001
             log.warning("final heartbeat failed: %s", exc)
-    log.info("worker %s stopped after %s job(s)", worker_id, processed)
+        if args.drain:
+            outcome = jobs.drain_outcome(db, started_at, pilot_source_id=pilot_source_id)
+    log.info("worker %s stopped attempts=%s failed_attempts=%s", worker_id, processed, failed)
+    if args.drain:
+        log.info("drain outcome %s", " ".join(f"{key}={n}" for key, n in outcome.items()))
+        if any(outcome.values()):
+            raise SystemExit(1)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,645 @@
+# Agent-annotated development corpus. Collected 2026-12-14 (Asia/Ho_Chi_Minh).
+# Purposeful sample of official pages, audit cases and current Ybox announcements.
+# Prior controls, known failures and pages inspected to develop rules stay in development.
+# A page is a unit of extraction. The same event can have different evidence on different pages.
+# The corpus includes multiple reports of some editions. Do not infer discovery recall or population accuracy.
+# archive_sha256 selects a separate regression subset of existing Nov 29 to Dec 9 snapshots.
+# These 17 pages were checked for the same facts. The default run requires every Dec 14 input.
+# No article bodies. SHA-256 binds each label to the original response bytes after Fetcher size handling.
+#
+# entry_deadline is the last opportunity to enter. If the only route is submitting the work, this is the
+# submission deadline too. Participation windows alone do not qualify. Use Vietnam dates for explicit zones.
+# submission_deadline is the first entry deliverable cutoff. Later rounds, training and results do not count.
+# Team bounds apply at entry. Include solo in the lower bound when the allowed range is contiguous.
+# Mode and venue cover stated competition stages. Registration logistics alone do not establish mode.
+# Audience cues test lexical coverage only. Links are stated destinations, without tracking or query strings.
+# null or [] means no supported value on this page. The labels have not had independent human adjudication.
+#
+# Freeze candidate code before opening any later holdout. Keep hosts, event families and time windows
+# separate. Review registry aliases and historical test cases manually before admitting new examples.
+# Independently log discoveries from three off-registry sources weekly before comparing against catalog.
+# Record source URL, first-seen UTC, publication evidence, edition, registration status and review decision.
+# Freeze that dated list, then link matches by edition and divide matched events by eligible observed events.
+# No independent discovery observations or held-out field results are claimed for this sample.
+development:
+  collected_on: 2026-12-14
+  documents:
+    - event: wic-2026
+      url: https://tel.ptit.edu.vn/wic-2026-khoi-dong-cuoc-thi-thach-thuc-doi-moi-sang-tao-ung-dung-cong-nghe-vo-tuyen-wireless-innovation-challenge-wic-2026/
+      sha256: 639b9c6276b4b057092081dec3d132dcf8e35869f7ece46dc8c7c28b82d8d731
+      fields:
+        entry_deadline: '2026-12-31'
+        submission_deadline: null
+        team_min: 2
+        team_max: 5
+        solo: false
+        mode: offline
+        venue_city: Hà Nội
+        audience: [sinh viên, cao đẳng, toàn quốc]
+        registration_links:
+          - https://www.revwic.vn
+      note: "The visible application domain and the href disagree. The visible domain is labelled. Neither target was tested."
+    - event: fujifilm-2026
+      url: https://www.fujifilm.com/fbvn/vi/solutions/events/gc-designer-contest-2026
+      sha256: c462196694edc2dac388c47d64ca3adcfa1a9610e764e5f5efa9b2ebff8bfa89
+      fields:
+        entry_deadline: '2027-04-01'
+        submission_deadline: '2027-04-01'
+        team_min: 1
+        team_max: 3
+        solo: true
+        mode: null
+        venue_city: null
+        audience: [sinh sống tại Việt Nam]
+        registration_links:
+          - https://forms.gle/gpyDiWPmSrwbYALu5
+      note: "The cutoff is in the HTML banner. Registration includes sending the work."
+    - event: fujifilm-2026
+      url: https://ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-30000000-vnd-tai-cuoc-thi-thiet-ke-ruc-ro-sac-mau-viet-do-fujifilm-business-innovation-to-chuc-2026-mien-phi-tham-du-6b1942bb9df52c6bbbec791d
+      sha256: 5a0798452aa40dc16f469a0b29d1f531d34342d18b36617dc12ac5f2b4ebf6b8
+      fields:
+        entry_deadline: '2027-04-01'
+        submission_deadline: '2027-04-01'
+        team_min: null
+        team_max: null
+        solo: null
+        mode: null
+        venue_city: null
+        audience: [sinh sống tại Việt Nam]
+        registration_links:
+          - https://docs.google.com/forms/d/e/1FAIpQLSc_t0IMVTJvNNIazQA3CZr0LZjZ8tVK67mNXg1KRskeywpW5g/viewform
+    - event: khong-mot-minh-2026
+      url: https://mediaailab.com/hoat-dong/phat-dong-cuoc-thi-sang-tao-video-va-poster-khong-mot-minh-2026/
+      sha256: de14b6a1a96f37e5dd8a43a2008d0b114e19d804d3b5812d32c3cb4471def894
+      fields:
+        entry_deadline: '2026-12-21'
+        submission_deadline: '2026-12-21'
+        team_min: 1
+        team_max: null
+        solo: true
+        mode: online
+        venue_city: null
+        audience: [sinh viên, cao đẳng]
+        registration_links:
+          - https://bit.ly/dangkycuocthivideo2026
+      note: "The organiser accepts registration and entries through Dec 21."
+    - event: khong-mot-minh-2026
+      url: https://ybox.vn/cuoc-thi/toan-quoc-cuoc-thi-sang-tao-video-va-poster-khong-mot-minh-do-media-ai-lab-cung-cac-don-vi-khac-dong-to-chuc-2026-mien-phi-tham-du-6b1cd982a518d30823a2b6c1
+      sha256: a8a2762c3f700dc310ba53385cc63536bcdf4c302ed6ac388e18508a0f70f17e
+      fields:
+        entry_deadline: '2026-12-21'
+        submission_deadline: '2026-12-21'
+        team_min: 1
+        team_max: null
+        solo: true
+        mode: null
+        venue_city: null
+        audience: [sinh viên, cao đẳng]
+        registration_links:
+          - https://docs.google.com/forms/d/e/1FAIpQLSeI0s2VjbOEp_47GVML4NyjTv9YbBv41WhShNERuTw4jCiorw/viewform
+      note: "Dec 6 is the training/feedback cutoff. Late registration is explicitly allowed."
+    - event: mic-vang-ctu-2027
+      url: https://yu.ctu.edu.vn/thong-bao/3308-dtn-mic-vang-ctu-2027.html
+      sha256: 8e58be13b33a343c779795a57fd33b1bd13a17beb714bbe45296fd153361f3c2
+      fields:
+        entry_deadline: '2027-01-19'
+        submission_deadline: '2027-01-19'
+        team_min: 1
+        team_max: 1
+        solo: true
+        mode: null
+        venue_city: null
+        audience: [Đại học Cần Thơ, giải Nhất]
+        registration_links:
+          - https://1.org.vn/uKwzTC
+      note: "Groups of 3 to 4 are formed at the final. Initial entrants send individual clips."
+    - event: ho-so-mat-vu-2026
+      url: https://www.uit.edu.vn/bai-viet/ho-so-mat-vu-cuoc-thi-lap-trinh-online-danh-cho-sinh-vien-uit-k2026
+      sha256: efe915bf73759f5ba591a2697ef5d4459483711e70f8920f97c4704bbbd131f2
+      fields:
+        entry_deadline: '2026-12-11'
+        submission_deadline: null
+        team_min: null
+        team_max: null
+        solo: null
+        mode: online
+        venue_city: null
+        audience: [sinh viên UIT, '2026']
+        registration_links:
+          - https://forms.gle/D3EGntCUe5AZUhdq7
+    - event: innogreenlife-2027
+      url: https://ybox.vn/cuoc-thi/hcm-co-hoi-nhan-30000000-vnd-tai-cuoc-thi-doi-moi-sang-tao-innogreenlife-do-truong-dai-hoc-cong-nghiep-to-chuc-2026-mien-phi-tham-du-6b1975e40d3c3e6ba2c823aa
+      sha256: 4cfade1a55dab36ddb4469d44496d87985ba74da9b606f6bd5c037ad41895c2e
+      fields:
+        entry_deadline: null
+        submission_deadline: null
+        team_min: null
+        team_max: null
+        solo: null
+        mode: null
+        venue_city: null
+        audience: [sinh viên, IUH]
+        registration_links:
+          - https://forms.gle/KBf3eQfAhUBwa7wq7
+      note: "Generic Nov 9 to Jan 22 period. Track-specific IUH membership is not total team size."
+    - event: s-talent-2026
+      url: https://hoatdong.hoisinhvien.com.vn/s-talent-contest
+      sha256: e7d3f71380119c33334d7c4693c5660fb27d66c7eb08581a134a2deb4f087ed1
+      fields:
+        entry_deadline: '2026-12-25'
+        submission_deadline: '2026-12-25'
+        team_min: 1
+        team_max: 30
+        solo: true
+        mode: hybrid
+        venue_city: Hà Nội
+        audience: [sinh viên Việt Nam]
+        registration_links: []
+      note: "On-page entry requires HSV ID. The generic account signup link is not a contest form."
+    - event: s-talent-2026
+      url: https://ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-10000000-vnd-tu-cuoc-thi-tai-nang-sinh-vien-s-talent-contest-do-trung-uong-hoi-sinh-vien-viet-nam-to-chuc-2026-mien-phi-tham-du-6b1ec06400eb3d080aafebcf
+      sha256: 6f6cab44cd32746db5e6aa53abcbaf86201c75dc596262e611c9477d3c895796
+      fields:
+        entry_deadline: '2026-12-25'
+        submission_deadline: '2026-12-25'
+        team_min: 1
+        team_max: 30
+        solo: true
+        mode: hybrid
+        venue_city: Hà Nội
+        audience: [sinh viên Việt Nam]
+        registration_links:
+          - https://hoatdong.hoisinhvien.com.vn/s-talent-contest
+    - event: chu-noi-thay-minh-2026
+      url: https://ybox.vn/cuoc-thi/online-loi-moi-cuoc-thi-viet-chu-noi-thay-minh-2026-6b18c0f11bf2bc6bb4f100af
+      sha256: 53d1af83db05c63d7e9df2ace7af188205facf2248e006a7a73f56529186099f
+      fields:
+        entry_deadline: '2027-01-04'
+        submission_deadline: '2027-01-04'
+        team_min: 1
+        team_max: 1
+        solo: true
+        mode: online
+        venue_city: null
+        audience: null
+        registration_links:
+          - https://docs.google.com/forms/d/e/1FAIpQLSebJcFVJJW-clHokVMOtmRogjOpMuHWBo4-_I5NLk5iNo-Hiw/viewform
+    - event: giai-ma-dai-ngan-2026
+      url: https://ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-gcn-tai-cuoc-thi-giai-ma-dai-ngan-do-buon-sac-to-chuc-2026-mien-phi-tham-du-6b1e8ac9a518d30823a2d726
+      sha256: 3cdbdca3d348877c0858fd00074d6e4a5c066c415454ffda287a442887d75f5f
+      fields:
+        entry_deadline: '2026-12-22'
+        submission_deadline: '2026-12-22'
+        team_min: 1
+        team_max: 1
+        solo: true
+        mode: online
+        venue_city: null
+        audience: [cá nhân, Ê-Đê]
+        registration_links:
+          - https://myaloha.vn/cuoc-thi/cuoc-thi-giai-ma-dai-ngan-148294
+    - event: hieu-phap-luat-2027
+      url: https://ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-5000000-vnd-tu-cuoc-thi-truc-tuyen-hieu-phap-luat-vung-an-ninh-do-bo-cong-an-to-chuc-2027-mien-phi-tham-du-6b1bc4e879ef3a080cea5d8d
+      sha256: dca068d2d326bdc87586108cca6885009b724529adff2637f9d9862d5d59ca8d
+      fields:
+        entry_deadline: null
+        submission_deadline: null
+        team_min: 1
+        team_max: 1
+        solo: true
+        mode: online
+        venue_city: null
+        audience: [công dân Việt Nam]
+        registration_links: []
+      note: "Six quiz periods. No separate entry cutoff."
+    - event: didimdol-2026
+      url: https://ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-2000000-vnd-tu-cuoc-thi-noi-tieng-han-didimdol-do-the-kori-project-to-chuc-2026-mien-phi-tham-du-6b1903251bf2bc6bb4f10721
+      sha256: e7cd63f0ffb01fda600a258abc6c903a80b5f89a63835008657aa3debc80a81c
+      fields:
+        entry_deadline: '2026-12-26'
+        submission_deadline: null
+        team_min: 1
+        team_max: 1
+        solo: true
+        mode: hybrid
+        venue_city: TP.HCM
+        audience: [THCS, THPT, sinh viên]
+        registration_links:
+          - https://tinyurl.com/thinoitiengHanDIDIMDOL2026
+    - event: nghi-quyet-xiv-2026
+      url: https://ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-2000000-vnd-tu-cuoc-thi-tim-hieu-nghi-quyet-dai-hoi-xiv-va-nghi-quyet-hoi-nghi-trung-uong-lan-thu-2-3-4-khoa-xiv-do-ban-tuyen-giao-trung-uong-to-chuc-2026-mien-phi-tham-du-6b17cbda6e297c6b9c5437dc
+      sha256: f9bf05576f7ffd980486454c4c296aa8758cce245ea7d7e5680e605ac388fa2c
+      fields:
+        entry_deadline: null
+        submission_deadline: null
+        team_min: 1
+        team_max: 1
+        solo: true
+        mode: online
+        venue_city: null
+        audience: [đảng viên, sinh viên]
+        registration_links: []
+      note: "Weekly attempts through Dec 20. App registration is separate."
+    - event: all-around-the-world-2026
+      url: https://ybox.vn/cuoc-thi/hn-co-hoi-nhan-tong-giai-thuong-len-den-10000000-vnd-tai-cuoc-thi-all-around-the-world-do-clb-tieng-anh-hoc-vien-tai-chinh-to-chuc-2026-mien-phi-tham-du-6b17cb621bf2bc6bb4f0ec00
+      sha256: 92dc4d2546b7e8dcf2685e732e83faffbf813e282954912ff6692a85cd79507f
+      fields:
+        entry_deadline: '2026-12-14'
+        submission_deadline: '2026-12-17'
+        team_min: 1
+        team_max: 1
+        solo: true
+        mode: offline
+        venue_city: null
+        audience: [sinh viên, Hà Nội]
+        registration_links:
+          - https://sukien.hvtc.edu.vn/su-kien/all-around-the-world-2027-clash-of-labour
+      note: "Round 1 is an individual video. The registration window closes before round 1 ends."
+    - event: c-speak-2027
+      url: https://ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-15000000-vnd-hoc-bong-100-cup-and-chuyen-hoc-tap-trai-nghiem-quoc-te-tu-cuoc-thi-hung-bien-tieng-trung-c-speak-do-jinan-university-program-asia-university-program-and-truong-dai-hoc-fpt-to-chuc-2027-mien-phi-tham-du-6b12e08bea607c31f3241f95
+      sha256: aab2e4b83c5be48275493dfeab110211f59098e7f2706f621a262f2899f6ba27
+      fields:
+        entry_deadline: null
+        submission_deadline: null
+        team_min: 1
+        team_max: 1
+        solo: true
+        mode: hybrid
+        venue_city: Hà Nội
+        audience: [học sinh, THPT]
+        registration_links:
+          - https://jinan.edu.vn/dang-ky-cuoc-thi-c-speak-jinan
+      note: "A generic period alone is not proof of an entry deadline. Hanoi hosts the final."
+    - event: gentea-2026
+      url: https://ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-30000000-vnd-tai-cuoc-thi-khoi-nghiep-nganh-tra-gentea-vi-xanh-viet-do-tap-chi-doanh-nghiep-va-thuong-hieu-nong-thon-to-chuc-2026-mien-phi-tham-du-6b0e5da29b925a6d80e4248e
+      sha256: 9740ea22f747ec7050b56f64f495ff0623da288102e4ece65a3ceed8cf044349
+      archive_sha256: 7c8aed5cd2a3c78e0d755eafc9753e6372e71458d46559a570ec76107b056ec6
+      fields:
+        entry_deadline: '2026-12-15'
+        submission_deadline: null
+        team_min: null
+        team_max: null
+        solo: null
+        mode: null
+        venue_city: null
+        audience: [sinh viên, '18', '25']
+        registration_links:
+          - https://docs.google.com/forms/d/e/1FAIpQLSeXB2QL4Xrp0RP4bfgJP7oZZtq1nQMIy1ilxR55zJBi7Mh72g/viewform
+    - event: phong-chong-thuoc-la-2026
+      url: https://ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-8000000-vnd-gcn-tai-cuoc-thi-sang-tac-video-clip-va-infographic-ve-phong-chong-tac-hai-thuoc-la-tren-tiktok-do-trung-uong-doan-tncs-ho-chi-minh-to-chuc-2026-mien-phi-tham-du-6b0ae6df332e566d7ebbff9d
+      sha256: 552ed22d57f2d8d0e249787428f3465ce86c0c8a1d68889c7a308ebd7c4ee74a
+      archive_sha256: 2decc533848fc090bf9dcf36f9b357477a3284db1ba18ef1b30085a22cec23ce
+      fields:
+        entry_deadline: '2026-12-16'
+        submission_deadline: '2026-12-16'
+        team_min: 1
+        team_max: null
+        solo: true
+        mode: null
+        venue_city: null
+        audience: [đoàn viên, thanh thiếu niên]
+        registration_links: []
+      note: "Tentative receiving window. Up to three works per entrant, not a member limit."
+    - event: olympic-tieng-anh-2026
+      url: https://ybox.vn/cuoc-thi/toan-quoc-co-hoi-nhan-giay-chung-nhan-va-tham-gia-thi-toeic-quoc-te-tai-hoi-thi-olympic-tieng-anh-hoc-sinh-sinh-vien-toan-quoc-lan-thu-viii-2026-mien-phi-tham-du-6b083345332e566d7ebbbcc4
+      sha256: a254592ae479fe081e9f3f7a0bcab56ab6cc88187dd5f503e089782724155bad
+      archive_sha256: 1975c953248ce3b6f8763680791343b89b4a57df31279beb9e828883a2340b36
+      fields:
+        entry_deadline: '2027-02-28'
+        submission_deadline: null
+        team_min: 1
+        team_max: 1
+        solo: true
+        mode: online
+        venue_city: null
+        audience: [học sinh, sinh viên]
+        registration_links:
+          - https://hoatdong.hoisinhvien.com.vn/olympicenglish
+    - event: startup-challenge-2027
+      url: https://ybox.vn/cuoc-thi/toan-quoc-cuoc-thi-startup-challenge-do-khoa-quan-tri-kinh-doanh-truong-dai-hoc-ton-duc-thang-cung-cac-don-vi-khac-dong-to-chuc-2027-mien-phi-tham-du-6b057e9cc8bb2c0dfe56b780
+      sha256: 10770ca66aff21838da2b73ed9f4456382e4719b39cc10523923f10836f5e767
+      archive_sha256: e8e3b407ff45077c1f21fb74240d45c4bb8bedef14c8a75b7e6ecb51687fc86a
+      fields:
+        entry_deadline: '2027-02-28'
+        submission_deadline: null
+        team_min: null
+        team_max: null
+        solo: null
+        mode: null
+        venue_city: null
+        audience: [sinh viên, Tôn Đức Thắng]
+        registration_links:
+          - https://forms.gle/rm9BRW4ipkAxws9c6
+          - https://forms.gle/F2iw1SkU2YUcm21x6
+    - event: cmo-2026
+      url: https://ybox.vn/cuoc-thi/bttt-hcm-chinh-thuc-mo-don-dang-ky-cuoc-thi-hoc-thuat-hanh-trinh-tim-kiem-marketers-tai-nang-chief-marketing-officer-cmo-mua-xii-nam-2026-do-cau-lac-bo-bac-marketing-truong-dai-hoc-ton-duc-thang-to-chuc-mien-phi-tham-du-6b1f9989a518d30823a2ee55
+      sha256: e7d8c5f1ac9d05c112783d69b1ed8fea3b7e2947ac62f635c9a934fd869d18fc
+      fields:
+        entry_deadline: '2026-12-29'
+        submission_deadline: null
+        team_min: 3
+        team_max: 5
+        solo: false
+        mode: offline
+        venue_city: null
+        audience: [sinh viên, miền Nam]
+        registration_links:
+          - https://forms.gle/4ABX9XNxr8t3hTa79
+          - https://forms.gle/TwiW3EJV4VPHQ7F3A
+      note: "Individuals can find a team. The competition requires teams, and the final is in person."
+    - event: spc-2026
+      url: https://ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-5000-rmb-tu-cuoc-thi-nhiep-anh-spc-global-smartphone-photography-do-spc-va-easyart-dong-to-chuc-2027-mien-phi-tham-du-6b1a93c80d3c3e6ba2c83fed
+      sha256: 54e67f264b274b0abd2ed685529dac6ebc4423074d02900e1c95a92d671880b0
+      fields:
+        entry_deadline: '2027-01-20'
+        submission_deadline: '2027-01-20'
+        team_min: null
+        team_max: null
+        solo: null
+        mode: online
+        venue_city: null
+        audience: [toàn thế giới]
+        registration_links:
+          - https://submit.picter.com/submission-login
+    - event: trung-quoc-tuoi-dep-2026
+      url: https://ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-5000000-vnd-gcn-tai-cuoc-thi-sang-tao-video-ngan-trung-quoc-tuoi-dep-do-cong-ty-co-phan-tap-doan-hop-tac-quoc-te-riba-riba-icg-to-chuc-2026-mien-phi-tham-du-6b196b886e297c6b9c545fb3
+      sha256: 1ca32047d0c90160fc079c990957ab9566d1860f7e9f5e1969f2faf92a2a1815
+      fields:
+        entry_deadline: '2026-12-28'
+        submission_deadline: '2026-12-28'
+        team_min: 1
+        team_max: null
+        solo: true
+        mode: online
+        venue_city: null
+        audience: [cá nhân]
+        registration_links:
+          - https://studyinchina.net/su-kien/cuoc-thi-sang-tao-video-ngan-trung-quoc-tuoi-dep-2026
+    - event: women-biosphere-2027
+      url: https://ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-5000-eur-tu-cuoc-thi-nhiep-anh-women-and-biosphere-stories-to-tell-do-cac-khu-du-tru-sinh-quyen-emilia-romagna-to-chuc-2027-mien-phi-tham-du-6b180aae6e297c6b9c543f9c
+      sha256: 6d1c347a7572d11b01c0739217b35134511d95d1b9d6fcd1ef266eb08df8cf3e
+      fields:
+        # Registration closes on Jan 20. Only the submission cutoff (23:59 Italy) falls on Jan 21 in Vietnam.
+        entry_deadline: '2027-01-20'
+        submission_deadline: '2027-01-21'
+        team_min: null
+        team_max: null
+        solo: null
+        mode: online
+        venue_city: null
+        audience: [nhiếp ảnh gia, nghiệp dư]
+        registration_links:
+          - https://www.mabphoto.it/
+      note: "The stated Italian deadline of Jan 20 at 23:59 corresponds to Jan 21 in Vietnam."
+    - event: cewe-2027
+      url: https://ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-giai-thuong-len-den-250000-eur-tu-cuoc-thi-nhiep-anh-cewe-photo-award-do-cewe-to-chuc-2027-mien-phi-tham-du-6b12dbc8d0993531fac12fd5
+      sha256: 9fd8cf50c4469c88ce8d78efd20a74ae29a6d30871d10e7e325d0d338ef6246d
+      archive_sha256: 9f45c9450d4db1ba5ae6c725f97447e9ac87866846a104e92d644604e36d0a1b
+      fields:
+        entry_deadline: '2027-06-01'
+        submission_deadline: '2027-06-01'
+        team_min: 1
+        team_max: 1
+        solo: true
+        mode: null
+        venue_city: null
+        audience: [nhiếp ảnh, '18']
+        registration_links:
+          - https://www.cewe.co.uk/cewe-photo-award.html
+      note: "May 31 at 23:59 GMT+2 corresponds to June 1 in Vietnam."
+    - event: istanbul-2027
+      url: https://ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-giai-thuong-6000-usd-tu-cuoc-thi-nhiep-anh-istanbul-photo-do-anadolu-agency-to-chuc-2027-mien-phi-tham-du-6b117d09ea607c31f323fbfe
+      sha256: 889d04e5af9047a2275ca8d82b8b7082a35ff599c90d274520a478dff52157b9
+      archive_sha256: e1445025c2705d1ba52b4d7289788502584a5e602d8498bf53f6a0c240417cbd
+      fields:
+        entry_deadline: '2027-01-29'
+        submission_deadline: '2027-01-29'
+        team_min: 1
+        team_max: null
+        solo: true
+        mode: online
+        venue_city: null
+        audience: [nhiếp ảnh gia chuyên nghiệp]
+        registration_links:
+          - https://istanbulphotoawards.com/competitor
+      note: "Jan 28 at 23:59 Istanbul time corresponds to Jan 29 in Vietnam."
+    - event: novi-sad-2026
+      url: https://ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-eur500-tai-cuoc-thi-the-12th-world-biennial-of-student-poster-do-university-of-novi-sad-to-chuc-2026-mien-phi-tham-du-6b116e1db7a5fa31ce56d539
+      sha256: e1b697db203bec739e6c01a236eef8fdd934b3bffd847c6772149997942907f7
+      archive_sha256: dfc620994ad9d6a9cad244234fca1e62463572e1ee9cf155662371b622c475c4
+      fields:
+        entry_deadline: '2026-12-20'
+        submission_deadline: '2026-12-20'
+        team_min: null
+        team_max: null
+        solo: null
+        mode: null
+        venue_city: null
+        audience: [undergraduate, graduate students]
+        registration_links: []
+      note: "The page links to information. The form is not linked directly."
+    - event: to-quoc-2027
+      url: https://ybox.vn/cuoc-thi/toan-cau-co-hoi-nhan-bang-chung-nhan-tai-cuoc-thi-quoc-te-lan-thu-ix-hay-ke-cho-the-gioi-nghe-ve-to-quoc-cua-ban-do-trung-tam-khoa-hoc-va-van-hoa-nga-to-chuc-2026-mien-phi-tham-du-6b102e15f816e817e3fc9710
+      sha256: c6303bdb0ab08a0f864b4112ba3fb755c2fd92d344d6a7e4683bbcc9edfc219b
+      archive_sha256: 511ac25c89ab4cc66e4082c18f8dab8cf845ab9167bda83bf4af384b0f729139
+      fields:
+        entry_deadline: '2027-03-20'
+        submission_deadline: '2027-03-20'
+        team_min: 1
+        team_max: null
+        solo: true
+        mode: null
+        venue_city: null
+        audience: [6 tuổi, 15 tuổi]
+        registration_links:
+          - https://www.youthy.ru/
+    - event: tdtu-innostartup-2026
+      url: https://cecs.tdtu.edu.vn/node/2900
+      sha256: 972414834a4143c9dfe327d921f1635edac2db323eceb9fb6babf81963a43818
+      archive_sha256: 972414834a4143c9dfe327d921f1635edac2db323eceb9fb6babf81963a43818
+      fields:
+        entry_deadline: '2026-11-19'
+        submission_deadline: '2026-11-19'
+        team_min: 1
+        team_max: 5
+        solo: true
+        mode: offline
+        venue_city: null
+        audience: [sinh viên, Tôn Đức Thắng]
+        registration_links:
+          - https://docs.google.com/forms/d/1OWamwCCj_cnKrRrJdk-tLSFCo-9RQcnme4H6bzEfWts
+    - event: toyama-2027
+      url: https://tad-toyama.jp/en/ipt
+      sha256: 0a50e78f14fa0c26ea2f86d49c9ff808d3af7d1f114566350820dfcd29d111b9
+      archive_sha256: 0a50e78f14fa0c26ea2f86d49c9ff808d3af7d1f114566350820dfcd29d111b9
+      fields:
+        entry_deadline: '2027-03-12'
+        submission_deadline: '2027-03-12'
+        team_min: null
+        team_max: null
+        solo: null
+        mode: null
+        venue_city: null
+        audience: null
+        registration_links: []
+      note: "The entry form is announced for later publication."
+    - event: tourista-saigon-2026
+      url: https://www.hoasen.edu.vn/event/en/tourista-saigon-competition-where-passion-for-travel-takes-flight/
+      sha256: 80374a4695870cc19d2bb0a61fa3cfb48c0e5671ea703a1362a267d4c1e04dd6
+      archive_sha256: 8a52632ebe4ef90f0b25c09f351e6b235436670bd166a0c23b8783883dd19975
+      fields:
+        entry_deadline: '2026-05-30'
+        submission_deadline: null
+        team_min: 3
+        team_max: 5
+        solo: false
+        mode: null
+        venue_city: null
+        audience: [university, high school]
+        registration_links:
+          - https://docs.google.com/forms/d/e/1FAIpQLSeNarWEh3rmRzoTRsjrbbJcplzv5sjUxpZfb-eoe_TBPRTehA/viewform
+      note: "Explicit extension."
+    - event: asian-hackathon-2026
+      url: https://foundationforgreenfuture.com/en/launch-of-the-asian-hackathon-for-green-future-2026/
+      sha256: a8394561b5ecb98e12414c9e088d1ae1c94303ee32c383330f9667f4fd0bfa88
+      archive_sha256: 84c4b31d0bfd079b2daba802be58b5dce70dd773eba2119d41e929ee48a760a4
+      fields:
+        entry_deadline: '2026-05-17'
+        submission_deadline: '2026-05-17'
+        team_min: null
+        team_max: 4
+        solo: false
+        mode: hybrid
+        venue_city: Hà Nội
+        audience: [undergraduate, Asia]
+        registration_links:
+          - https://forms.gle/o3L5BVLExUYKQtGJA
+    - event: asian-hackathon-2026
+      url: https://vneconomy.vn/techconnect/phat-dong-cuoc-thi-asian-hackathon-for-green-future-2026.htm
+      sha256: 6dfc981a303874586070a9bb0f00727e7933238985a4a7b8f618916417742421
+      archive_sha256: 298c49861871b85ce658284fa1c65dbbf9b34ecc1b3acc5b169874cd7037f299
+      fields:
+        entry_deadline: '2026-05-17'
+        submission_deadline: '2026-05-17'
+        team_min: null
+        team_max: 4
+        solo: false
+        mode: hybrid
+        venue_city: Hà Nội
+        audience: [sinh viên, châu Á]
+        registration_links: []
+    - event: phodar-2027
+      url: https://phodar.net/en/regulations
+      sha256: 691399d93588d61e719248921bbce0c6b5d44a23b9fefee5917d85d057097535
+      archive_sha256: 691399d93588d61e719248921bbce0c6b5d44a23b9fefee5917d85d057097535
+      fields:
+        entry_deadline: '2027-01-01'
+        submission_deadline: '2027-01-01'
+        team_min: 1
+        team_max: null
+        solo: true
+        mode: null
+        venue_city: null
+        audience: [photographers, '18']
+        registration_links:
+          - https://entry.phodar.net/
+    - event: new-media-writing-2027
+      url: https://newmediawritingprize.co.uk/faqs/
+      sha256: ef439c15c66486f466b3948b85c14b383b25fb2e77e76da7ab081eb853c06187
+      archive_sha256: f417a0d051ecf081174d8d2c9860c0c6f8c8501b248db633625c14015fcfae83
+      fields:
+        entry_deadline: '2027-02-02'
+        submission_deadline: '2027-02-02'
+        team_min: 1
+        team_max: null
+        solo: true
+        mode: null
+        venue_city: null
+        audience: [open to all]
+        registration_links:
+          - https://newmediawritingprize.co.uk/enter-competition/
+      note: "Feb 1 at 23:59 GMT corresponds to Feb 2 in Vietnam."
+    - event: vhe-2026
+      url: https://vhu.edu.vn/Resources/Docs/SubDomain/HomePage/2026/THANG%205/VHU_TT%20HTDN%20_%20the%20le%20cuoc%20thi%20khoi%20nghiep%20danh%20cho%20SV%20VHE%20myH26%202605%20(1).pdf
+      sha256: 54b3a3f75001c318773505290f11a63ad9ed1b4e198a104b286acaa807aeb761
+      archive_sha256: 54b3a3f75001c318773505290f11a63ad9ed1b4e198a104b286acaa807aeb761
+      fields:
+        entry_deadline: '2026-06-07'
+        submission_deadline: '2026-06-07'
+        team_min: 1
+        team_max: 5
+        solo: true
+        mode: offline
+        venue_city: TP.HCM
+        audience: [Đại học Văn Hiến]
+        registration_links: []
+    - event: smart-cities-ic-2026
+      url: https://phys.hcmus.edu.vn/en/tin-tuc/cuoc-thi-thiet-ke-vi-mach-cho-do-thi-thong-minh-lan-3
+      sha256: 96b3a320c39b8eccb7c6304bc4bb7629a23bb8d826c13f793e024579623d5a98
+      archive_sha256: 96b3a320c39b8eccb7c6304bc4bb7629a23bb8d826c13f793e024579623d5a98
+      fields:
+        entry_deadline: null
+        submission_deadline: null
+        team_min: null
+        team_max: null
+        solo: null
+        mode: null
+        venue_city: null
+        audience: [high school, university]
+        registration_links:
+          - https://docs.google.com/forms/d/e/1FAIpQLSdQlxNp1bt5Ddo1gOF1asLHzO0SKf9xg5E6eK1xuqaJOTIfzA/viewform
+    - event: explorables-2027
+      url: https://explorables.hackclub.com/
+      sha256: 2b4cc34db3051011fec9b12fa12cc6a9250c8ee82371b41419dd51261e6f413b
+      fields:
+        entry_deadline: null
+        submission_deadline: null
+        team_min: 1
+        team_max: 3
+        solo: true
+        mode: null
+        venue_city: null
+        audience: ['13', '18']
+        registration_links: []
+      note: "San Francisco is a prize for US participants."
+    - event: nguoi-nhan-van-2026
+      url: https://hcmussh.edu.vn/bai-viet/thong-bao-phat-dong-cuoc-thi-nguoi-nhan-van-khoi-nghiep-lan-thu-iii-nam-2026-45701
+      sha256: 6f77e73e95ae26251bf92fb1146719b78fb5ff096ae15f6ab9f576ce3e49cb5a
+      fields:
+        entry_deadline: '2026-10-31'
+        submission_deadline: null
+        team_min: 1
+        team_max: 5
+        solo: true
+        mode: null
+        venue_city: null
+        audience: [sinh viên, '50']
+        registration_links:
+          - https://hcmussh.edu.vn/nnvkn
+    - event: sony-youth-2027
+      url: https://www.worldphoto.org/sony-world-photography-awards/youth
+      sha256: 394742b7be44506c5ec2e57f04603797ff201fcf80de22d5b6ab01ef69f77bd4
+      fields:
+        entry_deadline: '2027-01-05'
+        submission_deadline: '2027-01-05'
+        team_min: 1
+        team_max: 1
+        solo: true
+        mode: null
+        venue_city: null
+        audience: [19 and under]
+        registration_links:
+          - https://users.worldphoto.org/competition/169/categories
+    - event: world-press-photo-2027
+      url: https://www.worldpressphoto.org/media-center/media-release/2026/date-advisory-2027-contest-entries-open
+      sha256: e7447aa742696774cad55bb018e9908e7bb280dc3df13622ca75d282f7e531fd
+      fields:
+        entry_deadline: '2027-01-13'
+        submission_deadline: '2027-01-13'
+        team_min: null
+        team_max: null
+        solo: null
+        mode: null
+        venue_city: null
+        audience: [professional photographers]
+        registration_links: []

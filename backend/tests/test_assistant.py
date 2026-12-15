@@ -90,6 +90,15 @@ def test_without_a_provider_the_direct_path_answers_and_says_so(anon, comp, monk
     assert anon.get("/api/assistant/status").json()["llm_available"] is False
 
 
+def test_greeting_during_outage_does_not_search(anon, comp, monkeypatch):
+    _use(monkeypatch)
+    for greeting in ("chào bạn", " Xin chào! ", "Hello CoNexus"):
+        out = _chat(anon, greeting, comp)
+        assert out["mode"] == "direct" and out["answer"].startswith("Chào bạn!")
+        assert not out["tools"] and not out["blocks"]
+    assert service.route("Chào bạn, tìm cuộc thi AI", None)[0] == "search_competitions"
+
+
 def test_tool_loop_grounds_the_answer_in_tool_results(make_user, comp, monkeypatch):
     user = make_user("Người hỏi")
     fake = Scripted(

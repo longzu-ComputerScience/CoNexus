@@ -120,7 +120,8 @@ def main(argv: list[str] | None = None) -> dict:
     print("\nscorer errors:")
     for e in out["methods"]["scorer"]["errors"]:
         print(f"  {e['gold']:9} {e['decision']:8} {e['score']}  {e['titles'][0]}  <>  {e['titles'][1]}")
-    print(f"\nwrote {write_result(argv[0] if argv else 'resolution.json', out)}")
+    if argv:
+        print(f"\nwrote {write_result(argv[0], out, exclusive=True)}")
     return out
 
 
