@@ -190,6 +190,7 @@ export type GraphNode = {
   type: "student" | "project" | "skill" | "skill_group";
   label: string;
   label_vi?: string | null;
+  description?: string | null;
   domain?: string;
   support?: string;
   evidence_count?: number;

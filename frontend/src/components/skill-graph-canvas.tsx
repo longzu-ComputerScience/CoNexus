@@ -16,17 +16,13 @@ import { Avatar } from "./ui";
 
 type Data = { g: GraphNode; active: boolean };
 
-// Three kinds of card, told apart by shape as well as content at the default zoom: the profile is a round pill with
-// the person's initials; a project is a grey card with a thick border, a graphite folder block and the label "Dự án";
-// a skill is a white card with its evidence colour as a bar and its evidence level in words. The chosen card gets a
-// focus ring and its edges are drawn in brand teal; every other card keeps its full text and colour.
-const ACTIVE = "ring-[3px] ring-[var(--focus)] ring-offset-2 ring-offset-[var(--surface)] shadow-pop";
+const ACTIVE = "ring-2 ring-brand ring-offset-2 ring-offset-[var(--surface)] shadow-sm";
 
 function StudentNode({ data }: NodeProps<Node<Data>>) {
   return (
-    <div className={clsx("flex items-center gap-2 rounded-full border-2 border-[var(--brand)] bg-surface py-1 pl-1 pr-4 text-sm font-semibold text-ink", data.active && ACTIVE)}>
+    <div className={clsx("flex max-w-[190px] items-center gap-2 rounded-md bg-surface p-1 pr-2 text-sm font-semibold text-ink", data.active && ACTIVE)}>
       <Avatar name={data.g.label} size={30} />
-      {data.g.label}
+      <span className="line-clamp-2 break-words">{data.g.label}</span>
       <Handle type="source" position={Position.Right} className="!border-0 !bg-transparent" />
     </div>
   );
@@ -34,15 +30,10 @@ function StudentNode({ data }: NodeProps<Node<Data>>) {
 
 function ProjectNode({ data }: NodeProps<Node<Data>>) {
   return (
-    <div className={clsx("flex w-[220px] items-stretch overflow-hidden rounded-lg border-2 border-ink-3 bg-surface-3 text-[13px]", data.active && ACTIVE)}>
+    <div className={clsx("flex min-h-10 w-[220px] items-center gap-2 rounded-lg border border-line bg-surface-2 px-3 py-2 text-[13px]", data.active && ACTIVE)}>
       <Handle type="target" position={Position.Left} className="!border-0 !bg-transparent" />
-      <span aria-hidden className="grid w-9 shrink-0 place-items-center bg-ink text-paper">
-        {data.g.source === "github" ? <FolderGit2 className="size-[18px]" /> : <Folder className="size-[18px]" />}
-      </span>
-      <span className="min-w-0 flex-1 px-2 py-1">
-        <span className="block truncate text-[11px] font-semibold tracking-wide text-ink-2 uppercase">Dự án{data.g.source === "github" ? " · GitHub" : ""}{data.g.role ? <span className="font-normal tracking-normal normal-case"> · {data.g.role}</span> : null}</span>
-        <span className="block truncate font-semibold text-ink">{data.g.label}</span>
-      </span>
+      {data.g.source === "github" ? <FolderGit2 aria-hidden className="size-4 shrink-0 text-brand-ink" /> : <Folder aria-hidden className="size-4 shrink-0 text-brand-ink" />}
+      <span className="line-clamp-2 break-words font-medium leading-4 text-ink">{data.g.label}</span>
       <Handle type="source" position={Position.Right} className="!border-0 !bg-transparent" />
     </div>
   );
@@ -51,13 +42,10 @@ function ProjectNode({ data }: NodeProps<Node<Data>>) {
 function SkillNode({ data }: NodeProps<Node<Data>>) {
   const support = data.g.support ?? "self_reported";
   return (
-    <div className={clsx("flex w-[210px] items-center gap-2 rounded-md border border-line bg-surface py-1.5 pl-1.5 pr-2.5 text-[13px]", data.active && ACTIVE)}>
+    <div className={clsx("flex min-h-9 w-[210px] items-center gap-2 rounded-md border border-line bg-surface px-3 py-1.5 text-[13px]", data.active && ACTIVE)}>
       <Handle type="target" position={Position.Left} className="!border-0 !bg-transparent" />
-      <span aria-hidden className="h-7 w-2 shrink-0 rounded-full" style={{ background: EV_VAR[support] }} />
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium text-ink">{data.g.label_vi ?? data.g.label}</span>
-        <span className="block truncate text-[11px] text-ink-2">{SUPPORT_LABEL[support]}{data.g.evidence_count ? <span className="text-ink-3"> · {data.g.evidence_count} bằng chứng</span> : null}</span>
-      </span>
+      <span aria-hidden className="size-2.5 shrink-0 rounded-full" style={{ background: EV_VAR[support] }} />
+      <span className="line-clamp-2 break-words font-medium leading-4 text-ink">{data.g.label_vi ?? data.g.label}</span>
       <Handle type="source" position={Position.Right} className="!border-0 !bg-transparent" />
     </div>
   );
@@ -65,9 +53,9 @@ function SkillNode({ data }: NodeProps<Node<Data>>) {
 
 function GroupNode({ data }: NodeProps<Node<Data>>) {
   return (
-    <div className={clsx("rounded-full border border-dashed border-line-strong px-3 py-1 text-[12px] font-medium text-ink-2", data.active && ACTIVE)}>
+    <div className={clsx("max-w-44 rounded-md bg-surface px-2 py-1 text-[13px] font-medium text-ink-2", data.active && ACTIVE)}>
       <Handle type="target" position={Position.Left} className="!border-0 !bg-transparent" />
-      {data.g.label_vi ?? data.g.label}
+      <span className="line-clamp-2 break-words leading-4">{data.g.label_vi ?? data.g.label}</span>
     </div>
   );
 }
@@ -96,15 +84,20 @@ function Canvas({ graph, evidence, handle, sheet = false }: { graph: Graph; evid
 
   const pos = useMemo(() => layout(visible.nodes, visible.edges), [visible]);
   const canvasHeight = heightFor(pos);
-  const focus = selected ? neighbours(selected, visible.edges) : null;
+  // A filter or refresh can remove the selection. Never dim an entire graph.
+  const sel = visible.nodes.find((n) => n.id === selected);
+  const focus = sel ? neighbours(sel.id, visible.edges) : null;
   // The smallest zoom at which cards are drawn: labels stay readable, and on the phone a project and the skill
   // column fit side by side.
   const floor = sheet ? 0.75 : 0.6;
   const nodes: Node<Data>[] = visible.nodes.map((g) => ({
     id: g.id, type: g.type, position: pos[g.id] ?? { x: 0, y: 0 },
     data: { g, active: g.id === selected },
+    className: focus && !focus.has(g.id) ? "opacity-35 hover:opacity-100 focus-visible:opacity-100" : undefined,
+    ariaRole: "button",
+    domAttributes: { "aria-pressed": g.id === selected },
     draggable: false, connectable: false,
-    ariaLabel: `${g.type === "project" ? "Dự án " : g.type === "student" ? "Hồ sơ " : ""}${g.label_vi ?? g.label}${g.support ? `, ${SUPPORT_LABEL[g.support]}` : ""}`,
+    ariaLabel: `${g.type === "project" ? "Dự án " : g.type === "student" ? "Hồ sơ " : g.type === "skill_group" ? "Nhóm kỹ năng " : ""}${g.label_vi ?? g.label}${g.support ? `, ${SUPPORT_LABEL[g.support]}` : ""}`,
   }));
   const edges: Edge[] = visible.edges.map((e) => {
     const on = !focus || (focus.has(e.source) && focus.has(e.target) && (e.source === selected || e.target === selected));
@@ -112,7 +105,6 @@ function Canvas({ graph, evidence, handle, sheet = false }: { graph: Graph; evid
     const lit = on && Boolean(focus);
     return {
       id: e.id, source: e.source, target: e.target, type: "default", focusable: false,
-      zIndex: lit ? 1 : 0,
       style: {
         stroke: lit ? "var(--brand)" : "var(--line-strong)",
         strokeWidth: lit ? 2.5 : e.type === "uses" ? (strong ? 2 : 1.25) : 1,
@@ -129,6 +121,7 @@ function Canvas({ graph, evidence, handle, sheet = false }: { graph: Graph; evid
   // The evidence of what was just chosen: beside the graph on a wide screen; under it on a narrower one, where it is
   // brought into view; in the bottom panel of the phone view, where the chosen card is centred above it.
   useEffect(() => {
+    if (aside.current) aside.current.scrollTop = 0;
     if (!selected) return;
     if (sheet) {
       // The bottom panel grows when the evidence replaces the hint, and the graph area shrinks with it: centre once
@@ -189,7 +182,8 @@ function Canvas({ graph, evidence, handle, sheet = false }: { graph: Graph; evid
   function jump(q: string) {
     setQuery(q);
     const hit = visible.nodes.find((n) => (n.label_vi ?? n.label).toLowerCase().includes(q.toLowerCase()));
-    if (q && hit) {
+    if (!q || !hit) setSelected(null);
+    else {
       setSelected(hit.id);
       const p = pos[hit.id];
       flow.setCenter(p.x + 100, p.y + 18, { zoom: 1.1, duration: 300 });
@@ -198,6 +192,10 @@ function Canvas({ graph, evidence, handle, sheet = false }: { graph: Graph; evid
 
   // Cards take focus with Tab (React Flow); Enter or Space opens the evidence, as a click does.
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    if (e.key === "Escape" && selected && !sheet) {
+      setSelected(null);
+      return;
+    }
     if (e.key !== "Enter" && e.key !== " ") return;
     const card = (e.target as HTMLElement).closest<HTMLElement>(".react-flow__node");
     const id = card?.dataset.id;
@@ -206,16 +204,20 @@ function Canvas({ graph, evidence, handle, sheet = false }: { graph: Graph; evid
     choose(id);
   }
 
-  const sel = selected ? graph.nodes.find((n) => n.id === selected) : null;
+  function filter(next: string | null) {
+    setSelected(null);
+    setQuery("");
+    setDomain(next);
+  }
   const toolbar = (
     <div className={clsx("flex items-center gap-2 border-b border-line p-2", sheet ? "overflow-x-auto bg-surface" : "flex-wrap")}>
       <div className="relative shrink-0">
         <Search className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-ink-3" aria-hidden />
         <input value={query} onChange={(e) => jump(e.target.value)} placeholder="Tìm trong đồ thị" aria-label="Tìm trong đồ thị" className="h-9 w-44 rounded-md border border-line bg-surface pl-7 pr-2 text-[13px] focus:border-brand focus:outline-none" />
       </div>
-      <button onClick={() => setDomain(null)} aria-pressed={!domain} className={clsx("h-9 shrink-0 rounded-full px-3 text-[12px] whitespace-nowrap", !domain ? "bg-brand-soft font-medium text-brand-ink" : "text-ink-2 hover:bg-surface-2")}>Tất cả</button>
+      <button onClick={() => filter(null)} aria-pressed={!domain} className={clsx("h-9 shrink-0 rounded-full px-3 text-[12px] whitespace-nowrap", !domain ? "bg-brand-soft font-medium text-brand-ink" : "text-ink-2 hover:bg-surface-2")}>Tất cả</button>
       {domains.map((d) => (
-        <button key={d} onClick={() => setDomain(d === domain ? null : d)} aria-pressed={d === domain} className={clsx("h-9 shrink-0 rounded-full px-3 text-[12px] whitespace-nowrap", d === domain ? "bg-brand-soft font-medium text-brand-ink" : "text-ink-2 hover:bg-surface-2")}>{DOMAIN_LABEL[d] ?? d}</button>
+        <button key={d} onClick={() => filter(d === domain ? null : d)} aria-pressed={d === domain} className={clsx("h-9 shrink-0 rounded-full px-3 text-[12px] whitespace-nowrap", d === domain ? "bg-brand-soft font-medium text-brand-ink" : "text-ink-2 hover:bg-surface-2")}>{DOMAIN_LABEL[d] ?? d}</button>
       ))}
     </div>
   );
@@ -283,21 +285,21 @@ function Canvas({ graph, evidence, handle, sheet = false }: { graph: Graph; evid
             ))}
           </div>
         </div>
-        <aside className="max-h-[45%] shrink-0 overflow-y-auto overscroll-contain border-t border-line bg-surface px-4 py-3 shadow-pop" aria-live="polite">
-          {sel ? <Detail node={sel} graph={graph} evidence={evidence} handle={handle} onClose={() => setSelected(null)} /> : <GraphHint touch />}
+        <aside ref={aside} className="max-h-[45%] shrink-0 overflow-y-auto overscroll-contain border-t border-line bg-surface px-4 py-3 shadow-pop" aria-live="polite">
+          {sel ? <Detail key={sel.id} node={sel} graph={graph} evidence={evidence} handle={handle} onClose={() => setSelected(null)} /> : <GraphHint touch />}
         </aside>
       </div>
     );
   }
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
       <div className="overflow-hidden rounded-lg border border-line bg-surface">
         {toolbar}
         <div ref={box} style={{ height: canvasHeight }} onKeyDown={onKeyDown} aria-label="Đồ thị kỹ năng: hồ sơ, dự án và kỹ năng có bằng chứng" role="figure">{canvas}</div>
         {more}
       </div>
-      <aside ref={aside} className="scroll-mt-20 rounded-lg border border-line bg-surface p-4 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-auto" aria-live="polite">
-        {sel ? <Detail node={sel} graph={graph} evidence={evidence} handle={handle} onClose={() => setSelected(null)} /> : <GraphHint touch={touch} />}
+      <aside ref={aside} className="min-w-0 scroll-mt-20 rounded-lg border border-line bg-surface p-4 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-auto" aria-live="polite">
+        {sel ? <Detail key={sel.id} node={sel} graph={graph} evidence={evidence} handle={handle} onClose={() => setSelected(null)} /> : <GraphHint touch={touch} />}
       </aside>
     </div>
   );

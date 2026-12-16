@@ -48,10 +48,16 @@ export function layout(nodes: GraphNode[], edges: GraphEdge[]) {
     last = y;
   });
   pos.me = { x: 0, y: Math.max(height / 2 - 24, 0) };
-  groups.forEach((g) => {
+  // Different taxonomy parents may share exactly the same centre.
+  last = -Infinity;
+  const centres = groups.map((g) => {
     const ys = edges.filter((e) => e.target === g.id && pos[e.source]).map((e) => pos[e.source].y);
-    pos[g.id] = { x: 790, y: ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : 0 };
+    return { id: g.id, y: ys.length ? ys.reduce((a, b) => a + b, 0) / ys.length : 0 };
   });
+  for (const g of centres.sort((a, b) => a.y - b.y)) {
+    last = Math.max(g.y, last + ROW);
+    pos[g.id] = { x: 790, y: last };
+  }
   return pos;
 }
 

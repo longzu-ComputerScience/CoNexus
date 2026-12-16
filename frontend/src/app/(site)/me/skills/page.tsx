@@ -11,7 +11,8 @@ import { Dialog } from "@/components/overlay";
 import { SkillPicker } from "@/components/profile-fields";
 import { RequireLogin } from "@/components/require-login";
 import { ProfileCompletion } from "@/components/profile-completion";
-import { SkillGraphView } from "@/components/skill-graph";
+import { SkillInfo } from "@/components/skills/info";
+import { SELF_LEVEL, SkillGraphView } from "@/components/skill-graph";
 import { GitHubPanel } from "@/components/skills/github-panel";
 import { useAssistantSubject } from "@/components/assistant/session";
 import { useToast } from "@/components/toast";
@@ -121,16 +122,14 @@ function SkillsPage({ me }: { me: Me }) {
   }
 
   const gh = githubQ.data;
-  const githubSummary = !gh ? "Không bắt buộc" : !gh.connected ? "Chưa kết nối · không bắt buộc" : !gh.verified ? `Chờ xác minh tài khoản ${gh.login}` : `Đã kết nối ${gh.login}`;
+  const githubSummary = !gh ? undefined : !gh.connected ? "Chưa kết nối" : !gh.verified ? `Chờ xác minh tài khoản ${gh.login}` : `Đã kết nối ${gh.login}`;
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6">
       <h1 className="text-[26px] font-semibold tracking-tight">Hồ sơ năng lực</h1>
-      <p className="mt-1 max-w-2xl text-[15px] text-ink-2">
-        Kỹ năng kèm bằng chứng từ dự án, CV hoặc GitHub. Màu thể hiện mức bằng chứng, không phải điểm năng lực.
-      </p>
-
-      <Overview me={me} profile={profileQ.data} skills={skills?.skills.length} projects={projectsQ.data?.projects.length} pending={suggestions.length} onPending={toConfirm} />
+      <Overview me={me} profile={profileQ.data} skills={skills?.skills.length} projects={projectsQ.data?.projects.length} pending={suggestions.length} onPending={toConfirm}>
+        <ProfileCompletion userId={me.id} publicHref={me.handle ? `/u/${me.handle}` : undefined} onAddSkill={addSkill} onAddProject={addProject} />
+      </Overview>
 
       {skillsQ.error && !skills && <LoadFailed className="mt-6" error={skillsQ.error} retry={() => skillsQ.mutate()} />}
 
@@ -139,7 +138,7 @@ function SkillsPage({ me }: { me: Me }) {
         {graphQ.error && !graph ? <LoadFailed error={graphQ.error} retry={() => graphQ.mutate()} /> : !graph ? <Skeleton className="h-[420px]" /> : graph.skills.length === 0 ? (
           <div className="rounded-lg border border-dashed border-line-strong bg-surface px-5 py-8 text-center">
             <p className="font-medium text-ink">Chưa có kỹ năng nào</p>
-            <p className="mx-auto mt-1.5 max-w-md text-sm text-ink-3">Bắt đầu với một kỹ năng bạn tự tin. Thêm dự án hoặc CV để CoNexus tìm bằng chứng đi kèm.</p>
+            <p className="mx-auto mt-1.5 text-sm text-ink-3">Thêm trực tiếp hoặc tìm kỹ năng từ dự án và CV.</p>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               <Button onClick={addSkill}><Plus className="size-4" /> Thêm kỹ năng</Button>
               <Button variant="secondary" onClick={addProject}>Thêm dự án</Button>
@@ -147,12 +146,12 @@ function SkillsPage({ me }: { me: Me }) {
             </div>
           </div>
         ) : (
-          <SkillGraphView graph={graph} evidence={evidence} />
+          <SkillGraphView graph={graph} projects={projectsQ.data?.projects} evidence={evidence} />
         )}
       </section>
 
       <div className="mt-10 grid gap-8 lg:grid-cols-2 [&>*]:min-w-0">
-        {skills ? <SelfSkills skills={skills.skills} onAdd={addSkill} onChanged={() => refresh("evidence")} /> : <section />}
+        {skills ? <SelfSkills skills={skills.skills} onChanged={() => refresh("evidence")} /> : <section />}
         <Projects projects={projectsQ.data?.projects} error={projectsQ.error} retry={() => projectsQ.mutate()} editing={editing} setEditing={setEditing} onChanged={() => refresh("project")} />
       </div>
 
@@ -160,12 +159,11 @@ function SkillsPage({ me }: { me: Me }) {
         <Confirm items={suggestions} projects={projectsQ.data?.projects} deciding={deciding} decide={setEvidence} />
       )}
 
-      <div className="mt-10 space-y-3">
-        <ProfileCompletion userId={me.id} onAddSkill={addSkill} onAddProject={addProject} />
-        <Disclosure id="github" title="GitHub" summary={githubSummary} open={githubOpen} onOpenChange={setGithubOpen}>
+      <div className="mt-8 grid items-start gap-3 lg:grid-cols-2 lg:gap-8 [&>*]:min-w-0">
+        <Disclosure id="github" className={githubOpen || cvOpen ? "lg:col-span-2" : undefined} title="GitHub" summary={githubSummary} open={githubOpen} onOpenChange={setGithubOpen}>
           <GitHubPanel onChanged={() => refresh("everything")} />
         </Disclosure>
-        <Disclosure id="cv" title="CV hoặc portfolio" summary="Tải CV dạng PDF hoặc dán nội dung để tìm kỹ năng" open={cvOpen} onOpenChange={setCvOpen}>
+        <Disclosure id="cv" className={githubOpen || cvOpen ? "lg:col-span-2" : undefined} title="CV hoặc portfolio" summary="Nhập từ PDF hoặc văn bản" open={cvOpen} onOpenChange={setCvOpen}>
           <CvImport onChanged={() => refresh("evidence")} />
         </Disclosure>
       </div>
@@ -174,27 +172,36 @@ function SkillsPage({ me }: { me: Me }) {
 }
 
 /** Whose profile this is, at a glance: name, studies and how much it holds, with the way to the public profile. */
-function Overview({ me, profile, skills, projects, pending, onPending }: { me: Me; profile?: Profile; skills?: number; projects?: number; pending: number; onPending: () => void }) {
-  const name = profile?.display_name ?? me.display_name ?? me.email;
+function Overview({ me, profile, skills, projects, pending, onPending, children }: { me: Me; profile?: Profile; skills?: number; projects?: number; pending: number; onPending: () => void; children: React.ReactNode }) {
+  const name = profile?.display_name ?? me.display_name ?? me.handle ?? "Hồ sơ của bạn";
   const studies = [profile?.major, profile?.institution?.short_name ?? profile?.institution?.name ?? profile?.institution_other, profile?.study_year && `năm ${profile.study_year}`].filter(Boolean).join(" · ");
   const fields = (profile?.disciplines ?? []).map((d) => DISCIPLINE_LABEL[d] ?? d).join(", ");
   const counts = [skills !== undefined && `${skills} kỹ năng`, projects !== undefined && `${projects} dự án`].filter(Boolean).join(" · ");
   return (
-    <div className="mt-5 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3.5 gap-y-1.5 rounded-lg border border-line bg-surface p-4 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center sm:gap-x-4">
+    <div className="mt-5 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3.5 gap-y-1.5 rounded-lg border border-line bg-surface p-4 [overflow-wrap:anywhere] sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-center sm:gap-x-4">
       <Avatar name={name} size={44} />
       <div className="min-w-0 flex-1">
-        <p className="text-[17px] font-semibold tracking-tight break-words text-ink">{name}</p>
+        <div className="flex items-center gap-1">
+          <p className="min-w-0 text-[17px] font-semibold tracking-tight">
+            {me.handle ? <Link href={`/u/${me.handle}`} aria-label={`Hồ sơ công khai của ${name}`} className="hover:underline">{name}</Link> : name}
+          </p>
+          <Link href="/settings" aria-label="Chỉnh sửa hồ sơ" title="Chỉnh sửa hồ sơ" className="-my-1 grid size-9 shrink-0 place-items-center rounded-md text-ink-3 hover:bg-surface-2 hover:text-ink">
+            <Pencil className="size-3.5" />
+          </Link>
+        </div>
         {studies && <p className="text-sm text-ink-2">{studies}</p>}
-        <p className="text-[13px] text-ink-3">{[fields && `Lĩnh vực: ${fields}`, counts].filter(Boolean).join(" · ")}</p>
-      </div>
-      <div className="col-start-2 flex flex-wrap items-center gap-x-4 sm:col-start-auto sm:flex-col sm:items-end sm:gap-y-0.5">
-        {me.handle && <Link href={`/u/${me.handle}`} className="link inline-flex min-h-8 items-center text-sm">Xem hồ sơ</Link>}
+        <p className="mt-0.5 text-[13px] text-ink-3">
+          {fields && <span className="block sm:inline">{fields}</span>}
+          {fields && counts && <span className="hidden sm:inline"> · </span>}
+          {counts}
+        </p>
         {pending > 0 && (
           <a href="#xac-nhan" onClick={(e) => { e.preventDefault(); onPending(); }} className="inline-flex min-h-8 items-center gap-1.5 text-[13px] font-medium text-accent-ink hover:underline">
             <span aria-hidden className="size-2 rounded-full bg-[var(--accent)]" />{pending} gợi ý chờ xác nhận
           </a>
         )}
       </div>
+      {children}
     </div>
   );
 }
@@ -220,10 +227,7 @@ function Confirm({ items, projects, deciding, decide }: { items: Suggestion[]; p
   return (
     <section id="xac-nhan" aria-labelledby="xac-nhan-title" className="mt-10 scroll-mt-20">
       <h2 id="xac-nhan-title" tabIndex={-1} className="mb-1 text-[17px] font-semibold tracking-tight text-ink focus:outline-none">Cần bạn xác nhận ({items.length})</h2>
-      <p className="mb-3 max-w-3xl text-[13px] text-ink-3">
-        CoNexus tìm thấy các kỹ năng này trong dự án, CV hoặc GitHub của bạn. Mở đoạn nguồn để kiểm tra trước khi chọn.
-        Gợi ý bạn đánh dấu sai sẽ không được dùng.
-      </p>
+      <p className="mb-3 text-[13px] text-ink-3">Gợi ý bạn đánh dấu sai sẽ không được dùng.</p>
       <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
         {shown.map(({ s, e }) => {
           const open = read.has(e.id);
@@ -271,9 +275,9 @@ function Confirm({ items, projects, deciding, decide }: { items: Suggestion[]; p
   );
 }
 
-function SelfSkills({ skills, onAdd, onChanged }: { skills: SkillSummary[]; onAdd: () => void; onChanged: () => unknown }) {
+function SelfSkills({ skills, onChanged }: { skills: SkillSummary[]; onChanged: () => unknown }) {
   const toast = useToast();
-  const mine = skills.filter((s) => s.sources.includes("self_reported") || s.self_level);
+  const mine = skills.filter((s) => s.sources.includes("self_reported") || (s.self_level && s.self_level !== "unspecified"));
   async function patch(id: number, body: object) {
     try {
       await apiSend("PATCH", `/api/me/skills/${id}`, body);
@@ -284,21 +288,18 @@ function SelfSkills({ skills, onAdd, onChanged }: { skills: SkillSummary[]; onAd
   }
   return (
     <section aria-labelledby="self">
-      <SectionTitle id="self" action={<Button size="sm" variant="secondary" onClick={onAdd}><Plus className="size-3.5" /> Thêm kỹ năng</Button>}>Kỹ năng tự khai báo</SectionTitle>
+      <SectionTitle id="self"><span className="inline-flex min-h-8 items-center">Kỹ năng tự khai báo</span></SectionTitle>
       <div id="them-ky-nang" className="scroll-mt-24">
-        <SkillPicker exclude={mine.map((m) => m.skill.id)} onPick={(s) => apiSend("POST", "/api/me/skills", { skill_id: s.id }).then(onChanged).catch((e) => toast("bad", (e as Error).message))} />
+        <SkillPicker placeholder="Tìm kỹ năng để thêm…" exclude={mine.map((m) => m.skill.id)} onPick={(s) => apiSend("POST", "/api/me/skills", { skill_id: s.id }).then(onChanged).catch((e) => toast("bad", (e as Error).message))} />
       </div>
-      <ul className="mt-3 divide-y divide-line rounded-lg border border-line bg-surface">
-        {mine.length === 0 && <li className="px-3.5 py-3 text-sm text-ink-3">Chưa có kỹ năng tự khai báo. Tìm và chọn kỹ năng ở ô phía trên.</li>}
+      <ul className="mt-3 divide-y divide-line rounded-lg border border-line bg-surface empty:hidden">
         {mine.map((s) => (
-          <li key={s.skill.id} className="flex items-center gap-2 px-3.5 py-2">
-            <span className="min-w-0 flex-1 truncate text-sm">{s.skill.name_vi ?? s.skill.name}{s.hidden && <span className="ml-1.5 text-[12px] text-ink-3">(đang ẩn)</span>}</span>
+          <li key={s.skill.id} className="flex items-center gap-1 px-2.5 py-2 sm:gap-2 sm:px-3.5">
+            <span className="min-w-0 flex-1 break-words text-sm">{s.skill.name_vi ?? s.skill.name}{s.hidden && <span className="ml-1.5 text-[12px] text-ink-3">(đang ẩn)</span>}</span>
             <label htmlFor={`l${s.skill.id}`} className="sr-only">Mức độ tự đánh giá</label>
             <Select id={`l${s.skill.id}`} className="h-9 w-auto text-[13px]" value={s.self_level ?? "unspecified"} onChange={(e) => patch(s.skill.id, { self_level: e.target.value })}>
               <option value="unspecified">Mức độ…</option>
-              <option value="beginner">Mới bắt đầu</option>
-              <option value="intermediate">Đã làm dự án</option>
-              <option value="advanced">Thành thạo</option>
+              {Object.entries(SELF_LEVEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </Select>
             <button onClick={() => patch(s.skill.id, { hidden: !s.hidden })} className="grid size-9 place-items-center rounded-md text-ink-3 hover:bg-surface-2 hover:text-ink" aria-label={s.hidden ? "Hiện kỹ năng" : "Ẩn kỹ năng"}><EyeOff className="size-4" /></button>
             <button onClick={() => patch(s.skill.id, { rejected: true })} className="grid size-9 place-items-center rounded-md text-ink-3 hover:bg-surface-2 hover:text-bad" aria-label="Xóa kỹ năng"><Trash2 className="size-4" /></button>
@@ -338,12 +339,12 @@ function Projects({ projects, error, retry, editing, setEditing, onChanged }: { 
       <SectionTitle id="projects" action={<Button size="sm" variant="secondary" onClick={() => setEditing({ ...EMPTY })}><Plus className="size-3.5" /> Thêm dự án</Button>}>Dự án</SectionTitle>
       <ul className="divide-y divide-line rounded-lg border border-line bg-surface">
         {!projects && (error ? <li className="p-2"><LoadFailed error={error} retry={retry} /></li> : <li className="p-3.5"><Skeleton className="h-10" /></li>)}
-        {projects?.length === 0 && <li className="px-3.5 py-3 text-sm text-ink-3">Mô tả dự án đã làm (môn học, cuộc thi, CLB…) để CoNexus gợi ý kỹ năng có bằng chứng.</li>}
+        {projects?.length === 0 && <li className="px-3.5 py-3 text-sm text-ink-3">Thêm dự án để tìm kỹ năng từ công việc bạn đã làm.</li>}
         {projects?.map((p) => (
           <li key={p.id} className="flex items-start gap-2 px-3.5 py-2.5">
             <div className="min-w-0 flex-1 text-sm">
               <p className="font-medium break-words">{p.title}{p.source === "github" && <span className="ml-1.5 text-[12px] font-normal text-ink-3">GitHub</span>}</p>
-              {(p.user_role || p.description) && <p className="line-clamp-2 text-[13px] text-ink-3">{[p.user_role, p.description].filter(Boolean).join(" · ")}</p>}
+              {(p.user_role || p.description) && <p className="mt-0.5 line-clamp-2 break-words text-[13px] text-ink-3">{p.user_role || p.description}</p>}
             </div>
             {p.source === "manual" && (
               <>
@@ -471,14 +472,20 @@ function CvImport({ onChanged }: { onChanged: () => unknown }) {
   }
   return (
     <div className="space-y-3">
-        <p className="text-[13px] text-ink-3">Tải CV dạng PDF (tối đa 2 MB) hoặc dán nội dung. Tệp không được lưu lại; chỉ câu chứa kỹ năng được giữ làm bằng chứng để bạn xác nhận.</p>
-        <input ref={file} type="file" accept="application/pdf" className="sr-only" id="cv-file" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
-        <label htmlFor="cv-file" className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-md border border-line-strong bg-surface px-4 text-sm font-medium hover:bg-surface-2">
-          <FileUp className="size-4" /> Chọn tệp PDF
-        </label>
-        <Textarea rows={4} placeholder="Hoặc dán nội dung CV / portfolio" aria-label="Nội dung CV" value={text} onChange={(e) => setText(e.target.value)} maxLength={30000} />
-        <Button size="sm" variant="secondary" loading={busy} disabled={text.trim().length < 20} onClick={submitText}>Tìm kỹ năng</Button>
-        {fields.length > 0 && <ProfileSuggestions key={fields.map((f) => f.field).join()} items={fields} onDone={() => setFields([])} />}
+      <div className="flex items-center gap-1 text-[13px] text-ink-2">
+        <p>PDF tối đa 2 MB. Tệp không được lưu. Các câu chứa kỹ năng được giữ lại để bạn xác nhận.</p>
+        <SkillInfo label="Quyền riêng tư khi nhập CV">
+          <p>CoNexus cũng có thể đề xuất trường, ngành và năm học. Bạn chọn thông tin muốn áp dụng vào hồ sơ.</p>
+          <Link className="link mt-2 inline-block" href="/privacy">Chính sách bảo mật</Link>
+        </SkillInfo>
+      </div>
+      <input ref={file} type="file" disabled={busy} accept="application/pdf" className="peer sr-only" id="cv-file" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
+      <label htmlFor="cv-file" className="peer-focus-visible:outline-2 peer-focus-visible:outline-brand inline-flex h-10 cursor-pointer items-center gap-2 rounded-md border border-line-strong bg-surface px-4 text-sm font-medium hover:bg-surface-2">
+        <FileUp className="size-4" /> Chọn tệp PDF
+      </label>
+      <Textarea rows={4} placeholder="Hoặc dán nội dung CV / portfolio" aria-label="Nội dung CV" value={text} onChange={(e) => setText(e.target.value)} maxLength={30000} />
+      <Button size="sm" variant="secondary" loading={busy} disabled={text.trim().length < 20} onClick={submitText}>Tìm kỹ năng</Button>
+      {fields.length > 0 && <ProfileSuggestions key={fields.map((f) => f.field).join()} items={fields} onDone={() => setFields([])} />}
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { useToast } from "@/components/toast";
 import { Badge, Button, Checkbox, Input, Note, Spinner } from "@/components/ui";
 import { apiSend } from "@/lib/api";
 import { timeAgo } from "@/lib/format";
+import { SkillInfo } from "./info";
 
 type Status = { connected: boolean; login?: string; verified?: boolean; verification_code?: string | null; oauth_available: boolean; last_synced_at?: string | null };
 type Repo = { id: string; full_name: string; description: string | null; url: string; is_fork: boolean; is_archived: boolean; is_template: boolean; selected: boolean; analysis_status: string; analysis_error: string | null; analyzed_at: string | null; summary: { evidence_items?: number; attribution?: { commit_share?: number }; manifests?: string[] } };
@@ -35,6 +36,17 @@ function useOAuthResult() {
     window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
   }, []);
   return [result, () => setResult(null)] as const;
+}
+
+function RepositoryPrivacy() {
+  return (
+    <div className="flex items-center gap-1 text-[13px] text-ink-2">
+      <p>CoNexus chỉ phân tích kho mã công khai bạn chọn.</p>
+      <SkillInfo label="Cách phân tích GitHub">
+        CoNexus đọc thư viện, cấu hình, câu lệnh import và tỷ lệ commit của bạn. Hệ thống không chạy mã, đọc tệp bí mật hay gửi mã nguồn cho bên thứ ba.
+      </SkillInfo>
+    </div>
+  );
 }
 
 export function GitHubPanel({ onChanged }: { onChanged: () => void }) {
@@ -80,10 +92,7 @@ export function GitHubPanel({ onChanged }: { onChanged: () => void }) {
     return (
       <div className="space-y-3">
         {notice}
-        <p className="text-sm text-ink-2">
-          Không bắt buộc. CoNexus chỉ đọc repository công khai bạn chọn, phân tích tĩnh (thư viện, cấu hình, câu lệnh import, tỷ lệ commit của bạn),
-          không chạy mã, không đọc file bí mật và không gửi mã nguồn cho bên thứ ba.
-        </p>
+        <RepositoryPrivacy />
         <div className="flex flex-col gap-2 sm:flex-row">
           <label htmlFor="gh-login" className="sr-only">Tên tài khoản GitHub</label>
           <Input id="gh-login" placeholder="Tên tài khoản GitHub" value={login} onChange={(e) => setLogin(e.target.value.trim())} />
@@ -131,6 +140,7 @@ export function GitHubPanel({ onChanged }: { onChanged: () => void }) {
           }}>Ngắt kết nối</Button>
         </div>
       </div>
+      <RepositoryPrivacy />
       {repos && repos.repos.length === 0 && <p className="text-sm text-ink-3">Bấm “Tải danh sách repo” để chọn repository muốn phân tích.</p>}
       {repos && repos.repos.length > 0 && (
         <ul className="max-h-[420px] divide-y divide-line overflow-auto rounded-md border border-line">
@@ -145,7 +155,7 @@ export function GitHubPanel({ onChanged }: { onChanged: () => void }) {
               </div>
               <div className="min-w-0 flex-1 text-sm">
                 <p className="flex flex-wrap items-center gap-1.5">
-                  <a href={r.url} className="font-medium hover:underline" target="_blank" rel="noopener noreferrer">{r.full_name.split("/")[1]}</a>
+                  <a href={r.url} className="min-w-0 break-words font-medium hover:underline" target="_blank" rel="noopener noreferrer">{r.full_name.split("/")[1]}</a>
                   {r.is_fork && <Badge><GitFork className="size-3" /> fork</Badge>}
                   {r.is_archived && <Badge>lưu trữ</Badge>}
                   {r.is_template && <Badge>template</Badge>}

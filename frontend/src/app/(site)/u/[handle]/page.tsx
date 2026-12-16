@@ -96,7 +96,7 @@ export default function PublicProfilePage() {
 
       <section className="mt-10" aria-labelledby="g">
         <SectionTitle id="g">Năng lực và bằng chứng</SectionTitle>
-        {graph ? (graph.skills.length ? <SkillGraphView graph={graph} handle={p.handle} /> : <p className="text-sm text-ink-3">Chưa có kỹ năng công khai.</p>) : <Skeleton className="h-[520px]" />}
+        {graph ? (graph.skills.length ? <SkillGraphView graph={graph} projects={p.projects} handle={p.handle} /> : <p className="text-sm text-ink-3">Chưa có kỹ năng công khai.</p>) : <Skeleton className="h-[520px]" />}
       </section>
 
       {p.projects.length > 0 && (

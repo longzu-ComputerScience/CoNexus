@@ -76,15 +76,73 @@ test("the skills page starts an empty profile from its skills section and folds 
 test("the skill graph opens a skill's evidence by click or keyboard and leaves the wheel to the page", async ({ page }) => {
   await login(page, "minhanh@example.com");
   await page.goto("/me/skills");
-  const node = page.locator(".react-flow__node-skill", { hasText: "Python" });
+  const figure = page.getByRole("figure", { name: /Đồ thị kỹ năng/ });
+  const panel = page.locator("aside").filter({ has: page.getByRole("button", { name: "Bỏ chọn" }) });
+  const node = figure.locator(".react-flow__node-skill", { hasText: "Python" });
+  const project = figure.locator(".react-flow__node-project").first();
+  await expect(project).toHaveCSS("opacity", "1");
+  const fast = figure.locator(".react-flow__node-skill", { hasText: "FastAPI" });
+  await fast.click();
+  await expect(fast).toHaveAttribute("aria-pressed", "true");
+  await expect(project).toHaveCSS("opacity", "1");
+  await expect(node).toHaveCSS("opacity", "0.35");
+  await expect(panel).toContainText("Mới bắt đầu");
+  await expect(panel).toContainText("Phân loại rác");
+  await expect(panel.getByText(/Huấn luyện mô hình/)).toBeHidden();
+  await panel.getByText("Xem đoạn trích").click();
+  await expect(panel.getByText(/Huấn luyện mô hình/)).toBeVisible();
+  await project.click();
+  await expect(panel).toContainText("Phụ trách mô hình học máy");
+  await expect(panel.getByText(/Huấn luyện mô hình/)).toBeVisible();
+  await expect(panel).toContainText("FastAPI");
+  await expect(panel).not.toContainText("Tự đánh giá");
+  await figure.locator(".react-flow__node-skill_group").first().click();
+  await expect(panel).toContainText("Kỹ năng liên quan");
+  await figure.locator(".react-flow__node-student").click();
+  await expect(panel).toContainText("Hồ sơ");
+  await panel.getByRole("button", { name: "Bỏ chọn" }).click();
+  await expect(node).toHaveCSS("opacity", "1");
   await node.focus();
   await page.keyboard.press("Enter");
   await expect(page.locator("aside").getByRole("heading", { name: "Python", level: 3 })).toBeVisible();
-  const box = (await page.getByRole("figure", { name: /Đồ thị kỹ năng/ }).boundingBox())!;
+  await expect(panel).toContainText("Thành thạo");
+  await expect(panel).not.toContainText("Tự khai báo");
+  const box = (await figure.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   const before = await page.evaluate(() => window.scrollY);
   await page.mouse.wheel(0, 300);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before);
+});
+
+test("only missing profile fields change the banner action, and optional sources explain privacy on demand", async ({ page }) => {
+  await apiLogin(page.request, "minhanh@example.com");
+  let missing = true;
+  await page.route("**/api/me/profile/suggestions", (route) => route.fulfill({ json: {
+    proposals: [{ field: "desired_roles", suggested: ["pitch"], display: "Thuyết trình", kind: "inferred", evidence: ["CV"] }],
+    pending_skill_suggestions: 0,
+    missing: missing ? [{ field: "skills", label: "Kỹ năng", href: "/me/skills" }] : [],
+  } }));
+  await page.goto("/me/skills");
+  const complete = page.getByRole("button", { name: "Hoàn thiện hồ sơ" });
+  await complete.click();
+  await page.locator("#hoan-thien").getByRole("button", { name: "Kỹ năng" }).click();
+  await expect(page.getByRole("combobox", { name: "Tìm kỹ năng" })).toBeFocused();
+  await expect(page.getByRole("link", { name: /Hồ sơ công khai của/ })).toHaveAttribute("href", /^\/u\//);
+  missing = false;
+  await page.reload();
+  await expect(page.getByRole("link", { name: "Xem hồ sơ", exact: true })).toBeVisible();
+  await expect(complete).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Chỉnh sửa hồ sơ" })).toHaveAttribute("href", "/settings");
+  await page.getByRole("button", { name: "1 đề xuất cho hồ sơ" }).click();
+  await expect(page.getByRole("button", { name: "Thêm vào hồ sơ" })).toBeVisible();
+  for (const [id, label] of [["github", "Cách phân tích GitHub"], ["cv", "Quyền riêng tư khi nhập CV"]]) {
+    await page.locator(`#${id}-title button`).click();
+    const info = page.getByRole("button", { name: label });
+    await info.press("Enter");
+    await expect(page.getByRole("dialog", { name: label })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(info).toBeFocused();
+  }
 });
 
 test("team owner composes a team, invites, and the invitee accepts", async ({ page, request, browser, playwright }) => {

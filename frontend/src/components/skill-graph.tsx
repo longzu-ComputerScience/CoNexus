@@ -9,6 +9,7 @@ import useSWR from "swr";
 
 import { DOMAIN_LABEL, SOURCE_LABEL, STRENGTH_TO_SUPPORT, SUPPORT_LABEL } from "@/lib/format";
 import type { Evidence, GraphNode, SkillGraph as Graph, SkillSummary } from "@/lib/types";
+import { SkillInfo } from "./skills/info";
 import { buttonClass } from "./button-class";
 import { initialCanvasHeight } from "./skill-graph-layout";
 
@@ -43,7 +44,7 @@ export function reveal(el: Element | null) {
 function CanvasPlaceholder({ graph }: { graph: Graph }) {
   const height = useMemo(() => initialCanvasHeight(graph), [graph]);
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
       <div className="skeleton rounded-lg" style={{ height }} aria-hidden />
       <aside className="rounded-lg border border-line bg-surface p-4"><GraphHint /></aside>
     </div>
@@ -52,13 +53,9 @@ function CanvasPlaceholder({ graph }: { graph: Graph }) {
 
 export function GraphHint({ touch }: { touch?: boolean }) {
   return (
-    <div className="text-sm text-ink-2">
-      <p className="font-medium text-ink">{touch ? "Chạm vào một kỹ năng để xem bằng chứng" : "Chọn một kỹ năng để xem bằng chứng"}</p>
-      <p className="mt-1.5 text-[13px] text-ink-3">
-        Thẻ tròn là hồ sơ, thẻ xám có ô thư mục và nhãn “Dự án” là dự án, thẻ có vạch màu là kỹ năng. Đường liền: dự án có sử dụng kỹ
-        năng. Đường chấm: kỹ năng tự khai báo. Màu của kỹ năng thể hiện mức bằng chứng, không phải mức độ thành thạo.
-      </p>
-    </div>
+    <p className="text-sm leading-relaxed text-ink-2">
+      {touch ? "Chạm" : "Chọn"} vào kỹ năng hoặc dự án để xem chi tiết.
+    </p>
   );
 }
 
@@ -66,14 +63,22 @@ export const EV_VAR: Record<string, string> = {
   self_reported: "var(--skill-ev-1)", mentioned: "var(--skill-ev-2)", in_project: "var(--skill-ev-3)", used: "var(--skill-ev-4)", demonstrated: "var(--skill-ev-5)",
 };
 
-export function SkillGraphView({ graph, evidence, handle }: { graph: Graph; evidence?: Record<number, Evidence[]>; handle?: string }) {
+type ProjectSummary = { id: string; description: string | null };
+
+export function SkillGraphView({ graph: raw, projects, evidence, handle }: { graph: Graph; projects?: ProjectSummary[]; evidence?: Record<number, Evidence[]>; handle?: string }) {
+  // Descriptions already came with this profile. Preserve the public/private boundary of both reads.
+  const graph = useMemo(() => {
+    if (!projects) return raw;
+    const descriptions = new Map(projects.map((p) => [`p:${p.id}`, p.description]));
+    return { ...raw, nodes: raw.nodes.map((n) => n.type === "project" ? { ...n, description: descriptions.get(n.id) } : n) };
+  }, [raw, projects]);
   const phone = useMedia(PHONE);
   const [choice, setChoice] = useState<"graph" | "list">("graph");
   const view = phone ? "list" : choice;
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <Legend />
+        <Legend compact={phone || view === "list"} />
         {phone ? (
           <GraphSheet graph={graph} evidence={evidence} handle={handle} />
         ) : (
@@ -92,7 +97,7 @@ export function SkillGraphView({ graph, evidence, handle }: { graph: Graph; evid
           <GraphCanvas graph={graph} evidence={evidence} handle={handle} />
         </Suspense>
       ) : (
-        <SkillTable skills={graph.skills} evidence={evidence} handle={handle} />
+        <SkillTable graph={graph} evidence={evidence} handle={handle} />
       )}
     </div>
   );
@@ -126,84 +131,102 @@ function GraphSheet({ graph, evidence, handle }: { graph: Graph; evidence?: Reco
   );
 }
 
-export function Legend() {
+function Legend({ compact = false }: { compact?: boolean }) {
+  const key = (
+    <ul className="flex flex-wrap gap-x-3 gap-y-1.5 text-xs" aria-label="Mức bằng chứng, từ thấp đến cao">
+      {Object.entries(SUPPORT_LABEL).map(([k, v]) => (
+        <li key={k} className="inline-flex items-center gap-1.5 text-ink-2">
+          <span aria-hidden className="size-2.5 rounded-full" style={{ background: EV_VAR[k] }} />{v}
+        </li>
+      ))}
+    </ul>
+  );
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12px]">
-      <span className="text-ink-3">Mức bằng chứng:</span>
-      <ul className="contents" aria-label="Mức bằng chứng, từ thấp đến cao">
-        {Object.entries(SUPPORT_LABEL).map(([k, v]) => (
-          <li key={k} className="inline-flex items-center gap-1.5 text-ink-2">
-            <span aria-hidden className="size-3 rounded-[3px]" style={{ background: EV_VAR[k] }} />{v}
-          </li>
-        ))}
-      </ul>
+    <div className="flex items-center text-[13px] text-ink-2">
+      {compact ? "Mức bằng chứng" : key}
+      <SkillInfo label="Cách đọc bằng chứng">
+        <p>Màu càng đậm, bằng chứng cho kỹ năng càng rõ. Mức tự đánh giá do người dùng chọn riêng.</p>
+        {compact && <div className="mt-3">{key}</div>}
+        <p className="mt-2">Đường liền nối dự án với hồ sơ và kỹ năng. Đường chấm nối kỹ năng tự khai báo với hồ sơ hoặc nối các kỹ năng cùng nhóm.</p>
+      </SkillInfo>
     </div>
   );
 }
 
-function useEvidence(skillId: number | null, evidence?: Record<number, Evidence[]>, handle?: string) {
-  const local = skillId !== null && evidence ? evidence[skillId] : undefined;
-  const { data } = useSWR<{ evidence: Evidence[] }>(skillId !== null && !local && handle ? `/api/users/${handle}/skills/${skillId}/evidence` : null);
-  return local ?? data?.evidence;
-}
+export const SELF_LEVEL: Record<string, string> = { beginner: "Mới bắt đầu", intermediate: "Đã làm dự án", advanced: "Thành thạo" };
 
-/** Where a piece of evidence came from, then its level when that says something more, then whether it awaits a
- * decision ("Tự khai báo" is both a source and a level: it is written once). */
-function evidenceMeta(e: Evidence) {
-  const source = SOURCE_LABEL[e.source_type] ?? e.source_type;
-  const level = SUPPORT_LABEL[STRENGTH_TO_SUPPORT[e.strength]];
-  return { source, meta: [level !== source && level, e.status === "suggested" && "chưa xác nhận"].filter(Boolean).join(" · ") };
+function EvidenceList({ skill, graph, evidence, handle }: { skill: SkillSummary; graph: Graph; evidence?: Record<number, Evidence[]>; handle?: string }) {
+  const id = skill.skill.id;
+  const local = evidence?.[id];
+  const { data, error, mutate } = useSWR<{ evidence: Evidence[] }>(!local && handle ? `/api/users/${handle}/skills/${id}/evidence` : null);
+  const items = local ?? data?.evidence;
+  const level = skill.self_level && SELF_LEVEL[skill.self_level];
+  // A self-report supplies the rating, never independent corroboration of it.
+  const sources = items?.filter((e) => e.source_type !== "self_reported" && e.status !== "rejected");
+  const projects = new Map(graph.nodes.filter((n) => n.type === "project").map((n) => [n.id.slice(2), n.label]));
+  return (
+    <div className="mt-2 space-y-3 text-sm [overflow-wrap:anywhere]">
+      {level && <p className="text-ink-2">Tự đánh giá · <span className="font-medium text-ink">{level}</span></p>}
+      {error ? (
+        <button className="link" onClick={() => mutate()}>Tải lại minh chứng</button>
+      ) : !items ? (
+        <p className="text-ink-3">{handle ? "Đang tải minh chứng…" : "Chưa tải được minh chứng."}</p>
+      ) : sources?.length ? (
+        <ul className="divide-y divide-line border-t border-line">
+          {sources.map((e) => {
+            const project = e.project_id && projects.get(e.project_id);
+            const source = SOURCE_LABEL[e.source_type] ?? e.source_type;
+            const support = SUPPORT_LABEL[STRENGTH_TO_SUPPORT[e.strength]];
+            const pending = e.status === "suggested" ? "Chờ xác nhận" : e.status === "hidden" ? "Đang ẩn" : "";
+            const share = e.detail?.commit_share;
+            return (
+              <li key={e.id} className="py-3 last:pb-0">
+                <p className="font-medium">{project || source}</p>
+                <p className="mt-0.5 text-[13px] text-ink-2">
+                  {[project && source, support !== source && support, pending].filter(Boolean).join(" · ")}
+                </p>
+                {typeof share === "number" && <p className="mt-1 text-[13px]">Tỷ lệ đóng góp theo số commit · {Math.round(share * 100)}%</p>}
+                {e.excerpt && (
+                  <details className="mt-1.5 text-[13px]">
+                    <summary className="cursor-pointer py-1 text-brand-ink">Xem đoạn trích</summary>
+                    <p className="mt-1 whitespace-pre-wrap border-l-2 border-line pl-3 leading-relaxed text-ink-2">{e.excerpt}</p>
+                  </details>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      ) : !level && <p className="text-ink-2">{skill.support === "self_reported" ? "Chưa tự đánh giá" : "Chưa có minh chứng hiển thị."}</p>}
+    </div>
+  );
 }
-
-const SELF_LEVEL: Record<string, string> = { beginner: "mới bắt đầu", intermediate: "đã làm dự án", advanced: "thành thạo" };
 
 export function Detail({ node, graph, evidence, handle, onClose }: { node: GraphNode; graph: Graph; evidence?: Record<number, Evidence[]>; handle?: string; onClose: () => void }) {
-  const skillId = node.type === "skill" ? Number(node.id.slice(2)) : null;
-  const items = useEvidence(skillId, evidence, handle);
-  const projects = Object.fromEntries(graph.nodes.filter((n) => n.type === "project").map((p) => [p.id.slice(2), p]));
+  const skill = node.type === "skill" && graph.skills.find((s) => `s:${s.skill.id}` === node.id);
+  const group = node.type === "skill_group";
+  const connected = new Set(graph.edges.filter((e) => (group ? e.target : e.source) === node.id).map((e) => group ? e.source : e.target));
+  const related = graph.nodes.filter((n) => n.type === "skill" && connected.has(n.id));
   return (
-    <div>
+    <div className="[overflow-wrap:anywhere]">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-[12px] uppercase tracking-wide text-ink-3">{node.type === "skill" ? "Kỹ năng" : node.type === "project" ? "Dự án" : node.type === "skill_group" ? "Nhóm kỹ năng" : "Hồ sơ"}</p>
           <h3 className="text-[16px] font-semibold break-words">{node.label_vi ?? node.label}</h3>
         </div>
-        <button onClick={onClose} className="-mr-1.5 -mt-1 grid size-9 shrink-0 place-items-center rounded-md text-ink-3 hover:bg-surface-2 hover:text-ink" aria-label="Bỏ chọn"><X className="size-4" /></button>
+        <button type="button" onClick={onClose} className="-mr-1.5 -mt-1 grid size-9 shrink-0 place-items-center rounded-md text-ink-3 hover:bg-surface-2 hover:text-ink" aria-label="Bỏ chọn"><X className="size-4" /></button>
       </div>
-      {node.type === "skill" && (
-        <>
-          <p className="mt-2 inline-flex items-center gap-1.5 text-[13px]">
-            <span aria-hidden className="size-3 rounded-[3px]" style={{ background: EV_VAR[node.support ?? "self_reported"] }} />
-            {SUPPORT_LABEL[node.support ?? "self_reported"]}{node.self_level && node.self_level !== "unspecified" ? ` · tự đánh giá: ${SELF_LEVEL[node.self_level] ?? node.self_level}` : ""}
-          </p>
-          <ul className="mt-3 space-y-3">
-            {(items ?? []).map((e) => {
-              const { source, meta } = evidenceMeta(e);
-              return (
-                <li key={e.id} className="border-t border-line pt-2.5 text-[13px]">
-                  <p className="font-medium text-ink">{source}</p>
-                  {meta && <p className="text-ink-3">{meta}</p>}
-                  {e.project_id && projects[e.project_id] && <p className="text-ink-2">Dự án: {projects[e.project_id].label}</p>}
-                  {e.excerpt && <p className="mt-1 break-words rounded-sm bg-surface-2 px-2 py-1 font-mono text-[12px] text-ink-2">{e.excerpt}</p>}
-                  {typeof e.detail?.commit_share === "number" && (
-                    <p className="mt-1 text-ink-3">Bạn là tác giả của {Math.round((e.detail.commit_share as number) * 100)}% commit ({String(e.detail.your_commits)}/{String(e.detail.total_commits)}).</p>
-                  )}
-                </li>
-              );
-            })}
-            {items && items.length === 0 && <li className="text-[13px] text-ink-3">Chưa có bằng chứng hiển thị công khai.</li>}
-          </ul>
-        </>
-      )}
+      {skill && <EvidenceList skill={skill} graph={graph} evidence={evidence} handle={handle} />}
       {node.type === "project" && (
-        <div className="mt-2 text-[13px]">
-          {node.url && <a href={node.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-brand-ink hover:underline">Mở dự án <ArrowUpRight className="size-3" /></a>}
-          <p className="mt-2 text-ink-3">Kỹ năng liên quan:</p>
-          <ul className="mt-1 flex flex-wrap gap-1.5">
-            {graph.edges.filter((e) => e.source === node.id).map((e) => graph.nodes.find((n) => n.id === e.target)).filter(Boolean).map((s) => (
-              <li key={s!.id} className="rounded-sm bg-surface-2 px-1.5 py-0.5">{s!.label_vi ?? s!.label}</li>
-            ))}
-          </ul>
+        <div className="mt-2 space-y-3 text-sm">
+          {node.role && <p className="font-medium text-brand-ink">{node.role}</p>}
+          {node.description && <p className="whitespace-pre-wrap leading-relaxed text-ink-2">{node.description}</p>}
+          {node.url && <a href={node.url} target="_blank" rel="noopener noreferrer" className="link inline-flex items-center gap-1">Mở dự án <ArrowUpRight className="size-4" /></a>}
+        </div>
+      )}
+      {(node.type === "project" || node.type === "skill_group") && related.length > 0 && (
+        <div className="mt-4 border-t border-line pt-3 text-sm">
+          <p className="font-medium">Kỹ năng liên quan</p>
+          <p className="mt-1 leading-relaxed text-ink-2">{related.map((n) => n.label_vi ?? n.label).join(" · ")}</p>
         </div>
       )}
       {node.type === "student" && <p className="mt-2 text-[13px] text-ink-2">{graph.skills.length} kỹ năng · {graph.nodes.filter((n) => n.type === "project").length} dự án.</p>}
@@ -211,7 +234,8 @@ export function Detail({ node, graph, evidence, handle, onClose }: { node: Graph
   );
 }
 
-export function SkillTable({ skills, evidence, handle }: { skills: SkillSummary[]; evidence?: Record<number, Evidence[]>; handle?: string }) {
+function SkillTable({ graph, evidence, handle }: { graph: Graph; evidence?: Record<number, Evidence[]>; handle?: string }) {
+  const skills = graph.skills;
   const [open, setOpen] = useState<number | null>(null);
   const rows = useRef(new Map<number, HTMLLIElement>());
   const byDomain = useMemo(() => {
@@ -237,35 +261,16 @@ export function SkillTable({ skills, evidence, handle }: { skills: SkillSummary[
                 <button onClick={() => toggle(s.skill.id)} aria-expanded={open === s.skill.id} className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left">
                   <span aria-hidden className="h-6 w-2 shrink-0 rounded-full" style={{ background: EV_VAR[s.support] }} />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium">{s.skill.name_vi ?? s.skill.name}</span>
-                    <span className="block text-[12px] text-ink-2">{SUPPORT_LABEL[s.support]}<span className="text-ink-3"> · {s.evidence_count} bằng chứng{s.project_count ? ` · ${s.project_count} dự án` : ""}</span></span>
+                    <span className="block break-words text-sm font-medium">{s.skill.name_vi ?? s.skill.name}</span>
+                    <span className="block text-[12px] text-ink-2">{SUPPORT_LABEL[s.support]}{s.project_count > 0 && ` · ${s.project_count} dự án`}</span>
                   </span>
                 </button>
-                {open === s.skill.id && <EvidenceList skillId={s.skill.id} evidence={evidence} handle={handle} />}
+                {open === s.skill.id && <div className="px-4 pb-4"><EvidenceList skill={s} graph={graph} evidence={evidence} handle={handle} /></div>}
               </li>
             ))}
           </ul>
         </section>
       ))}
     </div>
-  );
-}
-
-function EvidenceList({ skillId, evidence, handle }: { skillId: number; evidence?: Record<number, Evidence[]>; handle?: string }) {
-  const items = useEvidence(skillId, evidence, handle);
-  return (
-    <ul className="space-y-2 border-t border-line bg-surface-2/50 px-3.5 py-2.5 text-[13px]">
-      {(items ?? []).map((e) => {
-        const { source, meta } = evidenceMeta(e);
-        return (
-          <li key={e.id}>
-            <span className="font-medium">{source}</span>
-            {meta && <span className="text-ink-3"> · {meta}</span>}
-            {e.excerpt && <span className="block break-words font-mono text-[12px] text-ink-2">{e.excerpt}</span>}
-          </li>
-        );
-      })}
-      {!items && <li className="text-ink-3">Đang tải…</li>}
-    </ul>
   );
 }
