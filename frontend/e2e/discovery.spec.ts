@@ -11,7 +11,9 @@ test("anonymous visitor searches competitions and inspects provenance", async ({
   await expect(page).toHaveURL(/q=/);
   await expect(page.getByText("Đã hiểu:")).toBeVisible();
 
-  const first = page.locator("article h3 a").first();
+  // The team-size fixtures have no public source documents and can rank first after a pin test.
+  // Exercise the same search and disclosure on a catalog entry with real provenance.
+  const first = page.locator('article h3 a:not([href^="/competitions/e2e-"])').first();
   await expect(first).toBeVisible();
   await first.click();
   await page.waitForURL(/\/competitions\//);
