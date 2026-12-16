@@ -18,6 +18,8 @@ export function Dialog({
   footer,
   wide,
   scrollBody,
+  drawer,
+  fallbackFocus,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -32,6 +34,10 @@ export function Dialog({
    * in browsers that resize the viewport for it).
    */
   scrollBody?: boolean;
+  /** Side panel on desktop, bottom sheet on phones. Both keep the actions visible. */
+  drawer?: boolean;
+  /** When acting on an item removes the button that opened this dialog. */
+  fallbackFocus?: string;
 }) {
   // Radix sends focus back to a Dialog.Trigger on close; these dialogs are opened from ordinary buttons (and often
   // unmounted on close), so without this the keyboard lands on the page body. Return it to whatever opened the dialog.
@@ -41,14 +47,14 @@ export function Dialog({
       opener.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
     },
     onCloseAutoFocus: (e: Event) => {
-      const el = opener.current;
+      const el = opener.current?.isConnected ? opener.current : fallbackFocus ? document.getElementById(fallbackFocus) : null;
       if (el?.isConnected) {
         e.preventDefault();
         el.focus({ preventScroll: true });
       }
     },
   };
-  if (scrollBody) {
+  if (scrollBody || drawer) {
     return (
       <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
         <DialogPrimitive.Portal>
@@ -56,15 +62,16 @@ export function Dialog({
           <DialogPrimitive.Content
             {...focusProps}
             className={clsx(
-              "fixed left-1/2 top-1/2 z-50 flex max-h-[min(88vh,calc(100dvh-24px))] w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 flex-col",
-              "rounded-lg border border-line bg-surface shadow-pop animate-in",
-              wide ? "max-w-2xl" : "max-w-md",
+              "fixed z-50 flex flex-col border border-line bg-surface shadow-pop animate-in",
+              drawer
+                ? "inset-x-0 bottom-0 max-h-[90dvh] rounded-t-xl pb-[env(safe-area-inset-bottom)] sm:inset-y-0 sm:left-auto sm:max-h-none sm:w-[28rem] sm:rounded-none"
+                : ["left-1/2 top-1/2 max-h-[min(88vh,calc(100dvh-24px))] w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 rounded-lg", wide ? "max-w-2xl" : "max-w-md"],
             )}
           >
             <div className="shrink-0 px-5 pt-5">
               <div className="flex items-start justify-between gap-4">
                 <DialogPrimitive.Title className="text-[17px] font-semibold text-ink">{title}</DialogPrimitive.Title>
-                <DialogPrimitive.Close className="-mr-1 -mt-1 rounded-md p-1.5 text-ink-3 hover:bg-surface-2 hover:text-ink" aria-label="Đóng">
+                <DialogPrimitive.Close className="-mr-2 -mt-2 grid size-10 shrink-0 place-items-center rounded-md text-ink-3 hover:bg-surface-2 hover:text-ink" aria-label="Đóng">
                   <X className="size-4" />
                 </DialogPrimitive.Close>
               </div>

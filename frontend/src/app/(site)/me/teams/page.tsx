@@ -1,18 +1,22 @@
 "use client";
 
-import { ChevronDown, Crown, MessageSquare, UserPlus } from "lucide-react";
+import { ChevronRight, Crown, MessageSquare, UserPlus } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import useSWR from "swr";
 
 import { StatusLabel } from "@/components/competition-card";
 import { LoadFailed } from "@/components/load-failed";
+import { POOL_STATUSES } from "@/components/hub/interest-dialog";
+import { TeamRows, type TeamItem } from "@/components/hub/team-rows";
+import { Dialog } from "@/components/overlay";
 import { RequireLogin } from "@/components/require-login";
 import { ApplicationActions } from "@/components/team/application-actions";
 import { Badge, Button, ButtonLink, EmptyState, Skeleton } from "@/components/ui";
+import { ApiError } from "@/lib/api";
 import { formatDeadline, timeAgo } from "@/lib/format";
 import { individualOnly, teammatesHref } from "@/lib/registration";
-import type { ApplicationView, CompetitionCard } from "@/lib/types";
+import type { ApplicationView, CompetitionCard, Profile, SkillSummary, TeamView } from "@/lib/types";
 
 type MyTeam = {
   id: string;
@@ -28,7 +32,7 @@ type MyTeam = {
   competition: CompetitionCard;
 };
 type Apps = { invitations: ApplicationView[]; requests: ApplicationView[]; to_review: ApplicationView[] };
-type Interests = { items: (CompetitionCard & { interest: { status: string } })[] };
+type Interests = { items: (CompetitionCard & { interest: { status: string; visible_in_pool: boolean } })[] };
 
 const PAST = new Set(["ended", "cancelled"]);
 const SHOWN = 2; // the latest answers per group; the rest are one link away, on the matching tab of /me/invitations
@@ -53,7 +57,7 @@ function MyTeams() {
   const sent = (apps.data?.requests ?? []).filter((a) => a.status === "pending");
   const inTeam = new Set(list.map((t) => t.competition.slug));
   const seeking = (interests.data?.items ?? []).filter(
-    (i) => ["seeking_team", "open_to_invites"].includes(i.interest.status) && !inTeam.has(i.slug) && !PAST.has(i.status),
+    (i) => POOL_STATUSES.includes(i.interest.status) && !inTeam.has(i.slug) && !PAST.has(i.status),
   );
   const refresh = () => Promise.all([teams.mutate(), apps.mutate(), interests.mutate()]);
   const settled = teams.data && apps.data && interests.data;
@@ -72,7 +76,7 @@ function MyTeams() {
   return (
     <div className="mx-auto max-w-4xl px-4 pb-16 pt-8 sm:px-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="text-[26px] font-semibold tracking-tight">Đội của tôi</h1>
+        <h1 id="teams-heading" tabIndex={-1} className="text-[26px] font-semibold tracking-tight">Đội của tôi</h1>
         <Link href="/me/invitations" className="link text-sm">Lời mời và kết nối</Link>
       </div>
 
@@ -93,19 +97,14 @@ function MyTeams() {
                 {invites.length > 0 && (
                   <AnswerGroup id="todo-invites" title="Lời mời vào đội" total={invites.length} all={{ href: "/me/invitations?tab=invites", label: "lời mời" }}>
                     {invites.slice(0, SHOWN).map((a) => (
-                      <Pending key={a.id} app={a} kind="invite" onDone={refresh}>
-                        <Link href={`/teams/${a.team.id}`} className={NAME}>{a.team.name}</Link> mời bạn vào đội
-                      </Pending>
+                      <Pending key={a.id} app={a} kind="invite" onDone={refresh} />
                     ))}
                   </AnswerGroup>
                 )}
                 {review.length > 0 && (
                   <AnswerGroup id="todo-review" title="Xin vào đội của bạn" total={review.length} all={{ href: "/me/invitations?tab=review", label: "yêu cầu" }}>
                     {review.slice(0, SHOWN).map((a) => (
-                      <Pending key={a.id} app={a} kind="review" onDone={refresh}>
-                        <Link href={`/u/${a.user.handle}`} className={NAME}>{a.user.display_name}</Link> xin vào{" "}
-                        <Link href={`/teams/${a.team.id}?tab=applications`} className={NAME}>{a.team.name}</Link>
-                      </Pending>
+                      <Pending key={a.id} app={a} kind="review" onDone={refresh} />
                     ))}
                   </AnswerGroup>
                 )}
@@ -215,46 +214,76 @@ function RoleBadge({ role }: { role: string | null }) {
   );
 }
 
-// "Xem chi tiết" / "Thu gọn", the same on every screen: teal words and an arrow under the row's text, no box. The tap
-// area is 40 px tall and reaches 8 px left of the words (into the row's padding), so the words line up with the text
-// above; it also reaches 8 px into the padding below, which keeps the folded row short.
-const TOGGLE =
-  "-mb-2 -ml-2 flex h-10 w-fit select-none items-center gap-1 whitespace-nowrap rounded-md px-2 " +
-  "text-[13px] font-medium text-brand-ink underline-offset-2 hover:underline";
+const TRIGGER = "flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-2 focus-visible:-outline-offset-2";
 
-/**
- * A row that says who and which team and when, folded by default. "Xem chi tiết" unfolds it in place with the
- * competition, the role, the whole message and the answers; nothing is sent before one of those is pressed.
- */
-function Pending({ app, kind, onDone, children }: { app: ApplicationView; kind: "invite" | "review"; onDone: () => unknown; children: React.ReactNode }) {
+function Pending({ app, kind, onDone }: { app: ApplicationView; kind: "invite" | "review"; onDone: () => Promise<unknown> }) {
   const [open, setOpen] = useState(false);
-  const id = useId();
+  const invite = kind === "invite";
   return (
-    <li className="px-4 py-3">
-      <p id={`${id}-what`} className="break-words text-sm">{children}</p>
-      <p className="mt-0.5 text-[13px] text-ink-3">{timeAgo(app.created_at)}</p>
-      <button
-        type="button"
-        className={TOGGLE}
-        aria-expanded={open}
-        aria-controls={`${id}-detail`}
-        aria-describedby={`${id}-what`}
-        onClick={() => setOpen((o) => !o)}
-      >
-        {open ? "Thu gọn" : "Xem chi tiết"}
-        <ChevronDown className={`size-4 transition-transform duration-(--motion-press) ${open ? "rotate-180" : ""}`} aria-hidden />
+    <li>
+      <button type="button" className={TRIGGER} onClick={() => setOpen(true)} aria-haspopup="dialog" aria-expanded={open}>
+        <span className="min-w-0 flex-1 break-words text-sm">
+          {!invite && <><strong className="font-semibold">{app.user.display_name}</strong> xin vào </>}
+          <strong className="font-semibold">{app.team.name}</strong>{invite && " mời bạn vào đội"}
+          <span className="mt-0.5 block text-[13px] text-ink-3">
+            {app.role && <>{app.role} · </>}<time dateTime={app.created_at}>{timeAgo(app.created_at)}</time>
+          </span>
+        </span>
+        <ChevronRight aria-hidden className="size-4 shrink-0 text-ink-3" />
       </button>
-      <div id={`${id}-detail`} hidden={!open} className="mt-3 space-y-3 border-t border-line pt-3 text-sm">
-        <p className="break-words font-medium text-ink">{app.team.competition.title}</p>
-        {app.role && (
-          <p className="text-ink-2">
-            Vai trò <Badge tone="brand" className="ml-1 align-[1px]">{app.role}</Badge>
-          </p>
-        )}
-        {app.message && <p className="whitespace-pre-line break-words text-ink-2">“{app.message}”</p>}
-        <ApplicationActions app={app} kind={kind} onDone={onDone} />
-      </div>
+      <Dialog drawer open={open} onOpenChange={setOpen} fallbackFocus="teams-heading"
+        title={invite ? "Lời mời vào đội" : "Yêu cầu vào đội"}
+        footer={<ApplicationActions app={app} kind={kind} onDone={async () => { await onDone(); setOpen(false); }} />}>
+        <div className="space-y-5 pb-5 text-sm [overflow-wrap:anywhere]">
+          <div>
+            <Link className="text-lg font-semibold hover:underline" href={`/teams/${app.team.id}${invite ? "" : "?tab=applications"}`}>{app.team.name}</Link>
+            <p className="mt-1 text-ink-2">{app.team.competition.title}</p>
+            {app.role && <p className="mt-2 font-medium text-brand-ink">{app.role}</p>}
+          </div>
+          {open && <DecisionContext app={app} invite={invite} />}
+          {app.message && <blockquote className="whitespace-pre-wrap border-l-2 border-line-strong pl-3 leading-relaxed text-ink-2">{app.message}</blockquote>}
+        </div>
+      </Dialog>
     </li>
+  );
+}
+
+// An invitation's user is the recipient. Only a join request needs an applicant's public profile.
+function DecisionContext({ app, invite }: { app: ApplicationView; invite: boolean }) {
+  const team = useSWR<TeamView>(invite || app.role ? `/api/teams/${app.team.id}` : null);
+  const user = useSWR<Profile & { skills: SkillSummary[] }>(!invite && app.user.handle ? `/api/users/${app.user.handle}` : null);
+  const t = invite ? team.data : undefined;
+  const p = user.data;
+  const query = invite ? team : user;
+  const locked = query.error instanceof ApiError && [403, 404].includes(query.error.status);
+  const studies = p && [p.major, p.institution?.short_name ?? p.institution?.name ?? p.institution_other].filter(Boolean).join(" · ");
+  const owner = t?.members.find((m) => m.is_owner);
+  const role = team.data?.roles.find((r) => r.title === app.role);
+  const wanted = new Set(role?.skills.map((s) => s.skill_id));
+  const skills = [...(p?.skills ?? [])].sort((a, b) => Number(wanted.has(b.skill.id)) - Number(wanted.has(a.skill.id)));
+  return (
+    <div className="space-y-2 border-t border-line pt-4">
+      {!invite && <p className="font-semibold">{app.user.display_name}</p>}
+      {query.error ? locked ? (
+        <p className="text-ink-3">{invite ? "Không xem được thông tin đội." : "Không xem được hồ sơ này."}</p>
+      ) : <LoadFailed error={query.error} retry={() => query.mutate()} /> : query.isLoading ? (
+        <Skeleton className="h-14" />
+      ) : t ? (
+        <>
+          <p className="font-medium">{t.members.length}/{t.max_members} thành viên</p>
+          {owner && <p className="text-ink-2">Trưởng nhóm · {owner.display_name}</p>}
+          {t.idea && <p>{t.idea}</p>}
+          {t.looking_for && <p className="text-ink-2">{t.looking_for}</p>}
+          <Link href={`/teams/${t.id}`} className="link inline-block py-1">Xem đội</Link>
+        </>
+      ) : p && (
+        <>
+          {studies && <p className="text-ink-2">{studies}</p>}
+          {skills.length > 0 && <p>{skills.slice(0, 6).map(({ skill }) => skill.name_vi ?? skill.name).join(" · ")}</p>}
+          <Link href={`/u/${p.handle}`} className="link inline-block py-1">Xem hồ sơ</Link>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -326,7 +355,13 @@ function TeamList({ teams, quiet }: { teams: MyTeam[]; quiet?: boolean }) {
  */
 function Seeking({ items }: { items: Interests["items"] }) {
   const [all, setAll] = useState(false);
-  const firstMore = useRef<HTMLAnchorElement>(null);
+  const firstMore = useRef<HTMLButtonElement>(null);
+  const [slug, setSlug] = useState<string | null>(null);
+  const selected = items.find((c) => c.slug === slug);
+  // Cards omit source conflicts. Check just the selected one before ruling out teams.
+  const detail = useSWR<{ conflicts: string[] }>(selected?.team_max === 1 && selected.status !== "closed"
+    ? `/api/competitions/${selected.slug}?compact=true` : null);
+  const choice = selected && { ...selected, conflicts: detail.data?.conflicts };
   useEffect(() => {
     if (all) firstMore.current?.focus();
   }, [all]);
@@ -335,42 +370,63 @@ function Seeking({ items }: { items: Interests["items"] }) {
   return (
     <section className="mt-10" aria-labelledby="seeking">
       <h2 id="seeking" className={H2}>Cuộc thi bạn đang tìm đội</h2>
-      <p className="mt-1 text-[13px] text-ink-3">Đội đang tuyển có thể thấy và mời bạn.</p>
       <ul className={LIST}>
         {shown.map((c, i) => {
-          const teamsShown = !individualOnly(c) && c.teams_recruiting !== null;
+          const solo = individualOnly(c);
           return (
-            <li key={c.id} className={`${ROW_BASE} py-3`}>
-              {/* The row opens the competition's list of recruiting teams (TeammateTabs opens that tab), or the
-                  competition page when it is entered alone and has no such list. */}
-              <Link
-                ref={i === SEEKING_SHOWN ? firstMore : undefined}
-                href={teammatesHref(c).href}
-                className="min-w-0 break-words text-[15px] font-medium text-ink outline-none after:absolute after:inset-0"
-              >
-                {c.title}
-              </Link>
-              <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px]">
-                {/* "Đang mở đăng ký" on every row says nothing; any other state is worth the words. */}
-                {c.status !== "open" && <StatusLabel status={c.status} />}
-                {c.deadline && <span className="tabular text-ink-3">Hạn {formatDeadline(c.deadline)}</span>}
-                {teamsShown &&
-                  (c.teams_recruiting! > 0 ? (
-                    <span className="tabular font-medium text-brand-ink">{c.teams_recruiting} đội đang tuyển</span>
-                  ) : (
-                    <span className="text-ink-3">Chưa có đội đang tuyển</span>
-                  ))}
-              </p>
+            <li key={c.id}>
+              <button type="button" ref={i === SEEKING_SHOWN ? firstMore : undefined}
+                className={TRIGGER} aria-haspopup="dialog" aria-expanded={selected?.id === c.id} onClick={() => setSlug(c.slug)}>
+                <span className="min-w-0 flex-1 break-words">
+                  <span className="font-semibold">{c.title}</span>
+                  <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-3">
+                    {c.status !== "open" && <StatusLabel status={c.status} />}
+                    {c.deadline && <span className="tabular">Hạn {formatDeadline(c.deadline)}</span>}
+                    {!solo && c.status !== "closed" && c.teams_recruiting !== null && (
+                      c.teams_recruiting > 0 ? <span className="font-medium text-brand-ink">{c.teams_recruiting} đội đang tuyển</span> : "Chưa có đội đang tuyển"
+                    )}
+                  </span>
+                </span>
+                <ChevronRight aria-hidden className="size-4 shrink-0 text-ink-3" />
+              </button>
             </li>
           );
         })}
       </ul>
+      <Dialog drawer open={Boolean(choice)} onOpenChange={(v) => !v && setSlug(null)} fallbackFocus="teams-heading"
+        title={choice && (choice.status === "closed" || individualOnly(choice)) ? "Thông tin dự thi" : "Đội đang tuyển"}
+        footer={choice && <ButtonLink variant="secondary" href={teammatesHref(choice).href}>Xem cuộc thi</ButtonLink>}>
+        {choice && (detail.error ? <LoadFailed error={detail.error} retry={() => detail.mutate()} />
+          : detail.isLoading ? <Skeleton className="h-20" />
+          : <Recruiting key={choice.id} competition={choice} />)}
+      </Dialog>
       {!all && rest > 0 && (
         <Button variant="secondary" className="mt-3 w-full sm:w-auto" onClick={() => setAll(true)}>
           Xem thêm {rest} cuộc thi
         </Button>
       )}
     </section>
+  );
+}
+
+function Recruiting({ competition: c }: { competition: Interests["items"][number] & { conflicts?: string[] } }) {
+  const over = c.status === "closed" || PAST.has(c.status);
+  const solo = individualOnly(c);
+  const { data, error, mutate } = useSWR<{ teams: TeamItem[] }>(over || solo ? null : `/api/competitions/${c.slug}/teams`);
+  const teams = data?.teams.filter((t) => t.recruitment_open && t.members < t.max_members);
+  return (
+    <div className="space-y-4 pb-5 text-sm [overflow-wrap:anywhere]">
+      <div>
+        <p className="text-base font-semibold">{c.title}</p>
+        {c.conflicts?.includes("team_size") && <p className="mt-1 text-ink-2">Các nguồn ghi khác nhau về quy mô đội.</p>}
+        {!over && !solo && !c.interest.visible_in_pool && <p className="mt-1 text-ink-3">Bạn đang ẩn khỏi danh sách tìm đội.</p>}
+      </div>
+      {over ? <p>Cuộc thi đã hết hạn đăng ký.</p> : solo ? <p>Cuộc thi dành cho cá nhân.</p>
+        : error ? <LoadFailed error={error} retry={() => mutate()} />
+        : !teams ? <Skeleton className="h-24" />
+        : teams.length ? <TeamRows teams={teams} />
+        : <p className="text-ink-2">{data?.teams.length ? "Các đội đã đủ người hoặc đã đóng tuyển." : "Chưa có đội nào đang tuyển."}</p>}
+    </div>
   );
 }
 

@@ -446,16 +446,24 @@ test("links to a competition's teammates follow what its page shows", async ({ p
     // The account is in more lists than the section shows at first, so open them all.
     await page.goto("/me/teams");
     const seeking = await allSeeking(page);
-    await expect(seeking.getByRole("link", { name: "Cuộc thi kiểm thử dành cho cá nhân" })).toHaveAttribute("href", `/competitions/${SOLO}`);
-    await expect(seeking.getByRole("link", { name: "Cuộc thi kiểm thử cho cá nhân hoặc đội" })).toHaveAttribute("href", `/competitions/${SOLO_OR_TEAM}#teammates`);
-    await expect(seeking.getByRole("link", { name: /nguồn ghi khác nhau/ })).toHaveAttribute("href", `/competitions/${CONFLICT}`);
-    await seeking.getByRole("link", { name: /nguồn ghi khác nhau/ }).click();
+    const sheet = page.getByRole("dialog");
+    const go = sheet.getByRole("link", { name: "Xem cuộc thi" });
+    await seeking.getByRole("button", { name: /Cuộc thi kiểm thử dành cho cá nhân/ }).click();
+    await expect(sheet).toContainText("dành cho cá nhân.");
+    await expect(go).toHaveAttribute("href", `/competitions/${SOLO}`);
+    await page.keyboard.press("Escape");
+    await seeking.getByRole("button", { name: /nguồn ghi khác nhau/ }).click();
+    await expect(sheet).toContainText("Các nguồn ghi khác nhau về quy mô đội");
+    await expect(go).toHaveAttribute("href", `/competitions/${CONFLICT}#teammates`);
+    await go.click();
     // The page knows of the dispute: it says so and keeps the team flow.
     await expect(page.getByText(/Các nguồn ghi khác nhau về .*quy mô đội/)).toBeVisible();
     await expect(page.getByRole("heading", { name: "Tìm đồng đội" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Tạo đội", exact: true })).toBeVisible();
     await page.goto("/me/teams");
-    await (await allSeeking(page)).getByRole("link", { name: "Cuộc thi kiểm thử cho cá nhân hoặc đội" }).click();
+    await (await allSeeking(page)).getByRole("button", { name: /Cuộc thi kiểm thử cho cá nhân hoặc đội/ }).click();
+    await expect(go).toHaveAttribute("href", `/competitions/${SOLO_OR_TEAM}#teammates`);
+    await go.click();
     await expect(tab(page, "Đội đang tuyển")).toHaveAttribute("aria-selected", "true");
 
     // An entry made alone stays reachable from My teams.
