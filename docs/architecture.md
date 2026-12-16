@@ -57,9 +57,10 @@ decision is visible (Facebook, Devpost, Kaggle; see `docs/data-sources.md`).
 1. *Discovery*: adapters read RSS, listing pages or sitemaps. Titles are pre-classified, so obvious news,
    scholarships or job posts are never fetched.
 2. *Fetch* (`fetch.py`): http(s) only on ports 80/443. The resolved IP must be public, checked before and after
-   connecting (SSRF). URLs with credentials are refused. robots.txt is honoured per RFC 9309, including
-   Crawl-delay, with per-host politeness, plus size and content-type limits. A 403 or 429 is respected and never
-   bypassed.
+   connecting (SSRF). Registry checks cover submissions and each redirect. A forbidden path or a 401/403
+   stops access. Network errors, 429 and server errors defer the attempt. Robots failures do not authorize
+   a page request. The database keeps host cooldowns across runs. Use one crawler per catalog because
+   ordinary host delays are local to the process.
 3. *Parse*: trafilatura main text, JSON-LD `Event`, link classification (registration and rules links). PDFs go
    through pypdf with line re-flow and letterhead-aware titles ("BỘ GIÁO DỤC…" is a letterhead, not a title).
 4. *Classify* (`classify.py`): transparent cue sets matched with diacritic awareness. A page is a call only if
@@ -75,13 +76,17 @@ decision is visible (Facebook, Devpost, Kaggle; see `docs/data-sources.md`).
    prize clauses removed), full-title similarity, a distinct-token penalty, organiser agreement (overlap of
    distinctive words; a hard conflict for generic names), title year and edition ordinal ("lần 3" ≠ "lần 4"),
    and deadline gap. Scores of 0.78 and above merge automatically, 0.55–0.78 go to a moderator, and another
-   edition becomes a new competition in the same series.
+   edition becomes a new competition in the same series. A reused URL needs corroborating evidence of
+   a new edition. The previous document remains attached to its edition, with only one current document
+   per URL. Ambiguity goes to review. A new source with conflicting title and entry information goes to
+   review before it can modify the dossier.
 7. *Reconcile* (`reconcile.py`): every value is stored as a `FieldValue` with origin, source document, evidence,
    method and time. Authority order is moderator > organiser > official > semi-official > aggregator >
    community. Disagreement at equal authority becomes a conflict with a review item. A deadline is replaced
    only by a later date on a page that says it was extended (or by a schedule-change notice). Human-entered
    values are never overwritten automatically. Each accepted change is recorded as a `CompetitionChange` and
-   notifies watchers. A first value for a field that was unknown is not a change. When a document is read again
+   can notify watchers when significant. During a restricted pilot, changes wait for an admin decision.
+   An unconfirmed earlier semantic value stays available for review. A first value for a field that was unknown is not a change. When a document is read again
    and no longer states a value that only it supported (a corrected rule, or an edited page), the value returns
    to unknown, recorded as a change without a notification.
 8. *Publish*: a competition is published automatically only from a trusted source, with a deadline (or a
@@ -92,7 +97,7 @@ decision is visible (Facebook, Devpost, Kaggle; see `docs/data-sources.md`).
    goes stale in the database.
 
 Only facts, short evidence quotes and links are kept from third-party pages (`text_retained=false`). A
-development-only fetch cache (`CONEXUS_FETCH_CACHE_DIR`) makes evaluation reproducible without re-crawling.
+read-only evaluation store (`CONEXUS_FETCH_CACHE_DIR`) makes evaluation reproducible without re-crawling.
 
 **Cover images.** A public image URL is not a licence, so an image is shown only with a recorded basis
 (`image_rights`): `organizer_provided` (set by a verified organizer in the console, who can only vouch for their
@@ -106,8 +111,9 @@ This was the first design. Since 2026-12-09 there is a third basis, `source_prev
 its own after checks, and images are served as our own resized copies: see "Source previews" and "Resized copies"
 under Competition posters.
 
-**Evidence-grounded reading** (`ingestion/semantic.py`, off unless `CONEXUS_SEMANTIC_READING=on`). After the rules
-extraction, the page's public text (never user data) goes to the configured LLM once, with structured output. The
+**Evidence-grounded reading** (`ingestion/semantic.py`, off unless `CONEXUS_SEMANTIC_READING=on`). Only documents
+selected by `catalog.enrich` can make a new model request, outside the restricted pilot. A second call
+may repair an overview. Ordinary refreshes can revalidate stored answers against current evidence. The
 answer proposes an overview, audiences with conditions (alternative groups, team rules, exclusions), milestones with
 activities, deliverables, resources and schedule status, registration links per audience, prize tiers,
 deliverables and judging criteria, each with a quote. The validator keeps only what the page supports (quote on the
@@ -123,7 +129,7 @@ stored answer when the page is reprocessed. Provider failures fall back to the r
 
 **Catalog enrichment** (`ingestion/enrich.py`, job `catalog.enrich`, daily from the scheduler when the reading is
 on, or `python -m conexus.cli catalog-gaps [--dry-run] [--limit N]`). Finds live competitions, lists their gaps, and
-queues their documents for `document.process` (fresh fetch when the copy is older than 3 days), plus official pages
+queues up to ten documents per run for live processing, including eligible official pages
 the dossier already links to on a registered official source. Bounds: a per-run limit, the daily provider-call
 budget (`CONEXUS_SEMANTIC_DAILY_CALLS`), a 7-day cooldown after an empty reading and 2 hours after a provider
 failure, and one queued job per document and reader version. A linked page must resolve to the competition that

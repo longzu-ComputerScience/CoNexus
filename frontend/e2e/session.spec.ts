@@ -53,7 +53,7 @@ test("a server that cannot answer who you are is a connection problem, not a sig
   await expect(page.getByRole("heading", { name: "Đội đang tham gia" })).toBeVisible();
 });
 
-test("my teams puts what needs an answer first, then active teams, then the search", async ({ page }) => {
+test("my teams puts what needs an answer first, then active teams, own requests, then the search", async ({ page }) => {
   await login(page, "giabao@example.com");
   await page.goto("/me/teams");
   const headings = page.getByRole("heading", { level: 2 });
@@ -62,5 +62,8 @@ test("my teams puts what needs an answer first, then active teams, then the sear
   const at = (h: string) => order.indexOf(h);
   expect(at("Đội đang tham gia")).toBeGreaterThanOrEqual(0);
   if (at("Cần bạn trả lời") >= 0) expect(at("Cần bạn trả lời")).toBeLessThan(at("Đội đang tham gia"));
-  if (at("Đang tìm đội") >= 0) expect(at("Đang tìm đội")).toBeGreaterThan(at("Đội đang tham gia"));
+  if (at("Đang chờ đội duyệt") >= 0) expect(at("Đang chờ đội duyệt")).toBeGreaterThan(at("Đội đang tham gia"));
+  if (at("Cuộc thi bạn đang tìm đội") >= 0) {
+    expect(at("Cuộc thi bạn đang tìm đội")).toBeGreaterThan(Math.max(at("Đội đang tham gia"), at("Đang chờ đội duyệt")));
+  }
 });

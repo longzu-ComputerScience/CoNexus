@@ -30,6 +30,7 @@ from conexus.models import (
     Watch,
     WorkerHeartbeat,
 )
+from conexus.models.ops import FetchCooldown, SourceSyncRun
 from conexus.notify import notify
 
 log = logging.getLogger(__name__)
@@ -87,6 +88,8 @@ def housekeeping(db: Session, payload: dict) -> dict:
         .values(status="expired", responded_at=now)
     ).rowcount
     j = jobs.prune_finished(db)
+    db.execute(delete(SourceSyncRun).where(SourceSyncRun.finished_at < now - timedelta(days=90)))
+    db.execute(delete(FetchCooldown).where(FetchCooldown.retry_at <= now))
     ev = db.execute(
         delete(AnalyticsEvent).where(
             AnalyticsEvent.occurred_at < now - timedelta(days=get_settings().analytics_retention_days)
@@ -151,9 +154,14 @@ def deliver_email(db: Session, outbox_id: uuid.UUID, *, from_worker: bool = True
         if from_worker and db.get(EmailOutbox, outbox_id) is not None:
             raise jobs.RetryableError("message is being delivered by another process")
         return {"skipped": True}
-    if mail.status in ("sent", "logged"):
+    if mail.status in ("sent", "logged", "expired"):
         db.commit()
         return {"skipped": True}
+    # All current messages contain account links. The shortest validity window is one hour.
+    if from_worker and mail.created_at <= utcnow() - timedelta(hours=1):
+        mail.status, mail.body_text = "expired", redact_links(mail.body_text)
+        db.commit()
+        return {"skipped": "expired"}
     s = get_settings()
     mail.attempts += 1
     if not s.smtp_host:

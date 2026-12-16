@@ -12,7 +12,8 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from conexus.api.deps import current_user, optional_staff, optional_user, verification_pending, verified_user
-from conexus.competitions.status import ACTIVE_STATUSES, local_now, status_sql
+from conexus.competitions.featured import pinned as pinned_competitions
+from conexus.competitions.status import ACTIVE_STATUSES, local_now, status_of, status_sql
 from conexus.competitions.views import card, counts, detail, poster_version, provenance
 from conexus.db import get_db
 from conexus.errors import AppError, not_found
@@ -90,24 +91,43 @@ def list_competitions(
     page: int = Query(default=1, ge=1, le=200),
     page_size: int = Query(default=20, ge=1, le=50),
     suggest: bool = False,
+    featured: bool = False,
 ):
     """`suggest=true` (Discover): for a signed-in viewer browsing without a query or filter, the response also carries
-    the suggestions shown above the list, and the list leaves them out. If suggestions fail, the list is unchanged."""
+    the suggestions shown above the list, and the list leaves them out. If suggestions fail, the list is unchanged.
+
+    `featured=true` (Discover): while browsing the default view, signed in or not, the response also carries the
+    competitions an admin pinned. The suggestions and the list leave them out; `featured.listed` counts those the list
+    would otherwise have held, so the page's total stays the number of matching competitions."""
     browsing = not (q or "").strip() and not (
         category or mode or city or discipline or deadline_before or team_size or cross_university or free or recruiting
     )
     suggestions: dict | None = None
+    featured_out: dict | None = None
     exclude: set = set()
+    if featured and browsing and status == "active":
+        pins = [(c, status_of(c)) for c in pinned_competitions(db)]
+        teams, pool = counts(db, [c.id for c, _ in pins])
+        featured_out = {
+            "items": [
+                card(c, status=s, teams_recruiting=teams.get(c.id, 0), pool_size=pool.get(c.id, 0)) for c, s in pins
+            ],
+            # The default list holds open, upcoming and undated competitions (search's "active").
+            "listed": sum(1 for _, s in pins if s in (*ACTIVE_STATUSES, "unknown")),
+        }
+        exclude = {c.id for c, _ in pins}
     if suggest and viewer is not None and browsing and status == "active":
         try:
             shown: list[dict] = []
             for r in recommend_competitions(db, viewer.id):
                 if len(shown) == DISCOVER_SUGGESTIONS:
                     break
+                if r["competition"].id in exclude:
+                    continue
                 if all(r["competition"].id != x["competition"].id for x in shown):
                     shown.append(r)
             suggestions = {"items": [_suggestion(r) for r in shown]}
-            exclude = {r["competition"].id for r in shown}
+            exclude |= {r["competition"].id for r in shown}
         except Exception:  # a recommender failure must not take the catalogue down with it
             log.exception("discover suggestions failed")
             db.rollback()
@@ -153,6 +173,8 @@ def list_competitions(
         "category_counts": None if (q or "").strip() else category_counts(db, f),
         # null: not asked for, signed out, searching or filtering, or the recommender failed.
         "suggestions": suggestions,
+        # null unless asked for on the default view: the pinned competitions shown above everything else.
+        "featured": featured_out,
         # Only when a search or filter over open competitions found none: how many match in any status.
         "inactive_total": inactive_total,
     }
@@ -525,15 +547,20 @@ def submit(body: SubmissionIn, user: User = Depends(verified_user), db: Session 
     if bool(body.url) == bool(body.text):
         raise AppError(422, "invalid_submission", "Gửi một liên kết hoặc nội dung thông báo.")
     if body.url:
+        from conexus.ingestion import policy
         from conexus.ingestion.fetch import BlockedByPolicy, FetchError, assert_public_url
 
         try:
+            with policy.registry(db, manual=True):
+                policy.check(body.url, submitting=True)
             assert_public_url(body.url)
+            doc = pipeline.submit_url(db, body.url, user.id)
         except BlockedByPolicy as exc:
-            raise AppError(422, "url_not_allowed", "Liên kết không hợp lệ hoặc không được phép.") from exc
+            raise AppError(
+                422, "url_not_allowed", "Liên kết không được phép. Bạn có thể gửi nội dung thông báo dạng văn bản."
+            ) from exc
         except FetchError as exc:
             raise AppError(422, "url_unreachable", "Không truy cập được liên kết.") from exc
-        doc = pipeline.submit_url(db, body.url, user.id)
     else:
         doc = pipeline.submit_text(db, body.text, body.title, user.id)
     db.commit()

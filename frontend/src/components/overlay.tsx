@@ -17,6 +17,7 @@ export function Dialog({
   children,
   footer,
   wide,
+  scrollBody,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -25,12 +26,68 @@ export function Dialog({
   children?: ReactNode;
   footer?: ReactNode;
   wide?: boolean;
+  /**
+   * Long content on a small screen: the title and the footer's actions stay in view and only the content between them
+   * scrolls. The height follows the dynamic viewport, so it shrinks when the visible area does (an on-screen keyboard
+   * in browsers that resize the viewport for it).
+   */
+  scrollBody?: boolean;
 }) {
+  // Radix sends focus back to a Dialog.Trigger on close; these dialogs are opened from ordinary buttons (and often
+  // unmounted on close), so without this the keyboard lands on the page body. Return it to whatever opened the dialog.
+  const opener = useRef<HTMLElement | null>(null);
+  const focusProps = {
+    onOpenAutoFocus: () => {
+      opener.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+    },
+    onCloseAutoFocus: (e: Event) => {
+      const el = opener.current;
+      if (el?.isConnected) {
+        e.preventDefault();
+        el.focus({ preventScroll: true });
+      }
+    },
+  };
+  if (scrollBody) {
+    return (
+      <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+        <DialogPrimitive.Portal>
+          <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-[var(--overlay)] animate-in" />
+          <DialogPrimitive.Content
+            {...focusProps}
+            className={clsx(
+              "fixed left-1/2 top-1/2 z-50 flex max-h-[min(88vh,calc(100dvh-24px))] w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 flex-col",
+              "rounded-lg border border-line bg-surface shadow-pop animate-in",
+              wide ? "max-w-2xl" : "max-w-md",
+            )}
+          >
+            <div className="shrink-0 px-5 pt-5">
+              <div className="flex items-start justify-between gap-4">
+                <DialogPrimitive.Title className="text-[17px] font-semibold text-ink">{title}</DialogPrimitive.Title>
+                <DialogPrimitive.Close className="-mr-1 -mt-1 rounded-md p-1.5 text-ink-3 hover:bg-surface-2 hover:text-ink" aria-label="Đóng">
+                  <X className="size-4" />
+                </DialogPrimitive.Close>
+              </div>
+              {description ? (
+                <DialogPrimitive.Description className="mt-1 text-sm text-ink-3">{description}</DialogPrimitive.Description>
+              ) : (
+                <DialogPrimitive.Description className="sr-only">{title}</DialogPrimitive.Description>
+              )}
+            </div>
+            {/* Padded on every side so focus rings inside are not clipped by the scroll edge. */}
+            {children && <div data-dialog-body className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-1 pt-4">{children}</div>}
+            {footer && <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-line px-5 py-3">{footer}</div>}
+          </DialogPrimitive.Content>
+        </DialogPrimitive.Portal>
+      </DialogPrimitive.Root>
+    );
+  }
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-[var(--overlay)] animate-in" />
         <DialogPrimitive.Content
+          {...focusProps}
           className={clsx(
             "fixed left-1/2 top-1/2 z-50 max-h-[88vh] w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto",
             "rounded-lg border border-line bg-surface p-5 shadow-pop animate-in",

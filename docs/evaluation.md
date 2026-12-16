@@ -10,11 +10,19 @@ All numbers below were produced on 2026-11-30 by the scripts in `backend/eval/`.
 - **Synthetic where stated.** The matching benchmark uses generated people; skill sentences are written by the
   developer. No real-user outcome data exists yet.
 
-Reproduce from `backend/`:
+For document replay set `CONEXUS_FETCH_CACHE_DIR` to the private frozen corpus. A missing page
+is an error. Document and resolution scores print to stdout by default. Use a new output name to save a
+run. `eval.semantic_dossier --reuse` never calls a model. New inference in the semantic dossier and LLM
+benchmarks requires explicit `--call-model` and an unused output path. See the
+[December 14 rehearsal](ingestion-rollout.md) for sample boundaries and limitations.
+
+Run these commands from `backend/`.
 
 ```bash
-uv run python -m eval.documents                      # dev sample       (needs network or CONEXUS_FETCH_CACHE_DIR)
-uv run python -m eval.documents --gold documents_heldout.yaml --out documents.heldout.json
+uv run python -m eval.documents                      # dev sample, frozen pages only
+uv run python -m eval.documents --gold documents_heldout.yaml
+uv run python -m eval.fields --split archive
+uv run python -m eval.semantic_dossier --split heldout --reuse semantic_dossier.heldout.final.json
 uv run python -m eval.resolution                     # offline
 uv run python -m eval.skills                         # offline; add --gold skills_heldout.yaml --out skills.heldout.json
 uv run python -m eval.matching                       # offline, synthetic, ~10 min

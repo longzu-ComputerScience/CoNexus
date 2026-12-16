@@ -43,6 +43,15 @@ export function useMailAvailable(): boolean {
   return useProviders()?.email !== false;
 }
 
+/**
+ * Where "Đăng nhập" and "Tạo tài khoản" go so that the person comes back to `back` afterwards: a same-site path with its
+ * query (filters, search) and, when it matters, a fragment. The login and register pages accept only same-site paths
+ * (`safeNext`), so this never needs to check `back` itself.
+ */
+export function authHref(back: string, page: "login" | "register" = "login"): string {
+  return `/${page}?next=${encodeURIComponent(back)}`;
+}
+
 export function hasRole(me: Me | null | undefined, role: Me["role"]): boolean {
   const rank = { student: 0, organizer: 1, moderator: 2, admin: 3 } as const;
   return Boolean(me) && rank[me!.role] >= rank[role];

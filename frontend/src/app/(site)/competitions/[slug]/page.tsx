@@ -19,7 +19,7 @@ import { TeammateTabs } from "@/components/hub/teammates";
 import { TrackView } from "@/components/track";
 import { Badge, Note, SectionTitle } from "@/components/ui";
 import { CATEGORY_LABEL, FIELD_LABEL, formatDate, formatDeadline, MODE_LABEL, relativeDeadline, todayVN } from "@/lib/format";
-import { registrationForms } from "@/lib/registration";
+import { individualOnly, registrationForms } from "@/lib/registration";
 import { serverGet } from "@/lib/server-api";
 import type { CompetitionDetail } from "@/lib/types";
 
@@ -178,7 +178,8 @@ export default async function CompetitionPage(props: PageProps<"/competitions/[s
             </section>
           )}
 
-          <TeammateTabs competition={c} />
+          {/* A competition entered alone has no teams to join and no teammates to find. */}
+          {!individualOnly(c) && <TeammateTabs competition={c} />}
 
           <SourcesAndRules competition={c} />
         </div>

@@ -30,3 +30,7 @@ docs/
 
 # Local visual QA captures (frontend/scripts/visual-capture.mjs)
 .visual-qa/
+
+# fastembed / huggingface_hub model cache written into backend/ when no cache dir is configured
+backend/CACHEDIR.TAG
+backend/models--Qdrant--paraphrase-multilingual-MiniLM-L12-v2-onnx-Q/

@@ -24,11 +24,12 @@ from conexus import jobs
 from conexus.competitions.service import FIELD_NAMES, build_summary
 from conexus.competitions.status import local_now
 from conexus.db import utcnow
-from conexus.ingestion import semantic
+from conexus.ingestion import editions, policy, semantic
 from conexus.ingestion.extract import READ_WITH, extract_all
 from conexus.ingestion.fetch import BlockedByPolicy, FetchError
 from conexus.ingestion.parse import parse
 from conexus.ingestion.reconcile import reconcile
+from conexus.ingestion.resolve import check_edition
 from conexus.models import AuditEvent, Competition, FieldValue, SourceDocument
 
 # Field -> the method its current rule records. A field appears here when its rule changes meaning or is new.
@@ -48,7 +49,10 @@ def stale(db: Session) -> dict[uuid.UUID, set[str]]:
         rows = db.execute(
             select(FieldValue.source_document_id, Competition)
             .join(Competition, Competition.id == FieldValue.competition_id)
+            .join(SourceDocument, SourceDocument.id == FieldValue.source_document_id)
             .where(
+                SourceDocument.superseded_at.is_(None),
+                SourceDocument.competition_id == Competition.id,
                 FieldValue.field_name == name,
                 FieldValue.state == "accepted",
                 FieldValue.origin == "extracted",
@@ -66,6 +70,7 @@ def stale(db: Session) -> dict[uuid.UUID, set[str]]:
             .join(Competition, Competition.id == SourceDocument.competition_id)
             .where(
                 SourceDocument.state == "resolved",
+                SourceDocument.superseded_at.is_(None),
                 func.coalesce(SourceDocument.extraction["read_with"][name].astext, "") != CURRENT_METHODS[name],
                 Competition.publication_state.in_(LIVE_STATES),
             )
@@ -97,26 +102,51 @@ def plan(db: Session) -> dict:
 
 
 def reread(db: Session, doc_id: uuid.UUID, fields: set[str], f=None) -> dict:
-    from conexus.ingestion.pipeline import _institutions, _reliability, fetcher, semantic_reading
+    from conexus.ingestion.pipeline import (
+        DATE_FIELDS,
+        _date_review,
+        _hold_invalid_dates,
+        _institutions,
+        _reliability,
+        fetcher,
+        semantic_reading,
+    )
 
-    doc = db.get(SourceDocument, doc_id)
+    doc = db.get(SourceDocument, doc_id, with_for_update=True, populate_existing=True)
     fields = fields & FIELD_NAMES
+    if doc and doc.superseded_at:
+        return {"skipped": "superseded_document"}
     if doc is None or doc.state != "resolved" or doc.competition_id is None or not fields:
         return {"skipped": "not_a_resolved_document_or_no_fields"}
     comp = db.get(Competition, doc.competition_id)
     f = f or fetcher()
     try:
-        res = f.get(doc.url, delay=doc.source.crawl_delay_s if doc.source else 2.0)
+        with policy.registry(db):
+            res = f.get(doc.url, delay=doc.source.crawl_delay_s if doc.source else 2.0)
     except BlockedByPolicy as exc:
         raise jobs.PermanentError(str(exc)) from exc
     except FetchError as exc:
+        db.commit()  # persist any host cooldown before the job rolls back
         raise (jobs.PermanentError if exc.permanent else jobs.RetryableError)(str(exc)) from exc
+    if res.from_cache:
+        return {"skipped": "replay"}
     digest = hashlib.sha256(res.body).digest()
     unchanged = doc.content_hash == digest
     parsed = parse(res)
     ref = doc.published_at.astimezone(UTC).date() if doc.published_at else local_now().date()
     institutions = _institutions(db)
     ex = extract_all(parsed, reference=ref, institutions=institutions, site_name=parsed.site_name)
+    identity = editions.identity(ex)
+    if not identity["title"]:
+        # Some pages display the competition name as the first paragraph, without a title element.
+        identity["title"] = parsed.text.partition("\n")[0][:300]
+    if not unchanged and check_edition(comp, **identity, is_update=True).decision != "existing":
+        # A field correction cannot decide what to do with a different edition. Delegate to full discovery.
+        queued = jobs.enqueue(
+            db, "document.process", {"document_id": str(doc.id), "fresh": True}, dedupe_key=f"doc:{doc.id}", priority=50
+        )
+        db.commit()
+        return {"skipped": "edition_check", "queued": queued}
     prev = (doc.extraction or {}).get("semantic") or {}
     if prev.get("key") == f"{semantic.VERSION}:{digest.hex()}" and prev.get("result"):
         semantic_reading(db, doc, parsed, ref, ex, institutions, doc.extraction)  # reuse only: same bytes, no call
@@ -148,7 +178,11 @@ def reread(db: Session, doc_id: uuid.UUID, fields: set[str], f=None) -> dict:
     }
     doc.extraction = stored
     significant = [c for c in result.changes if c.is_significant]
-    if significant and comp.publication_state in ("published", "disputed"):
+    if fields & DATE_FIELDS and _hold_invalid_dates(comp):
+        _date_review(db, doc, comp)
+        if significant:
+            jobs.hold_changes(db, {"change_ids": [str(c.id) for c in significant]})
+    elif significant and comp.publication_state in ("published", "disputed"):
         db.flush()
         jobs.enqueue(db, "notify.changes", {"change_ids": [str(c.id) for c in significant]})
     comp.summary = build_summary(comp)

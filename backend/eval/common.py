@@ -19,10 +19,11 @@ def load_gold(name: str) -> dict:
         return yaml.safe_load(fh)
 
 
-def write_result(name: str, data: dict) -> Path:
+def write_result(name: str, data: dict, *, exclusive: bool = False) -> Path:
     RESULTS.mkdir(exist_ok=True)
     path = RESULTS / name
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=2, default=str), encoding="utf-8")
+    with path.open("x" if exclusive else "w", encoding="utf-8") as stream:
+        json.dump(data, stream, ensure_ascii=False, indent=2, default=str)
     return path
 
 

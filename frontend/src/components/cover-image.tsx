@@ -134,20 +134,23 @@ function Shared({ name, children }: { name?: string; children: ReactNode }) {
  * same band on a card and at the top of the competition page. Most posters found on source pages are landscape
  * (about 1.75:1, the size sites publish for link previews), which a portrait frame shrank to a sliver; a band shows
  * them at the card's width and still fits a portrait poster. The image's own box is the poster's (not the band's),
- * so a shared-element move between card and header scales it without distortion. A failed image keeps the band.
+ * so a shared-element move between card and header scales it without distortion. A failed image keeps the band,
+ * showing `fallback` if one is given.
  */
-export function PosterBand({ image, alt, priority, className, morph }: {
+export function PosterBand({ image, alt, priority, className, morph, fallback }: {
   image: Img;
   alt?: string;
   priority?: boolean;
   className?: string;
   morph?: string;
+  fallback?: ReactNode;
 }) {
   const [failed, setFailed] = useState(false);
   const src = image.thumb_url ?? image.url;
   const fit = fitted(image);
   return (
     <div className={clsx("relative overflow-hidden bg-surface-2", className)}>
+      {failed && fallback}
       {!failed && (
         <>
           <PosterTint src={src} full className="inset-0" />

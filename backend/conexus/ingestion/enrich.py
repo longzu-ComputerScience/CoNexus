@@ -84,6 +84,8 @@ def _read_state(doc: SourceDocument, now: datetime) -> str | None:
     if not rec.get("key", "").startswith(f"{semantic.VERSION}:"):
         return None
     if rec.get("result"):
+        if doc.content_hash and rec["key"] != f"{semantic.VERSION}:{doc.content_hash.hex()}":
+            return None
         return "read_current_version"
     if rec.get("error"):
         at = datetime.fromisoformat(rec["read_at"]) if rec.get("read_at") else None
@@ -114,7 +116,7 @@ def plan(db: Session, *, limit: int = 10, discover: bool = True) -> Plan:
     today = local_now().date()
     budget = max(0, settings.semantic_daily_calls - _semantic_calls_today(db, today))
     p = Plan(today, budget)
-    if settings.semantic_reading != "on":
+    if settings.semantic_reading != "on" or settings.notify_changes_hold:
         p.skipped.append({"reason": "semantic_reading_off"})
         return p
     comps = db.scalars(
@@ -124,13 +126,16 @@ def plan(db: Session, *, limit: int = 10, discover: bool = True) -> Plan:
         .order_by(Competition.registration_deadline_on.asc().nulls_last(), Competition.slug)
     ).all()
     # Readings cost up to two calls each (one repair); never plan more than the budget can pay for.
-    room = min(limit, budget // 2)
+    room = min(max(limit, 0), budget // 2)
     for c in comps:
         if not _live(c, today):
             continue
         missing = gaps(c)
+        if not missing:
+            continue
         docs = db.scalars(
             select(SourceDocument)
+            .where(SourceDocument.superseded_at.is_(None), SourceDocument.submitted_by.is_(None))
             .where(SourceDocument.competition_id == c.id, ~SourceDocument.url.startswith("submission:"))
             .where(or_(SourceDocument.state == "resolved", SourceDocument.state == "needs_review"))
         ).all()
@@ -141,7 +146,7 @@ def plan(db: Session, *, limit: int = 10, discover: bool = True) -> Plan:
             if why:
                 p.skipped.append({"slug": c.slug, "document_id": str(d.id), "reason": why})
                 continue
-            if d.source.permission in ("prohibited", "manual_only"):
+            if d.source.status != "active" or d.source.permission in ("prohibited", "manual_only"):
                 reason = f"permission:{d.source.permission}"
                 p.skipped.append({"slug": c.slug, "document_id": str(d.id), "reason": reason})
                 continue
@@ -152,16 +157,26 @@ def plan(db: Session, *, limit: int = 10, discover: bool = True) -> Plan:
             p.queued.append(
                 {"slug": c.slug, "document_id": str(d.id), "url": d.url, "gaps": missing, "fresh_fetch": fresh}
             )
-        if not discover or not missing:
+        if not discover:
             continue
         # Official pages the dossier already links to but that were never read (e.g. a rules PDF on the organiser's
         # site). Only registered official sources qualify; the page still has to resolve to this edition.
         known = {d.url for d in docs} | {d.final_url for d in docs if d.final_url}
         for url in _official_links(c, known):
             src = source_for_url(db, url)
-            if src is None or src.reliability != "official" or src.permission in ("prohibited", "manual_only"):
+            if (
+                src is None
+                or src.status != "active"
+                or src.reliability != "official"
+                or src.permission in ("prohibited", "manual_only")
+            ):
                 continue
-            if db.scalar(select(SourceDocument.id).where(SourceDocument.url == url)) is not None:
+            if (
+                db.scalar(
+                    select(SourceDocument.id).where(SourceDocument.url == url, SourceDocument.superseded_at.is_(None))
+                )
+                is not None
+            ):
                 continue
             if len(p.queued) >= room:
                 p.skipped.append({"slug": c.slug, "url": url, "reason": "run_limit_or_budget"})
@@ -183,7 +198,8 @@ def plan(db: Session, *, limit: int = 10, discover: bool = True) -> Plan:
 def run(db: Session, *, limit: int = 10, dry_run: bool = False, discover: bool = True) -> dict:
     from conexus.ingestion.pipeline import source_for_url
 
-    p = plan(db, limit=limit, discover=discover)
+    # Dry runs may inspect a larger pool. Real jobs stay under the per-run cap.
+    p = plan(db, limit=limit if dry_run else min(10, limit), discover=discover)
     enqueued = 0
     if not dry_run:
         for item in p.queued:

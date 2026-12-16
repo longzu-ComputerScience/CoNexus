@@ -1,9 +1,11 @@
 "use client";
 
-import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { type ReactNode, useEffect, useState, useTransition } from "react";
+import { useSWRConfig } from "swr";
 
 import { ApiError, isTransient } from "@/lib/api";
+import { authHref } from "@/lib/auth";
 import { Button, ButtonLink, Note } from "./ui";
 
 /** What went wrong with a read, in words that say what the person can do about it. */
@@ -22,15 +24,30 @@ export function describeError(error: unknown): { title: string; detail?: string;
 }
 
 /**
+ * Whether a failed read replaces what is on screen. A failure that may pass by itself (no answer, a timeout, 5xx)
+ * keeps data already shown; a refusal (401, 403, 404, another 4xx) means that data, and anything offered on the
+ * strength of it, no longer holds, so the failed state takes its place.
+ */
+export function failureShown(error: unknown, hasData: boolean): boolean {
+  return Boolean(error) && (!hasData || !isTransient(error));
+}
+
+/**
  * The failed state of a read: what happened and, when it can help, a retry. Used where the data has not arrived at
  * all; when older data is on screen, keep showing it rather than replacing it with this.
  */
 export function LoadFailed({ error, retry, className }: { error: unknown; retry?: () => unknown; className?: string }) {
   const pathname = usePathname();
   const [busy, setBusy] = useState(false);
+  const { mutate } = useSWRConfig();
   const d = describeError(error);
+  // A read refused for want of a session: ask who is signed in again, so the rest of the page (header, signed-in
+  // actions) stops offering what that session allowed.
+  useEffect(() => {
+    if (d.login) void mutate("/api/auth/me");
+  }, [d.login, mutate]);
   const action = d.login ? (
-    <ButtonLink size="sm" variant="secondary" href={`/login?next=${encodeURIComponent(pathname)}`}>Đăng nhập</ButtonLink>
+    <ButtonLink size="sm" variant="secondary" href={authHref(pathname)}>Đăng nhập</ButtonLink>
   ) : d.retry && retry ? (
     <Button
       size="sm"
@@ -51,6 +68,29 @@ export function LoadFailed({ error, retry, className }: { error: unknown; retry?
   return (
     <Note tone="bad" title={d.title} action={action} className={className}>
       {d.detail}
+    </Note>
+  );
+}
+
+/**
+ * A server-rendered read that failed: "Thử lại" renders the page again on the server for the same URL, so the search,
+ * filters and page number stay as they are, and whatever the person typed in the page's controls is kept.
+ */
+export function ServerLoadFailed({ title, children, className }: { title: string; children?: ReactNode; className?: string }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  return (
+    <Note
+      tone="bad"
+      title={title}
+      className={className}
+      action={
+        <Button size="sm" variant="secondary" loading={pending} onClick={() => start(() => router.refresh())}>
+          Thử lại
+        </Button>
+      }
+    >
+      {children}
     </Note>
   );
 }

@@ -179,6 +179,8 @@ def _has(words: str, f: str) -> bool:
 
 def route(text: str, focus_slug: str | None, subject: str | None = None) -> tuple[str, dict]:
     f = fold(text)
+    if re.fullmatch(r"\s*(?:xin chao|chao|hello|hi)(?:\s+(?:ban|conexus|tro ly))?[\s!.,?]*", f):
+        return "greeting", {}
     focus = {"slug": focus_slug} if focus_slug else None
     # On the viewer's own team page, "this team" is their team.
     my_team = _MY_TEAM + ("|(doi|nhom) nay" if subject == "team" else "")
@@ -310,6 +312,16 @@ def direct(ctx: Ctx, text: str) -> dict:
         }
     focus = slugs[0] if len(slugs) == 1 else ctx.focus_slug
     name, args = route(text, focus, ctx.subject if focus == ctx.focus_slug else None)
+    if name == "greeting":
+        return {
+            "answer": "Chào bạn! Bạn muốn tìm cuộc thi, kiểm tra điều kiện tham gia hay tìm đồng đội?",
+            "blocks": [],
+            "tools": [],
+            "mode": "direct",
+            "provider": None,
+            "model": None,
+            "usage": None,
+        }
     res, err = run_tool(ctx, name, args)
     used = [{"name": name, "ok": err is None}]
     if err and name != "search_competitions":

@@ -179,7 +179,8 @@ def test_extension_notice_from_same_level_source_updates_deadline_and_notifies()
 def test_different_edition_creates_new_competition():
     with session_factory()() as db:
         src = source(db, "official")
-        base = f"Hackathon Kiểm thử {uuid.uuid4().hex[:4]}"
+        # A bare four-digit random suffix can itself be parsed as the edition year.
+        base = f"Hackathon Kiểm thử id{uuid.uuid4().hex[:8]}"
         _, y1 = ingest(db, announcement(f"{base} 2025", "10/12/2025"), src)
         _, y2 = ingest(db, announcement(f"{base} 2026", D), src)
         assert y1["competition_id"] != y2["competition_id"]

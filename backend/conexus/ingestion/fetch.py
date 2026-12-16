@@ -11,12 +11,16 @@ import threading
 import time
 import urllib.robotparser
 from dataclasses import dataclass
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from pathlib import Path
+from typing import Literal
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
 import httpx
 
 from conexus.config import get_settings
+from conexus.ingestion import policy
 
 ALLOWED_CONTENT_TYPES = (
     "text/html",
@@ -34,17 +38,18 @@ MAX_REDIRECTS = 5
 
 
 class FetchError(Exception):
-    def __init__(self, message: str, *, permanent: bool = False, status: int | None = None):
+    def __init__(self, message: str, *, permanent: bool = False, status: int | None = None, retry_after: float = 0):
         super().__init__(message)
         self.permanent = permanent
         self.status = status
+        self.retry_after = retry_after
 
 
 class BlockedByPolicy(FetchError):
     """The fetch is not allowed (robots.txt, private network, scheme). Never retried."""
 
-    def __init__(self, message: str):
-        super().__init__(message, permanent=True)
+    def __init__(self, message: str, *, status: int | None = None):
+        super().__init__(message, permanent=True, status=status)
 
 
 @dataclass
@@ -54,6 +59,7 @@ class FetchResult:
     status: int
     content_type: str
     body: bytes
+    from_cache: bool = False
 
     @property
     def text(self) -> str:
@@ -100,7 +106,11 @@ def _ip_is_public(ip: str) -> bool:
 
 def assert_public_url(url: str) -> None:
     """Reject non-http(s) URLs and hosts that resolve to private, loopback or link-local addresses."""
-    parts = urlsplit(url)
+    try:
+        parts = urlsplit(url)
+        port = parts.port or (443 if parts.scheme == "https" else 80)
+    except ValueError as exc:
+        raise BlockedByPolicy("invalid URL") from exc
     if parts.scheme not in ("http", "https"):
         raise BlockedByPolicy(f"scheme not allowed: {parts.scheme}")
     if parts.username or parts.password:
@@ -108,7 +118,6 @@ def assert_public_url(url: str) -> None:
     host = parts.hostname
     if not host:
         raise BlockedByPolicy("missing host")
-    port = parts.port or (443 if parts.scheme == "https" else 80)
     if port not in (80, 443):
         raise BlockedByPolicy(f"port not allowed: {port}")
     try:
@@ -120,6 +129,17 @@ def assert_public_url(url: str) -> None:
             raise BlockedByPolicy(f"{host} resolves to a non-public address")
 
 
+def _retry_after(header: str | None) -> float:
+    if header:
+        try:
+            if header.isdecimal():
+                return min(int(header), 315360000)
+            return max(0, (parsedate_to_datetime(header) - datetime.now(UTC)).total_seconds())
+        except (ValueError, TypeError, OverflowError):
+            pass
+    return 0
+
+
 class Fetcher:
     """One instance per worker process. Thread-safe per-host politeness and robots caching."""
 
@@ -129,13 +149,20 @@ class Fetcher:
         timeout: float | None = None,
         max_bytes: int | None = None,
         content_types: tuple[str, ...] = ALLOWED_CONTENT_TYPES,
+        *,
+        cache: Literal["off", "replay"] = "off",
     ):
         s = get_settings()
+        if cache not in ("off", "replay"):
+            raise ValueError("Unknown fetch mode")
+        if cache == "replay" and (s.env == "production" or not s.fetch_cache_dir):
+            raise ValueError("Replay needs an explicit evaluation cache outside production")
+        self.replay_dir = Path(s.fetch_cache_dir) if cache == "replay" else None
         self.content_types = content_types
         self.user_agent = user_agent or s.crawler_user_agent
         self.timeout = timeout or s.crawler_timeout_s
         self.max_bytes = max_bytes or s.crawler_max_bytes
-        self._robots: dict[str, tuple[float, urllib.robotparser.RobotFileParser | None]] = {}
+        self._robots: dict[str, tuple[float, urllib.robotparser.RobotFileParser | FetchError]] = {}
         self._last_hit: dict[str, float] = {}
         self._lock = threading.Lock()
         self._client = httpx.Client(
@@ -147,30 +174,40 @@ class Fetcher:
     def close(self) -> None:
         self._client.close()
 
-    def _robots_for(self, url: str) -> urllib.robotparser.RobotFileParser | None:
+    def _robots_for(self, url: str) -> urllib.robotparser.RobotFileParser:
         parts = urlsplit(url)
         origin = f"{parts.scheme}://{parts.netloc}"
         cached = self._robots.get(origin)
-        if cached and time.monotonic() - cached[0] < 6 * 3600:
-            return cached[1]
-        parser: urllib.robotparser.RobotFileParser | None = urllib.robotparser.RobotFileParser()
+        if cached and time.monotonic() < cached[0]:
+            result = cached[1]
+            if isinstance(result, FetchError):
+                raise FetchError(str(result), status=result.status, retry_after=cached[0] - time.monotonic())
+            return result
+        parser = urllib.robotparser.RobotFileParser()
         try:
             res = self._raw_get(origin + "/robots.txt", check_robots=False, delay=0)
-            if res.status >= 400:
-                # No robots.txt (404) means no restrictions; 401/403 is treated the same per RFC 9309.
+            if res.status in (404, 410):
                 parser.parse([])
+            elif 200 <= res.status < 300:
+                parser.parse(res.text.lstrip("\ufeff").splitlines())
+            elif res.status in (401, 403):
+                raise BlockedByPolicy(f"robots.txt HTTP {res.status}", status=res.status)
             else:
-                parser.parse(res.text.splitlines())
-        except FetchError:
-            # Unreachable robots.txt (5xx/network): RFC 9309 says assume complete disallow.
-            parser = None
-        self._robots[origin] = (time.monotonic(), parser)
+                raise FetchError(f"robots.txt HTTP {res.status}", status=res.status)
+        except BlockedByPolicy:
+            raise
+        except FetchError as exc:
+            retry = max(900, exc.retry_after)
+            error = FetchError(
+                f"robots.txt unavailable ({exc.status or 'network'})", status=exc.status, retry_after=retry
+            )
+            self._robots[origin] = (time.monotonic() + retry, error)
+            raise error from exc
+        self._robots[origin] = (time.monotonic() + 6 * 3600, parser)
         return parser
 
     def robots_allows(self, url: str) -> tuple[bool, float | None]:
         parser = self._robots_for(url)
-        if parser is None:
-            return False, None
         allowed = parser.can_fetch(self.user_agent, url)
         delay = parser.crawl_delay(self.user_agent)
         return allowed, float(delay) if delay is not None else None
@@ -186,15 +223,16 @@ class Fetcher:
     def _raw_get(self, url: str, *, check_robots: bool, delay: float) -> FetchResult:
         current = url
         for _ in range(MAX_REDIRECTS + 1):
+            minimum = policy.check(current)
             assert_public_url(current)
             if check_robots:
                 allowed, robots_delay = self.robots_allows(current)
                 if not allowed:
                     raise BlockedByPolicy(f"robots.txt disallows {current}")
-                host_delay = max(delay, robots_delay or 0)
+                host_delay = max(delay, minimum, robots_delay or 0)
             else:
                 host_delay = delay
-            self._wait_turn(urlsplit(current).netloc, host_delay)
+            self._wait_turn(policy.hostname(current), host_delay)
             try:
                 with self._client.stream("GET", current) as resp:
                     peer = resp.extensions.get("network_stream")
@@ -202,6 +240,14 @@ class Fetcher:
                         addr = peer.get_extra_info("server_addr")
                         if addr and not _ip_is_public(addr[0]):
                             raise BlockedByPolicy("connected peer is not a public address")
+                    code = resp.status_code
+                    if code in (401, 403):
+                        raise BlockedByPolicy(f"HTTP {code} access denied", status=code)
+                    if code == 429 or code >= 500:
+                        retry = max(900 if code == 429 else 0, _retry_after(resp.headers.get("Retry-After")))
+                        if retry:
+                            policy.defer(policy.hostname(current), retry)
+                        raise FetchError(f"HTTP {code}", status=code, retry_after=retry)
                     if resp.status_code in (301, 302, 303, 307, 308):
                         location = resp.headers.get("location")
                         if not location:
@@ -229,33 +275,33 @@ class Fetcher:
                 raise FetchError(f"network error fetching {current}: {exc.__class__.__name__}") from exc
         raise FetchError("too many redirects", permanent=True)
 
-    def _cache_paths(self, url: str) -> tuple[Path, Path] | None:
-        root = get_settings().fetch_cache_dir
-        if not root:
-            return None
-        key = hashlib.sha256(url.encode()).hexdigest()
-        base = Path(root) / key[:2]
-        return base / f"{key}.bin", base / f"{key}.json"
-
     def get(self, url: str, *, delay: float | None = None, use_cache: bool = True) -> FetchResult:
-        paths = self._cache_paths(url)
-        if paths and use_cache and paths[0].exists():
-            meta = json.loads(paths[1].read_text(encoding="utf-8"))
-            return FetchResult(url, meta["final_url"], meta["status"], meta["content_type"], paths[0].read_bytes())
-        res = self._fetch(url, delay)
-        if paths:
-            paths[0].parent.mkdir(parents=True, exist_ok=True)
-            paths[0].write_bytes(res.body)
-            paths[1].write_text(
-                json.dumps({"final_url": res.final_url, "status": res.status, "content_type": res.content_type}),
-                encoding="utf-8",
+        """Live never touches the corpus. Replay is read-only, including on a miss or forced refresh."""
+        if self.replay_dir is None:
+            return self._fetch(url, delay)
+        if not use_cache:
+            raise FetchError("live fetch requested during replay", permanent=True)
+        key = hashlib.sha256(url.encode()).hexdigest()
+        base = self.replay_dir / key[:2]
+        try:
+            meta = json.loads((base / f"{key}.json").read_text(encoding="utf-8"))
+            return FetchResult(
+                url,
+                meta["final_url"],
+                meta["status"],
+                meta["content_type"],
+                (base / f"{key}.bin").read_bytes(),
+                from_cache=True,
             )
-        return res
+        except (OSError, ValueError, TypeError, KeyError) as exc:
+            raise FetchError(f"missing or invalid replay entry {key}", permanent=True) from exc
 
     def _fetch(self, url: str, delay: float | None) -> FetchResult:
         res = self._raw_get(
             url, check_robots=True, delay=delay if delay is not None else get_settings().crawler_default_delay_s
         )
+        if res.status in (401, 403):
+            raise BlockedByPolicy(f"HTTP {res.status}", status=res.status)
         if res.status in (404, 410):
             raise FetchError(f"HTTP {res.status}", permanent=True, status=res.status)
         if res.status == 429 or res.status >= 500:

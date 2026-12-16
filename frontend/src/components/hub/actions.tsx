@@ -3,43 +3,37 @@
 import { ArrowUpRight, Bell, BellOff, Flag, MessageSquare, Plus, UserCheck, Users } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
-import useSWR, { useSWRConfig } from "swr";
+import { useSWRConfig } from "swr";
 
 import { useAssistant } from "@/components/assistant/session";
 import { openRegistrationForms, REGISTRATION_ANCHOR } from "@/components/hub/registration";
+import { openTeammates } from "@/components/hub/teammates";
 import { Dialog } from "@/components/overlay";
 import { useToast } from "@/components/toast";
-import { Button, ButtonLink, buttonClass, Checkbox, Field, Select, Textarea } from "@/components/ui";
+import { Button, ButtonLink, buttonClass, Field, Select, Textarea } from "@/components/ui";
 import { apiSend } from "@/lib/api";
-import { useMe, verificationPending } from "@/lib/auth";
-import type { RegistrationForm } from "@/lib/registration";
+import { authHref, useMe } from "@/lib/auth";
+import { individualOnly, type RegistrationForm } from "@/lib/registration";
 import { rulesHref } from "@/lib/sources";
 import { track } from "@/lib/track";
-import type { CompetitionDetail, Role } from "@/lib/types";
-
-const INTEREST_OPTIONS = [
-  { value: "interested", label: "Chỉ quan tâm", hint: "Nhận nhắc hạn và cập nhật, không hiện trong danh sách tìm đội." },
-  { value: "seeking_team", label: "Đang tìm đội", hint: "Đội đang tuyển có thể tìm thấy và mời bạn." },
-  { value: "open_to_invites", label: "Sẵn sàng nhận lời mời", hint: "Bạn chưa chủ động tìm nhưng sẵn lòng nghe lời mời." },
-  { value: "not_seeking", label: "Không còn tìm đội", hint: "" },
-];
+import type { CompetitionDetail } from "@/lib/types";
 
 export function CompetitionActions({ competition: c, forms }: { competition: CompetitionDetail; forms: RegistrationForm[] }) {
-  const { loggedIn, me } = useMe();
+  const { loggedIn } = useMe();
   const assistant = useAssistant();
   const router = useRouter();
   const pathname = usePathname();
   const toast = useToast();
   const { mutate } = useSWRConfig();
   const [watching, setWatching] = useState(c.me?.watching ?? false);
-  const [interestOpen, setInterestOpen] = useState(false);
   const [busy, setBusy] = useState(false);
-  const interest = c.me?.interest;
   const closed = ["closed", "ended", "cancelled"].includes(c.status);
+  // Entered alone only: no team to build or join, and no one to look for. An entry already made is still linked.
+  const solo = individualOnly(c);
 
   function requireLogin(): boolean {
     if (!loggedIn) {
-      router.push(`/login?next=${encodeURIComponent(pathname)}`);
+      router.push(authHref(pathname));
       return false;
     }
     return true;
@@ -70,15 +64,13 @@ export function CompetitionActions({ competition: c, forms }: { competition: Com
   const singleForm = forms.length === 1 ? forms[0] : null;
   const register = forms.length > 0;
   const rules = rulesHref(c);
-  // On a phone: the primary action has its own full-width row; the team actions share the next row with the
-  // watch and assistant buttons, which show their labels from `sm` up (screen readers always get them).
-  const lead = "w-full sm:w-auto";
-  // Grow to share the row but never shrink below the label: a long label wraps to its own row instead of truncating.
-  const shared = "max-w-full shrink-0 flex-auto sm:flex-none";
-  // Alone (an ended competition), the two utility buttons keep their labels.
-  const compact = Boolean(c.me?.team) || !closed || Boolean(!register && rules);
-  const iconOnPhone = compact ? "max-sm:w-10 max-sm:px-0" : undefined;
-  const phoneLabel = compact ? "max-sm:sr-only" : undefined;
+  // On a phone the primary action has its own full-width row; the others share rows two by two, always with their
+  // labels, and a label too long for half a row takes the whole row instead of being cut. From `sm` up they sit in
+  // one line at their natural width.
+  const lead = "w-full sm:w-auto max-sm:h-11";
+  const shared = "max-w-full max-sm:h-11 max-sm:grow max-sm:basis-[calc(50%-0.25rem)] max-sm:min-w-[min(100%,max-content)]";
+  const teamCta = !closed && !c.me?.team && !solo;
+  const primaryTeam = !register && teamCta;
   return (
     <div className="mt-5 flex flex-wrap items-center gap-2">
       {chooseForm && (
@@ -104,141 +96,44 @@ export function CompetitionActions({ competition: c, forms }: { competition: Com
           <Users className="size-4 shrink-0" aria-hidden /> <span className="truncate">Đội của bạn: {c.me.team.name}</span>
         </ButtonLink>
       ) : (
-        !closed && (
+        teamCta && (
           <ButtonLink
-            href={loggedIn ? `/teams/new?competition=${c.slug}` : `/login?next=${encodeURIComponent(`/teams/new?competition=${c.slug}`)}`}
-            variant={register ? "secondary" : "primary"}
-            className={register ? shared : lead}
+            href={loggedIn ? `/teams/new?competition=${c.slug}` : authHref(`/teams/new?competition=${c.slug}`)}
+            variant={primaryTeam ? "primary" : "secondary"}
+            className={primaryTeam ? lead : shared}
           >
             <Plus className="size-4" aria-hidden /> Tạo đội
           </ButtonLink>
         )
       )}
-      {!closed && !c.me?.team && (
-        <Button variant="secondary" className={shared} onClick={() => requireLogin() && setInterestOpen(true)}>
-          <UserCheck className="size-4 shrink-0" aria-hidden />
-          <span className="truncate">{interest ? INTEREST_OPTIONS.find((o) => o.value === interest.status)?.label ?? "Quan tâm" : "Tìm đồng đội"}</span>
-        </Button>
+      {teamCta && (
+        // The recruiting teams, open to everyone; joining the list of people looking is offered in the next tab.
+        <a
+          href="#teammates"
+          className={buttonClass("secondary", "md", shared)}
+          onClick={(e) => {
+            e.preventDefault();
+            openTeammates("teams");
+          }}
+        >
+          <UserCheck className="size-4 shrink-0" aria-hidden /> Tìm đồng đội
+        </a>
       )}
       {!register && rules && (
         <a href={rules} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary", "md", shared)} onClick={() => track("rules_click", c.slug)}>
           Xem thể lệ <ArrowUpRight className="size-4" aria-hidden />
         </a>
       )}
-      <Button variant="ghost" className={iconOnPhone} onClick={toggleWatch} optimistic aria-pressed={watching} title={watching ? "Đang theo dõi" : "Theo dõi"}>
+      <Button variant="ghost" className={shared} onClick={toggleWatch} optimistic aria-pressed={watching}>
         {watching ? <BellOff className="size-4" aria-hidden /> : <Bell className="size-4" aria-hidden />}
-        <span className={phoneLabel}>{watching ? "Đang theo dõi" : "Theo dõi"}</span>
+        {watching ? "Đang theo dõi" : "Theo dõi"}
       </Button>
       {/* Asks beside the page, about this competition (the page declared it), without leaving it. */}
-      <Button variant="ghost" className={iconOnPhone} title="Hỏi trợ lý" onClick={() => assistant.openWith()}>
-        <MessageSquare className="size-4" aria-hidden /> <span className={phoneLabel}>Hỏi trợ lý</span>
+      <Button variant="ghost" className={shared} onClick={() => assistant.openWith()}>
+        <MessageSquare className="size-4" aria-hidden /> Hỏi trợ lý
       </Button>
       {singleForm?.label && <p id="registration-audience" className="w-full text-[13px] text-ink-2">{singleForm.label}</p>}
-      {interestOpen && me && (
-        <InterestDialog competition={c} onClose={() => setInterestOpen(false)} emailVerified={!verificationPending(me)} />
-      )}
     </div>
-  );
-}
-
-function InterestDialog({ competition: c, onClose, emailVerified }: { competition: CompetitionDetail; onClose: () => void; emailVerified: boolean }) {
-  const router = useRouter();
-  const toast = useToast();
-  const current = c.me?.interest;
-  const [status, setStatus] = useState(current?.status ?? "seeking_team");
-  const [visible, setVisible] = useState(current?.visible_in_pool ?? true);
-  const [roles, setRoles] = useState<string[]>(current?.desired_roles ?? []);
-  const [note, setNote] = useState(current?.note ?? "");
-  const [saving, setSaving] = useState(false);
-  const { data: roleList } = useSWR<{ items: Role[] }>("/api/roles");
-  const poolable = status === "seeking_team" || status === "open_to_invites";
-
-  async function save() {
-    setSaving(true);
-    try {
-      await apiSend("PUT", `/api/competitions/${c.slug}/interest`, {
-        status, visible_in_pool: poolable && visible, desired_roles: roles, note: note || null,
-      });
-      toast("good", "Đã lưu.");
-      onClose();
-      router.refresh();
-    } catch (e) {
-      toast("bad", (e as Error).message);
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function clear() {
-    setSaving(true);
-    try {
-      await apiSend("DELETE", `/api/competitions/${c.slug}/interest`);
-      onClose();
-      router.refresh();
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <Dialog
-      open
-      onOpenChange={(o) => !o && onClose()}
-      title="Bạn muốn tham gia thế nào?"
-      description="Đây không phải đăng ký dự thi với ban tổ chức. CoNexus chỉ dùng thông tin này để giúp bạn tìm đồng đội."
-      footer={
-        <>
-          {current && <Button variant="ghost" onClick={clear} disabled={saving}>Bỏ quan tâm</Button>}
-          <Button onClick={save} loading={saving}>Lưu</Button>
-        </>
-      }
-    >
-      <fieldset className="space-y-2">
-        <legend className="sr-only">Trạng thái</legend>
-        {INTEREST_OPTIONS.map((o) => (
-          <label key={o.value} className={`flex cursor-pointer gap-3 rounded-md border px-3 py-2.5 ${status === o.value ? "border-brand bg-brand-soft" : "border-line"}`}>
-            <input type="radio" name="status" value={o.value} checked={status === o.value} onChange={() => setStatus(o.value)} className="mt-1 accent-[var(--brand-strong)]" />
-            <span>
-              <span className="block text-sm font-medium">{o.label}</span>
-              {o.hint && <span className="block text-[13px] text-ink-3">{o.hint}</span>}
-            </span>
-          </label>
-        ))}
-      </fieldset>
-      {poolable && (
-        <div className="mt-4 space-y-4">
-          <Checkbox
-            checked={visible && emailVerified}
-            disabled={!emailVerified}
-            onChange={(e) => setVisible(e.target.checked)}
-            label="Hiển thị tôi trong danh sách người đang tìm đội của cuộc thi này"
-            description={emailVerified ? "Người khác thấy tên, chuyên ngành và kỹ năng công khai, không thấy thông tin liên hệ." : "Cần xác nhận email trước."}
-          />
-          <Field label="Vai trò bạn muốn đảm nhận" htmlFor="roles" optional>
-            <Select
-              id="roles"
-              value=""
-              onChange={(e) => e.target.value && !roles.includes(e.target.value) && roles.length < 4 && setRoles([...roles, e.target.value])}
-            >
-              <option value="">Chọn vai trò…</option>
-              {roleList?.items.map((r) => <option key={r.key} value={r.key}>{r.name}</option>)}
-            </Select>
-          </Field>
-          {roles.length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {roles.map((r) => (
-                <button key={r} onClick={() => setRoles(roles.filter((x) => x !== r))} className="rounded-sm bg-surface-2 px-2 py-1 text-[13px] hover:bg-surface-3" aria-label={`Bỏ vai trò ${r}`}>
-                  {roleList?.items.find((x) => x.key === r)?.name ?? r} ×
-                </button>
-              ))}
-            </div>
-          )}
-          <Field label="Lời nhắn ngắn" htmlFor="note" optional hint="Ví dụ: ý tưởng bạn muốn làm hoặc khung giờ rảnh.">
-            <Textarea id="note" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
-          </Field>
-        </div>
-      )}
-    </Dialog>
   );
 }
 
@@ -252,7 +147,7 @@ export function ReportInfoButton({ competitionId }: { competitionId: string }) {
     <>
       <button
         type="button"
-        onClick={() => (loggedIn ? setOpen(true) : router.push(`/login?next=${encodeURIComponent(pathname)}`))}
+        onClick={() => (loggedIn ? setOpen(true) : router.push(authHref(pathname)))}
         className="inline-flex items-center gap-1.5 text-ink-2 underline-offset-4 hover:text-ink hover:underline"
       >
         <Flag className="size-3.5" aria-hidden /> Báo thông tin sai

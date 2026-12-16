@@ -4,8 +4,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { CATEGORY_LABEL, daysUntil, formatDate, formatVND, MODE_LABEL, relativeDeadline, STATUS_LABEL, teamSize, timeAgo, todayVN } from "@/lib/format";
+import { teammatesHref } from "@/lib/registration";
 import type { CompetitionCard as Card, CompetitionStatus } from "@/lib/types";
 import { posterMorphName } from "@/lib/motion";
+import { Mark } from "./brand";
 import { PosterBand } from "./cover-image";
 import { IntentLink } from "./intent-link";
 import { LinkPending } from "./link-pending";
@@ -117,8 +119,24 @@ function DeadlineLine({ c }: { c: Card }) {
   );
 }
 
-/** morph: this card's poster moves into the competition page's header on opening (unique names: one list per page). */
-export function CompetitionCard({ c, priority, morph, children }: { c: Card; priority?: boolean; morph?: boolean; children?: ReactNode }) {
+/** What a card shows in its poster frame when there is no poster, or it did not load: the frame keeps its size, so
+ *  the rest of the card stays level with its neighbours. Decorative; the card's title says what it is. */
+function NoPoster({ failed }: { failed?: boolean }) {
+  return (
+    <div aria-hidden className="flex size-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-brand-soft to-surface-2 text-ink-3">
+      <Mark title="" className="size-9 opacity-50" />
+      <span className="text-[12.5px]">{failed ? "Không tải được poster" : "Chưa có poster"}</span>
+    </div>
+  );
+}
+
+/**
+ * morph: this card's poster moves into the competition page's header on opening (unique names: one list per page).
+ * frame (Discover): every card keeps a poster frame of the same height, with a stand-in when there is no poster or it
+ * fails to load, so in a grid the frame, status, deadline and title start at the same height across a row; the poster
+ * frame also opens the card. Without it a card with no poster starts with its status and only the text area opens it.
+ */
+export function CompetitionCard({ c, priority, morph, frame, children }: { c: Card; priority?: boolean; morph?: boolean; frame?: boolean; children?: ReactNode }) {
   const size = teamSize(c.team_min, c.team_max, c.solo_allowed);
   const prize = c.prize_total_vnd ? formatVND(c.prize_total_vnd) : null;
   const where = c.participation_mode === "unknown" ? c.venue_city : [MODE_LABEL[c.participation_mode], c.venue_city].filter(Boolean).join(" · ");
@@ -128,18 +146,32 @@ export function CompetitionCard({ c, priority, morph, children }: { c: Card; pri
   const stale = c.last_checked_at && daysUntil(c.last_checked_at.slice(0, 10)) <= -STALE_DAYS;
   const verified = c.verification === "organizer_verified";
   const href = `/competitions/${c.slug}`;
-  const footer = teams > 0 || pool > 0 || verified || stale || unconfirmed.length > 0;
+  const teammates = teammatesHref(c);
+  const seeking = (teams > 0 || pool > 0) && teammates.section;
+  const footer = seeking || verified || stale || unconfirmed.length > 0;
 
   return (
     <article
       className={clsx(
         "group relative flex h-full flex-col overflow-hidden rounded-lg border border-line bg-surface",
         "transition-[border-color,box-shadow] duration-150 hover:border-line-strong hover:shadow-pop has-[[data-loading]]:border-brand",
-        "has-[.card-link:focus-visible]:outline-2 has-[.card-link:focus-visible]:outline-offset-2 has-[.card-link:focus-visible]:outline-[var(--focus)]",
+        "has-[.card-link:focus-visible]:outline-2 has-[.card-link:focus-visible]:outline-offset-2 has-[.card-link:focus-visible]:outline-[color:var(--focus)]",
       )}
     >
-      {c.image && <PosterBand image={c.image} priority={priority} morph={morph ? posterMorphName(c.slug) : undefined} className="h-32 border-b border-line" />}
-      <div className="relative flex flex-1 flex-col p-4">
+      {c.image ? (
+        <PosterBand
+          image={c.image}
+          priority={priority}
+          morph={morph ? posterMorphName(c.slug) : undefined}
+          fallback={frame ? <NoPoster failed /> : undefined}
+          className={clsx(frame ? "h-40 shrink-0" : "h-32", "border-b border-line")}
+        />
+      ) : (
+        frame && <div data-card-frame className="h-40 shrink-0 overflow-hidden border-b border-line"><NoPoster /></div>
+      )}
+      {/* With a frame this is not positioned, so the title link's stretched area and its pending bar take the whole
+          card, poster frame included; without one they stay within the text area. */}
+      <div className={clsx(!frame && "relative", "flex flex-1 flex-col p-4")}>
         <div>
         <div className="flex items-center gap-3">
           <DeadlineTile c={c} />
@@ -179,9 +211,10 @@ export function CompetitionCard({ c, priority, morph, children }: { c: Card; pri
       </div>
       {footer && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line px-4 py-2.5 text-[12.5px]">
-          {(teams > 0 || pool > 0) && (
-            // A real link above the card's stretched link, not nested inside it.
-            <Link href={`${href}#teammates`} className="relative z-10 font-medium text-brand-ink hover:underline underline-offset-4">
+          {seeking && (
+            // A real link above the card's stretched link, not nested inside it. Not for an individual-only
+            // competition: its page has no teammates section (the card itself still opens the page).
+            <Link href={teammates.href} className="relative z-10 font-medium text-brand-ink hover:underline underline-offset-4">
               {[teams > 0 && `${teams} đội đang tuyển`, pool > 0 && `${pool} người tìm đội`].filter(Boolean).join(" · ")}
             </Link>
           )}

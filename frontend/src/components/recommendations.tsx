@@ -19,7 +19,7 @@ export function Recommendations({ items }: { items: Card[] }) {
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((c) => (
           <li key={c.id} className="min-w-0">
-            <CompetitionCard c={c}>
+            <CompetitionCard c={c} frame>
               {/* Why it is suggested, from the recommender: never a score, always reasons and cautions. */}
               <ul className="mt-3 space-y-1 border-l-2 border-brand/40 pl-2.5 text-[13px] text-ink-2">
                 {(c.reasons ?? []).slice(0, 2).map((r) => <li key={r}>{r}</li>)}

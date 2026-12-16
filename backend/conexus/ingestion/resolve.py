@@ -272,6 +272,60 @@ def score_pair(
     return Candidate(other.id, other.title, round(min(score, 1.0), 3), feats, other_edition)
 
 
+def check_edition(
+    other: Competition,
+    *,
+    title: str,
+    organizer: str | None,
+    deadline: date | None,
+    event_end: date | None,
+    reg_url: str | None,
+    is_update: bool,
+) -> Resolution:
+    """Check an already linked page. An edition label needs independent corroboration to create a new record."""
+    candidate = score_pair(title=title, organizer=organizer, deadline=deadline, reg_url=reg_url, other=other)
+    evidence = candidate.features
+    previous_year = title_year(other.title) or other.edition_year
+    year = title_year(title)
+    year_change = bool(previous_year and year and previous_year != year)
+    previous_number, number = edition_number(other.title), edition_number(title)
+    ordinal_change = bool(number and previous_number and number != previous_number)
+    last = other.event_ends_on or other.registration_deadline_on
+    next_date = deadline or event_end
+    # Compare like dates when available. A January extension of a December call is usually the same edition.
+    previous_date = (other.registration_deadline_on if deadline else other.event_ends_on) or last
+    shift = (next_date - previous_date).days if next_date and previous_date else None
+    form = _significant_reg_url(reg_url)
+    previous_form = _significant_reg_url(other.registration_url)
+    form_change = bool(form and previous_form and form != previous_form)
+    series_match = evidence["series_similarity"] >= 0.8 and "distinct_tokens" not in evidence
+    uncertain_name = not title or (evidence["series_similarity"] < 0.5 and fold(title) != fold(other.title))
+    event_shift = (event_end - other.event_ends_on).days if event_end and other.event_ends_on else None
+    calendar_change = (
+        (shift is not None and (abs(shift) > 150 or (abs(shift) > 45 and form_change)))
+        or (event_shift is not None and abs(event_shift) > 150)
+        or (not last and previous_year and next_date and abs(next_date.year - previous_year) > 1)
+    )
+    if not (year_change or ordinal_change or calendar_change or uncertain_name or evidence.get("organizer_conflict")):
+        return Resolution("existing", other.id, 1.0, "same_document", [])
+
+    evidence.update(date_shift_days=shift, event_shift_days=event_shift, registration_form_changed=form_change)
+    # A single typo, a postponed round, or a recycled form must not move a published record to a new season.
+    later = shift is not None and shift > 45 and (not last or next_date > last)
+    separate = (
+        series_match
+        and not is_update
+        and not evidence.get("organizer_conflict")
+        and (not year_change or year > previous_year)
+        and (not previous_number or not number or number > previous_number)
+        and (not year or not next_date or abs(year - next_date.year) <= 1)
+        and (year_change or ordinal_change)
+        and (later or (year_change and ordinal_change and shift is None))
+    )
+    decision = "new_edition" if separate else "review"
+    return Resolution(decision, None, candidate.score, "reused_url", [candidate])
+
+
 def resolve(
     db: Session,
     *,
@@ -283,8 +337,19 @@ def resolve(
     reg_url: str | None,
     is_update: bool,
 ) -> Resolution:
+    rollover = None
     if doc.competition_id:
-        return Resolution("existing", doc.competition_id, 1.0, "same_document", [])
+        rollover = check_edition(
+            db.get(Competition, doc.competition_id),
+            title=title,
+            organizer=organizer,
+            deadline=deadline,
+            event_end=event_end,
+            reg_url=reg_url,
+            is_update=is_update,
+        )
+        if rollover.decision != "new_edition":
+            return rollover
     year = edition_year(title, deadline, event_end)
     sk = series_key(title)
     conds = [func.similarity(Competition.series_key, sk) > 0.35] if sk else []
@@ -300,12 +365,14 @@ def resolve(
         ),
         key=lambda c: -c.score,
     )
-    same_edition = [c for c in cands if not c.same_series_other_edition]
+    same_edition = [c for c in cands if not c.same_series_other_edition and c.competition_id != doc.competition_id]
     best = same_edition[0] if same_edition else None
     if best and best.score >= AUTO_MERGE:
         return Resolution("existing", best.competition_id, best.score, "rules-v1", cands[:5])
     if best and best.score >= REVIEW:
         return Resolution("review", None, best.score, "rules-v1", cands[:5])
+    if rollover:
+        return rollover
     if is_update:
         # Updates (results, extensions) must attach to something; never mint a competition from them.
         return Resolution("review", None, best.score if best else 0.0, "rules-v1", cands[:5])

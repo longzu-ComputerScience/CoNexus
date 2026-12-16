@@ -218,8 +218,12 @@ def render_job(db: Session, payload: dict) -> dict:
         return {"skipped": "no displayable image"}
     url = comp.image_url
     try:
-        status, ctype, body = fetch(url)
+        from conexus.ingestion import policy
+
+        with policy.registry(db):
+            status, ctype, body = fetch(url)
     except FetchError as exc:
+        db.commit()  # persist any host cooldown before the job rolls back
         if not exc.permanent:
             raise  # network trouble or HTTP 429/5xx: the queue retries with backoff, a bounded number of times
         return {"failed": str(exc)}  # gone, refused or blocked by robots.txt: nothing to retry against policy

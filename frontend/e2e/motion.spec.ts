@@ -102,3 +102,66 @@ test("team tabs move one indicator, and arrow keys do not open a heavy tab until
     await disbandTeam(page.request, team.id);
   }
 });
+
+test("the main menu sits at the centre from 1024 px, keeps one line down to 768 px, and one underline follows the route", async ({ page }) => {
+  const nav = page.getByRole("navigation", { name: "Điều hướng chính" });
+  // How far the menu's centre is from the centre of the header's content box, and the tallest item.
+  const measure = () =>
+    page.evaluate(() => {
+      const bar = document.querySelector("header > div")!;
+      const cs = getComputedStyle(bar);
+      const b = bar.getBoundingClientRect();
+      const n = document.querySelector('nav[aria-label="Điều hướng chính"]')!.getBoundingClientRect();
+      const centre = (b.left + parseFloat(cs.paddingLeft) + b.right - parseFloat(cs.paddingRight)) / 2;
+      const items = [...document.querySelectorAll('nav[aria-label="Điều hướng chính"] a > span')].map((s) => s.getBoundingClientRect().height);
+      return { offset: Math.abs((n.left + n.right) / 2 - centre), tallest: Math.max(...items) };
+    });
+  const underline = () =>
+    page.evaluate(() => {
+      const bar = document.querySelector<HTMLElement>("[data-nav-indicator]");
+      const label = document.querySelector('nav[aria-label="Điều hướng chính"] [aria-current="page"] > span');
+      if (!bar) return null;
+      const r = bar.getBoundingClientRect();
+      const l = label?.getBoundingClientRect();
+      const pad = label ? parseFloat(getComputedStyle(label).paddingLeft) : 0;
+      return { opacity: getComputedStyle(bar).opacity, left: r.left, width: r.width, labelLeft: l ? l.left + pad : null, labelWidth: l ? l.width - 2 * pad : null };
+    });
+
+  for (const who of ["guest", "signed in"]) {
+    if (who === "signed in") await login(page, "giabao@example.com");
+    await page.setViewportSize({ width: 1440, height: 800 });
+    await page.goto("/");
+    // The sign-in buttons and the account menu differ in width; the menu does not move with them.
+    for (const width of [1440, 1024]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect.poll(async () => (await measure()).offset, { message: `${who} at ${width}` }).toBeLessThanOrEqual(2);
+    }
+    for (const width of [1023, 768]) {
+      await page.setViewportSize({ width, height: 800 });
+      expect((await measure()).tallest, `${who} at ${width}: one line`).toBeLessThanOrEqual(36);
+    }
+  }
+
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await expect(nav.getByRole("link", { name: "Cuộc thi" })).toHaveAttribute("aria-current", "page");
+  await expect(nav).toHaveAttribute("data-indicator", "");
+  const under = async () => {
+    const u = (await underline())!;
+    return Math.abs(u.left - u.labelLeft!) < 1.5 && Math.abs(u.width - u.labelWidth!) < 1.5 && u.opacity === "1";
+  };
+  await expect.poll(under).toBe(true);
+  // A route change moves the same underline to the page opened.
+  await nav.getByRole("link", { name: "Hồ sơ năng lực" }).click();
+  await expect(page).toHaveURL(/\/me\/skills/);
+  await expect(nav.getByRole("link", { name: "Hồ sơ năng lực" })).toHaveAttribute("aria-current", "page");
+  await expect.poll(under).toBe(true);
+  // Hovering another item tints it; the underline stays with the current page.
+  await nav.getByRole("link", { name: "Đội của tôi" }).hover();
+  await page.waitForTimeout(300);
+  expect(await under()).toBe(true);
+  // A page outside the menu: nothing is marked current and the underline fades out.
+  await page.getByRole("contentinfo").getByRole("link", { name: "Nguồn dữ liệu" }).click();
+  await expect(page).toHaveURL(/\/about\/data$/);
+  await expect(nav.locator('[aria-current="page"]')).toHaveCount(0);
+  await expect.poll(async () => (await underline())?.opacity).toBe("0");
+});

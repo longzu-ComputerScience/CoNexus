@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Index, Integer, SmallInteger, String, Text, text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, SmallInteger, String, Text, text
 from sqlalchemy.dialects.postgresql import INET, JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -151,3 +151,28 @@ class AnalyticsEvent(Base):
     internal: Mapped[bool] = mapped_column(default=False)
     dedupe_key: Mapped[str | None] = mapped_column(String(64))
     props: Mapped[dict] = mapped_column(JSONB, default=dict)
+
+
+class SourceSyncRun(Base):
+    __tablename__ = "source_sync_runs"
+    __table_args__ = (Index("ix_sync_source_time", "source_id", "started_at"),)
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    source_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("sources.id", ondelete="CASCADE"))
+    started_at: Mapped[datetime] = ts_created()
+    finished_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    live: Mapped[bool] = mapped_column(Boolean)
+    http_status: Mapped[int | None] = mapped_column(SmallInteger)
+    entries: Mapped[int] = mapped_column(Integer, default=0)
+    new_urls: Mapped[int] = mapped_column(Integer, default=0)
+    queued: Mapped[int] = mapped_column(Integer, default=0)
+    prefiltered: Mapped[int] = mapped_column(Integer, default=0)
+    error: Mapped[str | None] = mapped_column(String(300))
+
+
+class FetchCooldown(Base):
+    """Keep server-requested waiting periods across short-lived scheduled workers."""
+
+    __tablename__ = "fetch_cooldowns"
+    host: Mapped[str] = mapped_column(String(255), primary_key=True)
+    retry_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

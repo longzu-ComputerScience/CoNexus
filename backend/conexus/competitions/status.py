@@ -62,10 +62,20 @@ def status_of(c: Competition, now: datetime | None = None) -> str:
 
 
 def status_sql(today: date | None = None):
-    """SQL CASE mirroring compute_status at day granularity (used for filtering and sorting)."""
-    today = today or local_now().date()
+    """Mirror compute_status, including explicit closing times for today's listings."""
+    now = local_now()
+    today = today or now.date()
     t = literal(today)
     c = Competition
+    in_time = t <= c.registration_deadline_on
+    if today == now.date():
+        in_time = or_(
+            t < c.registration_deadline_on,
+            and_(
+                t == c.registration_deadline_on,
+                or_(c.registration_deadline_time.is_(None), c.registration_deadline_time >= now.time()),
+            ),
+        )
     return case(
         (c.lifecycle_flag.in_(("cancelled", "postponed")), c.lifecycle_flag),
         (
@@ -79,12 +89,12 @@ def status_sql(today: date | None = None):
         (
             and_(
                 c.registration_deadline_on.is_not(None),
-                t <= c.registration_deadline_on,
+                in_time,
                 c.registration_deadline_on - t <= CLOSING_SOON_DAYS,
             ),
             literal("closing_soon"),
         ),
-        (and_(c.registration_deadline_on.is_not(None), t <= c.registration_deadline_on), literal("open")),
+        (in_time, literal("open")),
         (
             and_(c.registration_deadline_on.is_not(None), c.event_ends_on.is_not(None), t <= c.event_ends_on),
             literal("closed"),

@@ -238,7 +238,7 @@ def test_worker_path_merges_reading_reuses_it_and_falls_back(monkeypatch):
         doc = SourceDocument(url=f"https://{src.domain}/{uuid.uuid4().hex}", source_id=src.id)
         db.add(doc)
         db.flush()
-        out = ingest_parsed(db, doc, parse_plain_text(page(name), doc.url), reference=REF)
+        out = ingest_parsed(db, doc, parse_plain_text(page(name), doc.url), reference=REF, enrich=True)
         db.commit()
         comp = db.get(Competition, uuid.UUID(out["competition_id"]))
         assert comp.overview and "rác thải nhựa" in comp.overview
@@ -248,16 +248,26 @@ def test_worker_path_merges_reading_reuses_it_and_falls_back(monkeypatch):
         assert doc.extraction["semantic"]["calls"] == 1 and fake.calls == 1
 
         # Same content again: the stored reading is reused, no new provider call.
-        ingest_parsed(db, doc, parse_plain_text(page(name), doc.url), reference=REF)
+        ingest_parsed(db, doc, parse_plain_text(page(name), doc.url), reference=REF, enrich=True)
         db.commit()
         assert fake.calls == 1 and doc.extraction["semantic"].get("reused")
 
+        # A routine refresh can change the page hash without changing the facts.
+        ingest_parsed(db, doc, parse_plain_text(page(name) + "\nBản tin mới.", doc.url), reference=REF)
+        db.commit()
+        assert doc.extraction["semantic"].get("revalidated_on") and fake.calls == 1
+        assert comp.overview and "rác thải nhựa" in comp.overview
+
         # Changed page with a failing provider: the rules extraction stands alone, the record says why.
         fake.fail = True
-        ingest_parsed(db, doc, parse_plain_text(page(name) + "\nCập nhật.", doc.url), reference=REF)
+        ingest_parsed(db, doc, parse_plain_text(page(name) + "\nCập nhật.", doc.url), reference=REF, enrich=True)
         db.commit()
         assert doc.extraction["semantic"]["error"] == "unavailable"
         assert comp.registration_deadline_on == DL
+        ingest_parsed(db, doc, parse_plain_text(page(name) + "\nTiếp tục cập nhật.", doc.url), reference=REF)
+        db.commit()
+        assert comp.overview and "rác thải nhựa" in comp.overview
+        assert fake.calls == 2
 
 
 def test_disagreeing_deadline_goes_to_review(monkeypatch):
@@ -282,7 +292,7 @@ def test_disagreeing_deadline_goes_to_review(monkeypatch):
         doc = SourceDocument(url=f"https://{src.domain}/{uuid.uuid4().hex}", source_id=src.id)
         db.add(doc)
         db.flush()
-        ingest_parsed(db, doc, parse_plain_text(text, doc.url), reference=REF)
+        ingest_parsed(db, doc, parse_plain_text(text, doc.url), reference=REF, enrich=True)
         db.commit()
         item = db.query(ReviewItem).filter(ReviewItem.document_id == doc.id).one()
         assert item.payload["reason"] == "deadline_disagreement" and item.payload["semantic"] == other.isoformat()
@@ -318,6 +328,8 @@ def test_enrichment_plan_is_bounded_and_idempotent(monkeypatch):
         fake = FakeProvider(raw_answer(name))
         monkeypatch.setattr(providers, "build", lambda s, which: fake if which == "primary" else None)
         ingest_parsed(db, doc, parse_plain_text(page(name), doc.url), reference=REF)
+        assert fake.calls == 0
+        ingest_parsed(db, doc, parse_plain_text(page(name), doc.url), reference=REF, enrich=True)
         db.commit()
         again = enrich.run(db, dry_run=True, limit=500)
         assert not [q for q in again["queued"] if q.get("document_id") == str(doc.id)]
