@@ -31,8 +31,26 @@ test("signed-in pages fit a phone screen", async ({ page }) => {
     await noHorizontalOverflow(page);
   }
   await page.goto("/me/skills");
-  // Phones default to the list view of the skill graph.
-  await expect(page.getByRole("button", { name: "Danh sách" })).toHaveAttribute("aria-pressed", "true");
+  // Phones show the skills as a list; the graph is a full-screen view opened on purpose.
+  const skills = page.getByRole("region", { name: "Năng lực và bằng chứng" });
+  await expect(skills.getByRole("button", { name: "Mở đồ thị" })).toBeVisible();
+  await expect(skills.getByRole("button", { name: "Đồ thị", exact: true })).toHaveCount(0);
+});
+
+test("on a phone the skill graph opens full screen and shows the chosen skill's evidence in view", async ({ page }) => {
+  await login(page, "minhanh@example.com");
+  await page.goto("/me/skills");
+  const open = page.getByRole("region", { name: "Năng lực và bằng chứng" }).getByRole("button", { name: "Mở đồ thị" });
+  await open.click();
+  const sheet = page.getByRole("dialog", { name: "Đồ thị năng lực" });
+  await expect(sheet).toBeVisible();
+  await sheet.locator(".react-flow__node-skill", { hasText: "Python" }).click();
+  // The evidence opens in the sheet's own panel, on screen, without scrolling anything.
+  await expect(sheet.getByRole("heading", { name: "Python", level: 3 })).toBeInViewport();
+  await noHorizontalOverflow(page);
+  await sheet.getByRole("button", { name: "Đóng" }).click();
+  await expect(sheet).toBeHidden();
+  await expect(open).toBeFocused();
 });
 
 test("on a phone the assistant is a sheet over the page, and closes back to it", async ({ page }) => {

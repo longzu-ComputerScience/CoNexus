@@ -39,6 +39,14 @@
   --ev-3: #0d8478;
   --ev-4: #0f6b63;
   --ev-5: #134e4a;
+  /* Evidence level of a skill in the skill graph, its legend and the skill list only (the team composer keeps --ev-*):
+     one teal hue, OKLCH lightness 0.76 -> 0.30 in even steps of 0.115, so the five levels are further apart (ordinal
+     ramp validated against #ffffff; the two lightest steps sit under 3:1, so every level is also named in text). */
+  --skill-ev-1: #5ec6b6;
+  --skill-ev-2: #1da393;
+  --skill-ev-3: #007e70;
+  --skill-ev-4: #005a4f;
+  --skill-ev-5: #003730;
   --ev-none: #ecece8;
   --viz-reference: #9aa0aa;
 
@@ -83,6 +91,11 @@
     --ev-3: #25998d;
     --ev-4: #45bfb1;
     --ev-5: #8fe0d4;
+    --skill-ev-1: #0f5950;
+    --skill-ev-2: #1a7f73;
+    --skill-ev-3: #3aa697;
+    --skill-ev-4: #65ccbc;
+    --skill-ev-5: #9cf1e2;
     --ev-none: #2a2d33;
     --viz-reference: #6c727c;
     --assistant-bg: rgb(13 112 104 / 0.9);
@@ -123,6 +136,11 @@
   --ev-3: #25998d;
   --ev-4: #45bfb1;
   --ev-5: #8fe0d4;
+  --skill-ev-1: #0f5950;
+  --skill-ev-2: #1a7f73;
+  --skill-ev-3: #3aa697;
+  --skill-ev-4: #65ccbc;
+  --skill-ev-5: #9cf1e2;
   --ev-none: #2a2d33;
   --viz-reference: #6c727c;
   /* Launcher #0d7068 at 90 %: on this paper label 6.73:1; with pure white behind label 4.83:1, mark nodes 3.77:1. */
