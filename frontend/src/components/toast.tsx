@@ -2,7 +2,7 @@
 
 import clsx from "clsx";
 import { CheckCircle2, X, XCircle } from "lucide-react";
-import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 type Toast = { id: number; tone: "good" | "bad"; text: string };
 const Ctx = createContext<(tone: Toast["tone"], text: string) => void>(() => {});
@@ -14,13 +14,42 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setItems((xs) => [...xs.slice(-2), { id, tone, text }]);
     setTimeout(() => setItems((xs) => xs.filter((x) => x.id !== id)), 4500);
   }, []);
+  // The assistant launcher can be moved (assistant/launcher.tsx). Left where a toast comes up, so that a toast truly
+  // covers part of it (across and down), the toasts rise to just above it; then, and only then, so the launcher and
+  // each toast's close button can both be pressed. Otherwise the toasts keep their place, on a phone and on desktop.
+  const stack = useRef<HTMLDivElement>(null);
+  // Measured again whenever the toasts shown change, not only their number: three toasts where a long one replaced a
+  // short one stand taller and can reach the launcher.
+  const shown = items.map((t) => t.id).join(" ");
+  useLayoutEffect(() => {
+    const el = stack.current;
+    if (!el || !shown) return;
+    const keepClear = () => {
+      el.style.removeProperty("bottom");
+      const launcher = document.querySelector("button.launcher");
+      if (!launcher) return;
+      const l = launcher.getBoundingClientRect();
+      const covers = [...el.children].some((toast) => {
+        const t = toast.getBoundingClientRect();
+        return l.left < t.right && l.right > t.left && l.top < t.bottom && l.bottom > t.top;
+      });
+      if (covers) el.style.bottom = `${window.innerHeight - l.top + 8}px`;
+    };
+    keepClear();
+    window.addEventListener("resize", keepClear);
+    window.addEventListener("conexus:launcher-moved", keepClear);
+    return () => {
+      window.removeEventListener("resize", keepClear);
+      window.removeEventListener("conexus:launcher-moved", keepClear);
+    };
+  }, [shown]);
   return (
     <Ctx value={push}>
       {children}
       {/* Below md a toast is nearly as wide as the screen: it sits above the assistant launcher (48 px from the same
           bottom offset), so neither its close button nor its body takes the launcher's taps, and above a sheet's
           footer button and the assistant's question box. From md it is centred and clear of the launcher. */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(max(1rem,env(safe-area-inset-bottom))+3.5rem)] z-[60] flex flex-col items-center gap-2 px-4 md:bottom-4" aria-live="polite">
+      <div ref={stack} className="pointer-events-none fixed inset-x-0 bottom-[calc(max(1rem,env(safe-area-inset-bottom))+3.5rem)] z-[60] flex flex-col items-center gap-2 px-4 md:bottom-4" aria-live="polite">
         {items.map((t) => (
           <div
             key={t.id}

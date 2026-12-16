@@ -183,3 +183,88 @@ test("the launcher shows the CoNexus name, says what it does on hover and focus,
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Hỏi trợ lý CoNexus" })).toBeFocused();
 });
+
+test("on a wide screen the launcher is dragged with the mouse right after the press, rests on the nearer edge, keeps that place, and a click in place opens it", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  const launcher = page.getByRole("button", { name: "Hỏi trợ lý CoNexus" });
+  const panel = page.getByRole("dialog", { name: "Trợ lý CoNexus" });
+  const box = async () => {
+    // Read once it has stopped gliding to its edge.
+    // Two reads at least 100 ms apart that agree (the first try only takes a reading).
+    let last: { x: number; y: number; width: number; height: number } | null = null;
+    await expect(async () => {
+      const now = (await launcher.boundingBox())!;
+      const still = last !== null && Math.abs(now.x - last.x) < 0.5 && Math.abs(now.y - last.y) < 0.5;
+      last = now;
+      expect(still).toBe(true);
+    }).toPass({ intervals: [100, 100, 200, 400] });
+    return last!;
+  };
+  // At first: bottom right, 16 px in.
+  const start = await box();
+  expect(Math.round(1440 - start.x - start.width)).toBe(16);
+  expect(Math.round(900 - start.y - start.height)).toBe(16);
+  // Pressed and moved at once: it follows the mouse, then rests on the left edge at that height, and stays shut.
+  await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(400, 420, { steps: 12 });
+  await expect(launcher).toHaveAttribute("data-dragging", "");
+  expect((await launcher.boundingBox())!.x).toBeLessThan(500);
+  await page.mouse.up();
+  await page.mouse.move(720, 120);
+  await expect(launcher).not.toHaveAttribute("data-dragging");
+  const left = await box();
+  expect(Math.round(left.x)).toBe(16);
+  expect(Math.abs(left.y + left.height / 2 - 420)).toBeLessThanOrEqual(2);
+  await expect(launcher).toHaveAttribute("data-side", "left");
+  await expect(panel).toBeHidden();
+  // A press let go in place (a hand that moves a pixel or two included) opens it; closing hands focus back, there.
+  await page.mouse.move(left.x + left.width / 2, left.y + left.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(left.x + left.width / 2 + 2, left.y + left.height / 2 + 2);
+  await page.mouse.up();
+  await expect(panel).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+  await expect(launcher).toBeFocused();
+  // Kept on reload, and across 768 px both ways: same edge, same share of the height.
+  await page.reload();
+  const kept = await box();
+  expect(Math.abs(kept.x - left.x) + Math.abs(kept.y - left.y)).toBeLessThanOrEqual(1.5);
+  const share = (b: { y: number; height: number }, h: number) => (b.y - 64) / (h - 64 - 16 - b.height);
+  for (const size of [{ width: 600, height: 800 }, { width: 1440, height: 900 }]) {
+    await page.setViewportSize(size);
+    const b = await box();
+    expect(Math.round(b.x)).toBe(16);
+    expect(Math.abs(share(b, size.height) - share(left, 900))).toBeLessThan(0.01);
+  }
+});
+
+test("on a wide screen a toast stays where it is when the moved launcher is beside it, not under it", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await login(page, "giabao@example.com");
+  await page.goto("/");
+  const launcher = page.getByRole("button", { name: "Hỏi trợ lý CoNexus" });
+  // Down to the bottom left, level with where a toast comes up (centred, 16 px from the bottom).
+  const b = (await launcher.boundingBox())!;
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(100, 870, { steps: 12 });
+  await page.mouse.up();
+  await expect(launcher).toHaveAttribute("data-side", "left");
+  await page.getByRole("button", { name: "Tài khoản" }).click();
+  await page.getByRole("menuitem", { name: "Đăng xuất" }).click();
+  const toast = page.getByRole("status").filter({ hasText: "Đã đăng xuất." });
+  await expect(toast).toBeVisible();
+  // They share the bottom rows of the screen but not its width: the toast keeps its place, and both take clicks.
+  await expect.poll(async () => { const t = (await toast.boundingBox())!; return Math.round(900 - t.y - t.height); }).toBe(16);
+  const t = (await toast.boundingBox())!;
+  const l = (await launcher.boundingBox())!;
+  expect(l.y + l.height).toBeGreaterThan(t.y);
+  expect(l.x + l.width).toBeLessThan(t.x);
+  await toast.getByRole("button", { name: "Đóng thông báo" }).click();
+  await expect(toast).toBeHidden();
+  await launcher.click();
+  await expect(page.getByRole("dialog", { name: "Trợ lý CoNexus" })).toBeVisible();
+});

@@ -458,6 +458,53 @@
   --ring: color-mix(in srgb, var(--accent) 60%, transparent);
   --ring-size: 3px;
 }
+/* The launcher can be moved, on every screen (launcher.tsx). It keeps to a box: under the sticky header (56 px and its
+   border) and 16 px or the safe area from every other edge. It sits on its edge (data-side) at a height between the
+   top of that box (--launcher-y 0) and the bottom (1, the default, which is where it always was). Being worked out
+   here from those two values, the place holds when the window is resized or the phone turned. .launcher-bounds is
+   the same box, measured by the script while the launcher is dragged. A touch that starts on the launcher moves it,
+   not the page (touch-action), and a long press does not select its text or open a callout. Carried, it shows the
+   pressed ring, lifts a little and hides its tooltip. */
+.launcher,
+.launcher-bounds {
+  --launcher-top: calc(4rem + env(safe-area-inset-top, 0px));
+  --launcher-bottom: max(1rem, env(safe-area-inset-bottom));
+  --launcher-left: max(1rem, env(safe-area-inset-left));
+  --launcher-right: max(1rem, env(safe-area-inset-right));
+}
+.launcher {
+  top: calc(var(--launcher-top) + (100% - var(--launcher-top) - var(--launcher-bottom) - 3rem) * var(--launcher-y, 1));
+  touch-action: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.launcher[data-side="right"] {
+  right: var(--launcher-right);
+}
+.launcher[data-side="left"] {
+  left: var(--launcher-left);
+}
+.launcher[data-side="left"] [data-launcher-tip] {
+  left: 0;
+  right: auto;
+}
+.launcher[data-dragging] {
+  --ring: color-mix(in srgb, var(--assistant-ring) 50%, transparent);
+  --ring-size: 2px;
+  cursor: grabbing;
+}
+.launcher[data-dragging] [data-launcher-tip] {
+  opacity: 0;
+}
+.launcher-bounds {
+  position: fixed;
+  top: var(--launcher-top);
+  bottom: var(--launcher-bottom);
+  left: var(--launcher-left);
+  right: var(--launcher-right);
+  visibility: hidden;
+  pointer-events: none;
+}
 @media (prefers-reduced-motion: no-preference) {
   .launcher:hover,
   .launcher:focus-visible {
@@ -466,6 +513,11 @@
   .launcher:active {
     translate: none;
     scale: 0.96;
+  }
+  /* Carried: it lifts a little, over the pressed look the press itself has. */
+  .launcher[data-side][data-dragging] {
+    translate: none;
+    scale: 1.04;
   }
   /* One pass of light along the mark's nodes (top, left, lower left, bottom, right), under the pointer and once per
      session on arrival. The delay is set with the animation so the shorthand does not reset it. */

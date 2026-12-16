@@ -13,8 +13,9 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
       </main>
       <footer className="border-t border-line">
         {/* Below lg the links can reach the bottom right: the extra bottom room keeps the last row clear of the
-            assistant launcher (48 px tall, 16 px up) at the end of every page. */}
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 pb-24 pt-6 text-[13px] text-ink-3 sm:px-6 lg:pb-6">
+            assistant launcher (48 px tall, 16 px up) at the end of every page. When the launcher has been moved low
+            where the links run, it asks for more room (--launcher-reach, set in assistant/launcher.tsx). */}
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 pb-[max(6rem,var(--launcher-reach,0px))] pt-6 text-[13px] text-ink-3 sm:px-6 lg:pb-[max(1.5rem,var(--launcher-reach,0px))]">
           <span>© {new Date().getFullYear()} CoNexus</span>
           <Link href="/about/data" className="hover:text-ink">Nguồn dữ liệu</Link>
           <Link href="/privacy" className="hover:text-ink">Chính sách bảo mật</Link>
