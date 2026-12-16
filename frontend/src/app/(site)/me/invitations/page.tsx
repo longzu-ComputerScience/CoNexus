@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import useSWR from "swr";
 
 import { LoadFailed } from "@/components/load-failed";
@@ -22,11 +23,24 @@ const STATUS: Record<string, { label: string; tone: "neutral" | "good" | "bad" |
   withdrawn: { label: "Đã thu hồi", tone: "neutral" }, cancelled: { label: "Đã hủy", tone: "neutral" }, expired: { label: "Hết hạn", tone: "neutral" },
 };
 
+// Tabs that a link may open directly (`/me/invitations?tab=review`); the choice stays in the URL, so a reload keeps it.
+const TABS = ["invites", "requests", "review", "connections"];
+
 function Inbox() {
   const toast = useToast();
+  const params = useSearchParams();
   const { data, error, mutate } = useSWR<Apps>("/api/me/applications");
   const { data: conns, error: connsError, mutate: reloadConns } = useSWR<{ connections: Conn[] }>("/api/me/connections");
-  const [tab, setTab] = useState("invites");
+  const [tab, setTab] = useState(() => {
+    const asked = params.get("tab");
+    return asked && TABS.includes(asked) ? asked : "invites";
+  });
+  function choose(next: string) {
+    setTab(next);
+    const url = new URL(window.location.href);
+    url.searchParams.set("tab", next);
+    window.history.replaceState(null, "", url);
+  }
   const [busy, setBusy] = useState<string | null>(null);
   async function act(path: string, ok: string) {
     if (busy) return; // one answer at a time: a double press must not send two
@@ -49,7 +63,7 @@ function Inbox() {
   return (
     <div className="mx-auto max-w-3xl px-4 pb-16 pt-8 sm:px-6">
       <h1 className="text-[26px] font-semibold tracking-tight">Lời mời và kết nối</h1>
-      <Tabs className="mt-5" value={tab} onValueChange={setTab} items={[
+      <Tabs className="mt-5" value={tab} onValueChange={choose} items={[
         { value: "invites", label: "Lời mời vào đội", count: pendingInvites || undefined },
         { value: "requests", label: "Yêu cầu của tôi" },
         { value: "review", label: "Cần tôi duyệt", count: data.to_review.length || undefined },
@@ -114,5 +128,5 @@ function AppList({ items, empty, render, showUser }: { items: ApplicationView[];
 }
 
 export default function Page() {
-  return <RequireLogin>{() => <Inbox />}</RequireLogin>;
+  return <RequireLogin>{() => <Suspense><Inbox /></Suspense>}</RequireLogin>;
 }

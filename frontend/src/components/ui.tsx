@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { AlertTriangle, CheckCircle2, CircleHelp, Info, Loader2, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ChevronDown, CircleHelp, Info, Loader2, XCircle } from "lucide-react";
 import Link from "next/link";
 import type {
   ComponentProps,
@@ -182,6 +182,51 @@ export function SectionTitle({ children, action, id }: { children: ReactNode; ac
       </h2>
       {action}
     </div>
+  );
+}
+
+/**
+ * A section that opens and closes under its own heading (the heading holds the button, as in an accordion). The
+ * content stays mounted while closed, so what was typed or loaded inside survives closing it.
+ */
+export function Disclosure({
+  id,
+  title,
+  summary,
+  open,
+  onOpenChange,
+  children,
+  className,
+}: {
+  id: string;
+  title: ReactNode;
+  summary?: ReactNode;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <section id={id} aria-labelledby={`${id}-title`} className={clsx("scroll-mt-20 rounded-lg border border-line bg-surface", className)}>
+      <h2 id={`${id}-title`} className="text-[17px] font-semibold tracking-tight text-ink">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={`${id}-body`}
+          onClick={() => onOpenChange(!open)}
+          className="flex min-h-14 w-full items-center gap-3 rounded-lg px-4 py-3 text-left hover:bg-surface-2/60"
+        >
+          <span className="min-w-0 flex-1">
+            {title}
+            {summary && <span className="mt-0.5 block text-[13px] font-normal tracking-normal text-ink-3">{summary}</span>}
+          </span>
+          <ChevronDown aria-hidden className={clsx("size-4 shrink-0 text-ink-3 transition-transform", open && "rotate-180")} />
+        </button>
+      </h2>
+      <div id={`${id}-body`} hidden={!open} className="border-t border-line p-4">
+        {children}
+      </div>
+    </section>
   );
 }
 

@@ -4,8 +4,8 @@ import type { GraphEdge, GraphNode, SkillGraph as Graph } from "@/lib/types";
 /** Pure layout of the skill graph, without React Flow, so the page can size the canvas before its code arrives. */
 
 export const INITIAL_SKILLS = 24;
-/** Toolbar above the canvas (search and domain filters). */
-export const TOOLBAR_HEIGHT = 49;
+/** Toolbar above the canvas (search and domain filters, one row of 36 px controls). */
+export const TOOLBAR_HEIGHT = 53;
 
 export function visibleGraph(graph: Graph, domain: string | null, showAll: boolean) {
   let skills = graph.nodes.filter((n) => n.type === "skill" && (!domain || n.domain === domain));
@@ -64,10 +64,11 @@ export function neighbours(id: string, edges: GraphEdge[]): Set<string> {
   return out;
 }
 
-/** The canvas follows the content: a short graph in a tall box is mostly empty space. */
+/** The canvas follows the content: a short graph in a tall box is mostly empty space. A long one gets up to 720 px,
+ * so that with the zoom floor of 0.6 its labels stay readable (24 skills at 560 px were drawn at 0.45). */
 export function heightFor(pos: Record<string, { x: number; y: number }>): number {
   const rows = Math.max(...Object.values(pos).map((p) => p.y), 0) + 52;
-  return Math.min(560, Math.max(320, rows + 96));
+  return Math.min(720, Math.max(320, rows + 96));
 }
 
 /** The height the canvas box will take for this graph as first shown (all domains, strongest skills only). */

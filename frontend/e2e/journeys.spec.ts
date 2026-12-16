@@ -38,6 +38,55 @@ test("new student registers, completes onboarding without GitHub and adds a skil
   expect(axe.violations.filter((v) => v.impact === "critical").map((v) => v.id)).toEqual([]);
 });
 
+test("the skills page starts an empty profile from its skills section and folds a long list of suggestions", async ({ page }) => {
+  const H = { "X-Requested-With": "conexus" };
+  const reg = await page.request.post("/api/auth/register", { headers: H, data: { email: `e2e-skills${Date.now()}@example.com`, password: "e2e-password-2026", display_name: "Hồ Sơ Thử" } });
+  expect(reg.ok()).toBeTruthy();
+  await page.goto("/me/skills");
+  await expect(page.getByText("Hồ Sơ Thử")).toBeVisible();
+  // An empty profile: the way in sits where the skills will be, and leads to the skill search.
+  await page.getByRole("region", { name: "Năng lực và bằng chứng" }).getByRole("button", { name: "Thêm kỹ năng" }).click();
+  await expect(page.getByRole("combobox", { name: "Tìm kỹ năng" })).toBeFocused();
+
+  // A project brings suggestions: three at first, the rest on request, each source readable before deciding.
+  const project = await page.request.post("/api/me/projects", { headers: H, data: {
+    title: "Dự báo nhu cầu xe đạp công cộng", user_role: "Phân tích dữ liệu",
+    description: "Thu thập dữ liệu bằng SQL, làm sạch bằng pandas, xây dựng mô hình hồi quy với scikit-learn và dựng dashboard Power BI.",
+  } });
+  expect(((await project.json()) as { suggestions: number }).suggestions).toBeGreaterThan(3);
+  await page.reload();
+  await page.getByRole("link", { name: /gợi ý chờ xác nhận/ }).click();
+  await expect(page.getByRole("heading", { name: /Cần bạn xác nhận/ })).toBeFocused();
+  const confirm = page.getByRole("region", { name: /Cần bạn xác nhận/ });
+  await expect(confirm.getByRole("listitem")).toHaveCount(3);
+  await confirm.getByRole("button", { name: /Xem tất cả \d+ gợi ý/ }).click();
+  const total = await confirm.getByRole("listitem").count();
+  expect(total).toBeGreaterThan(3);
+  const first = confirm.getByRole("listitem").first();
+  await first.getByRole("button", { name: "Xem đoạn nguồn" }).click();
+  await expect(first.getByRole("button", { name: "Thu gọn đoạn nguồn" })).toHaveAttribute("aria-expanded", "true");
+  await expect(first.getByText("Power BI", { exact: false }).first()).toBeVisible();
+  // Deciding works as before.
+  await first.getByRole("button", { name: "Đúng" }).click();
+  await expect(confirm.getByRole("listitem")).toHaveCount(total - 1);
+  const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).exclude(".react-flow").analyze();
+  expect(axe.violations.filter((v) => v.impact === "critical").map((v) => v.id)).toEqual([]);
+});
+
+test("the skill graph opens a skill's evidence by click or keyboard and leaves the wheel to the page", async ({ page }) => {
+  await login(page, "minhanh@example.com");
+  await page.goto("/me/skills");
+  const node = page.locator(".react-flow__node-skill", { hasText: "Python" });
+  await node.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("aside").getByRole("heading", { name: "Python", level: 3 })).toBeVisible();
+  const box = (await page.getByRole("figure", { name: /Đồ thị kỹ năng/ }).boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  const before = await page.evaluate(() => window.scrollY);
+  await page.mouse.wheel(0, 300);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before);
+});
+
 test("team owner composes a team, invites, and the invitee accepts", async ({ page, request, browser, playwright }) => {
   await apiLogin(request, "ngochan@example.com");
   const slug = await activeCompetitionWithPool(request);
@@ -70,7 +119,7 @@ test("team owner composes a team, invites, and the invitee accepts", async ({ pa
   const p2 = await ctx.newPage();
   await login(p2, `${FIXTURE_EMAIL[invited!.user.display_name]}@example.com`);
   await p2.goto("/me/invitations");
-  await p2.locator("li", { hasText: teamName }).getByRole("button", { name: "Đồng ý" }).click();
+  await p2.locator("li", { hasText: teamName }).getByRole("button", { name: "Vào đội" }).click();
   await expect(p2.getByText(/Bạn đã vào đội/)).toBeVisible();
   await ctx.close();
 

@@ -10,6 +10,7 @@ import useSWR from "swr";
 import { useAssistant, useAssistantSubject } from "@/components/assistant/session";
 import { TeamVerdict } from "@/components/eligibility-verdict";
 import { ReportDialog } from "@/components/hub/actions";
+import { failureShown, LoadFailed } from "@/components/load-failed";
 import { Confirm, Dialog, Tabs, TabPanel } from "@/components/overlay";
 import { ApplicationActions } from "@/components/team/application-actions";
 import { TeamChat } from "@/components/team/chat";
@@ -43,12 +44,30 @@ function TeamPage() {
   const [leaving, setLeaving] = useState(false);
   const [toggling, setToggling] = useState(false);
   const assistant = useAssistant();
+  // A team already on screen stays when a refresh fails for a passing reason; a refusal (401, 403, 404) removes it,
+  // with every action it offered and the assistant's context.
+  const failed = failureShown(error, Boolean(team));
   // A member asks about their own team (the server checks membership again); anyone else about its competition.
   useAssistantSubject(
-    !team ? null : team.viewer.is_member ? { kind: "team", teamId: team.id, label: team.name } : { kind: "competition", slug: team.competition.slug, label: team.competition.title },
+    !team || failed
+      ? null
+      : team.viewer.is_member
+        ? { kind: "team", teamId: team.id, label: team.name }
+        : { kind: "competition", slug: team.competition.slug, label: team.competition.title },
   );
 
-  if (error) return <div className="mx-auto max-w-lg px-4 py-16"><EmptyState title="Không tìm thấy đội">{(error as ApiError).status === 404 ? "Đội không tồn tại hoặc chỉ hiển thị với thành viên." : (error as Error).message}</EmptyState></div>;
+  // "Not found" only when the API says so. Any other failure says what happened and, when it may pass, offers a retry.
+  if (failed) {
+    return (
+      <div className="mx-auto max-w-lg px-4 py-16">
+        {error instanceof ApiError && error.status === 404 ? (
+          <EmptyState title="Không tìm thấy đội">Đội không tồn tại hoặc chỉ hiển thị với thành viên.</EmptyState>
+        ) : (
+          <LoadFailed error={error} retry={() => mutate()} />
+        )}
+      </div>
+    );
+  }
   if (!team) return <div className="mx-auto max-w-5xl space-y-4 px-4 py-10"><Skeleton className="h-24" /><Skeleton className="h-64" /></div>;
 
   const { is_member, is_owner } = team.viewer;

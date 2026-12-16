@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-import { login } from "./helpers";
+import { api, login, staffLogin } from "./helpers";
 
 test("anonymous visitor searches competitions and inspects provenance", async ({ page }) => {
   await page.goto("/");
@@ -125,6 +125,74 @@ test("suggestions are not repeated in the list below them, on any page", async (
   // With a filter the suggestions are not shown, so nothing is left out of the list.
   await page.goto("/?status=all");
   await expect(page.getByRole("heading", { name: "Gợi ý cho bạn" })).toHaveCount(0);
+});
+
+test("when the only open competition is pinned, Discover does not say nothing is open; with none open, it still does", async ({ page, playwright }, info) => {
+  // A fixture competition (e2e/fixtures/competitions.py), open for registration.
+  const slug = "e2e-tim-dong-doi";
+  const title = "Cuộc thi kiểm thử tìm đồng đội";
+  type Item = { id: string; slug: string };
+  const admin = await playwright.request.newContext({ baseURL: info.project.use.baseURL });
+  await staffLogin(admin, "admin@example.com");
+  // Every competition the default list holds (open, upcoming and undated), as a visitor's list has them.
+  const open: Item[] = [];
+  for (let p = 1; ; p++) {
+    const r = await api<{ items: Item[]; total: number }>(page.request, "GET", `/api/competitions?page_size=50&page=${p}`);
+    open.push(...r.items);
+    if (r.items.length === 0 || open.length >= r.total) break;
+  }
+  const target = open.find((c) => c.slug === slug)!;
+  expect(target, `${slug} is open`).toBeTruthy();
+  // Public is "published" or "disputed": each goes back to what it was.
+  const disputed = new Set(
+    (await api<{ items: Item[] }>(admin, "GET", "/api/admin/competitions?state=disputed&limit=300")).items.map((c) => c.id),
+  );
+  const setState = (c: Item, state: string) => api(admin, "POST", `/api/admin/competitions/${c.id}/state`, { publication_state: state });
+  const pin = (pinned: boolean) => api(admin, "POST", `/api/admin/competitions/${target.id}/pin`, { pinned });
+  const hidden: Item[] = [];
+  let pinned = false;
+  const featured = page.locator('section[aria-labelledby="featured-title"]');
+  const results = page.locator('section[aria-labelledby="results-title"]');
+  try {
+    // Only the pinned competition is still open: it shows in "Cuộc thi nổi bật" and the list below is empty.
+    await pin(true);
+    pinned = true;
+    for (const c of open) {
+      if (c.id === target.id) continue;
+      await setState(c, "review");
+      hidden.push(c);
+    }
+    await page.goto("/");
+    await expect(featured.getByRole("link", { name: title, exact: true })).toBeVisible();
+    await expect(results.getByRole("heading", { name: "0 cuộc thi khác" })).toBeVisible();
+    await expect(page.getByText("Chưa có cuộc thi nào còn hạn đăng ký")).toHaveCount(0);
+    await expect(results.getByText("Không còn cuộc thi nào khác còn hạn đăng ký")).toBeVisible();
+    await expect(results.getByText("Các cuộc thi còn hạn đăng ký đều đang hiển thị ở trên.", { exact: false })).toBeVisible();
+    await expect(results.getByRole("link", { name: "Xem cả cuộc thi đã kết thúc" })).toHaveAttribute("href", "/?status=all");
+
+    // Unpinned, the same competition is simply the list.
+    await pin(false);
+    pinned = false;
+    await page.goto("/");
+    await expect(featured).toHaveCount(0);
+    await expect(results.getByRole("link", { name: title, exact: true })).toBeVisible();
+    await expect(results.getByText(/Không còn cuộc thi nào khác|Chưa có cuộc thi nào còn hạn/)).toHaveCount(0);
+
+    // Nothing open at all: the message is the one it always was.
+    await setState(target, "review");
+    hidden.push(target);
+    await page.goto("/");
+    await expect(results.getByText("Chưa có cuộc thi nào còn hạn đăng ký")).toBeVisible();
+    await expect(results.getByRole("link", { name: "Xem cả cuộc thi đã kết thúc" })).toBeVisible();
+    await expect(results.getByText("Không còn cuộc thi nào khác còn hạn đăng ký")).toHaveCount(0);
+  } finally {
+    if (pinned) await pin(false);
+    for (const c of hidden) await setState(c, disputed.has(c.id) ? "disputed" : "published");
+    await admin.dispose();
+  }
+  // Everything is back as it was.
+  const after = await api<{ total: number }>(page.request, "GET", "/api/competitions?page_size=1");
+  expect(after.total).toBe(open.length);
 });
 
 test("resting on a card prefetches that page, so the click needs no request; a quick click still works", async ({ page }) => {

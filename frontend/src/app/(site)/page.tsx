@@ -4,9 +4,10 @@ import { CompetitionCard } from "@/components/competition-card";
 import { CompetitionTabs } from "@/components/competition-tabs";
 import { DiscoveryControls, DiscoveryProvider, Pagination, ResultsRegion, ResultsStatus } from "@/components/discovery-controls";
 import { FeaturedCompetitions } from "@/components/featured-competitions";
+import { ServerLoadFailed } from "@/components/load-failed";
 import { Recommendations } from "@/components/recommendations";
 import { TrackSearch } from "@/components/track";
-import { ButtonLink, EmptyState, Note } from "@/components/ui";
+import { ButtonLink, EmptyState } from "@/components/ui";
 import { serverGet } from "@/lib/server-api";
 import type { CompetitionCard as Card } from "@/lib/types";
 
@@ -60,6 +61,9 @@ export default async function DiscoveryPage(props: PageProps<"/">) {
   // Pinned competitions show on the first page only; later pages still leave them out of the list.
   const firstPage = !sp.page || sp.page === "1";
   const aboveList = suggested.length + (data?.featured?.listed ?? 0);
+  // Open competitions already on screen above the list (the pinned row shows on the first page only): an empty list
+  // under them means "nothing else", not "nothing open".
+  const openAbove = suggested.length + (firstPage ? (data?.featured?.listed ?? 0) : 0);
   const pastMatches = data?.inactive_total ?? 0;
   const allStatuses = (() => {
     const p = new URLSearchParams(query);
@@ -120,9 +124,9 @@ export default async function DiscoveryPage(props: PageProps<"/">) {
           </div>
           <ResultsRegion>
             {failed && (
-              <Note tone="bad" title="Không tải được danh sách cuộc thi">
-                Máy chủ dữ liệu đang tạm thời không phản hồi. Vui lòng tải lại trang sau ít phút.
-              </Note>
+              <ServerLoadFailed title="Không tải được danh sách cuộc thi">
+                Máy chủ dữ liệu đang tạm thời không phản hồi. Bấm “Thử lại” để tải lại với tìm kiếm và bộ lọc hiện tại.
+              </ServerLoadFailed>
             )}
             {data && data.items.length === 0 && pastMatches > 0 && (
               // Nothing open matches, but past competitions do: an honest "not now", not "nothing like this".
@@ -138,7 +142,16 @@ export default async function DiscoveryPage(props: PageProps<"/">) {
                 Có {pastMatches} cuộc thi đã đóng đăng ký hoặc đã kết thúc khớp với tìm kiếm này.
               </EmptyState>
             )}
-            {data && data.items.length === 0 && pastMatches === 0 && (
+            {data && data.items.length === 0 && pastMatches === 0 && openAbove > 0 && (
+              <EmptyState
+                title="Không còn cuộc thi nào khác còn hạn đăng ký"
+                action={<ButtonLink href="/?status=all" variant="secondary" size="sm">Xem cả cuộc thi đã kết thúc</ButtonLink>}
+              >
+                Các cuộc thi còn hạn đăng ký đều đang hiển thị ở trên. Nếu bạn biết một cuộc thi chưa có ở đây, hãy{" "}
+                <Link className="link" href="/submit">gửi thông tin cho chúng tôi</Link>.
+              </EmptyState>
+            )}
+            {data && data.items.length === 0 && pastMatches === 0 && openAbove === 0 && (
               <EmptyState
                 title={filtered ? "Không có cuộc thi phù hợp" : "Chưa có cuộc thi nào còn hạn đăng ký"}
                 action={
@@ -157,7 +170,7 @@ export default async function DiscoveryPage(props: PageProps<"/">) {
               <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {data.items.map((c, i) => (
                   <li key={c.id} className="min-w-0">
-                    <CompetitionCard c={c} priority={i < 3} morph />
+                    <CompetitionCard c={c} priority={i < 3} morph frame />
                   </li>
                 ))}
               </ul>
