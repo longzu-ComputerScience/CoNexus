@@ -20,7 +20,7 @@ const STATUS_OPTIONS: [string, string][] = [
   ["ended", "Đã kết thúc"],
   ["all", "Tất cả"],
 ];
-const SIZE_OPTIONS: [string, string][] = [["1", "Thi cá nhân"], ["2", "Đội 2 người"], ["3", "Đội 3 người"], ["4", "Đội 4 người"], ["5", "Đội 5 người"]];
+const SIZE_OPTIONS: [string, string][] = [["1", "Thi cá nhân"], ["2", "Đội 2 người"], ["3", "Đội 3 người"], ["4", "Đội 4 người"], ["5", "Đội 5 người"], ["unknown", "Chưa công bố"]];
 
 /** What started the update in progress: typing in the search box (its icon spins) or a control (the results say so). */
 type Source = "query" | "filter";
