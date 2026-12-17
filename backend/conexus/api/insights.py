@@ -360,6 +360,54 @@ def dashboard(_: User = Depends(moderator), db: Session = Depends(get_db)):
     }
 
 
+PULSE_DAYS = 14
+SYNCS_SHOWN = 12
+
+
+@router.get("/pulse")
+def pulse(_: User = Depends(moderator), db: Session = Depends(get_db)):
+    """The dashboard's history and data quality, apart from /dashboard, which every admin page polls for its counts:
+    work finished per day, the latest reads of each source, and what public competitions are still missing."""
+    from conexus.competitions import completeness
+
+    now = utcnow()
+    today = (now + analytics.TZ_OFFSET).date()
+    days = [today - timedelta(days=i) for i in range(PULSE_DAYS - 1, -1, -1)]
+    since = now - timedelta(days=PULSE_DAYS)
+    local_day = func.date(func.timezone("Asia/Ho_Chi_Minh", Job.finished_at))
+    done: dict[date, dict[str, int]] = {}
+    for day, state, n in db.execute(
+        select(local_day, Job.status, func.count())
+        .where(Job.finished_at >= since, Job.status.in_(("succeeded", "failed", "dead")))
+        .group_by(local_day, Job.status)
+    ):
+        bucket = done.setdefault(day, {"succeeded": 0, "failed": 0})
+        bucket["succeeded" if state == "succeeded" else "failed"] += n
+    rank = func.row_number().over(partition_by=SourceSyncRun.source_id, order_by=SourceSyncRun.finished_at.desc())
+    latest = (
+        select(
+            Source.key,
+            SourceSyncRun.finished_at,
+            SourceSyncRun.new_urls,
+            SourceSyncRun.error,
+            rank.label("n"),
+        )
+        .join(Source, Source.id == SourceSyncRun.source_id)
+        .where(SourceSyncRun.live)
+        .subquery()
+    )
+    syncs: dict[str, list[dict]] = {}
+    for r in db.execute(select(latest).where(latest.c.n <= SYNCS_SHOWN).order_by(latest.c.finished_at)):
+        syncs.setdefault(r.key, []).append(
+            {"at": r.finished_at, "ok": r.error is None, "new_urls": r.new_urls, "error": _first_line(r.error) or None}
+        )
+    return {
+        "jobs": [{"day": d.isoformat(), **done.get(d, {"succeeded": 0, "failed": 0})} for d in days],
+        "sources": [{**s, "syncs": syncs.get(s["key"], [])} for s in source_health(db)],
+        "completeness": completeness.summary(db),
+    }
+
+
 # ------------------------------------------------------------------------------------------------- analytics
 @router.get("/analytics")
 def analytics_summary(

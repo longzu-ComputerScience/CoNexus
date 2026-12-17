@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 
 from conexus import jobs
 from conexus.api.deps import audit, require_role
-from conexus.competitions import featured, image_relevance
+from conexus.competitions import completeness, featured, image_relevance
 from conexus.competitions.editing import CompetitionEdit, apply_edit
 from conexus.competitions.service import CRITICAL_FIELDS, refresh_search
 from conexus.competitions.views import card, detail, provenance
@@ -409,6 +409,7 @@ def admin_competitions(
     origin: str | None = None,
     image_rights: str | None = None,
     pinned: bool | None = None,
+    missing: str | None = Query(default=None, max_length=32),
     q: str | None = Query(default=None, max_length=200),
     limit: int = Query(default=100, le=300),
 ):
@@ -423,6 +424,10 @@ def admin_competitions(
         stmt = stmt.where(Competition.data_origin == origin)
     if image_rights:
         stmt = stmt.where(Competition.image_rights == image_rights)
+    if missing:
+        if missing not in completeness.LABELS:
+            raise AppError(422, "unknown_field", "Không có thông tin này.")
+        stmt = stmt.where(completeness.actionable(), completeness.missing(missing))
     if q:
         stmt = stmt.where(func.lower(func.unaccent(Competition.title)).contains(func.lower(func.unaccent(q))))
     rows = db.scalars(stmt.order_by(Competition.updated_at.desc()).limit(limit)).all()

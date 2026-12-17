@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Tổng quan" };
 export default function DashboardPage() {
   return (
     <>
-      <PageHeader title="Tổng quan">Việc cần xử lý trước, sau đó là tình trạng hệ thống.</PageHeader>
+      <PageHeader title="Tổng quan" />
       <DashboardView />
     </>
   );

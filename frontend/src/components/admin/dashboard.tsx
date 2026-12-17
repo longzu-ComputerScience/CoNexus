@@ -1,13 +1,14 @@
 "use client";
 
 import clsx from "clsx";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, CircleCheck, CircleX, TrendingDown, TrendingUp, TriangleAlert } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
 import useSWR from "swr";
 
-import { Skeleton } from "@/components/ui";
+import { LoadFailed } from "@/components/load-failed";
+import { ButtonLink, Skeleton } from "@/components/ui";
 import { timeAgo } from "@/lib/format";
+import { ActivityChart, type SourceHealth, sourceState, SourceTable } from "./health";
 
 export type WorkerHealth = {
   state: "running" | "scheduled" | "stopped" | "never_seen";
@@ -43,101 +44,196 @@ export function workerSummary(w: WorkerHealth): { tone: "good" | "bad" | "warn";
   }
 }
 
-type Task = { key: string; text: ReactNode; count?: number; href: string; urgent?: boolean; detail?: ReactNode };
+type Pulse = {
+  jobs: { day: string; succeeded: number; failed: number }[];
+  sources: SourceHealth[];
+  completeness: { total: number; fields: { key: string; label: string; missing: number }[] };
+};
+
+type Tone = "good" | "warn" | "bad";
+
+/** One answer to "is it working?", from the worker's own signals, the queue and the sources; never from the API answering. */
+function verdict(d: Dashboard, p?: Pulse): { tone: Tone; title: string; text: string; href: string; action: string } {
+  const last = d.worker.workers[0];
+  const ops = { href: "/admin/operations", action: "Xem vận hành" };
+  if (d.worker.state === "never_seen")
+    return { tone: "bad", title: "Chưa có worker nào chạy", text: "Nguồn chưa được đọc, nhắc hạn và email chưa được gửi. Hãy khởi động worker.", ...ops };
+  if (d.worker.state === "stopped")
+    return { tone: "bad", title: "Worker đã dừng", text: `Tín hiệu cuối ${timeAgo(last.last_seen_at)}. Cho tới khi worker chạy lại, nguồn không được đọc, nhắc hạn và email không được gửi.`, ...ops };
+  if ((d.queue.oldest_due_minutes ?? 0) > 60)
+    return { tone: "bad", title: "Hàng đợi bị ứ", text: `${d.queue.due} tác vụ đến hạn, lâu nhất đã chờ ${d.queue.oldest_due_minutes} phút dù worker vẫn báo tín hiệu.`, ...ops };
+  const broken = p?.sources.filter((s) => sourceState(s).tone !== "good") ?? [];
+  if (broken.length)
+    return {
+      tone: "warn", title: `Worker đang chạy, ${broken.length} nguồn cần xem`,
+      text: `${broken.slice(0, 3).map((s) => `${s.name}: ${sourceState(s).text.toLocaleLowerCase("vi")}`).join(". ")}.`,
+      href: "/admin/sources", action: "Xem nguồn",
+    };
+  if (d.queue.failed_24h > 0)
+    return { tone: "warn", title: "Worker đang chạy, có tác vụ lỗi", text: `${d.queue.failed_24h} tác vụ lỗi trong 24 giờ qua.`, ...ops };
+  return {
+    tone: "good", title: "Hệ thống đang chạy bình thường",
+    text: `${d.worker.state === "scheduled" ? "Worker chạy theo lịch, lần gần nhất" : "Tín hiệu worker"} ${timeAgo(last.last_seen_at)}. Không có tác vụ lỗi trong 24 giờ qua.`, ...ops,
+  };
+}
+
+const LOOK = {
+  good: { Icon: CircleCheck, chip: "bg-good-soft text-good" },
+  warn: { Icon: TriangleAlert, chip: "bg-accent-soft text-accent-ink" },
+  bad: { Icon: CircleX, chip: "bg-bad-soft text-bad" },
+};
+
+type Task = { key: string; title: string; why: string; count: number; href: string; now?: boolean };
+
+/** What waits for a person, the things students rely on first. The order is fixed by consequence, not by count. */
+function tasks({ review, competitions: c, queue, ...d }: Dashboard): Task[] {
+  const examples = d.auto_published_unreviewed.examples.slice(0, 2).map((x) => x.title).join(" · ");
+  const all: Task[] = [
+    { key: "critical", now: true, title: "Nguồn ghi khác nhau về hạn, điều kiện hoặc link đăng ký", why: "Sinh viên có thể lỡ hạn vì thông tin này", count: review.critical_conflicts, href: "/admin/review?priority=high" },
+    { key: "reports", now: true, title: "Báo cáo chưa xử lý", why: "Người dùng báo sai thông tin hoặc vi phạm", count: review.reports_open, href: "/admin/reports" },
+    { key: "disputed", now: true, title: "Cuộc thi đang tranh chấp thông tin", why: "Vẫn hiển thị cho sinh viên", count: c.disputed, href: "/admin/competitions?view=disputed" },
+    { key: "claims", title: "Ban tổ chức xin quản lý trang", why: "Đang chờ xác nhận", count: review.claims_pending, href: "/admin/reports" },
+    { key: "auto", title: "Đã đăng tự động, chưa ai đối chiếu", why: examples, count: d.auto_published_unreviewed.count, href: "/admin/competitions?view=unchecked" },
+    { key: "awaiting", title: "Chờ duyệt trước khi đăng", why: "Sinh viên chưa thấy các cuộc thi này", count: c.awaiting_review, href: "/admin/competitions?view=review" },
+    { key: "review", title: "Mục khác trong hàng chờ duyệt", why: review.oldest_open_days ? `Lâu nhất đã chờ ${review.oldest_open_days} ngày` : "", count: review.open_total - review.critical_conflicts, href: "/admin/review" },
+    { key: "stale", title: "Còn hạn nhưng 14 ngày chưa kiểm tra lại", why: "Hạn đăng ký có thể đã đổi", count: c.stale, href: "/admin/competitions?view=published" },
+    { key: "posters", title: "Poster chưa xét quyền sử dụng", why: "Chưa hiển thị cho sinh viên", count: d.posters.unreviewed ?? 0, href: "/admin/competitions?view=posters" },
+    { key: "dead", title: "Tác vụ đã hết lượt thử lại", why: "Chỉ chạy lại khi có người yêu cầu", count: queue.dead_total, href: "/admin/operations?status=dead#jobs" },
+  ];
+  return all.filter((t) => t.count > 0);
+}
+
+const CARD = "rounded-xl border border-line bg-surface";
+const H2 = "text-[17px] font-semibold tracking-tight";
 
 export function DashboardView() {
-  const { data, error } = useSWR<Dashboard>("/api/admin/dashboard", { refreshInterval: 60000 });
-  if (error) return <p className="px-4 py-8 text-ink-2 sm:px-6">Không tải được số liệu tổng quan: {(error as Error).message}</p>;
-  if (!data) return <div className="space-y-4 px-4 py-6 sm:px-6"><Skeleton className="h-48" /><Skeleton className="h-32" /></div>;
+  const { data, error, mutate } = useSWR<Dashboard>("/api/admin/dashboard", { refreshInterval: 60000 });
+  const pulse = useSWR<Pulse>("/api/admin/pulse", { refreshInterval: 60000 });
+  if (error && !data) return <LoadFailed className="m-6" error={error} retry={() => mutate()} />;
+  if (!data || (!pulse.data && !pulse.error))
+    return (
+      <div className="space-y-6 px-4 py-6 sm:px-6">
+        <Skeleton className="h-44 rounded-xl" />
+        <div className="grid gap-6 xl:grid-cols-[7fr_5fr]"><Skeleton className="h-96 rounded-xl" /><Skeleton className="h-96 rounded-xl" /></div>
+      </div>
+    );
 
-  const { review, competitions: c, queue } = data;
-  const worker = workerSummary(data.worker);
-  const otherReview = review.open_total - review.critical_conflicts;
-  const tasks: Task[] = [
-    ...(data.worker.state === "stopped" || data.worker.state === "never_seen"
-      ? [{ key: "worker", text: worker.text, href: "/admin/operations", urgent: true }]
-      : []),
-    { key: "critical", text: "Mâu thuẫn ở thông tin sinh viên dựa vào để quyết định (hạn, điều kiện, link đăng ký)", count: review.critical_conflicts, href: "/admin/review?priority=high", urgent: true },
-    {
-      key: "auto", text: "Cuộc thi được đăng tự động nhưng chưa ai đối chiếu với nguồn", count: data.auto_published_unreviewed.count, href: "/admin/competitions?view=unchecked",
-      detail: data.auto_published_unreviewed.examples.slice(0, 3).map((e) => e.title).join(" · "),
-    },
-    { key: "review", text: <>Mục khác trong hàng chờ duyệt{review.oldest_open_days ? `, mục lâu nhất đã chờ ${review.oldest_open_days} ngày` : ""}</>, count: otherReview, href: "/admin/review" },
-    { key: "awaiting", text: "Cuộc thi chờ duyệt trước khi đăng", count: c.awaiting_review, href: "/admin/competitions?view=review" },
-    { key: "disputed", text: "Cuộc thi đang có tranh chấp thông tin", count: c.disputed, href: "/admin/competitions?view=disputed" },
-    { key: "reports", text: "Báo cáo sai thông tin hoặc vi phạm chưa xử lý", count: review.reports_open, href: "/admin/reports" },
-    { key: "claims", text: "Yêu cầu quản lý trang từ ban tổ chức", count: review.claims_pending, href: "/admin/reports" },
-    { key: "sources", text: "Nguồn dữ liệu đang lỗi", count: data.sources_failing.length, href: "/admin/sources", detail: data.sources_failing.slice(0, 3).map((s) => s.name).join(" · ") },
-    { key: "dead", text: "Tác vụ đã hết lượt thử lại", count: queue.dead_total, href: "/admin/operations" },
-    { key: "stale", text: "Cuộc thi còn hạn nhưng nguồn chưa được kiểm tra lại trong 14 ngày", count: c.stale, href: "/admin/competitions?view=published" },
-    { key: "posters", text: "Ảnh bìa chưa xét quyền sử dụng (đang không hiển thị cho sinh viên)", count: data.posters.unreviewed ?? 0, href: "/admin/competitions?view=posters" },
-  ].filter((t) => t.count === undefined || t.count > 0);
-
+  const p = pulse.data;
+  const v = verdict(data, p);
+  const { Icon, chip } = LOOK[v.tone];
+  const todo = tasks(data);
+  const c = data.competitions;
   const delta = data.traffic.views_7d - data.traffic.views_prev_7d;
   return (
-    <div className="space-y-8 px-4 py-6 sm:px-6">
-      <section aria-labelledby="todo">
-        <h2 id="todo" className="text-[15px] font-semibold">Cần xử lý</h2>
-        {tasks.length === 0 ? (
-          <p className="mt-2 text-[14px] text-ink-2">Không có việc nào đang chờ.</p>
-        ) : (
-          <ul className="mt-2 divide-y divide-line rounded-lg border border-line bg-surface">
-            {tasks.map((t) => (
-              <li key={t.key}>
-                <Link href={t.href} className="flex items-center gap-3 px-4 py-3 hover:bg-surface-2">
-                  {t.count !== undefined && (
-                    <span className={clsx("tabular w-10 shrink-0 text-right text-[18px] font-semibold", t.urgent ? "text-bad" : "text-ink")}>{t.count}</span>
-                  )}
-                  <span className="min-w-0 flex-1">
-                    <span className={clsx("block text-[14px]", t.urgent && t.count === undefined && "font-medium text-bad")}>{t.text}</span>
-                    {t.detail && <span className="block truncate text-[12px] text-ink-3">{t.detail}</span>}
-                  </span>
-                  <ChevronRight className="size-4 shrink-0 text-ink-3" aria-hidden />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
+    <div className="space-y-6 px-4 py-6 sm:px-6">
+      <section aria-labelledby="sys" className={clsx(CARD, "grid gap-x-10 gap-y-6 p-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]")}>
+        <div className="flex items-start gap-4">
+          <span aria-hidden className={clsx("grid size-12 shrink-0 place-items-center rounded-full", chip)}><Icon className="size-6" /></span>
+          <div className="min-w-0">
+            <h2 id="sys" className="text-[20px] font-semibold tracking-tight">{v.title}</h2>
+            <p className="mt-1 max-w-xl text-[14px] leading-relaxed text-ink-2">{v.text}</p>
+            <ButtonLink size="sm" variant={v.tone === "bad" ? "primary" : "secondary"} className="mt-3" href={v.href}>{v.action}</ButtonLink>
+          </div>
+        </div>
+        {p && <ActivityChart days={p.jobs} />}
       </section>
 
-      <div className="grid gap-8 lg:grid-cols-3">
-        <section aria-labelledby="sys">
-          <h2 id="sys" className="text-[15px] font-semibold">Hệ thống</h2>
-          <dl className="mt-2 space-y-2 text-[14px]">
-            <Row label="Worker"><span className={clsx(worker.tone === "bad" && "text-bad", worker.tone === "warn" && "text-accent")}>{worker.text}</span></Row>
-            <Row label="Hàng đợi">{queue.due === 0 ? "Không có tác vụ đến hạn" : `${queue.due} tác vụ đến hạn, lâu nhất ${queue.oldest_due_minutes} phút`}</Row>
-            <Row label="Lỗi 24 giờ qua">{queue.failed_24h === 0 ? "Không có" : `${queue.failed_24h} tác vụ`} · <Link href="/admin/operations" className="link">chi tiết</Link></Row>
-          </dl>
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <section aria-labelledby="todo" className={clsx(CARD, "overflow-hidden")}>
+          <h2 id="todo" className={clsx(H2, "px-5 pb-3 pt-4")}>Cần xử lý</h2>
+          {todo.length === 0 ? (
+            <p className="px-5 pb-6 text-[14px] text-ink-2">Không có việc nào đang chờ.</p>
+          ) : (
+            <ol className="divide-y divide-line border-t border-line">
+              {todo.map((t) => (
+                <li key={t.key}>
+                  <Link href={t.href} className="group flex items-center gap-4 px-5 py-3 hover:bg-surface-2 focus-visible:-outline-offset-2">
+                    <span className={clsx("tabular grid h-9 min-w-9 shrink-0 place-items-center rounded-lg px-2 text-[15px] font-semibold", t.now ? "bg-bad-soft text-bad" : "bg-surface-2 text-ink group-hover:bg-surface-3")}>{t.count}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[14px] font-medium text-ink">{t.title}</span>
+                      {t.why && <span className="block truncate text-[13px] text-ink-3">{t.why}</span>}
+                    </span>
+                    <ChevronRight className="size-4 shrink-0 text-ink-3 transition-transform group-hover:translate-x-0.5" aria-hidden />
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          )}
         </section>
-        <section aria-labelledby="content">
-          <h2 id="content" className="text-[15px] font-semibold">Nội dung đang hiển thị</h2>
-          <dl className="mt-2 space-y-2 text-[14px]">
-            <Row label="Đã đăng">{c.published}</Row>
-            <Row label="Đang mở đăng ký">{c.open}</Row>
-            <Row label="Sắp mở đăng ký">{c.upcoming}</Row>
-          </dl>
-        </section>
-        <section aria-labelledby="usage">
-          <h2 id="usage" className="text-[15px] font-semibold">Sử dụng 7 ngày qua</h2>
-          <dl className="mt-2 space-y-2 text-[14px]">
-            <Row label="Lượt xem cuộc thi">
-              {data.traffic.views_7d}
-              {data.traffic.views_prev_7d > 0 && <span className="text-ink-3"> ({delta >= 0 ? "+" : ""}{delta} so với 7 ngày trước)</span>}
-            </Row>
-            <Row label="Tài khoản mới">{data.users.new_7d} <span className="text-ink-3">/ {data.users.total} tổng</span></Row>
-          </dl>
-          <p className="mt-2 text-[12px] text-ink-3">Lượt xem không tính bot, tải trước và tài khoản quản trị.</p>
-        </section>
+
+        <div className="space-y-6">
+          {p && <Completeness data={p.completeness} />}
+          <section aria-labelledby="usage" className={clsx(CARD, "p-5")}>
+            <h2 id="usage" className={H2}>Sinh viên, 7 ngày qua</h2>
+            <dl className="mt-3 grid grid-cols-3 gap-4">
+              <Figure label="Lượt xem cuộc thi" value={data.traffic.views_7d} note={data.traffic.views_prev_7d > 0 ? `tuần trước ${data.traffic.views_prev_7d}` : undefined} trend={data.traffic.views_prev_7d > 0 ? delta : 0} />
+              <Figure label="Tài khoản mới" value={data.users.new_7d} note={`${data.users.total} tài khoản`} />
+              <Figure label="Đang mở đăng ký" value={c.open} note={`${c.published} đã đăng`} />
+            </dl>
+          </section>
+        </div>
       </div>
+
+      {p ? (
+        <section aria-labelledby="sources" className={clsx(CARD, "p-5")}>
+          <div className="mb-2 flex flex-wrap items-baseline justify-between gap-3">
+            <h2 id="sources" className={H2}>Nguồn tự động</h2>
+            <Link href="/admin/sources" className="text-[13px] font-medium text-brand-ink hover:underline">Quản lý nguồn</Link>
+          </div>
+          <SourceTable sources={p.sources} />
+        </section>
+      ) : (
+        <LoadFailed error={pulse.error} retry={() => pulse.mutate()} />
+      )}
     </div>
   );
 }
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+function Figure({ label, value, note, trend = 0 }: { label: string; value: number; note?: string; trend?: number }) {
+  const Trend = trend > 0 ? TrendingUp : TrendingDown;
   return (
-    <div className="flex gap-3">
-      <dt className="w-36 shrink-0 text-ink-3">{label}</dt>
-      <dd className="tabular min-w-0">{children}</dd>
+    <div className="flex flex-col">
+      <dt className="text-[13px] text-ink-3">{label}</dt>
+      <dd className="tabular order-first flex items-center gap-1.5 text-[26px] font-semibold leading-tight tracking-tight text-ink">
+        {value.toLocaleString("vi-VN")}
+        {trend !== 0 && <Trend className={clsx("size-4", trend > 0 ? "text-good" : "text-ink-3")} aria-label={trend > 0 ? "tăng" : "giảm"} />}
+      </dd>
+      {note && <dd className="text-[12px] text-ink-3">{note}</dd>}
     </div>
+  );
+}
+
+/** Of the competitions students can still enter, how many have each fact; a bar opens the ones that do not. */
+function Completeness({ data }: { data: Pulse["completeness"] }) {
+  if (data.total === 0) return null;
+  const fields = [...data.fields].sort((a, b) => b.missing - a.missing);
+  return (
+    <section aria-labelledby="quality" className={clsx(CARD, "p-5")}>
+      <h2 id="quality" className={H2}>Thông tin còn thiếu</h2>
+      <p className="mt-0.5 text-[13px] text-ink-3">Trên {data.total} cuộc thi sinh viên còn tham gia được</p>
+      <ul className="-mx-2 mt-3">
+        {fields.map((f) => {
+          const have = (data.total - f.missing) / data.total;
+          const row = (
+            <>
+              <span className="w-32 shrink-0 text-[13px] text-ink-2">{f.label}</span>
+              <span aria-hidden className="h-2 flex-1 overflow-hidden rounded-full bg-surface-3">
+                <span className={clsx("block h-full rounded-full", have < 0.5 ? "bg-accent" : "bg-brand")} style={{ width: `${have * 100}%` }} />
+              </span>
+              <span className="tabular w-16 shrink-0 text-right text-[13px] text-ink-2">{f.missing ? `thiếu ${f.missing}` : "đủ"}</span>
+            </>
+          );
+          return (
+            <li key={f.key}>
+              {f.missing ? (
+                <Link href={`/admin/competitions?view=missing&field=${f.key}`} className="flex items-center gap-3 rounded-md px-2 py-1.5 hover:bg-surface-2">{row}</Link>
+              ) : (
+                <span className="flex items-center gap-3 px-2 py-1.5">{row}</span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
