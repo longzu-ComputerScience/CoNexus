@@ -176,7 +176,8 @@ test("when the only open competition is pinned, Discover does not say nothing is
     await pin(false);
     pinned = false;
     await page.goto("/");
-    await expect(featured).toHaveCount(0);
+    // Other competitions an admin pinned (they may be closed) keep their place there.
+    await expect(featured.getByRole("link", { name: title, exact: true })).toHaveCount(0);
     await expect(results.getByRole("link", { name: title, exact: true })).toBeVisible();
     await expect(results.getByText(/Không còn cuộc thi nào khác|Chưa có cuộc thi nào còn hạn/)).toHaveCount(0);
 
@@ -242,6 +243,8 @@ test("a slow page shows a delayed status with the mark; a fast one never flashes
   const facts = page.getByRole("complementary", { name: "Thông tin chính" });
 
   // Fast server (local): the page arrives well inside the delay, and the status never shows.
+  // Opened once before, so this measures a running server and not the first render after it starts.
+  await page.request.get((await links.nth(3).getAttribute("href"))!);
   await links.nth(3).click();
   await expect(facts).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { __shown: boolean }).__shown)).toBe(false);

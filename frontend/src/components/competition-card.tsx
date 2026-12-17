@@ -164,7 +164,7 @@ export function CompetitionCard({ c, priority, morph, frame, children }: { c: Ca
     <article
       className={clsx(
         "group relative flex h-full flex-col overflow-hidden rounded-lg border border-line bg-surface",
-        "transition-[border-color,box-shadow] duration-150 hover:border-line-strong hover:shadow-pop has-[[data-loading]]:border-brand",
+        "transition-[border-color,box-shadow,translate] duration-200 ease-(--motion-ease-out) hover:-translate-y-1 hover:border-line-strong hover:shadow-pop has-[[data-loading]]:border-brand",
         "has-[.card-link:focus-visible]:outline-2 has-[.card-link:focus-visible]:outline-offset-2 has-[.card-link:focus-visible]:outline-[color:var(--focus)]",
       )}
     >

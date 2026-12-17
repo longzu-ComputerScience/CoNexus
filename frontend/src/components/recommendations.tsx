@@ -16,7 +16,7 @@ export function Recommendations({ items }: { items: Card[] }) {
         <h2 id="rec-title" className="text-[15px] font-semibold text-ink">Gợi ý cho bạn</h2>
         <Link href="/settings#privacy" className="text-[13px] text-ink-3 hover:text-ink">Tùy chỉnh gợi ý</Link>
       </div>
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="card-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((c) => (
           <li key={c.id} className="min-w-0">
             <CompetitionCard c={c} frame>

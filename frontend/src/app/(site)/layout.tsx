@@ -3,11 +3,13 @@ import Link from "next/link";
 import { AssistantLauncher } from "@/components/assistant/launcher";
 import { AssistantProvider } from "@/components/assistant/session";
 import { Header } from "@/components/header";
+import { PageEnter } from "@/components/page-enter";
 
 export default function SiteLayout({ children }: LayoutProps<"/">) {
   return (
     <AssistantProvider>
       <Header />
+      <PageEnter />
       <main id="main" className="flex-1">
         {children}
       </main>

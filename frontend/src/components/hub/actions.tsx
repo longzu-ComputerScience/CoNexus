@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowUpRight, Bell, BellOff, Flag, MessageSquare, Plus, UserCheck, Users } from "lucide-react";
+import { ArrowUpRight, Bell, Flag, MessageSquare, Plus, UserCheck, Users } from "lucide-react";
+import clsx from "clsx";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useSWRConfig } from "swr";
@@ -26,6 +27,7 @@ export function CompetitionActions({ competition: c, forms }: { competition: Com
   const toast = useToast();
   const { mutate } = useSWRConfig();
   const [watching, setWatching] = useState(c.me?.watching ?? false);
+  const [rang, setRang] = useState(false);
   const [busy, setBusy] = useState(false);
   const closed = ["closed", "ended", "cancelled"].includes(c.status);
   // Entered alone only: no team to build or join, and no one to look for. An entry already made is still linked.
@@ -46,6 +48,7 @@ export function CompetitionActions({ competition: c, forms }: { competition: Com
     const next = !watching;
     setBusy(true);
     setWatching(next);
+    setRang(next);
     try {
       if (next) await apiSend("PUT", `/api/competitions/${c.slug}/watch`, { notify_deadline: true, notify_changes: true });
       else await apiSend("DELETE", `/api/competitions/${c.slug}/watch`);
@@ -125,7 +128,8 @@ export function CompetitionActions({ competition: c, forms }: { competition: Com
         </a>
       )}
       <Button variant="ghost" className={shared} onClick={toggleWatch} optimistic aria-pressed={watching}>
-        {watching ? <BellOff className="size-4" aria-hidden /> : <Bell className="size-4" aria-hidden />}
+        {/* Filled while following; it rings when the person turns it on, not when the page loads that way. */}
+        <Bell key={String(watching)} className={clsx("size-4", watching && "fill-current text-brand-ink", watching && rang && "bell-ring")} aria-hidden />
         {watching ? "Đang theo dõi" : "Theo dõi"}
       </Button>
       {/* Asks beside the page, about this competition (the page declared it), without leaving it. */}

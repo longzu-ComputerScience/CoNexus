@@ -156,7 +156,7 @@ export function PosterBand({ image, alt, priority, className, morph, fallback }:
           <PosterTint src={src} full className="inset-0" />
           <div className="relative flex size-full items-center justify-center px-4 py-3 [container-type:size]">
             <Shared name={morph}>
-              <Raw src={src} alt={alt ?? image.alt} priority={priority} onError={() => setFailed(true)} {...fit} className={clsx(fit.className, "rounded-sm object-contain shadow-md")} />
+              <Raw src={src} alt={alt ?? image.alt} priority={priority} onError={() => setFailed(true)} {...fit} className={clsx(fit.className, "rounded-sm object-contain shadow-md transition-[scale] duration-300 ease-(--motion-ease-out) group-hover:scale-[1.04]")} />
             </Shared>
           </div>
         </>

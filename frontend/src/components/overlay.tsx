@@ -302,7 +302,7 @@ export function Tabs({
 }
 
 export const TabPanel = ({ value, children }: { value: string; children: ReactNode }) => (
-  <TabsPrimitive.Content value={value} className="pt-4 focus-visible:outline-none">
+  <TabsPrimitive.Content value={value} className="tab-panel pt-4 focus-visible:outline-none">
     {children}
   </TabsPrimitive.Content>
 );

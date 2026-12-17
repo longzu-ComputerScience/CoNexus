@@ -255,6 +255,11 @@
   animation-duration: var(--motion-move);
 }
 
+::view-transition-group(.tab-underline) {
+  animation-duration: 200ms;
+  animation-timing-function: var(--motion-ease-out);
+}
+
 /* Reduced motion removes movement, not feedback. Nothing travels, scales, spins or morphs: transform and size
    changes apply at once, and entrances become a plain fade. Colour and opacity still respond at the same short
    durations, so a hover, a press or an arriving panel stays visible. Windows turns this on with "Animation effects"
@@ -277,6 +282,7 @@
   .sheet,
   .animate-pop,
   .dialog-in[data-state="open"],
+  .tab-panel,
   .assistant-panel {
     animation-name: fade-only !important;
   }
@@ -285,6 +291,8 @@
   }
   .animate-spin,
   .skeleton,
+  .card-grid > *,
+  .bell-ring,
   .link-pending-bar {
     animation: none !important;
   }
@@ -354,6 +362,40 @@
 }
 .animate-pop {
   animation: pop 360ms var(--motion-ease-out);
+}
+
+/* Cards settle one after another, the first rows only. Position alone: a card is readable from its first frame, and
+   a transform takes no part in layout. Cards that stay when a filter changes keep their place and do not replay. */
+@keyframes card-settle {
+  from {
+    transform: translateY(14px);
+  }
+}
+.card-grid > * {
+  animation: card-settle 320ms var(--motion-ease-out) backwards;
+}
+.card-grid > :nth-child(3n + 2) { animation-delay: 40ms; }
+.card-grid > :nth-child(3n) { animation-delay: 80ms; }
+
+@keyframes tab-in {
+  from {
+    opacity: 0.2;
+    transform: translateY(6px);
+  }
+}
+.tab-panel[data-state="active"] {
+  animation: tab-in 200ms var(--motion-ease-out);
+}
+
+@keyframes bell-ring {
+  15% { transform: rotate(16deg); }
+  35% { transform: rotate(-13deg); }
+  55% { transform: rotate(9deg); }
+  75% { transform: rotate(-5deg); }
+}
+.bell-ring {
+  transform-origin: 50% 10%;
+  animation: bell-ring 620ms ease-in-out;
 }
 
 @keyframes sheet-up {
