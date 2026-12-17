@@ -163,7 +163,9 @@ def test_reread_fills_rounds_once_and_leaves_edited_ones():
     with session_factory()() as db:
         comp, doc, page = _legacy_catalog(db, f"rd{uuid.uuid4().hex[:6]}")
         first = date.today() + timedelta(days=40)
-        page.body += f"<p>Vòng 1: Khởi động</p><p>- Thời gian: {first:%d/%m/%Y}</p>".encode()
+        # PageFetcher already closes the document. Parsers can discard text after </html>.
+        timeline = f"<p>Vòng 1: Khởi động</p><p>- Thời gian: {first:%d/%m/%Y}</p>".encode()
+        page.body = page.body.replace(b"</body>", timeline + b"</body>", 1)
         _unread(db, doc, "rounds")
         assert "rounds" in stale(db)[doc.id]
         assert reread(db, doc.id, {"rounds"}, f=page)["changed"]["rounds"]
