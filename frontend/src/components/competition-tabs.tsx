@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import Link from "next/link";
+import { ViewTransition } from "react";
 
 const TABS = [
   { href: "/", label: "Khám phá" },
@@ -16,11 +17,17 @@ export function CompetitionTabs({ current }: { current: "/" | "/watching" }) {
           href={t.href}
           aria-current={t.href === current ? "page" : undefined}
           className={clsx(
-            "-mb-px border-b-2 px-3 py-2 text-[14.5px] transition-colors duration-150",
-            t.href === current ? "border-brand font-medium text-ink" : "border-transparent text-ink-2 hover:text-ink",
+            "relative px-3 py-2 text-[14.5px] transition-colors duration-150",
+            t.href === current ? "font-medium text-ink" : "text-ink-2 hover:text-ink",
           )}
         >
           {t.label}
+          {t.href === current && (
+            // One underline that moves to the chosen view, as in tabs within a page (components/overlay.tsx).
+            <ViewTransition name="competitions-tab" share="tab-underline" default="none">
+              <span aria-hidden className="absolute inset-x-0 -bottom-px h-0.5 bg-brand" />
+            </ViewTransition>
+          )}
         </Link>
       ))}
     </nav>

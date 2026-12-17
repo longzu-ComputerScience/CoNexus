@@ -269,6 +269,7 @@ def cmd_enrich_catalog(args) -> None:
     from sqlalchemy.engine import make_url
 
     from conexus.competitions.service import FIELD_NAMES
+    from conexus.ingestion import supplements
     from conexus.ingestion.fetch import normalize_url
     from conexus.ingestion.pipeline import source_for_url
     from conexus.models import SourceDocument
@@ -290,17 +291,23 @@ def cmd_enrich_catalog(args) -> None:
             source = source_for_url(db, url)
             match = {k: entry[k] for k in ("slug", "source", "identity", "fields")}
             match.update(kind=entry.get("kind", "notice"), milestones=bool(entry.get("milestones")))
+            if match["kind"] == "reviewed_pdf":
+                match.update(year=entry.get("year"), sha256=entry.get("sha256"))
+                if not supplements.reviewed(url, match) or "verified_excerpt" in entry:
+                    raise SystemExit("unreviewed PDF or altered scope")
             if "verified_excerpt" in entry:
                 match.update(verified_excerpt=entry["verified_excerpt"], verified_title=entry["verified_title"])
             if (
                 not source
                 or source.key != match["source"]
                 or source.reliability != "official"
-                or source.permission in ("prohibited", "manual_only")
+                or source.status != "active"
+                or source.permission == "prohibited"
+                or (source.permission == "manual_only" and match["kind"] != "reviewed_pdf")
                 or not set(match["fields"]) <= FIELD_NAMES - {"title", "categories", "disciplines"}
                 or not match["fields"]
                 or len(match["identity"]) < 8
-                or match["kind"] not in ("notice", "final_report")
+                or match["kind"] not in ("notice", "final_report", "reviewed_pdf")
             ):
                 raise SystemExit(f"unverified source or scope for {match['slug']}")
             competition = db.scalar(select(Competition).where(Competition.slug == match["slug"]))

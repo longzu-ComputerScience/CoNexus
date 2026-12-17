@@ -8,6 +8,7 @@ from datetime import date, time
 from sqlalchemy import delete, select, text
 from sqlalchemy.orm import Session
 
+from conexus.competitions import roles
 from conexus.models import Competition, CompetitionRequirement, EligibilityRule, Skill
 from conexus.search import embeddings
 from conexus.skills.taxonomy import load_taxonomy
@@ -158,24 +159,6 @@ def build_summary(c: Competition) -> str:
     return " ".join(parts)
 
 
-CATEGORY_ROLES = {
-    "hackathon": ["backend_engineer", "frontend_engineer", "product_designer", "pitcher"],
-    "programming": ["competitive_programmer"],
-    "ai_data": ["ml_engineer", "data_analyst", "pitcher"],
-    "case_study": ["strategist", "finance_lead", "marketer", "pitcher"],
-    "startup": ["product_manager", "strategist", "finance_lead", "pitcher"],
-    "business": ["business_analyst", "strategist", "pitcher"],
-    "marketing": ["marketer", "content_creator", "graphic_designer"],
-    "finance": ["finance_lead", "data_analyst", "strategist"],
-    "design": ["product_designer", "graphic_designer"],
-    "research": ["researcher", "data_analyst"],
-    "science": ["scientist", "researcher"],
-    "engineering": ["hardware_engineer", "engineer_mech"],
-    "communication": ["content_creator", "pitcher"],
-    "social_impact": ["project_lead", "strategist", "content_creator"],
-}
-
-
 def rebuild_requirements(db: Session, c: Competition, skill_mentions: list[dict]) -> None:
     """Regenerate machine-derived requirements; organizer-authored rows are never touched."""
     db.execute(
@@ -184,24 +167,8 @@ def rebuild_requirements(db: Session, c: Competition, skill_mentions: list[dict]
         )
     )
     tax = load_taxonomy()
-    roles: list[str] = []
-    for cat in c.categories or []:
-        for r in CATEGORY_ROLES.get(cat, []):
-            if r not in roles:
-                roles.append(r)
-    if c.team_max == 1:
-        roles = roles[:1]
-    for r in roles[:5]:
-        cats = ", ".join(CATEGORY_LABELS_VI.get(x, x) for x in c.categories or [])
-        db.add(
-            CompetitionRequirement(
-                competition_id=c.id,
-                role_key=r,
-                importance="important",
-                origin="inferred",
-                rationale=f"Gợi ý từ thể loại cuộc thi ({cats})",
-            )
-        )
+    db.flush()
+    roles.refresh(db, c)
     slugs = [m["slug"] for m in skill_mentions if m["slug"] in tax.skills][:10]
     ids = dict(db.execute(select(Skill.slug, Skill.id).where(Skill.slug.in_(slugs))).all()) if slugs else {}
     for m in skill_mentions:

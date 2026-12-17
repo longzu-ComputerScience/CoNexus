@@ -4,14 +4,14 @@ import { expect, test } from "@playwright/test";
 import { api, apiLogin, createTeam, disbandTeam, login } from "./helpers";
 
 type Me = { user: { id: string } };
-type Competitions = { items: { slug: string }[] };
+type Competitions = { items: { slug: string; title: string; team_max: number | null }[] };
 
 test("each row of My Teams opens one place: the team, or the competition's recruiting teams", async ({ page, context }) => {
   await apiLogin(page.request, "giabao@example.com");
   const name = `E2E hàng ${Date.now() % 100000}`;
   const team = await createTeam(page.request, name, [{ title: "Thuyết trình", skill: "thuyết trình" }]);
   const list = await api<Competitions>(page.request, "GET", "/api/competitions?page_size=50");
-  const other = list.items.find((c) => c.slug !== team.slug)!;
+  const other = list.items.find((c) => c.slug !== team.slug && c.team_max !== 1)!;
   await api(page.request, "PUT", `/api/competitions/${other.slug}/interest`, { status: "seeking_team", visible_in_pool: true });
   try {
     await login(page, "giabao@example.com");
@@ -47,8 +47,15 @@ test("each row of My Teams opens one place: the team, or the competition's recru
     await expect(page.getByRole("region", { name: "Cuộc thi bạn đang tìm đội" })).toBeVisible();
     const more = page.getByRole("button", { name: /^Xem thêm \d+ cuộc thi$/ });
     if (await more.isVisible()) await more.click();
-    const seeking = page.getByRole("listitem").filter({ has: page.locator(`a[href="/competitions/${other.slug}#teammates"]`) });
+    const seeking = page.getByRole("region", { name: "Cuộc thi bạn đang tìm đội" }).getByRole("button").filter({ hasText: other.title });
+    // The teams show beside the list, which stays in view with the chosen competition marked.
+    const beside = page.getByRole("region", { name: `Đội đang tuyển cho ${other.title}` });
     await seeking.click({ position: { x: 20, y: 50 } });
+    await expect(seeking).toHaveAttribute("aria-pressed", "true");
+    await expect(beside).toContainText(other.title);
+    await expect(page).toHaveURL(/\/me\/teams$/);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await beside.getByRole("link", { name: "Xem cuộc thi" }).click();
     await expect(page).toHaveURL(new RegExp(`/competitions/${other.slug}#teammates$`));
     await expect(page.getByRole("tab", { name: /Đội đang tuyển/ })).toHaveAttribute("aria-selected", "true");
     // A #teammates link on the same page also brings that tab back.
@@ -216,35 +223,33 @@ test("an owner sees the two latest of each kind of answer, folded, opens one in 
     await expect(requests).toContainText(`Người Xin Vào 3 ${stamp}`);
     await expect(requests).not.toContainText(`Người Xin Vào 1 ${stamp}`);
 
-    // Folded: who and which team, and when; the competition, the message and the answers wait behind "Xem chi tiết".
+    // Folded: who and which team, and when; the competition, the message and the answers wait inside the dialog.
     const inviteCompetition = (await api<{ title: string }>(owner, "GET", `/api/competitions/${inviters[2].team.slug}`)).title;
     const invite = invites.getByRole("listitem").filter({ hasText: `E2E đội mời 3 ${stamp}` });
     await expect(invite).toContainText("mời bạn vào đội");
     // The second line is only when it was sent, with no word before it.
-    await expect(invite.locator("p").nth(1)).toHaveText(/^(vừa xong|\d+ phút trước)$/);
+    await expect(invite.locator("time")).toHaveText(/^(vừa xong|\d+ phút trước)$/);
     await expect(invite.getByText(inviteCompetition, { exact: true })).toBeHidden();
     await expect(invite.getByText("Lời mời 3:")).toBeHidden();
-    await expect(invite.getByRole("button", { name: "Vào đội" })).toBeHidden();
-    const more = invite.getByRole("button", { name: "Xem chi tiết" });
+    await expect(invite.getByRole("button", { name: "Vào đội", exact: true })).toBeHidden();
+    const more = invite.getByRole("button");
+    const panel = page.getByRole("dialog");
+    await expect(more).toHaveAttribute("aria-haspopup", "dialog");
     await expect(more).toHaveAttribute("aria-expanded", "false");
-    // The same text button as on a phone: on the left under the text, no border, a tap area 40 px tall.
-    const [moreBox, inviteBox] = [(await more.boundingBox())!, (await invite.boundingBox())!];
-    expect(moreBox.height).toBeGreaterThanOrEqual(40);
-    expect(moreBox.x - inviteBox.x).toBeLessThanOrEqual(12);
-    expect(await more.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe("0px");
-    await more.click();
-    const less = invite.getByRole("button", { name: "Thu gọn" });
-    await expect(less).toHaveAttribute("aria-expanded", "true");
-    // The details open with the competition's name alone, no label before it.
-    await expect(invite.locator("[id$='-detail'] > p").first()).toHaveText(inviteCompetition);
-    await expect(invite.getByText("Lời mời 3: đội cần bạn lo phần phần cứng.")).toBeVisible();
-    await expect(invite.getByRole("button", { name: "Vào đội" })).toBeVisible();
-    await expect(invite.getByRole("button", { name: "Từ chối" })).toBeVisible();
-    // The keyboard folds it again.
-    await less.focus();
-    await page.keyboard.press("Enter");
-    await expect(invite.getByRole("button", { name: "Xem chi tiết" })).toHaveAttribute("aria-expanded", "false");
-    await expect(invite.getByRole("button", { name: "Vào đội" })).toBeHidden();
+    const before = (await invite.boundingBox())!;
+    expect((await more.boundingBox())!.width).toBeGreaterThanOrEqual(before.width - 2);
+    await more.press("Enter");
+    await expect(panel.getByText(inviteCompetition, { exact: true })).toBeVisible();
+    await expect(panel.getByText("Lời mời 3: đội cần bạn lo phần phần cứng.")).toBeVisible();
+    await expect(panel.getByRole("button", { name: "Vào đội" })).toBeVisible();
+    await expect(panel.getByRole("button", { name: "Từ chối" })).toBeVisible();
+    await expect(panel.getByRole("link", { name: "Xem đội" })).toHaveAttribute("href", `/teams/${inviters[2].team.id}`);
+    await expect(page).toHaveURL(/\/me\/teams$/);
+    await page.keyboard.press("Escape");
+    await expect(more).toBeFocused();
+    await expect(more).toHaveAttribute("aria-expanded", "false");
+    expect((await invite.boundingBox())!.height).toBe(before.height);
+    await expect(panel).toBeHidden();
 
     // "Xem tất cả" opens the tab that holds the rest, and a reload keeps it.
     await todo.getByRole("link", { name: "Xem tất cả 3 lời mời" }).click();
@@ -275,15 +280,23 @@ test("an owner sees the two latest of each kind of answer, folded, opens one in 
     await expect(request).toContainText(`xin vào E2E đội mình ${stamp}`);
     const myCompetition = (await api<{ title: string }>(owner, "GET", `/api/competitions/${mine.slug}`)).title;
     await expect(request.getByText(myCompetition, { exact: true })).toBeHidden();
-    await request.getByRole("button", { name: "Xem chi tiết" }).click();
-    await expect(request.locator("[id$='-detail'] > p").first()).toHaveText(myCompetition);
-    await expect(request.getByText("Lời nhắn 3: mình làm được phần thuyết trình và kịch bản.")).toBeVisible();
-    await expect(request.getByText("Thuyết trình", { exact: true })).toHaveCount(0); // no role asked for
-    await request.getByRole("button", { name: "Nhận vào đội" }).click();
+    await request.getByRole("button").click();
+    await expect(panel.getByText(myCompetition, { exact: true })).toHaveText(myCompetition);
+    await expect(panel.getByText("Lời nhắn 3: mình làm được phần thuyết trình và kịch bản.")).toBeVisible();
+    await expect(panel.getByText("Thuyết trình", { exact: true })).toHaveCount(0); // no role asked for
+    await expect(panel.getByRole("link", { name: "Xem hồ sơ" })).toBeVisible();
+    await panel.getByRole("button", { name: "Nhận vào đội" }).click();
+    await expect(panel).toBeHidden();
+    await expect(page.locator("#teams-heading")).toBeFocused();
     await expect(page.getByText(`Người Xin Vào 3 ${stamp} đã vào đội.`)).toBeVisible();
     await expect(todo.getByRole("heading", { name: /^Xin vào đội của bạn \(2\)$/ })).toBeVisible();
     await expect(requests.getByRole("listitem")).toHaveCount(2);
     await expect(todo.getByRole("link", { name: /Xem tất cả \d+ yêu cầu/ })).toHaveCount(0);
+    await more.click();
+    await panel.getByRole("button", { name: "Từ chối" }).click();
+    await expect(panel).toBeHidden();
+    await expect(invite).toHaveCount(0);
+    await expect(todo.getByRole("heading", { name: /^Lời mời vào đội \(2\)$/ })).toBeVisible();
     // The team row says in words who the person is in it.
     await expect(page.getByRole("region", { name: "Đội đang tham gia" }).getByRole("listitem").filter({ hasText: `E2E đội mình ${stamp}` })).toContainText("Trưởng nhóm");
   } finally {
@@ -294,4 +307,58 @@ test("an owner sees the two latest of each kind of answer, folded, opens one in 
     await disbandTeam(owner, mine.id);
     for (const r of [owner, ...askers.map((a) => a.request)]) await r.dispose();
   }
+});
+
+test("recruiting loads on demand and handles private, solo, closed, failed and empty states", async ({ page }) => {
+  await apiLogin(page.request, "minhanh@example.com");
+  const sample = (await api<{ items: object[] }>(page.request, "GET", "/api/me/interests")).items[0];
+  const items = ["Đăng ký nhóm", "Cá nhân", "Hết hạn"].map((title, i) => ({
+    ...sample, id: String(i), title, slug: `test-${i}`, team_max: i === 1 ? 1 : 4, status: i === 2 ? "closed" : "open",
+    interest: { status: "seeking_team", visible_in_pool: false },
+  }));
+  await page.route("**/api/me/interests", (route) => route.fulfill({ json: { items } }));
+  await page.route("**/api/competitions/test-1?compact=true", (route) => route.fulfill({ json: { conflicts: [] } }));
+  const reads: string[] = [];
+  let release!: () => void;
+  const waiting = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/api/competitions/test-*/teams", async (route) => {
+    reads.push(new URL(route.request().url()).pathname);
+    if (reads.length === 1) {
+      await waiting;
+      return route.fulfill({ status: 503, json: {} });
+    }
+    return route.fulfill({ json: { teams: [] } });
+  });
+  await page.goto("/me/teams");
+  // Wide screen: the first competition's teams are read and shown beside the list; choosing another swaps them.
+  const region = page.getByRole("region", { name: "Cuộc thi bạn đang tìm đội" });
+  const beside = region.getByRole("region", { name: /^Đội đang tuyển cho/ });
+  await expect(beside).toContainText("đang ẩn");
+  await expect(region).not.toContainText("có thể thấy");
+  await expect(beside.locator(".skeleton").first()).toBeVisible();
+  release();
+  await beside.getByRole("button", { name: "Thử lại" }).click();
+  await expect(beside).toContainText("Chưa có đội nào đang tuyển");
+  for (const [title, text] of [["Cá nhân", "dành cho cá nhân"], ["Hết hạn", "đã hết hạn"]]) {
+    const button = region.getByRole("button").filter({ hasText: title });
+    await button.click();
+    await expect(beside).toContainText(text);
+    await expect(button).toBeFocused();
+  }
+  // Nothing is read for a competition that is over or entered alone.
+  expect(reads).toEqual(["/api/competitions/test-0/teams", "/api/competitions/test-0/teams"]);
+
+  // Narrow screen: nothing is read until a competition is opened, in a dialog that gives focus back.
+  reads.length = 1; // past the failing first answer
+  await page.setViewportSize({ width: 800, height: 800 });
+  await page.reload();
+  await expect(region).toBeVisible();
+  await expect(beside).toHaveCount(0);
+  expect(reads).toHaveLength(1);
+  const open = region.getByRole("button", { name: /Đăng ký nhóm/ });
+  await open.click();
+  const panel = page.getByRole("dialog", { name: "Đội đang tuyển" });
+  await expect(panel).toContainText("Chưa có đội nào đang tuyển");
+  await page.keyboard.press("Escape");
+  await expect(open).toBeFocused();
 });

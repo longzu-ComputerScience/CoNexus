@@ -81,7 +81,7 @@ function Group({ title, items, onUnwatch, first }: { title: string; items: Card[
   return (
     <section className={first ? "mt-3" : "mt-8"} aria-label={title}>
       <h2 className="mb-3 text-[13.5px] font-medium text-ink-2">{title}</h2>
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="card-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((c, i) => (
           <li key={c.id} className="min-w-0">
             <CompetitionCard c={c} priority={first && i < 3}>

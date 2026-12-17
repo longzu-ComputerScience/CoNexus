@@ -13,18 +13,35 @@ import { Logo } from "@/components/brand";
 import { apiSend } from "@/lib/api";
 import type { Me } from "@/lib/types";
 
-type Dashboard = { review: { open_total: number; reports_open: number; claims_pending: number; critical_conflicts: number } };
+type Counts = { review: { open_total: number; reports_open: number; claims_pending: number; critical_conflicts: number }; worker: { state: string } };
+type Item = { href: string; label: string; icon: typeof Gauge; adminOnly?: boolean; count?: (d: Counts) => number };
 
-const NAV: { href: string; label: string; icon: typeof Gauge; adminOnly?: boolean; count?: (d: Dashboard) => number }[] = [
-  { href: "/admin/dashboard", label: "Tổng quan", icon: Gauge },
-  { href: "/admin/review", label: "Hàng chờ duyệt", icon: ClipboardCheck, count: (d) => d.review.open_total },
-  { href: "/admin/competitions", label: "Cuộc thi", icon: Trophy },
-  { href: "/admin/reports", label: "Báo cáo và yêu cầu", icon: Flag, count: (d) => d.review.reports_open + d.review.claims_pending },
-  { href: "/admin/sources", label: "Nguồn dữ liệu", icon: Rss },
-  { href: "/admin/operations", label: "Vận hành", icon: Activity },
-  { href: "/admin/analytics", label: "Phân tích", icon: BarChart3, adminOnly: true },
-  { href: "/admin/users", label: "Người dùng", icon: Users, adminOnly: true },
-  { href: "/admin/audit", label: "Nhật ký", icon: History, adminOnly: true },
+// By what brings someone here: the state of things, the content students see, where it comes from, and the people.
+const NAV: { title?: string; items: Item[] }[] = [
+  { items: [{ href: "/admin/dashboard", label: "Tổng quan", icon: Gauge }] },
+  {
+    title: "Nội dung",
+    items: [
+      { href: "/admin/review", label: "Hàng chờ duyệt", icon: ClipboardCheck, count: (d) => d.review.open_total },
+      { href: "/admin/competitions", label: "Cuộc thi", icon: Trophy },
+      { href: "/admin/reports", label: "Báo cáo và yêu cầu", icon: Flag, count: (d) => d.review.reports_open + d.review.claims_pending },
+    ],
+  },
+  {
+    title: "Thu thập dữ liệu",
+    items: [
+      { href: "/admin/sources", label: "Nguồn dữ liệu", icon: Rss },
+      { href: "/admin/operations", label: "Vận hành", icon: Activity },
+    ],
+  },
+  {
+    title: "Nền tảng",
+    items: [
+      { href: "/admin/analytics", label: "Phân tích", icon: BarChart3, adminOnly: true },
+      { href: "/admin/users", label: "Người dùng", icon: Users, adminOnly: true },
+      { href: "/admin/audit", label: "Nhật ký", icon: History, adminOnly: true },
+    ],
+  },
 ];
 
 /** SWR keys of the admin portal's data, owned by the staff session rather than the site's. */
@@ -34,8 +51,9 @@ export function AdminShell({ me, children }: { me: Me; children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { mutate } = useSWRConfig();
-  const { data } = useSWR<Dashboard>("/api/admin/dashboard", { refreshInterval: 60000 });
-  const items = NAV.filter((n) => !n.adminOnly || me.role === "admin");
+  const { data } = useSWR<Counts>("/api/admin/dashboard", { refreshInterval: 60000 });
+  const groups = NAV.map((g) => ({ ...g, items: g.items.filter((n) => !n.adminOnly || me.role === "admin") })).filter((g) => g.items.length);
+  const down = data && ["stopped", "never_seen"].includes(data.worker.state);
 
   async function logout() {
     await apiSend("POST", "/api/admin/auth/logout").catch(() => undefined);
@@ -54,29 +72,37 @@ export function AdminShell({ me, children }: { me: Me; children: ReactNode }) {
             <span className="text-[12px] font-medium uppercase tracking-wide text-ink-3">Quản trị</span>
           </Link>
         </div>
-        <nav aria-label="Quản trị" className="overflow-x-auto px-2 pb-2 lg:flex-1 lg:overflow-y-auto lg:pb-4">
-          <ul className="flex gap-1 lg:flex-col">
-            {items.map(({ href, label, icon: Icon, count }) => {
-              const active = pathname === href || pathname.startsWith(`${href}/`);
-              const n = data && count ? count(data) : 0;
-              return (
-                <li key={href} className="shrink-0">
-                  <Link
-                    href={href}
-                    aria-current={active ? "page" : undefined}
-                    className={clsx(
-                      "flex items-center gap-2.5 whitespace-nowrap rounded-md px-3 py-2 text-[14px]",
-                      active ? "bg-surface font-medium text-ink shadow-[inset_0_0_0_1px_var(--color-line)]" : "text-ink-2 hover:bg-surface hover:text-ink",
-                    )}
-                  >
-                    <Icon className="size-4 shrink-0" aria-hidden />
-                    <span className="flex-1">{label}</span>
-                    {n > 0 && <span className="tabular text-[12px] text-ink-3"><span className="sr-only">: </span>{n}</span>}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+        <nav aria-label="Quản trị" className="relative overflow-x-auto px-2 pb-2 lg:flex-1 lg:overflow-y-auto lg:pb-4">
+          <div className="flex gap-1 lg:flex-col lg:gap-5">
+            {groups.map((g, i) => (
+              <div key={g.title ?? i}>
+                {g.title && <p id={`nhom-${i}`} className="mb-1 hidden px-3 text-[12px] font-medium text-ink-3 lg:block">{g.title}</p>}
+                <ul aria-labelledby={g.title && `nhom-${i}`} className="flex gap-1 lg:flex-col">
+                  {g.items.map(({ href, label, icon: Icon, count }) => {
+                    const active = pathname === href || pathname.startsWith(`${href}/`);
+                    const n = data && count ? count(data) : 0;
+                    return (
+                      <li key={href} className="shrink-0">
+                        <Link
+                          href={href}
+                          aria-current={active ? "page" : undefined}
+                          className={clsx(
+                            "flex items-center gap-2.5 whitespace-nowrap rounded-md px-3 py-2 text-[14px] transition-colors",
+                            active ? "bg-brand-soft font-medium text-brand-ink" : "text-ink-2 hover:bg-surface hover:text-ink",
+                          )}
+                        >
+                          <Icon className="size-4 shrink-0" aria-hidden />
+                          <span className="flex-1">{label}</span>
+                          {n > 0 && <span className={clsx("tabular text-[12px]", active ? "text-brand-ink" : "text-ink-3")}><span className="sr-only">: </span>{n}</span>}
+                          {href === "/admin/operations" && down && <span className="size-2 rounded-full bg-bad"><span className="sr-only">, worker không chạy</span></span>}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </div>
         </nav>
         <div className="hidden border-t border-line px-4 py-3 text-[13px] lg:block">
           <p className="font-medium">{me.role === "admin" ? "Quản trị viên" : "Người kiểm duyệt"}</p>

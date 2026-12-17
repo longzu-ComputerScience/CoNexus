@@ -167,6 +167,8 @@ export type Evidence = {
   strength: "claimed" | "mentioned" | "present_in_project" | "used_by_user" | "demonstrated";
   status: "suggested" | "confirmed" | "rejected" | "hidden";
   excerpt: string | null;
+  /** The words in the passage that stood for the skill, unaccented. */
+  matched?: string | null;
   detail: Record<string, unknown>;
   method: string;
   updated_at: string;
@@ -190,6 +192,7 @@ export type GraphNode = {
   type: "student" | "project" | "skill" | "skill_group";
   label: string;
   label_vi?: string | null;
+  description?: string | null;
   domain?: string;
   support?: string;
   evidence_count?: number;

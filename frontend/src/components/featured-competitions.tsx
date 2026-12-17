@@ -16,7 +16,7 @@ export function FeaturedCompetitions({ items }: { items: Card[] }) {
         <Pin aria-hidden className="size-3.5 text-ink-3" strokeWidth={2} />
         <h2 id="featured-title" className="text-[15px] font-semibold text-ink">Cuộc thi nổi bật</h2>
       </div>
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="card-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((c, i) => (
           <li key={c.id} className="min-w-0">
             <CompetitionCard c={c} priority={i < 3} frame />

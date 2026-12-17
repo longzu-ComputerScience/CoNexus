@@ -623,6 +623,9 @@ def validate(raw: dict, doc: ParsedDocument, links: list[tuple[str, str]], refer
             continue
         if not quoted("registration", r):
             continue
+        if information_only(r["quote"]):
+            reject("registration", r, "information_only")
+            continue
         if any(x["url"] == url for x in out.registration):
             continue
         out.registration.append(
@@ -918,7 +921,7 @@ def apply(
             }
             for m in rounds
         ]
-        ex.rounds.sort(key=lambda r: r["starts_on"] or r["ends_on"])
+        ex.rounds.sort(key=lambda r: r["starts_on"] or r["ends_on"] or date.max)
 
     had_link = "entry_forms" in ex.fields or "registration_url" in ex.fields
     if sem.registration and take("registration", had_link):
@@ -950,6 +953,14 @@ def apply(
         if items and take(key, key in ex.fields):
             ex.fields.pop(key, None)
             ex.set(key, "\n".join(f"- {i['text']}" for i in items[:10]), items[0]["quote"], 0.8, METHOD)
+
+
+def information_only(quote: str) -> bool:
+    context = fold(quote)
+    return bool(
+        re.search(r"\b(the le|xem chi tiet|rules|more information)\b", context)
+        and not re.search(r"\b(dang ky|dang ki|nop bai|register|apply|submit|entry form)\b", context)
+    )
 
 
 # Decided from the benchmark (docs/evaluation.md, section 16). Dates were "fill" on dev and validation; on the

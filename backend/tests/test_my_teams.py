@@ -97,3 +97,23 @@ def test_overview_tells_each_member_what_their_team_needs(make_user):
     assert owner.get("/api/me/teams").json()["teams"][0]["open_roles"] == []
     assert mate.post(f"/api/teams/{team}/leave").status_code in (200, 204)
     assert mate.get("/api/me/teams").json()["teams"] == []
+
+
+def test_disbanded_team_no_longer_asks_for_decisions(make_user):
+    owner, invitee, applicant, other = [make_user(name) for name in ("Chủ đội", "Khách", "Ứng viên", "Bạn khác")]
+    team = make_team(owner, _competition(), max_members=4)
+    invites = [{"user_id": person.user["id"]} for person in (invitee, other)]
+    owner.post(f"/api/teams/{team}/invitations", json={"invites": invites})
+    applicant.post(f"/api/teams/{team}/join-requests", json={"message": "xin vào"})
+
+    def inbox(person, key):
+        return [a for a in person.get("/api/me/applications").json()[key] if a["team"]["id"] == team]
+
+    assert inbox(invitee, "invitations") and inbox(applicant, "requests") and inbox(owner, "to_review")
+    app_id = inbox(other, "invitations")[0]["id"]
+    assert other.post(f"/api/applications/{app_id}/decline").status_code == 200
+    assert owner.post(f"/api/teams/{team}/leave").status_code == 200
+    assert not inbox(invitee, "invitations")
+    assert not inbox(applicant, "requests")
+    assert not inbox(owner, "to_review")
+    assert inbox(other, "invitations")[0]["status"] == "declined"

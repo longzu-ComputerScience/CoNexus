@@ -20,11 +20,12 @@ from conexus.errors import AppError, not_found
 from conexus.ingestion import pipeline
 from conexus.matching.build import competition_rules, disputed_competitions, person_facts
 from conexus.matching.eligibility import check_person
-from conexus.matching.recommend import recommend_competitions, recommend_teams
+from conexus.matching.recommend import recommend_competitions, recommend_teams, unknown_reason
 from conexus.matching.topics import CUSTOM_MAX, plan_json, resolve_topic
 from conexus.models import (
     Competition,
     CompetitionInterest,
+    CompetitionRound,
     PosterRendition,
     Profile,
     Team,
@@ -299,6 +300,54 @@ def my_eligibility(slug: str, user: User = Depends(current_user), db: Session = 
     return res.as_json()
 
 
+@router.get("/competitions/{slug}/glance")
+def glance(slug: str, db: Session = Depends(get_db), viewer: User | None = Depends(optional_user)):
+    """What the assistant says about a competition it is put down on, without a language model: what it is, who may
+    enter, the work it asks for, what the sources do not state and, for a signed-in student, how their profile fits."""
+    c = get_competition(db, slug, viewer)
+    today = local_now().date()
+    stage = db.scalar(
+        select(CompetitionRound)
+        .where(CompetitionRound.competition_id == c.id, CompetitionRound.ends_on >= today)
+        .order_by(func.coalesce(CompetitionRound.starts_on, CompetitionRound.ends_on))
+        .limit(1)
+    )
+    rules = competition_rules(db, c.id)
+    out = {
+        "slug": c.slug,
+        "title": c.title,
+        "status": status_of(c),
+        "summary": c.overview or c.summary,
+        "who": c.target_participants or next((r["raw_text"] for r in rules if r["raw_text"]), None),
+        "roles": [r["title"] for r in plan_json(db, c, None, None)["roles"]][:4],
+        "next_round": {
+            "name": stage.name,
+            "starts_on": stage.starts_on.isoformat() if stage.starts_on else None,
+            "ends_on": stage.ends_on.isoformat(),
+        }
+        if stage
+        else None,
+        "me": None,
+    }
+    if viewer:
+        prof = db.get(Profile, viewer.id)
+        res = check_person(rules, person_facts(db, prof), disputed=c.id in disputed_competitions(db, [c.id]))
+        fit = next(iter(recommend_competitions(db, viewer.id, 1, only=c)), None)
+        out["me"] = {
+            "eligibility": res.status,
+            "why": next((r.message for r in res.rules if r.status == "not_met"), None)
+            if res.status == "ineligible"
+            else unknown_reason(res)
+            if res.status == "unknown"
+            else None,
+            "role": fit["best_role"] if fit and fit["brought"] else None,
+            "brought": fit["brought"] if fit else [],
+            "lacking": fit["lacking"] if fit else [],
+            "reasons": [r for r in fit["reasons"] if not r.startswith("Kỹ năng của bạn")][:1] if fit else [],
+        }
+    return out
+
+
 @router.get("/competitions/{slug}/teams")
 def recruiting_teams(slug: str, db: Session = Depends(get_db), viewer: User | None = Depends(optional_user)):
     """Public teams of a competition. `recruitment_open` = taking members now; `open_roles` = roles with a seat left
@@ -539,6 +588,12 @@ class SubmissionIn(BaseModel):
     url: str | None = Field(default=None, max_length=1000, pattern=r"^https?://")
     text: str | None = Field(default=None, min_length=80, max_length=20_000)
     title: str | None = Field(default=None, max_length=300)
+    # Where the pasted text was posted, on a site CoNexus may not read itself. Kept for the moderator, never fetched.
+    posted_at: str | None = Field(
+        default=None,
+        max_length=700,
+        pattern=r"^https?://(?:[a-z0-9-]+\.)*(?:facebook\.com|fb\.com|fb\.me|fb\.watch)/\S+$",
+    )
 
 
 @router.post("/submissions", status_code=202)
@@ -562,7 +617,7 @@ def submit(body: SubmissionIn, user: User = Depends(verified_user), db: Session 
         except FetchError as exc:
             raise AppError(422, "url_unreachable", "Không truy cập được liên kết.") from exc
     else:
-        doc = pipeline.submit_text(db, body.text, body.title, user.id)
+        doc = pipeline.submit_text(db, body.text, body.title, user.id, posted_at=body.posted_at)
     db.commit()
     return {"id": str(doc.id), "state": doc.state}
 

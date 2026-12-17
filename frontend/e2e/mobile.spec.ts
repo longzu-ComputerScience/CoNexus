@@ -32,7 +32,7 @@ test("signed-in pages fit a phone screen", async ({ page }) => {
   }
   await page.goto("/me/skills");
   // Phones show the skills as a list; the graph is a full-screen view opened on purpose.
-  const skills = page.getByRole("region", { name: "Năng lực và bằng chứng" });
+  const skills = page.getByRole("region", { name: "Bản đồ kỹ năng" });
   await expect(skills.getByRole("button", { name: "Mở đồ thị" })).toBeVisible();
   await expect(skills.getByRole("button", { name: "Đồ thị", exact: true })).toHaveCount(0);
 });
@@ -40,7 +40,7 @@ test("signed-in pages fit a phone screen", async ({ page }) => {
 test("on a phone the skill graph opens full screen and shows the chosen skill's evidence in view", async ({ page }) => {
   await login(page, "minhanh@example.com");
   await page.goto("/me/skills");
-  const open = page.getByRole("region", { name: "Năng lực và bằng chứng" }).getByRole("button", { name: "Mở đồ thị" });
+  const open = page.getByRole("region", { name: "Bản đồ kỹ năng" }).getByRole("button", { name: "Mở đồ thị" });
   await open.click();
   const sheet = page.getByRole("dialog", { name: "Đồ thị năng lực" });
   await expect(sheet).toBeVisible();
@@ -121,72 +121,35 @@ test("on a phone My teams keeps each answer easy to reach: long names wrap, deta
     await page.goto("/me/teams");
     const row = page.getByRole("list", { name: /^Lời mời vào đội/ }).getByRole("listitem").filter({ hasText: name });
     const competition = (await api<{ title: string }>(inviter, "GET", `/api/competitions/${team.slug}`)).title;
-    const details = row.getByRole("button", { name: "Xem chi tiết" });
+    const details = row.getByRole("button");
+    const panel = page.getByRole("dialog", { name: "Lời mời vào đội" });
     await expect(details).toBeVisible();
-    // Folded: the sentence and when it was sent; the competition waits behind the button.
-    await expect(row.locator("p").nth(1)).toHaveText(/^(vừa xong|\d+ phút trước)$/);
+    await expect(row.locator("time")).toHaveText(/^(vừa xong|\d+ phút trước)$/);
     await expect(row.getByText(competition, { exact: true })).toBeHidden();
-    // A text button on the left under the text (its words line up with the sentence), no border, 40 px tall.
-    const onTheLeft = async (b: typeof details) => {
-      const [box, what] = [(await b.boundingBox())!, (await row.locator("p").first().boundingBox())!];
-      expect(box.height).toBeGreaterThanOrEqual(40);
-      expect(Math.abs(box.x + 8 - what.x)).toBeLessThanOrEqual(1);
-      expect(await b.evaluate((el) => getComputedStyle(el).borderTopWidth)).toBe("0px");
-    };
-    await onTheLeft(details);
+    expect((await details.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await details.tap();
-    await expect(row.getByText(message)).toBeVisible();
-    await expect(row.locator("[id$='-detail'] > p").first()).toHaveText(competition);
-    const fold = row.getByRole("button", { name: "Thu gọn" });
-    await expect(fold).toHaveAttribute("aria-expanded", "true");
-    await onTheLeft(fold);
-    // The keyboard folds and opens it again.
-    await fold.focus();
-    await page.keyboard.press("Enter");
-    await expect(row.getByRole("button", { name: "Xem chi tiết" })).toHaveAttribute("aria-expanded", "false");
-    await expect(row.getByText(message)).toBeHidden();
-    await page.keyboard.press("Space");
-    await expect(fold).toHaveAttribute("aria-expanded", "true");
-    const accept = row.getByRole("button", { name: "Vào đội" });
+    await expect(panel.getByText(message)).toBeVisible();
+    await expect(panel.getByText(competition, { exact: true })).toBeVisible();
+    await panel.getByRole("button", { name: "Đóng" }).tap();
+    await expect(details).toBeFocused();
+    await details.press("Space");
+    const accept = panel.getByRole("button", { name: "Vào đội" });
     await expect(accept).toBeVisible();
     await noHorizontalOverflow(page);
     // The team's name (a link) can be reached with the launcher on screen, wherever the long name wraps.
-    const teamLink = row.getByRole("link", { name, exact: true });
+    const teamLink = panel.getByRole("link", { name, exact: true });
     await teamLink.evaluate((el) => el.scrollIntoView({ block: "center" }));
     const linkHit = await teamLink.evaluate((el) =>
       [...el.getClientRects()].some((r) => document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest("a") === el),
     );
     expect(linkHit).toBe(true);
-    // Brought level with the launcher, the toggle (on the left, away from it) still takes a tap right there. The row sits
-    // high on the page, so where scrolling cannot bring it down that far the screen is made shorter instead (as when the
-    // browser's bars or the keyboard take room).
-    const screen = page.viewportSize()!;
-    const level = async (b: typeof fold) => {
-      await page.setViewportSize(screen);
-      await page.evaluate(() => window.scrollTo(0, 0));
-      let launcher = (await page.locator("button.launcher").boundingBox())!;
-      const box = (await b.boundingBox())!;
-      const dy = box.y + box.height / 2 - (launcher.y + launcher.height / 2);
-      if (dy >= 0) await page.evaluate((d) => window.scrollBy(0, d), dy);
-      else await page.setViewportSize({ width: screen.width, height: Math.round(screen.height + dy) });
-      launcher = (await page.locator("button.launcher").boundingBox())!;
-      const at = (await b.boundingBox())!;
-      expect(at.x + at.width).toBeLessThan(launcher.x);
-      expect(Math.abs(at.y + at.height / 2 - (launcher.y + launcher.height / 2))).toBeLessThanOrEqual(2);
-      expect(await b.evaluate((el) => {
-        const r = el.getBoundingClientRect();
-        return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest("button") === el;
-      })).toBe(true);
-      await page.touchscreen.tap(at.x + at.width / 2, at.y + at.height / 2);
-    };
-    await level(fold);
-    await expect(row.getByRole("button", { name: "Xem chi tiết" })).toHaveAttribute("aria-expanded", "false");
-    await level(row.getByRole("button", { name: "Xem chi tiết" }));
-    await expect(fold).toHaveAttribute("aria-expanded", "true");
-    await page.setViewportSize(screen);
+    // A short phone keeps the decision bar in view as the body scrolls.
+    await page.setViewportSize({ width: 360, height: 420 });
     await noHorizontalOverflow(page);
-    for (const b of [accept, row.getByRole("button", { name: "Từ chối" })]) {
-      expect((await b.boundingBox())!.height).toBeGreaterThanOrEqual(40);
+    await panel.locator("[data-dialog-body]").evaluate((el) => { el.scrollTop = el.scrollHeight; });
+    await expect(panel.getByText(message)).toBeInViewport();
+    for (const b of [accept, panel.getByRole("button", { name: "Từ chối" })]) {
+      await expect.poll(async () => (await b.boundingBox())!.height).toBeGreaterThanOrEqual(40); // once the dialog has finished opening
       // Brought to the bottom of the screen, where the assistant launcher sits, the button still takes its own taps.
       await b.evaluate((el) => el.scrollIntoView({ block: "end" }));
       await page.evaluate(() => window.scrollBy(0, 8));
@@ -196,6 +159,9 @@ test("on a phone My teams keeps each answer easy to reach: long names wrap, deta
       });
       expect(hit).toBe(true);
     }
+    await accept.tap();
+    await expect(panel).toBeHidden();
+    await expect(page.getByRole("region", { name: "Đội đang tham gia" })).toContainText(name);
   } finally {
     await disbandTeam(inviter, team.id);
     await inviter.dispose();
@@ -252,13 +218,13 @@ const samePlace = (a: Box, b: Box) => {
   expect(Math.abs(a.x - b.x)).toBeLessThanOrEqual(1.5);
   expect(Math.abs(a.y - b.y)).toBeLessThanOrEqual(1.5);
 };
-/** Wholly on screen, 16 px in from its edge, below the header and above the bottom margin. */
+/** Wholly on screen, 16 px in from its edge, away from the header and above the bottom margin, in the lower part of the screen. */
 async function onItsEdge(page: import("@playwright/test").Page, side: "left" | "right") {
   const b = await settled(page);
   const vp = page.viewportSize()!;
   if (side === "left") expect(Math.round(b.x)).toBe(16);
   else expect(Math.round(vp.width - b.x - b.width)).toBe(16);
-  expect(b.y).toBeGreaterThanOrEqual(64 - 1.5);
+  expect(b.y).toBeGreaterThanOrEqual(Math.max(64, vp.height * 0.4) - 1.5);
   expect(b.y + b.height).toBeLessThanOrEqual(vp.height - 16 + 1.5);
   await expect(page.locator("button.launcher")).toHaveAttribute("data-side", side);
   return b;
@@ -285,12 +251,12 @@ test("on a phone the launcher is dragged right after the touch to either edge, s
   const left = await onItsEdge(page, "left");
   expect(Math.abs(left.y + left.height / 2 - 420)).toBeLessThanOrEqual(2);
   await expect(sheet).toBeHidden();
-  expect(JSON.parse((await page.evaluate(() => localStorage.getItem("conexus-launcher-place")))!)).toMatchObject({ side: "left" });
+  expect(JSON.parse((await page.evaluate(() => localStorage.getItem("conexus-launcher-rest")))!)).toMatchObject({ side: "left" });
 
   // Back to the right, higher up; it is kept on reload and on another page.
-  await drag({ x: 330, y: 250 });
+  await drag({ x: 330, y: 480 });
   const right = await onItsEdge(page, "right");
-  expect(Math.abs(right.y + right.height / 2 - 250)).toBeLessThanOrEqual(2);
+  expect(Math.abs(right.y + right.height / 2 - 480)).toBeLessThanOrEqual(2);
   await expect(sheet).toBeHidden();
   await page.reload();
   samePlace(await onItsEdge(page, "right"), right);
@@ -321,7 +287,7 @@ test("on a phone the launcher is dragged right after the touch to either edge, s
   await expect(launcher).toBeFocused();
 
   // A saved place that does not read as one leaves the default.
-  await page.evaluate(() => localStorage.setItem("conexus-launcher-place", '{"side":"top","y":7}'));
+  await page.evaluate(() => localStorage.setItem("conexus-launcher-rest", '{"side":"top","y":7}'));
   await page.reload();
   samePlace(await onItsEdge(page, "right"), start);
 });
@@ -457,7 +423,7 @@ test("on a phone a long toast that takes a short one's place, their number the s
     await page.reload();
     await expect(watch).toHaveAttribute("aria-pressed", "true");
     const { drag } = await finger(page);
-    await drag({ x: 70, y: (shortLongShort.top + longShortLong.top) / 2 - 24 });
+    await drag({ x: 70, y: (shortLongShort.top + longShortLong.top) / 2 - 28 });
     const placed = await onItsEdge(page, "left");
     expect(placed.y + placed.height).toBeGreaterThan(longShortLong.top + 2);
     expect(placed.y + placed.height).toBeLessThan(shortLongShort.top - 2);

@@ -44,9 +44,13 @@ type Session = {
   setOpen: (open: boolean) => void;
   /** An answer arrived while the panel was closed. */
   unseen: boolean;
-  ask: (text: string) => Promise<void>;
+  /** `about` names another subject than the page's: the thing the question was asked from. */
+  ask: (text: string, about?: Subject) => Promise<void>;
   /** Opens the panel and, if given, asks the question (once per press). */
-  openWith: (question?: string) => void;
+  openWith: (question?: string, about?: Subject) => void;
+  /** Set while the person is choosing a part of the page to ask about (assistant/launcher.tsx). */
+  picking: boolean;
+  setPicking: (on: boolean) => void;
   stop: () => void;
   reset: () => void;
   /** Ask a question handed over by a link (?q=) once per tab, even if the page mounts twice. */
@@ -76,6 +80,7 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   const [subject, setSubject] = useState<Subject | null>(null);
   const [open, setOpenState] = useState(false);
   const [unseen, setUnseen] = useState(false);
+  const [picking, setPicking] = useState(false);
   const abort = useRef<AbortController | null>(null);
   // Bumped by reset: an answer to a question from before the reset is dropped when it arrives.
   const generation = useRef(0);
@@ -121,10 +126,10 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     subjectRef.current = subject;
   }, [subject]);
 
-  const ask = useCallback(async (text: string) => {
+  const ask = useCallback(async (text: string, from?: Subject) => {
     const q = text.trim();
     if (!q || pendingRef.current) return;
-    const about = subjectRef.current;
+    const about = from ?? subjectRef.current;
     const prior = turnsRef.current.slice(-10).map((t) => ({ role: t.role, content: t.content.slice(0, 2000) || "…" }));
     const gen = generation.current;
     pendingRef.current = true;
@@ -162,9 +167,9 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   const stop = useCallback(() => abort.current?.abort(), []);
 
   const openWith = useCallback(
-    (question?: string) => {
+    (question?: string, about?: Subject) => {
       setOpen(true);
-      if (question) void ask(question);
+      if (question) void ask(question, about);
     },
     [ask, setOpen],
   );
@@ -179,8 +184,8 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo<Session>(
-    () => ({ turns, pending, error, subject, setSubject, open, setOpen, unseen, ask, openWith, stop, reset, handoff }),
-    [turns, pending, error, subject, open, setOpen, unseen, ask, openWith, stop, reset, handoff],
+    () => ({ turns, pending, error, subject, setSubject, open, setOpen, unseen, ask, openWith, picking, setPicking, stop, reset, handoff }),
+    [turns, pending, error, subject, open, setOpen, unseen, ask, openWith, picking, stop, reset, handoff],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

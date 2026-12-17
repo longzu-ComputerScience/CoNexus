@@ -9,11 +9,11 @@ from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import case, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from conexus import jobs
 from conexus.api.deps import audit, require_role
-from conexus.competitions import featured, image_relevance
+from conexus.competitions import completeness, featured, image_relevance
 from conexus.competitions.editing import CompetitionEdit, apply_edit
 from conexus.competitions.service import CRITICAL_FIELDS, refresh_search
 from conexus.competitions.views import card, detail, provenance
@@ -270,7 +270,8 @@ def _review_payload(db: Session, r: ReviewItem) -> dict:
             "url": doc.url,
             "title": doc.title,
             "classification": doc.classification,
-            "extraction": doc.extraction,
+            # What the queue shows; the stored reading also holds the model's raw answer, many times this size.
+            "extraction": {"fields": (doc.extraction or {}).get("fields", {})},
             "source": doc.source.name if doc.source else None,
             "published_at": doc.published_at.isoformat() if doc.published_at else None,
         }
@@ -318,8 +319,19 @@ def review_queue(
     if priority:
         q = q.where(prio == {v: k for k, v in PRIORITY_NAME.items()}[priority])
     rows = db.execute(q.order_by(prio, ReviewItem.created_at.asc()).offset(offset).limit(limit)).all()
+    # Loaded together: _review_payload then finds them in the session instead of asking for each one.
+    doc_ids = {r.document_id for r, _ in rows if r.document_id}
+    comp_ids = {r.competition_id for r, _ in rows if r.competition_id}
+    loaded = (
+        db.scalars(
+            select(SourceDocument).options(selectinload(SourceDocument.source)).where(SourceDocument.id.in_(doc_ids))
+        ).all(),
+        db.scalars(select(Competition).where(Competition.id.in_(comp_ids))).all(),
+    )
+    items = [{**_review_payload(db, r), "priority": PRIORITY_NAME[p]} for r, p in rows]
+    del loaded  # the session only keeps what something still refers to
     return {
-        "items": [{**_review_payload(db, r), "priority": PRIORITY_NAME[p]} for r, p in rows],
+        "items": items,
         "counts": counts,
         "total": sum(counts.values()) if not priority else counts.get(priority, 0),
     }
@@ -409,6 +421,7 @@ def admin_competitions(
     origin: str | None = None,
     image_rights: str | None = None,
     pinned: bool | None = None,
+    missing: str | None = Query(default=None, max_length=32),
     q: str | None = Query(default=None, max_length=200),
     limit: int = Query(default=100, le=300),
 ):
@@ -423,6 +436,10 @@ def admin_competitions(
         stmt = stmt.where(Competition.data_origin == origin)
     if image_rights:
         stmt = stmt.where(Competition.image_rights == image_rights)
+    if missing:
+        if missing not in completeness.LABELS:
+            raise AppError(422, "unknown_field", "Không có thông tin này.")
+        stmt = stmt.where(completeness.actionable(), completeness.missing(missing))
     if q:
         stmt = stmt.where(func.lower(func.unaccent(Competition.title)).contains(func.lower(func.unaccent(q))))
     rows = db.scalars(stmt.order_by(Competition.updated_at.desc()).limit(limit)).all()
@@ -463,6 +480,10 @@ def admin_competition(comp_id: uuid.UUID, _: User = Depends(moderator), db: Sess
                 title=comp.title,
                 edition_year=comp.edition_year,
                 shared_by=db.scalar(select(func.count()).where(Competition.image_url == comp.image_url)) or 1,
+                series=image_relevance.series_size(
+                    comp.image_url,
+                    list(db.scalars(select(Competition.image_url).where(Competition.image_url.is_not(None)))),
+                ),
             ).as_dict(),
         }
         if comp.image_url

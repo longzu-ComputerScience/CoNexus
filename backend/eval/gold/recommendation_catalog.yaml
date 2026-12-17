@@ -1,0 +1,43 @@
+# Retrospective recommendation benchmark on the real catalogue (labelled 2026-12-17, before any ranking change).
+# Every published competition is a candidate as if registration were open: this asks whether the right past calls
+# would have been found, and nothing here is shown to anyone. The people are invented; a1, a2 and a3 are one student
+# seen with a full profile, with only a major, and with interests and a follow history, modelled on a real case
+# (computer science; AI, software and applied research; product and AI contests entered before).
+# 2 = belongs at the top, 1 = reasonable, unlisted = not a fit. One annotator (the agent). Slugs are prefixes.
+profiles:
+  a1: {split: dev, major: Khoa học máy tính, disciplines: [technology, ai_data], goals: [learning, awards],
+       skills: [python, machine-learning, nlp, computer-vision, llm-applications, react, fastapi], year: 3,
+       relevant: {cuoc-thi-ai-agents-in-action: 2, seapp-2026: 2, registration-for-the-asian-hackathon: 2, cuoc-thi-tdtu-vibe-coding: 2,
+                  cuoc-thi-doi-moi-sang-tao-cong-nghe-cap-thanh-pho: 1, giai-thuong-sinh-vien-nghien-cuu: 1, startup-challenge-2027: 1, ecomaker: 1, cuoc-thi-tim-kiem-y-tuong-khoi-nghiep: 1}}
+  a2: {split: test, major: Khoa học máy tính, year: 3,
+       relevant: {cuoc-thi-ai-agents-in-action: 2, seapp-2026: 2, registration-for-the-asian-hackathon: 2, cuoc-thi-tdtu-vibe-coding: 2,
+                  cuoc-thi-doi-moi-sang-tao-cong-nghe-cap-thanh-pho: 1, giai-thuong-sinh-vien-nghien-cuu: 1, ecomaker: 1}}
+  a3: {split: test, major: Khoa học máy tính, disciplines: [technology, ai_data, research], interests: [ai_data, programming, research], goals: [research, startup],
+       skills: [python, machine-learning, nlp, llm-applications], follows: [seapp-2026, cuoc-thi-tim-kiem-y-tuong-khoi-nghiep], year: 4,
+       relevant: {cuoc-thi-ai-agents-in-action: 2, seapp-2026: 2, registration-for-the-asian-hackathon: 2, giai-thuong-sinh-vien-nghien-cuu: 2, cuoc-thi-tdtu-vibe-coding: 2,
+                  cuoc-thi-doi-moi-sang-tao-cong-nghe-cap-thanh-pho: 1, startup-challenge-2027: 1, cuoc-thi-tim-kiem-y-tuong-khoi-nghiep: 1, ecomaker: 1}}
+  b1: {split: dev, major: Marketing, disciplines: [marketing], interests: [marketing], goals: [portfolio], skills: [content-marketing, market-research, canva], year: 2,
+       relevant: {cuoc-thi-hoc-thuat-hanh-trinh-tim-kiem-marketers: 2, tam-nhin-thuong-hieu: 2, kis-content-challenge: 2, chinh-thuc-mo-don-vong-1-cuoc-thi-mastermind: 1,
+                  cuoc-thi-sang-tao-video-ngan: 1, scmission: 1, cuoc-thi-khoi-nghiep-nganh-tra: 1, cuoc-thi-video-chon-nghe: 1, startup-challenge-2027: 1}}
+  b2: {split: test, major: Quản trị kinh doanh, disciplines: [business], interests: [startup], goals: [startup, networking], skills: [strategy, business-model, public-speaking], year: 3,
+       relevant: {startup-challenge-2027: 2, cuoc-thi-tim-kiem-y-tuong-khoi-nghiep: 2, cuoc-thi-khoi-nghiep-sinh-vien-van-hien: 2, cuoc-thi-khoi-nghiep-nganh-tra: 2, cuoc-thi-du-an-khoi-nghiep: 2,
+                  chinh-thuc-mo-don-dang-ky-tham-gia-chung-ket-mien-bac: 2, chinh-thuc-mo-don-vong-1-cuoc-thi-mastermind: 1, scmission: 1}}
+  c1: {split: dev, major: Thiết kế đồ họa, disciplines: [design], interests: [design], goals: [portfolio], skills: [illustration, graphic-design], year: 2,
+       relevant: {cuoc-thi-minh-hoa-huion: 2, cuoc-thi-the-12th-world-biennial: 2, cuoc-thi-the-15th-international-poster: 2, ruc-ro-sac-mau-viet: 2, cuoc-thi-sang-tao-nghe-thuat: 2,
+                  cuoc-thi-thiet-ke-tranh-co-dong: 2, ideas4wood: 1, cuoc-thi-quoc-te-lan-thu-ix: 1, hong-kong-photobook: 1}}
+  c2: {split: test, major: Truyền thông đa phương tiện, disciplines: [communication], interests: [communication], goals: [portfolio], skills: [photography], year: 2,
+       relevant: {14th-phodar: 2, cewe-photo-award: 2, co-hoi-nhan-350-usd: 2, co-hoi-nhan-giai-thuong-6-000: 2, co-hoi-nhan-ong-kinh-canon: 2, cuoc-thi-anh-22nd: 2, cuoc-thi-anh-cameramore: 2,
+                  the-7th-spc: 2, women-biosphere: 2, hong-kong-photobook: 2}}
+  c3: {split: dev, major: Báo chí, disciplines: [communication], interests: [communication], goals: [portfolio], skills: [writing], year: 3,
+       relevant: {co-hoi-nhan-2-000-000-vnd-tai-cuoc-thi-viet: 2, cuoc-thi-global-essay: 2, cuoc-thi-new-media-writing: 2, cuoc-thi-viet-truyen-dai: 2, loi-moi-cuoc-thi-viet: 2, cuoc-thi-thi-nhan: 2,
+                  cuoc-thi-viet-nhung-dau-chan: 2, cuoc-thi-viet-online: 2, cuoc-thi-quoc-te-lan-thu-ix: 1, cuoc-thi-sang-tao-video-ngan: 1, cuoc-thi-phim-ngan-sang-tao: 1}}
+  c4: {split: test, major: Điện ảnh, interests: [communication, ai_data], goals: [portfolio], skills: [premiere-after-effects], year: 3,
+       relevant: {cuoc-thi-sang-tao-video-bang-tri-tue: 2, cuoc-thi-phim-ngan-sang-tao: 2, asia-pacific-youth-aigc: 2, cuoc-thi-phim-ngan-quoc-te: 2, cuoc-thi-sang-tao-video-ngan: 2,
+                  cuoc-thi-video-chon-nghe: 2, sang-tao-video-ban-do: 2, cuoc-thi-quoc-te-lan-thu-ix: 1, kis-content-challenge: 1}}
+  d1: {split: dev, major: Kỹ thuật cơ điện tử, disciplines: [engineering], goals: [awards], skills: [robotics, arduino, mechanical-design], year: 3,
+       relevant: {cuoc-thi-doi-moi-sang-tao-cong-nghe-cap-thanh-pho: 2, ecomaker: 2, giai-thuong-thiet-ke-che-tao: 2, giai-thuong-sinh-vien-nghien-cuu: 1}}
+  d2: {split: test, major: Tài chính ngân hàng, disciplines: [finance], goals: [awards], skills: [financial-analysis, excel], year: 3,
+       relevant: {cung-lap-doi-thu-thach-chuyen-mon: 2, kis-content-challenge: 2, cuoc-thi-tim-kiem-y-tuong-khoi-nghiep: 1, startup-challenge-2027: 1, chinh-thuc-mo-don-vong-1-cuoc-thi-mastermind: 1,
+                  cuoc-thi-khoi-nghiep-sinh-vien-van-hien: 1, scmission: 1}}
+  d3: {split: test, major: Công nghệ sinh học, disciplines: [science, research], interests: [research], goals: [research], skills: [academic-writing, statistics], year: 3,
+       relevant: {giai-thuong-sinh-vien-nghien-cuu: 2, ecomaker: 1, cuoc-thi-doi-moi-sang-tao-cong-nghe-cap-thanh-pho: 1}}

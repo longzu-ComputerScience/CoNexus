@@ -6,6 +6,8 @@ Ranking is eligibility-first: competitions whose stated conditions the profile m
 need checking ("unknown"), whatever the score. Within a tier the score orders. Unknown results say why: either the
 sources did not state conditions, or the profile lacks a fact a stated rule needs.
 User -> team (reciprocal): harmonic mean of the team-side fit (best open role) and the user's preference.
+Lists are judged on two benchmarks (docs/evaluation.md, section 9): eval/recommendation.py and, on the real
+catalogue looking back, eval/recommendation_catalog.py.
 Each reason string is produced from the same numbers that create the score.
 """
 
@@ -45,10 +47,26 @@ DISCIPLINE_CATEGORIES = {
     "communication": {"communication", "marketing"},
     "science": {"science", "research"},
 }
+# Where the same training is used next door: worth listing, after everything in the field itself.
+NEIGHBOUR_CATEGORIES = {
+    "technology": {"startup", "science"},
+    "ai_data": {"programming", "research", "engineering", "science"},
+    "engineering": {"ai_data", "programming", "research"},
+    "business": {"marketing", "finance", "social_impact"},
+    "finance": {"business", "startup"},
+    "marketing": {"business", "design", "startup"},
+    "research": {"ai_data", "engineering", "social_impact"},
+    "science": {"engineering", "social_impact"},
+    "communication": {"social_impact"},
+}
+# A competition's first role is its main work (the film-maker of a film contest, not its script writer).
+SECONDARY_ROLE = 0.8
 GOAL_CATEGORIES = {"startup": {"startup"}, "research": {"research", "science"}}
 
 
-def _topic_affinity(prof: Profile, comp: Competition, disciplines: list[str] | None = None) -> tuple[float, str | None]:
+def _topic_affinity(
+    prof: Profile, comp: Competition, disciplines: list[str] | None = None, *, neighbours: bool = False
+) -> tuple[float, str | None]:
     cats = set(comp.categories or [])
     explicit = set(prof.interest_categories or []) & cats
     if explicit:
@@ -59,6 +77,12 @@ def _topic_affinity(prof: Profile, comp: Competition, disciplines: list[str] | N
     hit = implied & cats
     if hit:
         return 0.7, "Phù hợp chuyên ngành của bạn (" + ", ".join(CATEGORY_LABELS_VI.get(x, x) for x in hit) + ")"
+    if neighbours:
+        near = {c for d in (disciplines or []) for c in NEIGHBOUR_CATEGORIES.get(d, ())} & cats
+        if near:
+            return 0.35, "Gần chuyên ngành của bạn (" + ", ".join(
+                CATEGORY_LABELS_VI.get(x, x) for x in sorted(near)
+            ) + ")"
     return 0.0, None
 
 
@@ -80,24 +104,33 @@ def recommend_competitions(
     *,
     version: str = "proposed",
     ablate: frozenset[str] | set[str] = frozenset(),
+    only: Competition | None = None,
+    pool: list[Competition] | None = None,
 ) -> list[dict]:
     """version="baseline" reproduces the 2026-12-03 scoring exactly (used by eval/recommendation.py); `ablate`
-    switches off single parts of the proposed version ("place", "cold_start", "major") for the ablation study."""
+    switches off single parts of the proposed version ("place", "cold_start", "major") for the ablation study.
+    `only` looks at one competition the person asked about, whatever its state: nothing is left out of the answer.
+    `pool` ranks the given competitions instead of the open ones (retrospective evaluation, never the product)."""
     prof = db.get(Profile, user_id)
     if prof is None or not prof.personalization_enabled:
         return []
     proposed = version == "proposed"
     use_place = proposed and "place" not in ablate
     use_major = proposed and "major" not in ablate
+    use_neighbours = proposed and "neighbours" not in ablate
+    use_main_work = proposed and "main_work" not in ablate
+    use_grounds = proposed and "grounds" not in ablate
     today = local_now().date()
     comps = (
-        db.execute(
+        [only]
+        if only
+        else pool
+        if pool is not None
+        else db.scalars(
             select(Competition).where(
                 Competition.publication_state.in_(("published", "disputed")), status_sql(today).in_(ACTIVE_STATUSES)
             )
-        )
-        .scalars()
-        .all()
+        ).all()
     )
     me = person(db, prof)
     facts = person_facts(db, prof)
@@ -121,31 +154,33 @@ def recommend_competitions(
     out = []
     for comp in comps:
         elig = check_person(rules_by_comp[comp.id], facts, disputed=comp.id in disputed)
-        if elig.status == "ineligible":
+        if elig.status == "ineligible" and not only:
             continue
         reasons, cautions = [], []
-        topic, why = _topic_affinity(prof, comp, disciplines if proposed else None)
+        topic, why = _topic_affinity(prof, comp, disciplines if proposed else None, neighbours=use_neighbours)
         if why:
             reasons.append(why)
         roles = roles_for_competition(db, comp, reqs_by_comp[comp.id])
-        fit, best_role, brought = 0.0, None, []
+        fit, best_role, brought, lacking = 0.0, None, [], []
         if roles and me.skills:
             need = {s for r in roles for s in r.skills}
             prob = Problem(roles=roles, members=[], candidates=[me], k=1, relations=relations(set(me.skills), need))
-            for r in roles:
-                f = prob.role_fit(me, r)
+            for n, r in enumerate(roles):
+                f = prob.role_fit(me, r) * (SECONDARY_ROLE if use_main_work and n else 1.0)
                 if f > fit:
                     fit, best_role = f, r
             if best_role and fit >= 0.25:
                 names = skill_names(db, set(best_role.skills))
                 brought = [names[s] for s in best_role.skills if prob.credit(me, s) >= 0.5][:3]
+                lacking = [names[s] for s in best_role.skills if prob.credit(me, s) < 0.25][:3]
                 if brought:
                     reasons.append(f"Kỹ năng của bạn phù hợp vai trò {best_role.title}: {', '.join(brought)}")
+        grounded = bool(reasons)
         goal = 0.0
         goals = set(prof.goals or [])
         for g, cats in GOAL_CATEGORIES.items():
             if g in goals and cats & set(comp.categories or []):
-                goal = 1.0
+                goal, grounded = 1.0, True
                 reasons.append("Đúng mục tiêu " + ("khởi nghiệp" if g == "startup" else "nghiên cứu") + " của bạn")
         if "awards" in goals and (comp.prize_total_vnd or 0) >= 10_000_000:
             goal = max(goal, 0.8)
@@ -169,11 +204,13 @@ def recommend_competitions(
             score *= 0.5 + 0.5 * place
             if caution:
                 cautions.append(caution)
+        if use_grounds and not grounded and not cold and not only:
+            continue  # a large prize or an open team is no reason by itself: a cooking contest for a programmer
         if not reasons and cold:
             days = (comp.registration_deadline_on - today).days if comp.registration_deadline_on else None
             reasons.append(f"Đang mở đăng ký, còn {days} ngày" if days is not None else "Đang mở đăng ký")
             cautions.append("Hồ sơ chưa có lĩnh vực quan tâm nên gợi ý chưa được cá nhân hóa")
-        if not reasons:
+        if not reasons and not only:
             continue
         out.append(
             {
@@ -184,6 +221,8 @@ def recommend_competitions(
                 "eligibility": elig.status,
                 "tier": 0 if elig.status == "eligible" else 1,
                 "best_role": best_role.title if best_role else None,
+                "brought": brought,
+                "lacking": lacking if brought else [],
                 "status": status_of(comp),
             }
         )

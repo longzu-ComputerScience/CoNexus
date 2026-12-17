@@ -10,7 +10,7 @@ import { ImagePanel, type ImageRecord } from "@/components/image-panel";
 import { Dialog } from "@/components/overlay";
 import { Badge, Button, EmptyState, Input, Panel, Select, Skeleton } from "@/components/ui";
 import { apiSend } from "@/lib/api";
-import { timeAgo } from "@/lib/format";
+import { formatDate, timeAgo } from "@/lib/format";
 import type { CompetitionCard, CompetitionDetail } from "@/lib/types";
 import { LoadFailed } from "@/components/load-failed";
 import { useAction } from "./common";
@@ -26,7 +26,14 @@ const VIEWS: Record<string, { label: string; filters: Record<string, string> }> 
   posters: { label: "Ảnh chưa xét quyền", filters: { image_rights: "unreviewed" } },
   published: { label: "Đã đăng", filters: { state: "published" } },
   pinned: { label: "Đang ghim", filters: { pinned: "true" } },
+  missing: { label: "Thiếu thông tin", filters: {} },
   all: { label: "Tất cả", filters: {} },
+};
+
+/** Facts a competition can be missing (backend competitions/completeness.py), for the "Thiếu thông tin" list. */
+const FIELDS: Record<string, string> = {
+  deadline: "Hạn đăng ký", registration: "Link đăng ký", eligibility: "Điều kiện tham gia", team_size: "Quy mô đội", mode: "Hình thức thi",
+  organizer: "Ban tổ chức", fee: "Lệ phí", prize: "Giải thưởng", rounds: "Các vòng thi", categories: "Lĩnh vực", poster: "Poster",
 };
 
 export function Competitions({ canPin = false }: { canPin?: boolean }) {
@@ -34,6 +41,7 @@ export function Competitions({ canPin = false }: { canPin?: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
   const view = VIEWS[params.get("view") ?? ""] ? params.get("view")! : "review";
+  const field = FIELDS[params.get("field") ?? ""] ? params.get("field")! : "deadline";
   const open = params.get("open");
   const [q, setQ] = useState("");
   const set = (patch: Record<string, string | null>) => {
@@ -42,14 +50,19 @@ export function Competitions({ canPin = false }: { canPin?: boolean }) {
     router.replace(`${pathname}${next.size ? `?${next}` : ""}`, { scroll: false });
   };
   const { data, error, mutate } = useSWR<{ items: (CompetitionCard & { verification: string; image_rights: string | null; pinned_at: string | null })[] }>(
-    `/api/admin/competitions?${new URLSearchParams({ ...VIEWS[view].filters, ...(q ? { q } : {}) })}`,
+    `/api/admin/competitions?${new URLSearchParams({ ...VIEWS[view].filters, ...(view === "missing" ? { missing: field } : {}), ...(q ? { q } : {}) })}`,
   );
   return (
     <div>
       <div className="mb-3 flex flex-wrap gap-2">
-        <Select aria-label="Danh sách" className="h-9 w-auto text-sm" value={view} onChange={(e) => set({ view: e.target.value })}>
+        <Select aria-label="Danh sách" className="h-9 w-auto text-sm" value={view} onChange={(e) => set({ view: e.target.value, field: null })}>
           {Object.entries(VIEWS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
         </Select>
+        {view === "missing" && (
+          <Select aria-label="Thông tin còn thiếu" className="h-9 w-auto text-sm" value={field} onChange={(e) => set({ field: e.target.value })}>
+            {Object.entries(FIELDS).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
+          </Select>
+        )}
         <Input aria-label="Tìm theo tên" placeholder="Tìm theo tên" className="h-9 max-w-xs" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
       {error && !data ? <LoadFailed error={error} retry={() => mutate()} /> : !data ? <Skeleton className="h-40" /> : data.items.length === 0 ? <EmptyState title="Không có cuộc thi nào trong danh sách này" /> : (
@@ -63,7 +76,7 @@ export function Competitions({ canPin = false }: { canPin?: boolean }) {
                 <tr key={c.id} className="align-top">
                   <td className="max-w-md px-3 py-2"><p className="font-medium">{c.title}{c.pinned_at && <Badge className="ml-2 align-middle">Đang ghim</Badge>}</p><p className="text-[12px] text-ink-3">{c.data_origin === "ingested" ? "Thu thập tự động" : c.data_origin}{c.verification === "unverified" ? " · chưa đối chiếu" : ""}</p></td>
                   <td className="px-3 py-2 text-ink-2">{STATE_LABEL[c.publication_state] ?? c.publication_state}</td>
-                  <td className="tabular px-3 py-2 text-ink-2">{c.deadline?.date ?? "Chưa công bố"}</td>
+                  <td className="tabular px-3 py-2 text-ink-2">{c.deadline?.date ? formatDate(c.deadline.date) : "Chưa công bố"}</td>
                   <td className="px-3 py-2 text-ink-3">{c.image_rights ? RIGHTS_LABEL[c.image_rights] ?? c.image_rights : "Không có"}</td>
                   <td className="px-3 py-2 text-ink-3">{c.last_checked_at ? timeAgo(c.last_checked_at) : "Chưa"}</td>
                   <td className="px-3 py-2 text-right"><Button size="sm" variant="secondary" onClick={() => set({ open: c.id })}>Mở</Button></td>

@@ -122,11 +122,20 @@ def test_registry_applies_to_every_redirect_including_robots(db, http, on_robots
     assert set(calls) == {"allowed.example.org"}
 
 
-def test_submit_prohibited_and_manual_only(make_user, monkeypatch):
+def test_submit_prohibited_and_manual_only(db, make_user, monkeypatch):
     user = make_user()
     monkeypatch.setattr(fetch, "assert_public_url", lambda url: None)
     r = user.post("/api/submissions", json={"url": "https://m.facebook.com./event"})
     assert r.status_code == 422 and "văn bản" in r.text
+    # The way in for a post is its text: the link stays for the moderator and the submitter, and is never fetched.
+    text = (
+        "Cuộc thi sáng tạo dành cho sinh viên, hạn đăng ký 30/12/2026, nộp bài trực tuyến qua biểu mẫu của ban tổ chức."
+    )
+    post = "https://www.facebook.com/clb.example/posts/123"
+    sent = user.post("/api/submissions", json={"text": text, "posted_at": post})
+    assert sent.status_code == 202
+    assert db.get(SourceDocument, uuid.UUID(sent.json()["id"])).url.endswith("#" + post)
+    assert user.post("/api/submissions", json={"text": text, "posted_at": "https://evil.example/x"}).status_code == 422
     for host in ("devpost.com", "www.kaggle.com"):
         assert user.post("/api/submissions", json={"url": f"https://{host}/test"}).status_code == 202
 

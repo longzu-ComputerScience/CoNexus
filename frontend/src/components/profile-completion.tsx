@@ -1,12 +1,14 @@
 "use client";
 
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import useSWR, { useSWRConfig } from "swr";
 
 import { useAssistant } from "@/components/assistant/session";
+import { Dialog } from "@/components/overlay";
 import { useToast } from "@/components/toast";
-import { Button, Disclosure } from "@/components/ui";
+import { Button } from "@/components/ui";
 import { apiSend } from "@/lib/api";
 import { DISCIPLINE_LABEL } from "@/lib/format";
 
@@ -38,10 +40,14 @@ const ON_THIS_PAGE = "/me/skills";
 /**
  * Profile values proposed from what the person already gave (entered fields, projects, GitHub and CV evidence),
  * each with its source. Applying is an ordinary profile update; dismissing is remembered in this browser, per account.
- * Closed at first: it is about the profile's other fields, and the skills page leads with the skills.
+ * In a dialog: it is about the profile's other fields, and the skills page leads with the skills.
  * `onAddSkill` / `onAddProject`: where the "Kỹ năng" and "Bằng chứng kỹ năng" chips lead on the skills page.
  */
-export function ProfileCompletion({ userId, onAddSkill, onAddProject, className }: { userId: string; onAddSkill?: () => void; onAddProject?: () => void; className?: string }) {
+export function ProfileCompletion({ userId, onAddSkill, onAddProject }: {
+  userId: string;
+  onAddSkill: () => void;
+  onAddProject: () => void;
+}) {
   const toast = useToast();
   const { mutate: mutateKey } = useSWRConfig();
   const { data, mutate } = useSWR<Data>("/api/me/profile/suggestions");
@@ -49,10 +55,9 @@ export function ProfileCompletion({ userId, onAddSkill, onAddProject, className 
   const [busy, setBusy] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const assistant = useAssistant();
-  if (!data) return null;
-  const proposals = data.proposals.filter((p) => !dismissed.includes(keyOf(p)));
-  if (proposals.length === 0 && data.missing.length === 0) return null;
-  const summary = [proposals.length > 0 && `${proposals.length} đề xuất từ dữ liệu của bạn`, data.missing.length > 0 && `${data.missing.length} thông tin còn thiếu`].filter(Boolean).join(" · ");
+  const proposals = data?.proposals.filter((p) => !dismissed.includes(keyOf(p))) ?? [];
+  const missing = Boolean(data?.missing.length);
+  const available = missing || proposals.length > 0;
   const here: Record<string, (() => void) | undefined> = { skills: onAddSkill, skill_evidence: onAddProject };
 
   async function apply(p: Proposal) {
@@ -77,53 +82,58 @@ export function ProfileCompletion({ userId, onAddSkill, onAddProject, className 
     }
   }
 
+  if (!data || !available) return null;
   return (
-    <Disclosure id="hoan-thien" title="Hoàn thiện hồ sơ" summary={summary} open={open} onOpenChange={setOpen} className={className}>
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="text-[13px] text-ink-3">Thông tin hồ sơ ngoài kỹ năng, dùng để kiểm tra điều kiện và ghép đội.</p>
-        <button type="button" onClick={() => assistant.openWith("Hồ sơ của mình nên bổ sung gì?")} className="link text-[13px]">Hỏi trợ lý</button>
-      </div>
-      {proposals.length > 0 && (
-        <ul className="mt-2 divide-y divide-line">
-          {proposals.map((p) => (
-            <li key={keyOf(p)} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-start">
-              <div className="min-w-0 flex-1 text-sm">
-                <p>
-                  <span className="text-ink-3">{p.field === "disciplines" ? "Lĩnh vực học" : "Vai trò mong muốn"}: </span>
-                  <span className="font-medium text-ink">
-                    {p.field === "disciplines" ? p.suggested.map((d) => DISCIPLINE_LABEL[d] ?? d).join(", ") : `thêm ${p.display}`}
-                  </span>
-                </p>
-                <p className="text-[13px] text-ink-3">{p.kind === "fact" ? "Từ thông tin bạn đã nhập" : "Suy ra từ bằng chứng, cần bạn xác nhận"}: {p.evidence.join("; ")}</p>
-              </div>
-              <div className="flex shrink-0 gap-1.5">
-                <Button size="sm" variant="secondary" loading={busy === keyOf(p)} onClick={() => apply(p)}>Thêm vào hồ sơ</Button>
-                <Button size="sm" variant="ghost" onClick={() => dismiss(p)}>Bỏ qua</Button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-      {data.missing.length > 0 && (
-        <div className={proposals.length > 0 ? "mt-2 border-t border-line pt-3" : "mt-2"}>
-          <p className="text-[13px] text-ink-3">Chỉ bạn điền được, và giúp gợi ý, ghép đội chính xác hơn:</p>
-          <ul className="mt-1.5 flex flex-wrap gap-1.5">
+    <>
+      <Button variant={missing ? "primary" : "secondary"} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        {missing ? "Hoàn thiện hồ sơ" : `${proposals.length} đề xuất cho hồ sơ`}
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen} title={missing ? "Hoàn thiện hồ sơ" : "Đề xuất cho hồ sơ"} scrollBody
+        footer={<Button variant="ghost" onClick={() => { setOpen(false); assistant.openWith("Hồ sơ của mình nên bổ sung gì?"); }}>Hỏi trợ lý</Button>}>
+        {data.missing.length > 0 && (
+          <ul className="-mx-2 pb-3">
             {data.missing.map((m) => {
               const go = m.href === ON_THIS_PAGE ? here[m.field] : undefined;
-              const chip = "inline-flex min-h-9 items-center rounded-full border border-line px-3 py-1 text-[13px] text-ink-2 hover:border-line-strong hover:text-ink";
+              const row = "group flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left hover:bg-surface-2";
+              const body = (
+                <>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-sm font-medium text-ink">{m.label}</span>
+                    {m.why && <span className="block text-[13px] text-ink-3">{m.why}</span>}
+                  </span>
+                  <ChevronRight aria-hidden className="size-4 shrink-0 text-ink-3 transition-transform group-hover:translate-x-0.5" />
+                </>
+              );
               return (
                 <li key={m.field}>
-                  {go ? (
-                    <button type="button" onClick={go} title={m.why} className={chip}>{m.label}</button>
-                  ) : (
-                    <Link href={m.href} title={m.why} className={chip}>{m.label}</Link>
-                  )}
+                  {/* Closed first: while the dialog is open it keeps the focus the next step needs. */}
+                  {go ? <button type="button" className={row} onClick={() => { setOpen(false); setTimeout(go, 160); }}>{body}</button> : <Link href={m.href} className={row}>{body}</Link>}
                 </li>
               );
             })}
           </ul>
-        </div>
-      )}
-    </Disclosure>
+        )}
+        {proposals.length > 0 && (
+          <div className="pb-3">
+            {missing && <p className="border-t border-line pt-4 text-sm font-medium">Đề xuất từ những gì bạn đã có</p>}
+            <ul className="divide-y divide-line">
+              {proposals.map((p) => (
+                <li key={keyOf(p)} className="py-3 text-sm">
+                  <p>
+                    <span className="text-ink-3">{p.field === "disciplines" ? "Lĩnh vực học" : "Vai trò mong muốn"}: </span>
+                    <span className="font-medium text-ink">{p.field === "disciplines" ? p.suggested.map((d) => DISCIPLINE_LABEL[d] ?? d).join(", ") : `thêm ${p.display}`}</span>
+                  </p>
+                  <p className="mt-0.5 text-[13px] text-ink-3">{p.kind === "fact" ? "Từ thông tin bạn đã nhập" : "Suy ra từ bằng chứng"}: {p.evidence.join("; ")}</p>
+                  <div className="mt-2 flex gap-1.5">
+                    <Button size="sm" variant="secondary" loading={busy === keyOf(p)} onClick={() => apply(p)}>Thêm vào hồ sơ</Button>
+                    <Button size="sm" variant="ghost" onClick={() => dismiss(p)}>Bỏ qua</Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </Dialog>
+    </>
   );
 }

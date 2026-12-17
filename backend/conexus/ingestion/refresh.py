@@ -24,12 +24,13 @@ def refresh(db: Session, payload: dict) -> dict:
             Competition.publication_state == "published",
             status_sql().in_(ACTIVE_STATUSES),
             Source.status == "active",
-            Source.permission.not_in(("prohibited", "manual_only")),
+            Source.permission.not_in(("prohibited", "manual_only", "unverified")),
             SourceDocument.superseded_at.is_(None),
             SourceDocument.state == "resolved",
             SourceDocument.url.like("http%"),
             SourceDocument.submitted_by.is_(None),
             SourceDocument.extraction["catalog_match"]["verified_excerpt"].astext.is_(None),
+            SourceDocument.extraction["catalog_match"]["kind"].astext.is_distinct_from("details"),
         )
         .order_by(
             watched.desc(),

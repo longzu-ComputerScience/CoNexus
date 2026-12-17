@@ -18,11 +18,11 @@
       },
       "latency_ms": {
         "n": 12,
-        "p50_ms": 15.8,
-        "p95_ms": 58.8,
-        "mean_ms": 23.5
+        "p50_ms": 40.1,
+        "p95_ms": 112.0,
+        "mean_ms": 49.9
       },
-      "sql_statements_max": 12
+      "sql_statements_max": 13
     },
     "simple (category overlap)": {
       "dev": {
@@ -41,14 +41,83 @@
       },
       "latency_ms": {
         "n": 12,
-        "p50_ms": 20.6,
-        "p95_ms": 29.5,
-        "mean_ms": 22.3
+        "p50_ms": 48.2,
+        "p95_ms": 100.6,
+        "mean_ms": 53.4
       },
       "sql_statements_max": 26
     },
     "proposed": {
       "dev": {
+        "ndcg@5": 0.786,
+        "precision@5": 0.633,
+        "recall@10": 0.933,
+        "coverage": "6/6",
+        "ineligible_in_top10": 0
+      },
+      "test": {
+        "ndcg@5": 0.934,
+        "precision@5": 0.733,
+        "recall@10": 1.0,
+        "coverage": "6/6",
+        "ineligible_in_top10": 0
+      },
+      "latency_ms": {
+        "n": 12,
+        "p50_ms": 48.3,
+        "p95_ms": 62.1,
+        "mean_ms": 48.5
+      },
+      "sql_statements_max": 11
+    },
+    "proposed without mode/location fit": {
+      "dev": {
+        "ndcg@5": 0.764,
+        "precision@5": 0.633,
+        "recall@10": 0.933,
+        "coverage": "6/6",
+        "ineligible_in_top10": 0
+      },
+      "test": {
+        "ndcg@5": 0.884,
+        "precision@5": 0.633,
+        "recall@10": 1.0,
+        "coverage": "6/6",
+        "ineligible_in_top10": 0
+      },
+      "latency_ms": {
+        "n": 12,
+        "p50_ms": 48.5,
+        "p95_ms": 67.8,
+        "mean_ms": 46.1
+      },
+      "sql_statements_max": 11
+    },
+    "proposed without major-derived fields": {
+      "dev": {
+        "ndcg@5": 0.786,
+        "precision@5": 0.633,
+        "recall@10": 0.933,
+        "coverage": "6/6",
+        "ineligible_in_top10": 0
+      },
+      "test": {
+        "ndcg@5": 0.82,
+        "precision@5": 0.633,
+        "recall@10": 0.967,
+        "coverage": "6/6",
+        "ineligible_in_top10": 0
+      },
+      "latency_ms": {
+        "n": 12,
+        "p50_ms": 43.3,
+        "p95_ms": 66.8,
+        "mean_ms": 43.8
+      },
+      "sql_statements_max": 11
+    },
+    "proposed without neighbours, main work, grounds (2026-12-04)": {
+      "dev": {
         "ndcg@5": 0.767,
         "precision@5": 0.6,
         "recall@10": 0.789,
@@ -64,80 +133,34 @@
       },
       "latency_ms": {
         "n": 12,
-        "p50_ms": 12.4,
-        "p95_ms": 15.7,
-        "mean_ms": 12.7
-      },
-      "sql_statements_max": 12
-    },
-    "proposed without mode/location fit": {
-      "dev": {
-        "ndcg@5": 0.746,
-        "precision@5": 0.6,
-        "recall@10": 0.789,
-        "coverage": "6/6",
-        "ineligible_in_top10": 0
-      },
-      "test": {
-        "ndcg@5": 0.888,
-        "precision@5": 0.633,
-        "recall@10": 0.967,
-        "coverage": "6/6",
-        "ineligible_in_top10": 0
-      },
-      "latency_ms": {
-        "n": 12,
-        "p50_ms": 13.7,
-        "p95_ms": 31.0,
-        "mean_ms": 15.7
-      },
-      "sql_statements_max": 12
-    },
-    "proposed without major-derived fields": {
-      "dev": {
-        "ndcg@5": 0.767,
-        "precision@5": 0.6,
-        "recall@10": 0.789,
-        "coverage": "6/6",
-        "ineligible_in_top10": 0
-      },
-      "test": {
-        "ndcg@5": 0.823,
-        "precision@5": 0.633,
-        "recall@10": 0.967,
-        "coverage": "6/6",
-        "ineligible_in_top10": 0
-      },
-      "latency_ms": {
-        "n": 12,
-        "p50_ms": 11.9,
-        "p95_ms": 28.5,
-        "mean_ms": 14.8
+        "p50_ms": 42.5,
+        "p95_ms": 55.9,
+        "mean_ms": 41.1
       },
       "sql_statements_max": 12
     },
     "proposed without cold-start candidates": {
       "dev": {
-        "ndcg@5": 0.745,
-        "precision@5": 0.567,
-        "recall@10": 0.689,
+        "ndcg@5": 0.764,
+        "precision@5": 0.6,
+        "recall@10": 0.833,
         "coverage": "5/6",
         "ineligible_in_top10": 0
       },
       "test": {
-        "ndcg@5": 0.915,
-        "precision@5": 0.7,
-        "recall@10": 0.967,
+        "ndcg@5": 0.934,
+        "precision@5": 0.733,
+        "recall@10": 1.0,
         "coverage": "6/6",
         "ineligible_in_top10": 0
       },
       "latency_ms": {
         "n": 12,
-        "p50_ms": 11.9,
-        "p95_ms": 17.9,
-        "mean_ms": 13.1
+        "p50_ms": 29.7,
+        "p95_ms": 50.1,
+        "mean_ms": 32.4
       },
-      "sql_statements_max": 12
+      "sql_statements_max": 11
     }
   }
 }

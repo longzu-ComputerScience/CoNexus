@@ -7,8 +7,9 @@ import { CATEGORY_LABEL, daysUntil, formatDate, formatVND, MODE_LABEL, relativeD
 import { teammatesHref } from "@/lib/registration";
 import type { CompetitionCard as Card, CompetitionStatus } from "@/lib/types";
 import { posterMorphName } from "@/lib/motion";
+import { askable } from "./assistant/ask";
 import { Mark } from "./brand";
-import { PosterBand } from "./cover-image";
+import { PosterBand, PosterThumb } from "./cover-image";
 import { IntentLink } from "./intent-link";
 import { LinkPending } from "./link-pending";
 
@@ -40,6 +41,16 @@ export function StatusLabel({ status, className }: { status: CompetitionStatus; 
       <span aria-hidden className={clsx("size-1.5 rounded-full", STATUS_DOT[status])} />
       {STATUS_LABEL[status]}
     </span>
+  );
+}
+
+/** A competition's poster as a small square beside its name: filled, since at this size it is recognised, not read. */
+export function CompetitionThumb({ c, className }: { c: Pick<Card, "image">; className?: string }) {
+  if (c.image) return <div aria-hidden className={clsx("shrink-0", className)}><PosterThumb image={c.image} className="size-full [&_img]:object-cover" /></div>;
+  return (
+    <div aria-hidden className={clsx("grid shrink-0 place-items-center rounded-md bg-gradient-to-br from-brand-soft to-surface-2", className)}>
+      <Mark title="" className="size-1/2 opacity-60" />
+    </div>
   );
 }
 
@@ -152,9 +163,10 @@ export function CompetitionCard({ c, priority, morph, frame, children }: { c: Ca
 
   return (
     <article
+      {...askable({ kind: "competition", slug: c.slug, title: c.title, lines: [[STATUS_LABEL[c.status], c.deadline && (c.status === "open" || c.status === "closing_soon") && relativeDeadline(c.deadline), size].filter(Boolean).join(" · ")] })}
       className={clsx(
         "group relative flex h-full flex-col overflow-hidden rounded-lg border border-line bg-surface",
-        "transition-[border-color,box-shadow] duration-150 hover:border-line-strong hover:shadow-pop has-[[data-loading]]:border-brand",
+        "transition-[border-color,box-shadow,translate] duration-200 ease-(--motion-ease-out) hover:-translate-y-1 hover:border-line-strong hover:shadow-pop has-[[data-loading]]:border-brand",
         "has-[.card-link:focus-visible]:outline-2 has-[.card-link:focus-visible]:outline-offset-2 has-[.card-link:focus-visible]:outline-[color:var(--focus)]",
       )}
     >

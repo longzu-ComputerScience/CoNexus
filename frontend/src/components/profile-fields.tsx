@@ -188,7 +188,7 @@ export function AboutFields({ draft, set }: { draft: ProfileDraft; set: (p: Prof
   );
 }
 
-export function SkillPicker({ onPick, exclude = [] }: { onPick: (s: SkillRef & { path?: string[] }) => void; exclude?: number[] }) {
+export function SkillPicker({ onPick, exclude = [], placeholder = "Tìm kỹ năng: Figma, phân tích tài chính, PyTorch…" }: { placeholder?: string; onPick: (s: SkillRef & { path?: string[] }) => void; exclude?: number[] }) {
   const id = useId();
   const [q, setQ] = useState("");
   const [debounced, setDebounced] = useState("");
@@ -221,7 +221,7 @@ export function SkillPicker({ onPick, exclude = [] }: { onPick: (s: SkillRef & {
         aria-expanded={open && items.length > 0}
         aria-controls={`${id}-list`}
         aria-autocomplete="list"
-        placeholder="Tìm kỹ năng: Figma, phân tích tài chính, PyTorch…"
+        placeholder={placeholder}
         className="pl-9"
         value={q}
         onChange={(e) => {

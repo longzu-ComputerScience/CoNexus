@@ -46,10 +46,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx value={push}>
       {children}
-      {/* Below md a toast is nearly as wide as the screen: it sits above the assistant launcher (48 px from the same
+      {/* Below md a toast is nearly as wide as the screen: it sits above the assistant launcher (up to 64 px from the same
           bottom offset), so neither its close button nor its body takes the launcher's taps, and above a sheet's
           footer button and the assistant's question box. From md it is centred and clear of the launcher. */}
-      <div ref={stack} className="pointer-events-none fixed inset-x-0 bottom-[calc(max(1rem,env(safe-area-inset-bottom))+3.5rem)] z-[60] flex flex-col items-center gap-2 px-4 md:bottom-4" aria-live="polite">
+      <div ref={stack} className="pointer-events-none fixed inset-x-0 bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.5rem)] z-[60] flex flex-col items-center gap-2 px-4 md:bottom-4" aria-live="polite">
         {items.map((t) => (
           <div
             key={t.id}

@@ -97,11 +97,22 @@ def test_repeated_or_already_synced_page_stops_pagination_but_keeps_refresh_cand
     assert len(list_entries(Listing(_page("b")), source, known_urls=lambda urls: urls)) == 1
 
 
-def test_pilot_registrations_are_paused_and_scoped(db):
-    keys = {"vn-student-union-activities", "uit-activities", "ctu-youth", "ptit-tel", "ptit-iec"}
+def test_registrations_after_a_trial_keep_their_scope(db):
+    """What the trial of 2026-12-17 showed decides which read on their own; the others wait, with the reason noted."""
+    keys = {
+        "khoahoctre",
+        "opportunity-desk-contests",
+        "vn-student-union-activities",
+        "uit-activities",
+        "ctu-youth",
+        "ptit-tel",
+        "ptit-iec",
+    }
     pilots = {s.key: s for s in db.scalars(select(Source).where(Source.key.in_(keys)))}
     assert pilots.keys() == keys
-    assert all(s.status == "paused" and not s.store_full_text for s in pilots.values())
+    assert not any(s.store_full_text for s in pilots.values())
+    assert {k for k, s in pilots.items() if s.status == "active"} == {"khoahoctre", "ctu-youth", "ptit-tel", "ptit-iec"}
+    assert all("Paused after a trial" in s.permission_note for s in pilots.values() if s.status == "paused")
     assert db.scalar(select(Source.access_method).where(Source.key == "vn-student-union")) == "manual"
     # The first page may contain only unrelated student activities. Page two can still have a call.
     listing = Listing(
@@ -118,3 +129,10 @@ def test_pilot_registrations_are_paused_and_scoped(db):
         "<item><link>https://tel.ptit.edu.vn.example/contest/</link></item></channel></rss>"
     )
     assert [e.url for e in list_entries(feed, pilots["ptit-tel"])] == ["https://tel.ptit.edu.vn/contest/"]
+    # A general news feed: only titles that name a contest are opened.
+    news = Listing(
+        "<rss version='2.0'><channel><title>News</title>"
+        "<item><title>Tuyển sinh lớp lập trình</title><link>https://khoahoctre.com.vn/lop/</link></item>"
+        "<item><title>Cuộc thi Vibe Coding</title><link>https://khoahoctre.com.vn/thi/</link></item></channel></rss>"
+    )
+    assert [e.url for e in list_entries(news, pilots["khoahoctre"])] == ["https://khoahoctre.com.vn/thi/"]

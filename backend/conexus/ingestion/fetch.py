@@ -212,6 +212,12 @@ class Fetcher:
         delay = parser.crawl_delay(self.user_agent)
         return allowed, float(delay) if delay is not None else None
 
+    def advertised_maps(self, url: str) -> list[str]:
+        """Passive metadata from a robots check already made for an approved page."""
+        if self.replay_dir is not None:
+            return []
+        return (self._robots_for(url).site_maps() or [])[:4]
+
     def _wait_turn(self, host: str, delay: float) -> None:
         with self._lock:
             now = time.monotonic()

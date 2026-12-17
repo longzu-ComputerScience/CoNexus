@@ -344,3 +344,34 @@ def test_a_missing_study_year_never_makes_a_student_eligible_for_a_school_only_c
     assert open_.status == "unknown" and open_.rules[0].gap == "profile"
     # A competition that does include undergraduates does not need the study year for this rule.
     assert check_person([STUDENT], facts(study_year=None)).status == "eligible"
+
+
+def test_warming_the_solver_returns_at_once_and_loads_it_only_when_missing(monkeypatch):
+    import sys
+    import threading
+
+    from conexus.matching import engine
+
+    started, may_finish = threading.Event(), threading.Event()
+    monkeypatch.setattr(engine, "_load_solver", lambda: (started.set(), may_finish.wait(5)))
+    monkeypatch.delitem(sys.modules, "ortools.sat.python.cp_model", raising=False)
+    engine.warm()  # returns although the load has not finished
+    assert started.wait(5) and not may_finish.is_set()
+    may_finish.set()
+    started.clear()
+    monkeypatch.setitem(sys.modules, "ortools.sat.python.cp_model", object())
+    engine.warm()
+    assert not started.wait(0.1)
+
+
+def test_evidence_says_which_words_stood_for_the_skill():
+    from types import SimpleNamespace
+
+    from conexus.skills.profile import _matched
+
+    def evidence(source_type, excerpt, slug="llm-applications"):
+        return SimpleNamespace(source_type=source_type, excerpt=excerpt, skill=SimpleNamespace(slug=slug))
+
+    assert _matched(evidence("project_description", "Xây dựng chatbot trả lời sinh viên")) == "chatbot"
+    assert _matched(evidence("project_description", "Vẽ tranh phong cảnh")) is None
+    assert _matched(evidence("github", "chatbot")) is None  # read from the repository, not from words

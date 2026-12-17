@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from conexus.models import Project, Skill, SkillEvidence, UserSkill
 from conexus.models.skills import EVIDENCE_STRENGTHS
+from conexus.skills.taxonomy import match_skills
 
 STRENGTH_RANK = {s: i for i, s in enumerate(EVIDENCE_STRENGTHS)}
 SUPPORT_LABEL = {
@@ -122,6 +123,17 @@ def skill_ref(skill: Skill) -> dict:
     }
 
 
+# Passages in which the skill was found by its name or one of its aliases (the rest are read from repositories).
+_TEXT_SOURCES = {"project_description", "cv", "portfolio"}
+
+
+def _matched(e: SkillEvidence) -> str | None:
+    """The words in the passage that stood for the skill (an alias may share no word with its name), unaccented."""
+    if e.source_type not in _TEXT_SOURCES or not e.excerpt:
+        return None
+    return next((m.alias for m in match_skills(e.excerpt) if m.slug == e.skill.slug), None)
+
+
 def evidence_payload(e: SkillEvidence) -> dict:
     return {
         "id": str(e.id),
@@ -131,6 +143,7 @@ def evidence_payload(e: SkillEvidence) -> dict:
         "strength": e.strength,
         "status": e.status,
         "excerpt": e.excerpt,
+        "matched": _matched(e),
         "detail": e.detail,
         "method": e.extraction_method,
         "updated_at": e.updated_at.isoformat(),

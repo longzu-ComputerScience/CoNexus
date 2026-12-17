@@ -17,6 +17,17 @@ from conexus.models import Source
 from conexus.models.ops import FetchCooldown
 
 _scope: ContextVar[tuple | None] = ContextVar("fetch_scope", default=None)
+_only_host: ContextVar[str | None] = ContextVar("fetch_only_host", default=None)
+
+
+@contextmanager
+def same_origin(host: str):
+    """Narrow discovery to one approved HTTPS origin, even on redirects of robots.txt."""
+    token = _only_host.set(host)
+    try:
+        yield
+    finally:
+        _only_host.reset(token)
 
 
 def hostname(url: str) -> str:
@@ -57,6 +68,10 @@ def check(url: str, *, submitting: bool = False) -> float:
     from conexus.ingestion.fetch import BlockedByPolicy, FetchError
 
     host = hostname(url)
+    if _only_host.get() and (
+        host != _only_host.get() or urlsplit(url).netloc.lower() != host or urlsplit(url).scheme != "https"
+    ):
+        raise BlockedByPolicy("outside approved discovery origin")
     if any(_owns(host, d) for d in _prohibited()):
         raise BlockedByPolicy("prohibited source")
     scope = _scope.get()

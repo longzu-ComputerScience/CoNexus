@@ -168,6 +168,13 @@ def test_title_cleaning_for_aggregator_headlines():
         clean_title('[Toàn Quốc] Cuộc Thi "Startup Challenge" Do Khoa Quản Trị Kinh Doanh Tổ Chức 2027')
         == 'Cuộc Thi "Startup Challenge" 2027'
     )
+    # A school's own headline announces the call around its name.
+    assert clean_title("Thông báo phát động Cuộc thi tìm kiếm MIC VÀNG CTU năm 2027") == (
+        "Cuộc thi tìm kiếm MIC VÀNG CTU năm 2027"
+    )
+    assert clean_title("P-Innovation 2027 chính thức khởi động – Tiếp nối hành trình đổi mới") == "P-Innovation 2027"
+    assert clean_title("KHỞI ĐỘNG GIẢI THƯỞNG SINH VIÊN – EURÉKA LẦN THỨ XXVIII").endswith("lần thứ XXVIII")
+    assert clean_title("Đoàn trường tổ chức cuộc thi Ảnh đẹp") == "Đoàn trường tổ chức cuộc thi Ảnh đẹp"
     assert clean_title("CUỘC THI KHỞI NGHIỆP SINH VIÊN UEH 2026") == "Cuộc thi khởi nghiệp sinh viên UEH 2026"
 
 

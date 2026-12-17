@@ -7,11 +7,30 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createContext, type ReactNode, useContext, useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 
 import { CATEGORY_LABEL, MODE_LABEL } from "@/lib/format";
+import { askable } from "./assistant/ask";
 import { Sheet } from "./overlay";
 import { Button, Select } from "./ui";
 
 const CATEGORIES = ["hackathon", "ai_data", "programming", "startup", "case_study", "business", "marketing", "finance",
   "design", "research", "engineering", "science", "communication", "social_impact"];
+
+// What each field takes in, for someone unsure which to pick (the assistant says it: components/assistant/ask.ts).
+const CATEGORY_ABOUT: Record<string, string> = {
+  hackathon: "Làm ra sản phẩm chạy được trong thời gian ngắn, thường 24 đến 72 giờ, theo đội.",
+  ai_data: "Mô hình học máy, phân tích dữ liệu, ứng dụng AI.",
+  programming: "Thuật toán, lập trình thi đấu và làm phần mềm.",
+  startup: "Ý tưởng và mô hình kinh doanh mới, thường có vòng gọi vốn thử.",
+  case_study: "Giải một bài toán thật của doanh nghiệp rồi thuyết trình.",
+  business: "Quản trị, chiến lược, vận hành.",
+  marketing: "Thương hiệu, nội dung, chiến dịch truyền thông.",
+  finance: "Đầu tư, ngân hàng, kế toán, phân tích tài chính.",
+  design: "Đồ họa, sản phẩm, trải nghiệm người dùng, kiến trúc.",
+  research: "Đề tài nghiên cứu, bài báo khoa học.",
+  engineering: "Điện tử, cơ khí, vi mạch, xây dựng, robot.",
+  science: "Toán, lý, hóa, sinh và các môn khoa học.",
+  communication: "Viết, nhiếp ảnh, phim, ngoại ngữ, hùng biện.",
+  social_impact: "Dự án vì cộng đồng và môi trường.",
+};
 
 const STATUS_OPTIONS: [string, string][] = [
   ["active", "Còn hạn đăng ký"],
@@ -393,6 +412,7 @@ function CategoryChips({ f, counts }: { f: Filters; counts: Record<string, numbe
             type="button"
             aria-pressed={on}
             onClick={() => f.toggleCategory(c)}
+            {...askable({ kind: "note", title: CATEGORY_LABEL[c], lines: [CATEGORY_ABOUT[c], n === undefined ? "" : on ? `Đang lọc theo lĩnh vực này: ${n} cuộc thi.` : `${n} cuộc thi khớp với các bộ lọc khác đang bật.`].filter(Boolean), question: `Gợi ý cuộc thi ${CATEGORY_LABEL[c]} còn hạn đăng ký` })}
             className={clsx(
               "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] transition-colors",
               on ? "border-brand bg-brand-soft font-medium text-brand-ink" : "border-line-strong bg-surface text-ink-2 hover:border-ink-3",

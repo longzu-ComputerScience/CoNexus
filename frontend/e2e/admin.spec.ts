@@ -21,9 +21,21 @@ test("staff sign in to a separate admin area and land on the page they asked for
 
   await page.getByRole("link", { name: /Tổng quan/ }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Cần xử lý" })).toBeVisible();
-  await expect(page.getByText(/^Worker$/)).toBeVisible();
+  // The worker's state comes first, from its heartbeats; then what public competitions lack, each opening its list.
+  await expect(page.getByRole("heading", { level: 2, name: /worker|hệ thống/i }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "Thông tin còn thiếu" })).toBeVisible();
+  // What happened lately is told by the runs themselves; the filter keeps one kind of event.
+  const recent = page.getByRole("region", { name: "Vừa xảy ra" });
+  await recent.getByRole("button", { name: "Đọc nguồn" }).click();
+  await expect(recent.getByRole("listitem").first()).toContainText(/Đọc .+: (\d+|không có) trang mới/);
   const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   expect(axe.violations.filter((v) => v.impact === "serious" || v.impact === "critical")).toEqual([]);
+
+  const gap = page.getByRole("link", { name: /thiếu \d+/ }).first();
+  const lacking = Number(/thiếu (\d+)/.exec((await gap.innerText()).replace(/\s+/g, " "))![1]);
+  await gap.click();
+  await expect(page).toHaveURL(/\/admin\/competitions\?view=missing&field=/);
+  await expect(page.locator("main tbody tr")).toHaveCount(lacking);
 
   await page.getByRole("link", { name: /Phân tích/ }).click();
   await expect(page.getByRole("heading", { level: 2, name: "Từ xem đến lập đội" })).toBeVisible();

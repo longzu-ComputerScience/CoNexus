@@ -167,7 +167,7 @@ export default async function DiscoveryPage(props: PageProps<"/">) {
               </EmptyState>
             )}
             {data && data.items.length > 0 && (
-              <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <ul className="card-grid grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {data.items.map((c, i) => (
                   <li key={c.id} className="min-w-0">
                     <CompetitionCard c={c} priority={i < 3} morph frame />

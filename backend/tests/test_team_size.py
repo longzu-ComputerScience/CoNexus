@@ -114,6 +114,7 @@ def _legacy_catalog(db, name: str):
     fv = db.scalar(select(FieldValue).where(FieldValue.competition_id == comp.id, FieldValue.field_name == "team_size"))
     fv.value, fv.extraction_method = {"min": 1, "max": 5}, "rules-v1"
     comp.team_min, comp.team_max, comp.solo_allowed = 1, 5, None
+    doc.extraction = {**doc.extraction, "read_with": {**doc.extraction["read_with"], "team_size": "rules-v1"}}
     fetcher = PageFetcher(text)
     doc.content_hash = hashlib.sha256(fetcher.body).digest()  # the page has not changed since it was read
     comp.publication_state = "published"

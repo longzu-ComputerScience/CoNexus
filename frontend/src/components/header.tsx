@@ -5,7 +5,7 @@ import clsx from "clsx";
 import { Bell, ChevronDown, LogOut, Menu as MenuIcon, Moon, Settings, Shield, Sun, Trophy, User, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useState } from "react";
 import useSWR from "swr";
 
 import { apiSend, fetcher } from "@/lib/api";
@@ -16,7 +16,7 @@ import { Avatar, ButtonLink } from "./ui";
 
 const NAV = [
   { href: "/", label: "Cuộc thi", match: (p: string) => p === "/" || p.startsWith("/competitions") || p.startsWith("/watching") },
-  { href: "/me/teams", label: "Đội của tôi", match: (p: string) => p.startsWith("/me/teams") || p.startsWith("/teams") },
+  { href: "/me/teams", label: "Đội của tôi", match: (p: string) => p.startsWith("/me/teams") || p.startsWith("/me/invitations") || p.startsWith("/teams") },
   { href: "/me/skills", label: "Hồ sơ năng lực", match: (p: string) => p.startsWith("/me/skills") },
   { href: "/assistant", label: "Trợ lý", match: (p: string) => p.startsWith("/assistant") },
 ];
@@ -144,7 +144,7 @@ export function Header() {
       {open && (
         <nav className="border-t border-line bg-surface px-4 pb-4 pt-2 md:hidden animate-in" aria-label="Điều hướng">
           {NAV.map((n) => (
-            <Link key={n.href} href={n.href} className={clsx("block rounded-md px-3 py-2.5 text-[15px]", n.match(pathname) ? "bg-surface-2 font-medium" : "text-ink-2")}>
+            <Link key={n.href} href={n.href} aria-current={n.match(pathname) ? "page" : undefined} className={clsx("block rounded-md px-3 py-2.5 text-[15px]", n.match(pathname) ? "bg-surface-2 font-medium" : "text-ink-2")}>
               {n.label}
             </Link>
           ))}
@@ -172,74 +172,21 @@ export function Header() {
   );
 }
 
-/**
- * The main menu on wide screens. Continuity, as in the team tabs (overlay.tsx): one teal underline on the header's lower
- * edge moves from the page left to the page opened, instead of a mark that jumps; on a page outside the menu it fades
- * out. It follows the route, not the pointer: hovering only tints an item, so a hover never looks like a choice. Until
- * the underline has measured its place (first paint), the current item draws its own in the same spot. With reduced
- * motion it moves at once (the global rule keeps only colour and opacity transitions).
- */
 function MainNav({ pathname }: { pathname: string }) {
-  const nav = useRef<HTMLElement>(null);
-  const [bar, setBar] = useState<{ x: number; w: number; on: boolean; moved: boolean } | null>(null);
-  const current = NAV.findIndex((n) => n.match(pathname));
-  useEffect(() => {
-    const el = nav.current;
-    if (!el) return;
-    const place = () => {
-      const active = el.querySelector<HTMLElement>('[aria-current="page"]');
-      if (!active) {
-        setBar((b) => b && { ...b, on: false, moved: false });
-        return;
-      }
-      if (!active.offsetWidth) return; // the menu is hidden (phone width): measured again when it shows
-      // Under the label, not the item's padding, as the item's own underline is drawn.
-      const label = getComputedStyle(active.firstElementChild as HTMLElement);
-      const left = parseFloat(label.paddingLeft);
-      const right = parseFloat(label.paddingRight);
-      setBar((b) => ({ x: active.offsetLeft + left, w: active.offsetWidth - left - right, on: true, moved: Boolean(b?.on) }));
-    };
-    place();
-    const ro = new ResizeObserver(place);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [current]);
   return (
-    <nav
-      ref={nav}
-      data-indicator={bar ? "" : undefined}
-      className="group/nav relative hidden gap-1 self-stretch justify-self-center md:flex"
-      aria-label="Điều hướng chính"
-    >
-      {NAV.map((n, i) => (
+    <nav className="hidden gap-1 self-stretch justify-self-center md:flex" aria-label="Điều hướng chính">
+      {NAV.map((n) => (
         <Link
           key={n.href}
           href={n.href}
-          aria-current={i === current ? "page" : undefined}
-          className={clsx(
-            "group/item relative flex items-center whitespace-nowrap text-sm focus-visible:outline-none",
-            "after:pointer-events-none after:absolute after:inset-x-2.5 after:-bottom-px after:h-0.5 lg:after:inset-x-3",
-            i === current ? "font-medium text-ink after:bg-brand group-data-[indicator]/nav:after:bg-transparent" : "text-ink-2 hover:text-ink",
-          )}
+          aria-current={n.match(pathname) ? "page" : undefined}
+          className="group/item flex items-center whitespace-nowrap text-sm text-ink-2 hover:text-ink focus-visible:outline-none aria-[current=page]:font-medium aria-[current=page]:text-ink"
         >
-          <span className="rounded-md px-2.5 py-1.5 transition-[background-color] duration-(--motion-press) group-hover/item:bg-surface-2 group-focus-visible/item:outline-2 group-focus-visible/item:outline-offset-2 group-focus-visible/item:outline-[color:var(--focus)] lg:px-3">
+          <span className="rounded-md px-2.5 py-1.5 transition-colors duration-(--motion-press) group-hover/item:bg-surface-2/60 group-aria-[current=page]/item:bg-surface-2 group-focus-visible/item:outline-2 group-focus-visible/item:outline-offset-2 group-focus-visible/item:outline-[color:var(--focus)] lg:px-3">
             {n.label}
           </span>
         </Link>
       ))}
-      {bar && (
-        <span
-          aria-hidden
-          data-nav-indicator
-          className={clsx(
-            "pointer-events-none absolute -bottom-px left-0 h-0.5 w-px origin-left bg-brand",
-            bar.moved
-              ? "transition-[translate,scale,opacity] duration-(--motion-reveal) ease-(--motion-ease-move)"
-              : "transition-opacity duration-(--motion-reveal)",
-          )}
-          style={{ translate: `${bar.x}px 0`, scale: `${bar.w} 1`, opacity: bar.on ? 1 : 0 }}
-        />
-      )}
     </nav>
   );
 }

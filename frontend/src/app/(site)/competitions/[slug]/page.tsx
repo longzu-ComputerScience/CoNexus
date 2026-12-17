@@ -76,7 +76,8 @@ export default async function CompetitionPage(props: PageProps<"/competitions/[s
       announcement: c.actual_final_source?.url,
     },
   ].filter(Boolean) as Milestone[];
-  timeline.sort((a, b) => a.day.localeCompare(b.day));
+  // A round without a known date comes after the dated milestones, but the end is always last.
+  timeline.sort((a, b) => Number(a.key === "end") - Number(b.key === "end") || a.day.localeCompare(b.day));
   const formsAt = c.opens_on ? "opens" : c.deadline ? "deadline" : "registration";
   if (showFormChooser && formsAt === "registration") {
     timeline.unshift({ key: "registration", field: "", label: "Đăng ký", day: "9999", end: "9999", date: "" });

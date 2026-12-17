@@ -7,6 +7,7 @@ import hashlib
 import logging
 import re
 import uuid
+from contextlib import nullcontext
 from datetime import UTC, date, timedelta
 from urllib.parse import urlparse
 
@@ -28,7 +29,7 @@ from conexus.competitions.service import (
 from conexus.competitions.status import local_now
 from conexus.config import get_settings
 from conexus.db import utcnow
-from conexus.ingestion import editions, policy, semantic
+from conexus.ingestion import editions, policy, semantic, supplements
 from conexus.ingestion.adapters import list_entries
 from conexus.ingestion.classify import classify
 from conexus.ingestion.extract import Extraction, actual_final, extract_all, is_letterhead
@@ -99,7 +100,7 @@ def sync_source(db: Session, source: Source, f: Fetcher | None = None) -> dict:
         return {"skipped": "no listing"}
     if getattr(f, "replay_dir", None) is not None:
         return {"skipped": "replay"}
-    run = SourceSyncRun(source_id=source.id, started_at=utcnow(), live=True)
+    run = SourceSyncRun(id=uuid.uuid4(), source_id=source.id, started_at=utcnow(), live=True)
     listing = _Listing(f or fetcher(), run)
     try:
         with policy.registry(db):
@@ -146,7 +147,7 @@ def sync_source(db: Session, source: Source, f: Fetcher | None = None) -> dict:
         if jobs.enqueue(
             db,
             "document.process",
-            {"document_id": str(doc.id), "origin": "source.sync"},
+            {"document_id": str(doc.id), "origin": "source.sync", "run_id": str(run.id)},
             dedupe_key=f"doc:{doc.id}",
             priority=50,
         ):
@@ -290,6 +291,44 @@ def decide_publication(
         comp.publication_state = "review"
 
 
+def write_rounds(db: Session, comp: Competition, rounds: list[dict], reliability: str, earlier: dict | None) -> bool:
+    """Store the rounds a page states. Rounds a person edited stay; rounds from elsewhere give way only to an
+    official page, or to a better reading of the very page they came from (`earlier`: its stored reading)."""
+    if not rounds or comp.rounds_edited:
+        return False
+    now = [_round_key(r.name, r.starts_on, r.ends_on) for r in comp.rounds]
+    if now == [_round_key(r["name"], r["starts_on"], r["ends_on"]) for r in rounds[:8]]:
+        return False
+    before = [_round_key(r["name"], r["starts_on"], r["ends_on"]) for r in (earlier or {}).get("rounds", [])[:8]]
+    if now and now != before and reliability not in ("official", "semi_official"):
+        return False
+    comp.rounds.clear()
+    db.flush()
+    for i, r in enumerate(rounds[:8]):
+        comp.rounds.append(
+            CompetitionRound(
+                position=i,
+                kind=r.get("kind", "round"),
+                resource_url=r.get("resource_url"),
+                instructions=r.get("instructions"),
+                name=r["name"][:200],
+                starts_on=r["starts_on"],
+                ends_on=r["ends_on"],
+                mode=r["mode"],
+                location=(r.get("location") or "")[:300] or None,
+                deliverables=r.get("deliverables") or None,
+                resources=r.get("resources") or None,
+                schedule_status=r.get("schedule_status"),
+                time_text=" ".join(filter(None, [r.get("time"), r.get("timezone")]))[:40] or None,
+            )
+        )
+    return True
+
+
+def _round_key(name: str, starts_on, ends_on) -> tuple[str, str, str]:
+    return name[:200], str(starts_on), str(ends_on)
+
+
 def ingest_parsed(
     db: Session,
     doc: SourceDocument,
@@ -374,6 +413,12 @@ def ingest_parsed(
         ),
     )
     doc.extraction = {**ex.as_json(), **({"semantic": reading} if reading else {})}
+    if (previous_extraction or {}).get("details"):
+        doc.extraction["details"] = previous_extraction["details"]
+    if not doc.submitted_by and source and source.status == "active":
+        from conexus.ingestion.prospects import evidence_links
+
+        doc.extraction["evidence_links"] = evidence_links(parsed)
     title_item = ex.fields.get("title")
     if title_item is not None and is_letterhead(doc.title):
         # Official PDFs carry the issuing body as their title; list the source under the competition's name.
@@ -473,6 +518,7 @@ def ingest_parsed(
     # review, without interfering with fresh rule evidence for a deadline or other independent field.
     protected = set()
     if res.decision == "existing":
+        from conexus.ingestion.details import METHOD as DETAIL_METHOD
         from conexus.models import FieldValue
 
         protected = {
@@ -482,7 +528,7 @@ def ingest_parsed(
                     FieldValue.competition_id == comp.id,
                     FieldValue.source_document_id == doc.id,
                     FieldValue.state == "accepted",
-                    FieldValue.extraction_method == semantic.METHOD,
+                    FieldValue.extraction_method.in_((semantic.METHOD, DETAIL_METHOD)),
                 )
             )
             if name not in ex.fields or ex.fields[name].method != semantic.METHOD
@@ -532,6 +578,8 @@ def ingest_parsed(
     note_image_candidate(comp, parsed.image_url, doc.url, reliability, source=source)
     if (comp.image_url, comp.image_rights) != before:
         posters.schedule(db, comp)  # copies, or the preview check, for the new image; old copies dropped
+    if response and not response.from_cache and not doc.submitted_by and not get_settings().notify_changes_hold:
+        posters.check_declared_preview(db, comp, doc.url, parsed.image_url)
     earlier_rules = (previous_extraction or {}).get("eligibility", [])
     current_rules = [
         {"kind": r.kind, "params": r.params, "raw_text": r.raw_text, "origin": r.origin} for r in comp.eligibility_rules
@@ -546,27 +594,7 @@ def ingest_parsed(
         and (not current_rules or current_rules == earlier_rules or reliability in ("official", "semi_official"))
     ):
         replace_eligibility(db, comp, ex.eligibility)
-    if ex.rounds and not comp.rounds_edited and (not comp.rounds or reliability in ("official", "semi_official")):
-        comp.rounds.clear()
-        db.flush()
-        for i, r in enumerate(ex.rounds[:8]):
-            comp.rounds.append(
-                CompetitionRound(
-                    position=i,
-                    kind=r.get("kind", "round"),
-                    resource_url=r.get("resource_url"),
-                    instructions=r.get("instructions"),
-                    name=r["name"][:200],
-                    starts_on=r["starts_on"],
-                    ends_on=r["ends_on"],
-                    mode=r["mode"],
-                    location=(r.get("location") or "")[:300] or None,
-                    deliverables=r.get("deliverables") or None,
-                    resources=r.get("resources") or None,
-                    schedule_status=r.get("schedule_status"),
-                    time_text=" ".join(filter(None, [r.get("time"), r.get("timezone")]))[:40] or None,
-                )
-            )
+    write_rounds(db, comp, ex.rounds, reliability, previous_extraction)
     rebuild_requirements(db, comp, ex.skill_mentions)
     for note in ex.notes:
         kind, _, proposed = note.partition(":")
@@ -687,6 +715,24 @@ def ingest_catalog_evidence(
     ex = extract_all(parsed, reference=ref, institutions=_institutions(db), site_name=parsed.site_name)
     # A curated link may still mention last year's competition on a page now dedicated to the next edition.
     candidate = editions.identity(ex)
+    reviewed_pdf = match.get("kind") == "reviewed_pdf"
+    if reviewed_pdf:
+        # The reviewed bytes, year, publisher and title bind an FAQ to its edition. A changed PDF must wait.
+        if not supplements.verify(doc, comp, match, parsed, response):
+            _review(db, "low_confidence", doc, "Cần kiểm tra lại tài liệu thể lệ", {"reason": "pdf_changed"})
+            if not doc.competition_id:
+                doc.state = "needs_review"
+            return {"state": doc.state, "reason": "pdf_changed"}
+        candidate["title"] = comp.title
+        ex = supplements.read(parsed.text, parsed.url)
+        if "target_participants" in fields and comp.eligibility_edited:
+            fields.remove("target_participants")
+            _review(db, "low_confidence", doc, "Cần đối chiếu điều kiện đã duyệt", {"reason": "edited_eligibility"})
+        if not fields <= ex.fields.keys():
+            _review(db, "low_confidence", doc, "Chưa xác minh đủ thông tin trong tài liệu", {"reason": "pdf_fields"})
+            if not doc.competition_id:
+                doc.state = "needs_review"
+            return {"state": doc.state, "reason": "pdf_fields"}
     # Supplement titles like "FAQs" describe the page rather than the contest. The unchanged
     # reviewed title and exact identity phrase together supply the name, never override a changed one.
     prior_title = (doc.extraction or {}).get("fields", {}).get("title", {}).get("value")
@@ -748,7 +794,7 @@ def ingest_catalog_evidence(
         and comp.target_participants == audience.value
         and ex.eligibility
         and not comp.eligibility_edited
-        and not comp.eligibility_rules
+        and (not comp.eligibility_rules or (reviewed_pdf and "target_participants" in result.accepted))
     ):
         replace_eligibility(db, comp, ex.eligibility)
     if ex.rounds and not comp.rounds and not comp.rounds_edited and match.get("milestones"):
@@ -795,8 +841,9 @@ def ingest_catalog_evidence(
 def _semantic_calls_today(db: Session, today: date) -> int:
     n = db.scalar(
         text(
-            "SELECT coalesce(sum((extraction->'semantic'->>'calls')::int), 0) FROM source_documents "
-            "WHERE extraction->'semantic'->>'read_on' = :d"
+            "SELECT coalesce(sum((reading->>'calls')::int), 0) FROM source_documents "
+            "CROSS JOIN LATERAL (VALUES (extraction->'semantic'), (extraction->'details'->'semantic')) r(reading) "
+            "WHERE reading->>'read_on' = :d"
         ),
         {"d": today.isoformat()},
     )
@@ -813,16 +860,21 @@ def semantic_reading(
     previous: dict | None,
     *,
     allow_call: bool = False,
+    descriptions_only: bool = False,
 ) -> dict | None:
     """Merge an evidence-checked LLM reading of the page into `ex` (see ingestion/semantic.py) and return the record
     kept on the document. The reading of an unchanged page is reused, never paid for twice; with no provider, over
     the daily budget or on provider failure the rules extraction stands alone and the record says why."""
     settings = get_settings()
-    content = doc.content_hash or hashlib.sha256(parsed.text.encode()).digest()
+    content = doc.content_hash
+    if not content or descriptions_only:
+        content = hashlib.sha256(parsed.text.encode()).digest()
     key = f"{semantic.VERSION}:{content.hex()}"
     today = local_now().date()
     prev = (previous or {}).get("semantic") or {}
     can_call = allow_call and settings.semantic_reading == "on" and not settings.notify_changes_hold
+    if descriptions_only and prev.get("key") != key and not can_call:
+        return prev or None
     if prev.get("result") and (prev.get("key") == key or not can_call):
         # The model's answer is kept; the current validator is re-run on it, so a stricter or corrected check applies
         # to pages read earlier without asking the model again.
@@ -887,7 +939,12 @@ def semantic_reading(
             "usage": sem.usage,
             "result": sem.as_json(),
         }
-    semantic.apply(sem, ex, institutions)
+    if descriptions_only:
+        from conexus.ingestion.details import add_reading
+
+        add_reading(ex, sem)
+    else:
+        semantic.apply(sem, ex, institutions)
     return record
 
 
@@ -910,7 +967,18 @@ def process_document(
     if doc.match_method == "reused_url:review" and not force:
         return {"skipped": "awaiting_edition_review"}
     previous_match = (doc.extraction or {}).get("catalog_match")
+    if (previous_match or {}).get("kind") == "details":
+        return {"skipped": "scoped_details"}
     catalog_match = catalog_match or previous_match
+    pdf = (catalog_match or {}).get("kind") == "reviewed_pdf"
+    if pdf and (
+        not doc.source
+        or doc.source.status != "active"
+        or doc.source.permission in ("prohibited", "unverified")
+        or doc.submitted_by
+        or not supplements.reviewed(doc.url, catalog_match)
+    ):
+        raise jobs.PermanentError("unreviewed PDF or inactive source")
     if catalog_match and (excerpt := catalog_match.get("verified_excerpt")):
         if catalog_match.get("kind") != "final_report" or len(excerpt) > 280:
             raise jobs.PermanentError("manual evidence must be a short final report excerpt")
@@ -931,8 +999,11 @@ def process_document(
         return {"skipped": "replay"}
     delay = doc.source.crawl_delay_s if doc.source else 2.0
     try:
-        with policy.registry(
-            db, manual=bool(doc.submitted_by or (doc.source and doc.source.permission == "manual_only"))
+        with (
+            policy.registry(
+                db, manual=bool(doc.submitted_by or (doc.source and doc.source.permission == "manual_only"))
+            ),
+            policy.same_origin(policy.hostname(doc.url)) if pdf else nullcontext(),
         ):
             res = f.get(doc.url, delay=delay, use_cache=not (catalog_match or fresh))
     except BlockedByPolicy as exc:
@@ -992,6 +1063,10 @@ def _review(db: Session, kind: str, doc: SourceDocument, summary: str, payload: 
     key = f"{kind}:{doc.id}"
     if payload.get("reason") == "previous_evidence_unconfirmed":
         key += ":evidence"
+    elif payload.get("reason") == "registration_evidence":
+        key += ":registration_evidence"
+        if db.scalar(select(ReviewItem.id).where(ReviewItem.dedupe_key == key)):
+            return
     elif payload.get("reason") == "date_order":
         key += f":date_order:{payload['competition_id']}"
     item = db.scalar(select(ReviewItem).where(ReviewItem.dedupe_key == key))
@@ -1177,9 +1252,11 @@ def submit_url(db: Session, url: str, user_id: uuid.UUID | None) -> SourceDocume
     return doc
 
 
-def submit_text(db: Session, text_body: str, title: str | None, user_id: uuid.UUID) -> SourceDocument:
+def submit_text(
+    db: Session, text_body: str, title: str | None, user_id: uuid.UUID, *, posted_at: str | None = None
+) -> SourceDocument:
     doc = SourceDocument(
-        url=f"submission:{uuid.uuid4()}",
+        url=f"submission:{uuid.uuid4()}" + (f"#{posted_at}" if posted_at else ""),
         title=title,
         text=text_body,
         text_retained=True,

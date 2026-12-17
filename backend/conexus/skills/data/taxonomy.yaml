@@ -469,6 +469,101 @@ roles:
     en: Domain Scientist
     vi: Chuyên môn khoa học
     skills: {natural-sciences: critical, experiment-design: important, statistics: nice}
+  - key: game_developer
+    en: Game Developer
+    vi: Lập trình game
+    skills: {game-development: critical, unity: important, 3d-modeling: nice}
+  - key: photographer
+    en: Photographer
+    vi: Nhiếp ảnh
+    skills: {photography: critical, adobe-photoshop-illustrator: nice}
+  - key: writer
+    en: Writer
+    vi: Người viết
+    skills: {writing: critical, content-marketing: nice}
+  - key: video_maker
+    en: Video Maker
+    vi: Quay dựng video
+    skills: {motion-video: critical, photography: nice, premiere-after-effects: nice}
+
+# What entrants make, when the competition names it (conexus/competitions/roles.py). `whole`: the entry is this craft
+# and nothing else, so the kind of competition adds no roles. `instead_of`: the category whose usual roles the craft
+# replaces; the craft is then read only in competitions of that category. Words match like topic_domains below.
+crafts:
+  - key: photography
+    vi: ảnh chụp
+    whole: true
+    words: [nhiep anh, cuoc thi anh, chia se anh, photo, photos, photograph*, photobook]
+    roles: [photographer]
+  - key: video
+    vi: video
+    whole: true
+    words: [video, phim, phim ngan, film, short drama]
+    roles: [video_maker, writer]
+  - key: writing
+    vi: bài viết
+    whole: true
+    words: [cuoc thi viet, thi viet, viet truyen, viet van, sang tac van hoc, thi nhan, writing, essay]
+    unless: [cuoc thi viet nam, photo essay]
+    roles: [writer]
+  - key: visual_art
+    vi: tác phẩm mỹ thuật
+    whole: true
+    words: [minh hoa, hoi hoa, my thuat, thu phap, tranh co dong, tranh ve, ve tranh, hoa tiet, poster, ap phich, illustration]
+    unless: [anh minh hoa, hinh minh hoa]
+    roles: [graphic_designer]
+  - key: speaking
+    vi: phần thi nói
+    whole: true
+    words: [hung bien, noi tieng, cuoc thi noi, speech, public speaking]
+    unless: [noi tieng the gioi, noi tieng trong, noi tieng nhat]
+    roles: [pitcher]
+  - key: knowledge
+    vi: bài kiểm tra kiến thức
+    whole: true
+    words: [trac nghiem, cuoc thi tim hieu, thi tim hieu, quiz, olympic tieng, olympic mac lenin, english olympiad, hoi thi tieng]
+    roles: []
+  - key: esports
+    vi: trận đấu thể thao điện tử
+    whole: true
+    words: [esports, e sports, the thao dien tu]
+    roles: []
+  - key: performance
+    vi: tiết mục biểu diễn
+    whole: true
+    words: [tai nang am nhac, tai nang han ngu, giong hat, am nhac, nhay hien dai, nhom nhay, bieu dien]
+    roles: []
+  - key: volunteering
+    vi: dự án cộng đồng
+    whole: true
+    words: [du an tinh nguyen, du an cong dong]
+    roles: [project_lead, content_creator]
+  - key: ai_content
+    vi: nội dung làm bằng AI
+    whole: true
+    words: [aigc]
+    roles: [content_creator, video_maker, graphic_designer]
+  - key: chip
+    vi: thiết kế vi mạch
+    instead_of: [design, engineering, programming]
+    words: [vi mach, ban dan, integrated circuit, ic design, chip design]
+    roles: [hardware_engineer]
+  - key: ai_product
+    vi: sản phẩm AI
+    instead_of: [ai_data]
+    words: [ai agent, ai agents, tac nhan ai, ung dung ai, san pham ai, giai phap ai, chatbot, hackathon, hackaithon, ung dung tri tue nhan tao]
+    unless: [ung dung tri tue nhan tao de sang tac, video]
+    roles: [ml_engineer, backend_engineer, product_designer]
+  - key: algorithms
+    vi: bài toán thuật toán
+    instead_of: [programming]
+    words: [thuat toan, lap trinh thi dau, olympic tin hoc, icpc, competitive programming, code war]
+    roles: [competitive_programmer]
+  - key: software
+    vi: sản phẩm phần mềm
+    instead_of: [programming]
+    words: [san pham ung dung, san pham cong nghe, san pham so, phat trien ung dung, lap trinh ung dung, lap trinh web, ung dung di dong, mobile app, web app, desktop app, website, phan mem, software, mobile game, web game, vibe coding]
+    roles: [frontend_engineer, backend_engineer, product_designer]
 
 # Topics a competition lists (eval/gold/topics.json) -> the expertise a team on that topic needs; read by
 # conexus/matching/topics.py. A domain is recognised from whole words of the topic's name, folded (no diacritics);
@@ -523,6 +618,16 @@ topic_domains:
     vi: Công nghệ số
     words: [chuyen doi so, cong nghe thong tin, cong nghe so, tri tue nhan tao, khoa hoc cong nghe, phan mem, software, digital, artificial intelligence]
     role: backend_engineer
+    skills: {}
+  - key: game
+    vi: Game
+    words: [game, games, tro choi dien tu]
+    role: game_developer
+    skills: {}
+  - key: mobile_app
+    vi: Ứng dụng di động
+    words: [app, apps, mobile app, ung dung di dong]
+    role: mobile_engineer
     skills: {}
   - key: culture
     vi: Văn hóa

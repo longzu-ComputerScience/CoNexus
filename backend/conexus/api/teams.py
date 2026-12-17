@@ -7,7 +7,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from conexus.api.deps import current_user, optional_user, verified_user
@@ -493,19 +493,23 @@ def join_request(team_id: str, body: JoinIn, user: User = Depends(verified_user)
 
 @router.get("/me/applications")
 def my_applications(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    # Leaving as the last member disbands the team without rewriting past applications.
+    # Remove impossible decisions before the inbox limit, but keep answered history.
+    disbanded = select(Team.id).where(Team.status == "disbanded")
+    relevant = or_(TeamApplication.status != "pending", TeamApplication.team_id.not_in(disbanded))
     incoming = db.scalars(
         select(TeamApplication)
-        .where(TeamApplication.user_id == user.id, TeamApplication.direction == "invite")
+        .where(TeamApplication.user_id == user.id, TeamApplication.direction == "invite", relevant)
         .order_by(TeamApplication.created_at.desc())
         .limit(100)
     ).all()
     outgoing = db.scalars(
         select(TeamApplication)
-        .where(TeamApplication.user_id == user.id, TeamApplication.direction == "request")
+        .where(TeamApplication.user_id == user.id, TeamApplication.direction == "request", relevant)
         .order_by(TeamApplication.created_at.desc())
         .limit(100)
     ).all()
-    owned = select(Team.id).where(Team.owner_id == user.id)
+    owned = select(Team.id).where(Team.owner_id == user.id, Team.status != "disbanded")
     to_review = db.scalars(
         select(TeamApplication).where(
             TeamApplication.team_id.in_(owned),
@@ -796,6 +800,7 @@ def team_role_coverage(team_id: str, user: User = Depends(current_user), db: Ses
 def composer_state(team_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
     team = get_team(db, team_id)
     svc.require_member(db, team, user)
+    engine.warm()
     prob, pool, roles = team_problem(db, team)
     names = skill_names(db, set(prob.required))
     base = engine.evaluate(prob, [])
