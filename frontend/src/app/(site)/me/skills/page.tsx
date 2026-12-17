@@ -20,7 +20,7 @@ import { useToast } from "@/components/toast";
 import { Avatar, Button, ButtonLink, Select, Skeleton } from "@/components/ui";
 import { apiSend } from "@/lib/api";
 import { DISCIPLINE_LABEL } from "@/lib/format";
-import type { Evidence, Me, Profile, SkillGraph, SkillSummary } from "@/lib/types";
+import type { Evidence, Me, PendingSkillEvidence, Profile, SkillGraph, SkillSummary } from "@/lib/types";
 
 // What each kind of change can alter. Profile suggestions read skills, evidence and projects, so every change here
 // refreshes them; projects change only when a project (or a GitHub repository) does.
@@ -52,7 +52,7 @@ type Open = "review" | "github" | "cv" | null;
 function SkillsPage({ me }: { me: Me }) {
   const toast = useToast();
   const { mutate } = useSWRConfig();
-  const skillsQ = useSWR<{ skills: SkillSummary[]; pending_suggestions: number }>(SKILLS);
+  const skillsQ = useSWR<{ skills: SkillSummary[]; pending: PendingSkillEvidence[]; pending_suggestions: number }>(SKILLS);
   const graphQ = useSWR<SkillGraph>(GRAPH);
   const projectsQ = useSWR<{ projects: Project[] }>(PROJECTS);
   const suggestionsQ = useSWR(SUGGESTIONS);
@@ -95,10 +95,7 @@ function SkillsPage({ me }: { me: Me }) {
     for (const s of skills?.skills ?? []) m[s.skill.id] = s.evidence ?? [];
     return m;
   }, [skills]);
-  const suggestions = useMemo(
-    () => (skills?.skills ?? []).flatMap((s) => (s.evidence ?? []).filter((e) => e.status === "suggested").map((e) => ({ s, e }))),
-    [skills],
-  );
+  const suggestions = skills?.pending ?? [];
 
   async function decide(ids: string[], status: "confirmed" | "rejected" | "hidden") {
     const pending = decisions.current;

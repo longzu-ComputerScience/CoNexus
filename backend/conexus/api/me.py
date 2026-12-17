@@ -9,7 +9,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, Request, Response
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from conexus.api.deps import audit, current_user, verified_user
 from conexus.config import get_settings
@@ -19,7 +19,7 @@ from conexus.models import Institution, Profile, Project, Skill, SkillEvidence, 
 from conexus.models.identity import DISCIPLINES, GOALS, SEEKING, VISIBILITY, WORK_MODES
 from conexus.security import rate_limit
 from conexus.services import accounts
-from conexus.skills.profile import build_graph, evidence_payload, skill_payload, summarize
+from conexus.skills.profile import build_graph, evidence_payload, skill_payload, skill_ref, summarize
 from conexus.skills.taxonomy import load_taxonomy, match_skills
 
 router = APIRouter(prefix="/api/me", tags=["me"])
@@ -171,18 +171,26 @@ class SkillStanceIn(BaseModel):
 
 
 class EvidenceStatusIn(BaseModel):
-    status: Literal["confirmed", "rejected", "hidden", "suggested"]
+    status: Literal["confirmed", "rejected", "hidden"]
 
 
 @router.get("/skills")
 def my_skills(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    sums = summarize(db, user.id, include_hidden=True)
-    pending = db.scalar(
-        select(func.count())
-        .select_from(SkillEvidence)
-        .where(SkillEvidence.user_id == user.id, SkillEvidence.status == "suggested")
-    )
-    return {"skills": [skill_payload(s, with_evidence=True) for s in sums], "pending_suggestions": pending}
+    sums = summarize(db, user.id, include_hidden=True, include_suggested=False)
+    pending = [
+        {"skill": skill_ref(e.skill), "evidence": evidence_payload(e)}
+        for e in db.scalars(
+            select(SkillEvidence)
+            .where(SkillEvidence.user_id == user.id, SkillEvidence.status == "suggested")
+            .options(joinedload(SkillEvidence.skill))
+            .order_by(SkillEvidence.updated_at.desc(), SkillEvidence.id)
+        )
+    ]
+    return {
+        "skills": [skill_payload(s, with_evidence=True) for s in sums],
+        "pending": pending,
+        "pending_suggestions": len(pending),
+    }
 
 
 @router.post("/skills", status_code=201)

@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page, type Request } from "@playwright/test";
 import { api, apiLogin } from "./helpers";
 
@@ -134,9 +135,9 @@ for (const colorScheme of ["light", "dark"] as const) {
 }
 
 for (const [name, status] of [
-  [/^Đúng\s*, Python/, "confirmed"],
-  [/^Bỏ qua Python$/, "rejected"],
-  [/^Ẩn Python khỏi hồ sơ công khai$/, "hidden"],
+  ["Hiển thị trên hồ sơ công khai", "confirmed"],
+  ["Từ chối Python", "rejected"],
+  ["Không hiển thị trên hồ sơ công khai", "hidden"],
 ] as const) {
   test(`closing completed review after ${status} focuses the map heading and writes once`, async ({ page }) => {
     await newProfile(page);
@@ -148,14 +149,123 @@ for (const [name, status] of [
     });
     await page.goto("/me/skills");
     await page.getByRole("button", { name: /đang chờ bạn xác nhận/ }).click();
-    const review = page.getByRole("dialog");
-    await review.getByRole("button", { name }).evaluate((el: HTMLButtonElement) => { el.click(); el.click(); });
-    await expect(review.getByRole("heading", { name: "Đã xác nhận hết" })).toBeVisible();
+    const review = page.getByRole("dialog", { name: /kỹ năng chờ bạn xác nhận/i });
+    await expect(review.getByRole("button", { name: /^Ẩn/ })).toHaveCount(0);
+    await expect(python(page)).toHaveCount(0);
+    await expect(page.locator("h2#nang-luc")).toHaveText("Vẽ bản đồ kỹ năng của bạn");
+    if (status !== "rejected") await review.getByRole("button", { name: /^Đúng\s*, Python/ }).click();
+    await page.getByRole("button", { name, exact: true }).evaluate((el: HTMLButtonElement) => { el.click(); el.click(); });
+    await expect(page.getByRole("heading", { name: "Đã xác nhận hết" })).toBeVisible();
     expect(writes).toEqual([status]);
-    await review.getByRole("button", { name: "Xong" }).click();
+    await page.getByRole("button", { name: "Xong" }).click();
     await expect(page.locator("h2#nang-luc")).toBeFocused();
+    await page.reload();
+    await expect(page.getByRole("button", { name: /đang chờ bạn xác nhận/ })).toHaveCount(0);
+    if (status === "rejected") await expect(python(page)).toHaveCount(0);
+    else await expect(python(page)).toBeVisible();
+    if (status === "hidden") {
+      const { user } = await api<{ user: { handle: string } }>(page.request, "GET", "/api/auth/me");
+      await api(page.request, "PATCH", "/api/me/profile", { visibility: "public" });
+      const visitor = await page.context().browser()!.newContext({ baseURL: new URL(page.url()).origin });
+      try {
+        const publicPath = `/api/users/${user.handle}/graph`;
+        const hasPython = async () => (await api<{ nodes: { label: string }[] }>(visitor.request, "GET", publicPath))
+          .nodes.some((node) => node.label === "Python");
+        expect(await hasPython()).toBe(false);
+        await python(page).click();
+        await expect(page.getByText(/đang ẩn/)).toBeVisible();
+        await page.getByRole("button", { name: "Hiện trên hồ sơ công khai", exact: true }).click();
+        await expect(page.getByRole("button", { name: "Ẩn khỏi hồ sơ công khai", exact: true })).toBeVisible();
+        expect(await hasPython()).toBe(true);
+        await expect(page.getByRole("button", { name: /đang chờ bạn xác nhận/ })).toHaveCount(0);
+      } finally {
+        await visitor.close();
+      }
+    }
   });
 }
+
+for (const width of [1440, 390]) {
+  test(`review visibility can be dismissed by keyboard or pointer at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await newProfile(page);
+    await api(page.request, "POST", "/api/me/skills/extract", { source: "cv", text: "Tôi dùng Python trong một bài thực hành thử nghiệm." });
+    const writes: Request[] = [];
+    page.on("request", (r) => { if (r.method() === "PATCH" && r.url().includes("/api/me/evidence/")) writes.push(r); });
+    await page.goto("/me/skills");
+    await page.getByRole("button", { name: /đang chờ bạn xác nhận/ }).click();
+    const review = page.getByRole("dialog", { name: /kỹ năng chờ bạn xác nhận/i });
+    const trigger = review.getByRole("button", { name: /^Đúng\s*, Python/ });
+    const menu = page.getByRole("dialog", { name: "Quyền hiển thị bằng chứng" });
+    const heading = (await review.getByRole("heading", { level: 2 }).boundingBox())!;
+    for (const dismiss of ["escape", "close", "outside"]) {
+      await trigger.focus();
+      await page.keyboard.press("Enter");
+      await expect(menu).toBeVisible();
+      await page.keyboard.press("Tab");
+      await expect(menu.locator(":focus")).toHaveCount(1);
+      if (dismiss === "escape") {
+        const a11y = await new AxeBuilder({ page })
+          .include('[role="dialog"][aria-label="Quyền hiển thị bằng chứng"]')
+          .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+          .analyze();
+        const serious = a11y.violations.filter(({ impact }) => impact === "serious" || impact === "critical");
+        expect(serious.flatMap(({ id, nodes }) => nodes.map(({ target, failureSummary }) => ({ id, target, failureSummary })))).toEqual([]);
+        await page.keyboard.press("Escape");
+      } else if (dismiss === "close") {
+        await menu.getByRole("button", { name: "Đóng" }).click();
+      } else {
+        await page.mouse.click(heading.x + 4, heading.y + 4);
+      }
+      await expect(menu).toBeHidden();
+      await expect(review).toBeVisible();
+      await expect(trigger).toBeFocused();
+      expect(writes).toHaveLength(0);
+      expect(await page.evaluate(() => document.scrollingElement!.scrollWidth)).toBeLessThanOrEqual(width);
+    }
+    await page.reload();
+    await expect(page.getByRole("button", { name: /đang chờ bạn xác nhận/ })).toBeVisible();
+  });
+}
+
+test("a failed evidence decision leaves the suggestion pending and sends no retry", async ({ page }) => {
+  await newProfile(page);
+  await api(page.request, "POST", "/api/me/skills/extract", { source: "cv", text: "Tôi dùng Python trong một bài thực hành thử nghiệm." });
+  let writes = 0;
+  await page.route("**/api/me/evidence/*", async (route) => {
+    writes++;
+    await route.fulfill(failure(503));
+  });
+  await page.goto("/me/skills");
+  await page.getByRole("button", { name: /đang chờ bạn xác nhận/ }).click();
+  await page.getByRole("button", { name: /^Đúng\s*, Python/ }).click();
+  await page.getByRole("button", { name: "Hiển thị trên hồ sơ công khai", exact: true }).click();
+  await expect(page.getByText("Lỗi thử nghiệm", { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("button", { name: /đang chờ bạn xác nhận/ })).toBeVisible();
+  expect(writes).toBe(1);
+});
+
+test("bulk review applies a single visibility decision to the chosen source only", async ({ page }) => {
+  await newProfile(page);
+  await api(page.request, "POST", "/api/me/skills/extract", { source: "cv", text: "Tôi dùng Python và SQL trong một bài thực hành thử nghiệm." });
+  await api(page.request, "POST", "/api/me/skills/extract", { source: "portfolio", text: "Tôi dùng Figma trong một bài thực hành thử nghiệm." });
+  const { pending } = await api<{ pending: { evidence: { id: string; source_type: string } }[] }>(page.request, "GET", "/api/me/skills");
+  const writes: { id: string; status: string }[] = [];
+  page.on("request", (r) => {
+    if (r.method() === "PATCH" && r.url().includes("/api/me/evidence/")) writes.push({ id: r.url().split("/").at(-1)!, status: r.postDataJSON().status });
+  });
+  await page.goto("/me/skills");
+  await page.getByRole("button", { name: /đang chờ bạn xác nhận/ }).click();
+  await page.getByRole("button", { name: "Đúng cả 2" }).click();
+  await page.getByRole("button", { name: "Không hiển thị trên hồ sơ công khai", exact: true }).click();
+  await expect(page.getByRole("button", { name: /^Đúng\s*, Figma/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Đúng\s*, Python/ })).toHaveCount(0);
+  expect(writes.sort((a, b) => a.id.localeCompare(b.id))).toEqual(
+    pending.filter(({ evidence }) => evidence.source_type === "cv").map(({ evidence }) => ({ id: evidence.id, status: "hidden" })).sort((a, b) => a.id.localeCompare(b.id)),
+  );
+});
 
 test("self-reported skill removal confirms and restores focus", async ({ page }) => {
   await newProfile(page);

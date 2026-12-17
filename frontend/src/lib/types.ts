@@ -159,6 +159,8 @@ export type RolePlan = { topic: Topic | null; size: number | null; open_seats: n
 
 export type SkillRef = { id: number; slug: string; name: string; name_vi: string | null; domain: string; kind: string };
 
+export type PendingSkillEvidence = { skill: SkillRef; evidence: Evidence };
+
 export type Evidence = {
   id: string;
   skill_id: number;

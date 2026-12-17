@@ -3,7 +3,7 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import clsx from "clsx";
 
-import { ArrowUpRight, Check, ChevronDown, FileCode2, FileText, FolderGit2, List, Network, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, FileCode2, FileText, FolderGit2, List, Network, X } from "lucide-react";
 import { Component, type CSSProperties, lazy, type ReactNode, Suspense, useLayoutEffect, useMemo, useRef, useState } from "react";
 import useSWR from "swr";
 
@@ -105,7 +105,7 @@ export type DetailProps = {
   evidenceError?: unknown;
   retryEvidence?: () => unknown;
   handle?: string;
-  onDecide?: (id: string, status: "confirmed" | "rejected") => void;
+  onDecide?: (id: string, status: "confirmed" | "hidden") => void;
   deciding?: Set<string>;
   writing?: Set<number>;
   onLevel?: (skillId: number, level: string) => void;
@@ -266,12 +266,13 @@ function SkillEvidence({ skill, graph, evidence, evidenceError, retryEvidence, h
                         <p className="mt-1 whitespace-pre-wrap leading-relaxed text-ink-2">{e.excerpt}</p>
                       </details>
                     )}
-                    {e.status === "suggested" && (onDecide ? (
-                      <div className="mt-2 flex items-center gap-1.5">
-                        <Button size="sm" variant="secondary" optimistic aria-disabled={deciding?.has(e.id) || undefined} onClick={() => onDecide(e.id, "confirmed")}><Check className="size-3.5" /> Đúng</Button>
-                        <Button size="sm" variant="ghost" optimistic aria-disabled={deciding?.has(e.id) || undefined} onClick={() => onDecide(e.id, "rejected")}>Không phải</Button>
-                      </div>
-                    ) : <p className="text-[13px] text-ink-3">Chờ xác nhận</p>)}
+                    {onDecide && (e.status === "confirmed" || e.status === "hidden") && (
+                      <Button size="sm" variant="ghost" optimistic className="mt-2 max-w-full whitespace-normal text-left"
+                        aria-disabled={deciding?.has(e.id) || undefined}
+                        onClick={() => onDecide(e.id, e.status === "hidden" ? "confirmed" : "hidden")}>
+                        {e.status === "hidden" ? "Hiện trên hồ sơ công khai" : "Ẩn khỏi hồ sơ công khai"}
+                      </Button>
+                    )}
                   </div>
                 </li>
               );
