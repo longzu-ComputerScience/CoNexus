@@ -20,6 +20,7 @@ export function Dialog({
   scrollBody,
   drawer,
   fallbackFocus,
+  preferFallbackFocus,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -38,6 +39,7 @@ export function Dialog({
   drawer?: boolean;
   /** When acting on an item removes the button that opened this dialog. */
   fallbackFocus?: string | (() => HTMLElement | null);
+  preferFallbackFocus?: boolean;
 }) {
   // Radix sends focus back to a Dialog.Trigger on close; these dialogs are opened from ordinary buttons (and often
   // unmounted on close), so without this the keyboard lands on the page body. Return it to whatever opened the dialog.
@@ -48,7 +50,8 @@ export function Dialog({
     },
     onCloseAutoFocus: (e: Event) => {
       const fallback = () => typeof fallbackFocus === "function" ? fallbackFocus() : fallbackFocus ? document.getElementById(fallbackFocus) : null;
-      for (const find of [() => opener.current, fallback]) {
+      const original = () => opener.current;
+      for (const find of preferFallbackFocus ? [fallback, original] : [original, fallback]) {
         const el = find();
         if (!el?.isConnected) continue;
         el.focus({ preventScroll: true });

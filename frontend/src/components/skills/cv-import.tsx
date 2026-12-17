@@ -3,7 +3,7 @@
 import clsx from "clsx";
 import { FileUp } from "lucide-react";
 import Link from "next/link";
-import { useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { useSWRConfig } from "swr";
 
 import { LoaderMark } from "@/components/brand";
@@ -78,76 +78,75 @@ function ProfileSuggestions({ items, next, onDone }: { items: FieldSuggestion[];
  * A CV or portfolio, as a PDF or pasted text. What it finds goes to the review (`onFound`); profile fields it read are
  * settled here first, when there are any.
  */
-export function CvImport({ onChanged, onFound }: { onChanged: () => Promise<unknown>; onFound: () => void }) {
+export function CvImport({ onChanged, onFound, runImport, busy }: {
+  onChanged: () => Promise<unknown>;
+  onFound: () => void;
+  runImport: (importCv: (isCurrent: () => boolean) => Promise<void>) => Promise<void>;
+  busy: boolean;
+}) {
   const toast = useToast();
   const [text, setText] = useState("");
   const [fields, setFields] = useState<FieldSuggestion[]>([]);
   const [foundSkills, setFoundSkills] = useState(0);
-  const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
   const errorId = useId();
-  const importing = useRef(false);
-  const file = useRef<HTMLInputElement>(null);
-  async function done(r: { suggestions: number; profile_suggestions?: FieldSuggestion[] }) {
+  async function done(r: { suggestions: number; profile_suggestions?: FieldSuggestion[] }, isCurrent: () => boolean) {
+    await onChanged();
+    if (!isCurrent()) return;
     const found = r.profile_suggestions ?? [];
     setFields(found);
     setFoundSkills(r.suggestions);
-    await onChanged();
     if (r.suggestions && !found.length) onFound();
     else if (!r.suggestions && !found.length) toast("bad", "Chưa nhận ra kỹ năng nào. Thử phần mô tả dự án hoặc kinh nghiệm trong CV.");
   }
-  async function submitText() {
-    if (importing.current || text.trim().length < 20) return;
-    importing.current = true;
-    setFileError(null);
-    setBusy(true);
-    try {
-      const r = await apiSend<{ suggestions: number; profile_suggestions?: FieldSuggestion[] }>("POST", "/api/me/skills/extract", { text, source: "cv" });
-      setText("");
-      await done(r);
-    } catch (e) {
-      toast("bad", (e as Error).message);
-    } finally {
-      importing.current = false;
-      setBusy(false);
-    }
+  function submitText() {
+    if (text.trim().length < 20) return;
+    return runImport(async (isCurrent) => {
+      setFileError(null);
+      try {
+        const r = await apiSend<{ suggestions: number; profile_suggestions?: FieldSuggestion[] }>("POST", "/api/me/skills/extract", { text, source: "cv" });
+        setText("");
+        await done(r, isCurrent);
+      } catch (e) {
+        toast("bad", (e as Error).message);
+      }
+    });
   }
-  async function upload(f: File) {
-    if (importing.current) return;
-    importing.current = true;
-    setBusy(true);
-    setFileError(null);
-    try {
-      if (f.size > 2_000_000) {
-        setFileError("Tệp tối đa 2 MB.");
-        return;
+  function upload(f: File) {
+    return runImport(async (isCurrent) => {
+      setFileError(null);
+      try {
+        if (f.size > 2_000_000) {
+          setFileError("Tệp tối đa 2 MB.");
+          return;
+        }
+        if (await f.slice(0, 5).text() !== "%PDF-") {
+          setFileError("Chỉ hỗ trợ tệp PDF.");
+          return;
+        }
+        const fd = new FormData();
+        fd.append("file", f);
+        const r = await apiSend<{ suggestions: number; profile_suggestions?: FieldSuggestion[] }>("POST", "/api/me/skills/extract-file", fd);
+        await done(r, isCurrent);
+      } catch (e) {
+        toast("bad", (e as Error).message);
       }
-      if (await f.slice(0, 5).text() !== "%PDF-") {
-        setFileError("Chỉ hỗ trợ tệp PDF.");
-        return;
-      }
-      const fd = new FormData();
-      fd.append("file", f);
-      const r = await apiSend<{ suggestions: number; profile_suggestions?: FieldSuggestion[] }>("POST", "/api/me/skills/extract-file", fd);
-      await done(r);
-    } catch (e) {
-      toast("bad", (e as Error).message);
-    } finally {
-      importing.current = false;
-      setBusy(false);
-      if (file.current) file.current.value = "";
-    }
+    });
   }
   if (fields.length > 0) {
     return <ProfileSuggestions key={fields.map((f) => f.field).join()} items={fields} next={foundSkills ? `Xem ${foundSkills} kỹ năng tìm thấy` : undefined} onDone={() => { setFields([]); if (foundSkills) onFound(); }} />;
   }
   return (
     <div className="space-y-4">
-      <input ref={file} type="file" aria-disabled={busy || undefined} aria-invalid={fileError ? true : undefined} aria-describedby={fileError ? errorId : undefined}
+      <input type="file" aria-disabled={busy || undefined} aria-invalid={fileError ? true : undefined} aria-describedby={fileError ? errorId : undefined}
         accept="application/pdf" className="peer sr-only" id="cv-file"
-        onClick={(e) => { if (importing.current) e.preventDefault(); }}
-        onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
+        onClick={(e) => { if (busy) e.preventDefault(); }}
+        onChange={(e) => {
+          const chosen = e.target.files?.[0];
+          e.target.value = "";
+          if (chosen) void upload(chosen);
+        }} />
       <label
         htmlFor="cv-file"
         onDragOver={(e) => { e.preventDefault(); setOver(true); }}

@@ -3,6 +3,7 @@
 import { Check, EyeOff, X } from "lucide-react";
 import { useMemo } from "react";
 
+import { LoadFailed } from "@/components/load-failed";
 import { Dialog, Tip } from "@/components/overlay";
 import { Marked, namedIn, passage } from "@/components/skill-graph";
 import { Button } from "@/components/ui";
@@ -16,13 +17,15 @@ export type Suggestion = { s: SkillSummary; e: Evidence };
  * Skills found in projects, a CV or GitHub, waiting for a decision. They are grouped by where they were found, so the
  * place is named once, and each skill stands with the one sentence that names it instead of the whole text.
  */
-export function Review({ open, onOpenChange, items, projects, deciding, decide }: {
+export function Review({ open, onOpenChange, items, projects, deciding, decide, error, retry }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   items: Suggestion[];
   projects: Project[];
   deciding: Set<string>;
   decide: (ids: string[], status: "confirmed" | "rejected" | "hidden") => void;
+  error?: unknown;
+  retry: () => unknown;
 }) {
   const groups = useMemo(() => {
     const m = new Map<string, { title: string; source: string; list: Suggestion[] }>();
@@ -35,14 +38,15 @@ export function Review({ open, onOpenChange, items, projects, deciding, decide }
     }
     return [...m.values()];
   }, [items, projects]);
+  const complete = items.length === 0 && !error;
   return (
     <Dialog
-      open={open} onOpenChange={onOpenChange} wide scrollBody fallbackFocus="nang-luc"
-      title={items.length ? `${items.length} kỹ năng chờ bạn xác nhận` : "Đã xác nhận hết"}
+      open={open} onOpenChange={onOpenChange} wide scrollBody fallbackFocus="nang-luc" preferFallbackFocus={complete}
+      title={error ? "Kỹ năng chờ bạn xác nhận" : complete ? "Đã xác nhận hết" : `${items.length} kỹ năng chờ bạn xác nhận`}
       description={items.length ? "Kỹ năng bạn bỏ qua sẽ không được dùng để gợi ý hay ghép đội." : undefined}
-      footer={<Button variant={items.length ? "ghost" : "primary"} onClick={() => onOpenChange(false)}>{items.length ? "Để sau" : "Xong"}</Button>}
+      footer={<Button variant={complete ? "primary" : "ghost"} onClick={() => onOpenChange(false)}>{complete ? "Xong" : "Để sau"}</Button>}
     >
-      {items.length === 0 ? (
+      {error ? <LoadFailed error={error} retry={retry} /> : complete ? (
         <div className="flex flex-col items-center py-6 text-center">
           <span className="animate-pop grid size-14 place-items-center rounded-full bg-good-soft text-good"><Check aria-hidden className="size-7" /></span>
           <p className="mt-3 text-sm text-ink-2">Bản đồ kỹ năng đã được cập nhật.</p>

@@ -80,6 +80,34 @@ test("a waiting overview is labelled and a failed suggestions read releases it",
   await expect(page.getByText("Bạn không có quyền xem phần này")).toBeVisible();
 });
 
+test("a transient failure after a refusal cannot restore the revoked graph", async ({ page }) => {
+  let status = 200;
+  await page.route("**/api/me/graph", (route) => status === 200 ? route.continue() : route.fulfill(failure(status)));
+  await openSkills(page);
+  await expect(python(page)).toBeVisible();
+  async function reconnect(nextStatus: number) {
+    status = nextStatus;
+    const completed = page.waitForEvent("requestfinished", {
+      predicate: (request) => request.url().endsWith("/api/me/graph"),
+      timeout: 15_000,
+    });
+    const timer = setInterval(() => void page.evaluate(() => window.dispatchEvent(new Event("online"))).catch(() => {}), 1000);
+    try {
+      await completed;
+    } finally {
+      clearInterval(timer);
+    }
+  }
+  await reconnect(403);
+  await expect(map(page).getByText("Bạn không có quyền xem phần này")).toBeVisible();
+  await reconnect(503);
+  await expect(map(page).getByText("Không tải được dữ liệu")).toBeVisible();
+  await expect(python(page)).toBeHidden();
+  status = 200;
+  await map(page).getByRole("button", { name: "Thử lại" }).click();
+  await expect(python(page)).toBeVisible();
+});
+
 for (const colorScheme of ["light", "dark"] as const) {
   test(`graph keyboard focus in ${colorScheme}`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -171,6 +199,38 @@ test("CV file validation blocks incorrect signatures and oversize files before u
   await file.setInputFiles({ name: "valid.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7\n%%EOF") });
   await expect.poll(() => uploads).toBe(1);
   await expect(alert).toBeHidden();
+});
+
+test("reopening CV import while a file is in flight cannot send it again", async ({ page }) => {
+  await newProfile(page);
+  let uploads = 0;
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/api/me/skills/extract-file", async (route) => {
+    uploads++;
+    await pending;
+    await route.fulfill({ json: { suggestions: 1 } });
+  });
+  try {
+    await page.goto("/me/skills");
+    const open = page.getByRole("button", { name: /CV hoặc portfolio/ });
+    await open.click();
+    const dialog = page.getByRole("dialog", { name: "Nhập CV hoặc portfolio" });
+    const file = dialog.locator('input[type="file"]');
+    const pdf = { name: "cv.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7\n%%EOF") };
+    await file.setInputFiles(pdf);
+    await expect.poll(() => uploads).toBe(1);
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#cv-file")).toHaveCount(0);
+    await open.click();
+    await file.setInputFiles(pdf);
+    release();
+    await expect(file).not.toHaveAttribute("aria-disabled", "true");
+    await expect(dialog).toBeVisible();
+    expect(uploads).toBe(1);
+  } finally {
+    release();
+  }
 });
 
 test("a failed canvas chunk in the mobile sheet leaves the list available and recovers on reload", async ({ page, browser }) => {

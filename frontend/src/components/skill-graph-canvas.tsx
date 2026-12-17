@@ -10,7 +10,7 @@ import { type CSSProperties, type KeyboardEvent, memo, type Ref, useEffect, useI
 import { domainLook } from "@/lib/domain";
 import { SUPPORT_LABEL } from "@/lib/format";
 import { useMedia } from "@/lib/use-media";
-import type { Evidence, GraphNode, SkillGraph as Graph } from "@/lib/types";
+import type { GraphNode, SkillGraph as Graph } from "@/lib/types";
 import { Detail, type DetailProps, HowToRead, reveal, SkillDot } from "./skill-graph";
 import { heightFor, hubId, INITIAL_SKILLS, type Placed, related, scene, type Tie, variantFor } from "./skill-graph-layout";
 import { initials, tintOf } from "./ui";

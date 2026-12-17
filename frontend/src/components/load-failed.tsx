@@ -32,6 +32,15 @@ export function failureShown(error: unknown, hasData: boolean): boolean {
   return Boolean(error) && (!hasData || !isTransient(error));
 }
 
+/** Keep a refused read hidden until a successful response clears its error, even across transient failures. */
+export function useVisibleRead<T>({ data, error }: { data?: T; error?: unknown }) {
+  const [previouslyRefused, setPreviouslyRefused] = useState(false);
+  const refused = Boolean(error) && (previouslyRefused || !isTransient(error));
+  if (refused !== previouslyRefused) setPreviouslyRefused(refused);
+  const failed = failureShown(error, !refused && data !== undefined);
+  return { data: failed ? undefined : data, failed, refused };
+}
+
 /**
  * The failed state of a read: what happened and, when it can help, a retry. Used where the data has not arrived at
  * all; when older data is on screen, keep showing it rather than replacing it with this.

@@ -13,11 +13,12 @@ export type Project = { id: string; title: string; description: string | null; u
 
 export const EMPTY: Omit<Project, "id" | "source"> = { title: "", description: "", url: "", user_role: "", team_size: null, is_hidden: false, started_on: null, ended_on: null };
 
-export function Projects({ projects, error, retry, editing, setEditing, onChanged, onFound }: { projects?: Project[]; error?: unknown; retry: () => unknown; editing: Partial<Project> | null; setEditing: (p: Partial<Project> | null) => void; onChanged: () => Promise<unknown>; onFound: () => void }) {
+export function Projects({ projects, error, refused, retry, editing, setEditing, onChanged, onFound }: { projects?: Project[]; error?: unknown; refused: boolean; retry: () => unknown; editing: Partial<Project> | null; setEditing: (p: Partial<Project> | null) => void; onChanged: () => Promise<unknown>; onFound: () => void }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const saving = useRef<{ dismissed: boolean } | null>(null);
   const [removing, setRemoving] = useState<Project | null>(null);
+  if (refused && removing) setRemoving(null);
   function closeEditor() {
     if (saving.current) saving.current.dismissed = true;
     setEditing(null);
@@ -50,7 +51,7 @@ export function Projects({ projects, error, retry, editing, setEditing, onChange
     <section aria-labelledby="projects">
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 id="projects" className="text-[20px] font-semibold tracking-tight text-ink">Dự án</h2>
-        <Button size="sm" variant="secondary" onClick={() => setEditing({ ...EMPTY })}><Plus className="size-4" /> Thêm dự án</Button>
+        <Button size="sm" variant="secondary" disabled={refused} onClick={() => setEditing({ ...EMPTY })}><Plus className="size-4" /> Thêm dự án</Button>
       </div>
       {!projects && (error ? <LoadFailed error={error} retry={retry} /> : (
         <div role="status" aria-busy="true" aria-label="Đang tải dự án"><Skeleton className="h-40 rounded-xl" /></div>

@@ -5,7 +5,7 @@ import { type ReactNode, useMemo, useRef, useState } from "react";
 import useSWR, { useSWRConfig } from "swr";
 
 import { useAssistantSubject } from "@/components/assistant/session";
-import { failureShown, LoadFailed } from "@/components/load-failed";
+import { LoadFailed, useVisibleRead } from "@/components/load-failed";
 import { Confirm, Dialog } from "@/components/overlay";
 import { ProfileCompletion } from "@/components/profile-completion";
 import { SkillPicker } from "@/components/profile-fields";
@@ -58,22 +58,37 @@ function SkillsPage({ me }: { me: Me }) {
   const suggestionsQ = useSWR(SUGGESTIONS);
   const profileQ = useSWR<Profile>(PROFILE);
   const githubQ = useSWR<GitHubStatus>("/api/me/github");
-  const skillsFailed = failureShown(skillsQ.error, Boolean(skillsQ.data));
-  const graphFailed = failureShown(graphQ.error, Boolean(graphQ.data));
-  const projectsFailed = failureShown(projectsQ.error, Boolean(projectsQ.data));
-  const profileFailed = failureShown(profileQ.error, Boolean(profileQ.data));
-  const skills = skillsFailed ? undefined : skillsQ.data;
-  const graph = graphFailed ? undefined : graphQ.data;
-  const projects = projectsFailed ? undefined : projectsQ.data?.projects;
+  const { data: skills, failed: skillsFailed } = useVisibleRead(skillsQ);
+  const { data: graph, failed: graphFailed } = useVisibleRead(graphQ);
+  const { data: projectData, refused: projectsRefused } = useVisibleRead(projectsQ);
+  const { data: profile, failed: profileFailed } = useVisibleRead(profileQ);
+  const projects = projectData?.projects;
   const refresh = (what: keyof typeof AFFECTS) => Promise.all(AFFECTS[what].map((k) => mutate(k)));
   const decisions = useRef(new Set<string>());
   const [deciding, setDeciding] = useState<Set<string>>(new Set());
   const skillWrites = useRef(new Set<number>());
   const [writing, setWriting] = useState<Set<number>>(new Set());
   const [editing, setEditing] = useState<Partial<Project> | null>(null);
+  if (projectsRefused && editing) setEditing(null);
   // GitHub opens by itself when the page is the end of the GitHub sign-in round trip, which reports its outcome there.
   const [open, setOpen] = useState<Open>(() => (typeof window !== "undefined" && new URL(window.location.href).searchParams.has("github") ? "github" : null));
+  const cvImport = useRef({ busy: false, session: 0 });
+  const [cvBusy, setCvBusy] = useState(false);
   useAssistantSubject({ kind: "profile", label: "hồ sơ năng lực của bạn" });
+
+  async function runCvImport(importCv: (isCurrent: () => boolean) => Promise<void>) {
+    const state = cvImport.current;
+    if (state.busy) return;
+    const session = state.session;
+    state.busy = true;
+    setCvBusy(true);
+    try {
+      await importCv(() => state.session === session);
+    } finally {
+      state.busy = false;
+      setCvBusy(false);
+    }
+  }
 
   const evidence = useMemo(() => {
     const m: Record<number, Evidence[]> = {};
@@ -124,7 +139,7 @@ function SkillsPage({ me }: { me: Me }) {
     const box = document.getElementById("them-ky-nang");
     bringIntoView(box, box?.querySelector("input"));
   };
-  const addProject = () => setEditing({ ...EMPTY });
+  const addProject = () => { if (!projectsRefused) setEditing({ ...EMPTY }); };
 
   // The overview and the parts around the map depend on these reads. Waiting for them before drawing the page keeps
   // them from appearing later and pushing everything down. All are small.
@@ -143,7 +158,7 @@ function SkillsPage({ me }: { me: Me }) {
   return (
     <div className="mx-auto max-w-6xl px-4 pb-16 pt-8 sm:px-6">
       <h1 className="text-[28px] font-semibold tracking-tight">Hồ sơ năng lực</h1>
-      <Overview me={me} profile={profileFailed ? undefined : profileQ.data} skills={skills?.skills.length} projects={projects?.length}
+      <Overview me={me} profile={profile} skills={skills?.skills.length} projects={projects?.length}
         actions={<ProfileCompletion userId={me.id} onAddSkill={addSkill} onAddProject={addProject} />}>
         {suggestions.length > 0 && (
           <button type="button" onClick={() => setOpen("review")} className="group flex w-full items-center gap-3 rounded-b-xl border-t border-line bg-accent-soft px-5 py-3 text-left text-sm text-accent-ink">
@@ -173,7 +188,7 @@ function SkillsPage({ me }: { me: Me }) {
       </section>
 
       <div className="mt-12 grid items-start gap-x-8 gap-y-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] [&>*]:min-w-0">
-        <Projects projects={projects} error={projectsQ.error} retry={() => projectsQ.mutate()} editing={editing} setEditing={setEditing} onChanged={() => refresh("project")} onFound={() => setOpen("review")} />
+        <Projects projects={projects} error={projectsQ.error} refused={projectsRefused} retry={() => projectsQ.mutate()} editing={editing} setEditing={setEditing} onChanged={() => refresh("project")} onFound={() => setOpen("review")} />
         <div className="space-y-10">
           {skills && <SelfSkills skills={skills.skills} write={writeSkill} writing={writing} />}
           <section aria-labelledby="nguon">
@@ -187,12 +202,16 @@ function SkillsPage({ me }: { me: Me }) {
         </div>
       </div>
 
-      <Review open={open === "review"} onOpenChange={(o) => setOpen(o ? "review" : null)} items={suggestions} projects={projects ?? []} deciding={deciding} decide={decide} />
+      <Review open={open === "review"} onOpenChange={(o) => setOpen(o ? "review" : null)} items={suggestions} projects={projects ?? []} deciding={deciding} decide={decide}
+        error={skillsFailed ? skillsQ.error : undefined} retry={() => skillsQ.mutate()} />
       <Dialog open={open === "github"} onOpenChange={(o) => setOpen(o ? "github" : null)} title="GitHub" wide scrollBody>
         <div className="pb-4"><GitHubPanel onChanged={() => refresh("project")} /></div>
       </Dialog>
-      <Dialog open={open === "cv"} onOpenChange={(o) => setOpen(o ? "cv" : null)} title="Nhập CV hoặc portfolio" scrollBody>
-        <div className="pb-4"><CvImport onChanged={() => refresh("evidence")} onFound={() => setOpen("review")} /></div>
+      <Dialog open={open === "cv"} onOpenChange={(o) => {
+        if (!o) cvImport.current.session++;
+        setOpen(o ? "cv" : null);
+      }} title="Nhập CV hoặc portfolio" scrollBody>
+        <div className="pb-4"><CvImport busy={cvBusy} runImport={runCvImport} onChanged={() => refresh("evidence")} onFound={() => setOpen("review")} /></div>
       </Dialog>
     </div>
   );
