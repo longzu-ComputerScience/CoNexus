@@ -12,13 +12,12 @@ stay open instead of being filled with invented roles; an individual entry gets 
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass, field
-from functools import cache
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from conexus.competitions.roles import has, whole_craft, words
 from conexus.errors import AppError
 from conexus.ingestion.topics import topic_key
 from conexus.matching.build import roles_for_competition, skill_maps, skill_names
@@ -30,28 +29,13 @@ from conexus.text import fold
 MAX_ROLES = 5  # when the size is unknown
 
 
-def _words(text: str) -> str:
-    return " " + " ".join(re.sub(r"[^a-z0-9]+", " ", fold(text)).split()) + " "
-
-
-@cache
-def _pattern(word: str) -> str:
-    w = _words(word.rstrip("*")).strip()
-    return f" {w}" if word.endswith("*") else f" {w} "
-
-
-def _has(text: str, word: str) -> bool:
-    """Whole-word phrase match; a trailing * matches any word ending ("sustainab*")."""
-    return _pattern(word) in text
-
-
 def topic_domains(name: str) -> list[str]:
     """Domain keys a topic's name names, in taxonomy order."""
-    text = _words(name)
+    text = words(name)
     return [
         d.key
         for d in load_taxonomy().topic_domains
-        if not any(_has(text, u) for u in d.unless) and any(_has(text, w) for w in d.words)
+        if not any(has(text, u) for u in d.unless) and any(has(text, w) for w in d.words)
     ]
 
 
@@ -117,6 +101,9 @@ def plan_roles(
         # An individual entry: the craft comes from the category; a topic there is a subject (a photo category
         # "Nature & Environment"), not expertise to staff, so it does not change the single role.
         return Plan(planned[:1], 1, domains)
+    if whole_craft(comp):
+        # The same for a team that makes a film or a photo series: the topic is what the piece is about.
+        return Plan(planned[: n or MAX_ROLES], n, domains)
 
     specialist: PlannedRole | None = None
     insert_at = 1 if planned else 0
@@ -240,14 +227,14 @@ _FIELDS = (("title", 3), ("overview", 1))  # the summary mostly repeats the over
 
 
 def _count(text: str, word: str) -> int:
-    w = _words(word.rstrip("*")).strip()
+    w = words(word.rstrip("*")).strip()
     return text.count(f" {w}") if word.endswith("*") else text.count(f" {w} ")
 
 
 def _mentions(text: str, dom: TopicDomain) -> int:
-    t = _words(text)
+    t = words(text)
     for u in dom.unless:  # "cạnh tranh" is not a painting: drop the phrase, keep the rest of the text
-        t = t.replace(f" {_words(u).strip()} ", " ")
+        t = t.replace(f" {words(u).strip()} ", " ")
     return sum(_count(t, w) for w in dom.words)
 
 
@@ -273,14 +260,14 @@ def _profile_fit(db: Session, user_id) -> dict[str, float]:
         return {}
     tax = load_taxonomy()
     have = {s.skill.slug: s.weight for s in summarize(db, user_id, include_hidden=False)}
-    major = _words(prof.major or "")
+    major = words(prof.major or "")
     fit = {}
     for d in tax.topic_domains:
         slugs = [s for s, i in d.skills.items() if i != "nice"]
         if not slugs and d.role in tax.roles:
             slugs = [s for s, i in tax.roles[d.role].skills.items() if i == "critical"]
         score = max((have.get(s, 0.0) for s in slugs), default=0.0)
-        if major.strip() and not any(_has(major, u) for u in d.unless) and any(_has(major, w) for w in d.words):
+        if major.strip() and not any(has(major, u) for u in d.unless) and any(has(major, w) for w in d.words):
             score += 0.6
         if score:
             fit[d.key] = score
@@ -314,8 +301,8 @@ def topic_options(db: Session, comp: Competition, viewer_id=None) -> dict:
         if default is None and opts:
             default, basis = 0, "order"
     else:
-        if comp.team_max == 1:
-            return {"options": [], "default": None, "basis": None}  # one person's craft; a topic adds no role
+        if comp.team_max == 1 or whole_craft(comp):
+            return {"options": [], "default": None, "basis": None}  # one craft; a subject adds no role
         by_key = {d.key: d for d in load_taxonomy().topic_domains}
         emph = _emphasis(comp)
         # Named in the title, or mentioned three times in the overview ("cộng đồng" twice in a photo contest is prose).

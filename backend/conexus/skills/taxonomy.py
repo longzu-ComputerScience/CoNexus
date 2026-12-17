@@ -84,6 +84,19 @@ class TopicDomain:
     skills: dict[str, str]
 
 
+@dataclass(frozen=True)
+class Craft:
+    """What an entry is, when the competition names it; see conexus/competitions/roles.py."""
+
+    key: str
+    name_vi: str
+    words: tuple[str, ...]
+    unless: tuple[str, ...]
+    roles: tuple[str, ...]
+    whole: bool
+    only: frozenset[str]
+
+
 @dataclass
 class Taxonomy:
     version: str
@@ -98,6 +111,7 @@ class Taxonomy:
     language_index: dict[str, list[str]] = field(default_factory=dict)
     blockers: set[str] = field(default_factory=set)
     topic_domains: list[TopicDomain] = field(default_factory=list)
+    crafts: list[Craft] = field(default_factory=list)
 
     def ancestors(self, slug: str) -> list[str]:
         out, cur = [], self.skills[slug].parent
@@ -195,6 +209,20 @@ def load_taxonomy(path: Path = TAXONOMY_PATH) -> Taxonomy:
             if slug not in skills or importance not in ("critical", "important", "nice"):
                 raise ValueError(f"topic domain {dom.key}: bad skill {slug}: {importance}")
         tax.topic_domains.append(dom)
+    for k in raw.get("crafts", []):
+        if unknown := set(k["roles"]) - roles.keys():
+            raise ValueError(f"craft {k['key']} references unknown roles {sorted(unknown)}")
+        tax.crafts.append(
+            Craft(
+                key=k["key"],
+                name_vi=k["vi"],
+                words=tuple(k["words"]),
+                unless=tuple(k.get("unless", [])),
+                roles=tuple(k["roles"]),
+                whole=bool(k.get("whole")),
+                only=frozenset(k.get("instead_of", [])),
+            )
+        )
     for phrase in raw.get("blockers", []):
         tax.blockers.add(normalize_keep(phrase))
         tax.blockers.add(normalize_term(phrase))
