@@ -221,6 +221,52 @@ Khảo sát 66 trang (trường, khoa, trung tâm đổi mới sáng tạo, nề
 | DrivenData, Starfield Labs (lablab.ai) | Điều khoản cấm đọc tự động | Chỉ nhận theo liên kết |
 | Sinh Viên Việt Nam (Tiền Phong) | Cấm sao chép khi chưa có văn bản | Không đăng ký |
 
+### Đọc bổ sung hồ sơ đã công khai
+
+Mã ở `051fe43` giữ nguyên luồng `catalog.enrich`. Để trống `CONEXUS_DETAIL_SOURCES` nếu
+chưa duyệt nguồn. Khi chạy worker mới với scheduler và danh sách khóa nguồn phân tách
+bằng dấu phẩy, job `catalog.details` lập kế hoạch mỗi ngày sau các job thông thường.
+Mỗi lượt chọn tối đa 5 tài liệu. Chỉ chọn hồ sơ đang mở hoặc sắp mở, ưu tiên liên kết
+chính thức, thể lệ, đăng ký và bằng chứng đã tìm được. URL mới phải thuộc nguồn chính
+thức đã đăng ký và được phép. Worker xác minh lại tên và mốc gắn với kỳ thi trước khi
+ghi. Bỏ qua redirect đổi URL, replay, nguồn chưa rõ quyền, tài liệu bị thay kỳ hoặc có
+nhiều sự kiện. Không suy ra quyền thu thập tự động từ một URL do người dùng cung cấp.
+
+`document.details` đọc bảng, phần thể lệ và FAQ công khai cùng trang hoặc PDF có văn bản.
+Chỉ điền trường trống và nối các mốc khi lịch cũ là phần đầu khớp hoàn toàn. Không thay
+điều kiện đã sửa tay, hạn đăng ký, ngày kết thúc hoặc trạng thái xuất bản. Với
+`CONEXUS_SEMANTIC_READING=on`, có thể gọi mô hình cho phần mô tả thiếu, tính vào
+`CONEXUS_SEMANTIC_DAILY_CALLS`. Không lấy ngày, quy mô đội, URL hay giá trị giải từ
+mô hình trong job bổ sung. Nguồn đọc thủ công không gọi mô hình. Thời gian chờ thông
+thường là 7 ngày. Sau lỗi `unavailable` hoặc `timeout`, có thể thử lại một lần sau ít
+nhất 2 phút ở lượt phù hợp tiếp theo. Không chạy vòng lặp thử lại.
+
+Các job này không tạo thư hay thông báo. Trong đợt thử local chỉ nhận đúng loại job
+qua `jobs.claim` và `worker.run_one` trong giao dịch riêng, tắt scheduler của tiến trình
+thử. `CONEXUS_NOTIFY_CHANGES_HOLD=true` và pilot giới hạn nguồn vẫn loại các job này.
+Không dùng lệnh drain thông thường để thử riêng vì có thể nhận cả job gửi thư.
+Không bỏ hold trên production để chạy thử. Khi cần dừng, bỏ danh sách nguồn ở lần
+khởi động tiếp theo. Việc này không hoàn tác các giá trị đã ghi.
+
+Trong lần thử ngày 17/12, chỉ cho đọc thủ công đúng một trang sự kiện đã được liên kết
+ở hồ sơ video. Nguồn có `access_method=manual`, `permission=manual_only` và một
+`reviewed_url` xác định. Cần job được đánh dấu đã xem xét. Không thêm nguồn vào lịch.
+Đối chiếu Ybox và thể lệ, mốc 23:59 là hạn nộp, không có bằng chứng về giờ đóng đăng ký
+riêng. Ngày đăng ký trước đó vẫn hiển thị. Khi kiểm tra hãy mở mục nguồn và thể lệ.
+
+Discovery chỉ theo thêm một chuyên mục trên cùng host nếu không có thư mục RSS.
+Thử từ `khoahoctre`, `uit-ctsv`, `ptit-iec` thấy 13 liên kết ứng viên và một feed
+Makerthon có 6 bài, 3 tin mời đã cũ. Không có cuộc thi mới còn hạn, không kích hoạt
+nguồn nào. Không dùng kết quả này để kết luận độ phủ đã tăng.
+
+Xác minh poster giữ chính sách ảnh hiện có. Windows dùng OCR có sẵn. Linux có thể
+dùng `tesserocr` và tệp `eng.traineddata` trong thư mục tuyệt đối `TESSDATA_PREFIX`
+hoặc `/usr/share/tesseract-ocr/5/tessdata`. Nếu thiếu thì bỏ qua kiểm tra OCR.
+Không cài mặc định hoặc tải mô hình khi chạy. Đã thử tạm trên WSL Ubuntu 24.04 với
+`tesserocr 2.13.0`. Trên 4 poster công khai có sẵn, mỗi hệ điều hành chỉ xác minh
+được 1 ảnh theo tên và kỳ, không nhận nhầm khi đổi về năm trước. Không dùng OCR để
+suy ra ngày hay cho phép đăng ảnh chưa được cấp quyền.
+
 ### Facebook
 
 Không thu thập tự động. Các đường hợp lệ, theo thứ tự khả thi:

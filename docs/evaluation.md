@@ -671,6 +671,69 @@ The new rules (`conexus/ingestion/stated.py`) were run by the real worker on a c
   one design file an editor keeps exporting ("...-16", "...-18"); all seven are the competitions' posters when looked
   at. The rule needs three or more such files. The rest still wait for a person, one of them an AI illustration.
 
+## 21. Đọc sâu hồ sơ, 17/12/2026
+
+So sánh với `6db887c` trên cùng nội dung. Tách ca video, các ví dụ đã dùng khi viết luật và
+MIC VÀNG CTU khỏi điểm kiểm tra. Dùng 5 bài thật từ Ybox, PTIT và Khoa học trẻ, cùng 6 mẫu
+kiểm soát tự tạo bằng tiếng Việt và tiếng Anh. Phần kiểm tra được giữ riêng khi viết luật.
+Một số cuộc thi đã có trong catalog trước đợt này. Người triển khai tự gán nhãn và chấm,
+chưa có người thứ hai kiểm tra. Sau khi sửa đơn vị điểm dựa theo ngôn ngữ cột, kết quả
+phát lại trên các mẫu giữ riêng vẫn giống lần đo đầu.
+
+Chấm 64 thành phần có thể tìm thấy trong 32 cặp tài liệu và trường. Một mốc cần đúng
+hoạt động và ngày, một hạng giải cần đúng tên, số lượng và quyền lợi khi nguồn nêu.
+Một tổng quan đúng chủ đề nhưng thiếu hình thức trắc nghiệm bị tính sai. Precision lấy
+số đúng chia số đã trả, recall lấy số đúng chia số nguồn có nêu. Chỉ tính đủ trường
+khi khôi phục đủ mọi thành phần đã gán nhãn của trường đó. Hai mẫu không nêu dữ kiện
+hoặc nêu hai hạn mâu thuẫn đều không sinh mốc. Điểm này chỉ xét 5 nhóm thông tin.
+
+| Phương án | Precision | Recall | Trường đủ |
+|---|---:|---:|---:|
+| Luật ở `6db887c`, không gọi mô hình | 5/5 | 5/64 | 2/32 |
+| Luật cũ và đọc bổ sung | 27/27 | 27/64 | 12/32 |
+| Thêm Gemini cho mô tả thiếu | 33/34 | 33/64 | 17/32 |
+| Phát lại cùng câu trả lời qua bộ kiểm tra Semantic cũ | 30/32 | 30/64 | 14/32 |
+| Mô phỏng giữ trường cũ đã có rồi điền phần trống bằng luật mới | 43/45 | 43/64 | 20/32 |
+
+Hai dòng cuối chỉ là đối chiếu ngoại tuyến. Đầu vào của mô hình là ngữ cảnh đã lọc,
+không đo một lần chạy độc lập của worker cũ với prompt gốc. Kết quả mô phỏng không phải
+số liệu xuất bản. Bộ cũ giữ được nhiều hạng giải dạng danh sách hơn, nên tiếp tục chạy
+trước bước bổ sung. Bảng sau ghi số thành phần đúng trên số có thể lấy với từng cách đọc.
+
+| Nhóm | Luật cũ | Luật bổ sung | Thêm Gemini | Precision khi thêm Gemini | Trường đủ khi thêm Gemini |
+|---|---:|---:|---:|---:|---:|
+| Tổng quan | 1/9 | 1/9 | 5/9 | 5/6 | 5/9 |
+| Yêu cầu nộp | 3/17 | 12/17 | 12/17 | 12/12 | 3/7 |
+| Chấm điểm | 0/15 | 8/15 | 10/15 | 10/10 | 5/6 |
+| Mốc thời gian | 1/11 | 4/11 | 4/11 | 4/4 | 3/6 |
+| Hạng giải | 0/12 | 2/12 | 2/12 | 2/2 | 1/4 |
+| Ybox, danh sách | 3/24 | 3/24 | 7/24 | 7/8 | 3/12 |
+| PTIT, bảng tuần và tháng | 1/12 | 1/12 | 1/12 | 1/1 | 1/4 |
+| Khoa học trẻ, thông báo ngắn | 0/1 | 0/1 | 0/1 | — | 0/1 |
+| PDF văn bản tiếng Anh | 0/7 | 6/7 | 6/7 | 6/6 | 3/4 |
+| FAQ JSON-LD tiếng Anh | 0/6 | 5/6 | 6/6 | 6/6 | 3/3 |
+| Bảng HTML tiếng Anh | 0/7 | 6/7 | 6/7 | 6/6 | 3/4 |
+| Đoạn văn tiếng Việt | 1/7 | 6/7 | 7/7 | 7/7 | 4/4 |
+
+Trên bài thật chỉ thu được 8/37 với nhánh đọc bổ sung có Gemini, còn mẫu dựng đạt
+25/27. Lịch theo tuần, tiêu chí nằm sau heading và giải thưởng viết rải rác còn thiếu.
+Lần gọi PTIT báo lỗi. Không suy rộng kết quả của mẫu dựng sang toàn catalog.
+27 tài liệu cũ còn lại sau khi loại trùng catalog có cùng kết quả hồi quy trước và sau,
+kể cả một hạn bị suy ra sai từ trước. Chưa kiểm chứng OCR cho PDF quét.
+
+Trung vị thời gian đọc 11 tài liệu lần lượt là 44 ms, 53 ms và 6,58 giây cho ba phương án đầu.
+Trên cả đợt thử, gồm pilot, bản sao, đánh giá và local, có 27 lần gọi hoặc thử gọi, 5 lỗi.
+Các phản hồi có usage ghi 42.503 token vào và 33.721 token ra. Giá trị tương đương khoảng
+0,097 USD theo [giá Standard của Gemini 3.5 Flash-Lite](https://ai.google.dev/gemini-api/docs/pricing#gemini-3.5-flash-lite).
+Chưa kiểm tra hóa đơn, token của lượt lỗi hoặc giá theo hạn mức thực tế.
+
+Trên PostgreSQL local, 4/99 hồ sơ thay đổi. Trong 37 hồ sơ đang hiển thị, số hồ sơ có
+tổng quan tăng từ 23 lên 27, yêu cầu nộp từ 16 lên 19, có lịch từ 12 lên 14 với tổng
+số mốc từ 21 lên 27. Có cơ cấu giải từ 11 lên 12, tiêu chí từ 3 lên 4, quy mô đội từ
+17 lên 18. Giữ 30 poster, 33 hồ sơ có URL hoặc biểu mẫu, các ngày chính và trạng thái.
+Đã kiểm tra 37 phản hồi API và 7 trang bằng Chromium. DIDIMDOL gặp lỗi nhà cung cấp
+cả lần thử lại, không điền kết quả từ bản sao.
+
 ## 11. Functional tests
 
 ### Competition Intelligence, 06/12/2026
