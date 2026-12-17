@@ -8,7 +8,8 @@ import useSWR from "swr";
 import { LoadFailed } from "@/components/load-failed";
 import { ButtonLink, Skeleton } from "@/components/ui";
 import { timeAgo } from "@/lib/format";
-import { ActivityChart, type SourceHealth, sourceState, SourceTable } from "./health";
+import { ActivityFeed } from "./activity";
+import { ActivityChart, jobKind, nextRun, type SourceHealth, sourceState, SourceTable } from "./health";
 
 export type WorkerHealth = {
   state: "running" | "scheduled" | "stopped" | "never_seen";
@@ -17,6 +18,8 @@ export type WorkerHealth = {
 export type QueueHealth = {
   due: number; oldest_due_minutes: number | null; running: number; failed_24h: number; dead_total: number;
   failures_24h: { kind: string; status: string; error: string; count: number }[];
+  /** Absent from an API older than this page. */
+  now?: { kind: string; since: string; about: string | null }[]; waiting?: Record<string, number>; retrying?: number;
 };
 type Dashboard = {
   competitions: { published: number; open: number; upcoming: number; awaiting_review: number; disputed: number; stale: number };
@@ -96,6 +99,7 @@ function tasks({ review, competitions: c, queue, ...d }: Dashboard): Task[] {
     { key: "auto", title: "Đã đăng tự động, chưa ai đối chiếu", why: examples, count: d.auto_published_unreviewed.count, href: "/admin/competitions?view=unchecked" },
     { key: "awaiting", title: "Chờ duyệt trước khi đăng", why: "Sinh viên chưa thấy các cuộc thi này", count: c.awaiting_review, href: "/admin/competitions?view=review" },
     { key: "review", title: "Mục khác trong hàng chờ duyệt", why: review.oldest_open_days ? `Lâu nhất đã chờ ${review.oldest_open_days} ngày` : "", count: review.open_total - review.critical_conflicts, href: "/admin/review" },
+    { key: "sources", title: "Nguồn đọc bị lỗi", why: d.sources_failing.slice(0, 2).map((s) => s.name).join(", "), count: d.sources_failing.length, href: "/admin/sources" },
     { key: "stale", title: "Còn hạn nhưng 14 ngày chưa kiểm tra lại", why: "Hạn đăng ký có thể đã đổi", count: c.stale, href: "/admin/competitions?view=published" },
     { key: "posters", title: "Poster chưa xét quyền sử dụng", why: "Chưa hiển thị cho sinh viên", count: d.posters.unreviewed ?? 0, href: "/admin/competitions?view=posters" },
     { key: "dead", title: "Tác vụ đã hết lượt thử lại", why: "Chỉ chạy lại khi có người yêu cầu", count: queue.dead_total, href: "/admin/operations?status=dead#jobs" },
@@ -132,13 +136,20 @@ export function DashboardView() {
           <div className="min-w-0">
             <h2 id="sys" className="text-[20px] font-semibold tracking-tight">{v.title}</h2>
             <p className="mt-1 max-w-xl text-[14px] leading-relaxed text-ink-2">{v.text}</p>
+            <Now q={data.queue} sources={p?.sources} />
             <ButtonLink size="sm" variant={v.tone === "bad" ? "primary" : "secondary"} className="mt-3" href={v.href}>{v.action}</ButtonLink>
           </div>
         </div>
         {p && <ActivityChart days={p.jobs} />}
       </section>
 
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+        <section aria-labelledby="recent" className={clsx(CARD, "overflow-hidden max-xl:order-last")}>
+          <h2 id="recent" className={clsx(H2, "px-5 pb-2.5 pt-4")}>Vừa xảy ra</h2>
+          <ActivityFeed />
+        </section>
+
+        <div className="space-y-6">
         <section aria-labelledby="todo" className={clsx(CARD, "overflow-hidden")}>
           <h2 id="todo" className={clsx(H2, "px-5 pb-3 pt-4")}>Cần xử lý</h2>
           {todo.length === 0 ? (
@@ -161,7 +172,6 @@ export function DashboardView() {
           )}
         </section>
 
-        <div className="space-y-6">
           {p && <Completeness data={p.completeness} />}
           <section aria-labelledby="usage" className={clsx(CARD, "p-5")}>
             <h2 id="usage" className={H2}>Sinh viên, 7 ngày qua</h2>
@@ -186,6 +196,26 @@ export function DashboardView() {
         <LoadFailed error={pulse.error} retry={() => pulse.mutate()} />
       )}
     </div>
+  );
+}
+
+/** What the worker is doing at this moment and what comes next; numbers only where there is something to say. */
+function Now({ q, sources }: { q: QueueHealth; sources?: SourceHealth[] }) {
+  const waiting = Object.entries(q.waiting ?? {}).sort((a, b) => b[1] - a[1]);
+  const next = sources?.filter((s) => !s.blocked && s.next_run).sort((a, b) => a.next_run!.localeCompare(b.next_run!))[0];
+  const rows: { name: string; text: string; bad?: boolean }[] = [
+    { name: "Đang làm", text: q.now?.length ? q.now.slice(0, 2).map((j) => [jobKind(j.kind), j.about].filter(Boolean).join(": ")).join(" · ") : q.running ? `${q.running} tác vụ` : "Không có tác vụ nào" },
+    ...(waiting.length ? [{ name: "Đang chờ", text: waiting.slice(0, 3).map(([k, n]) => `${n} ${jobKind(k).toLocaleLowerCase("vi")}`).join(", ") }] : []),
+    ...(q.retrying ? [{ name: "Sẽ thử lại", text: `${q.retrying} tác vụ` }] : []),
+    ...(q.dead_total ? [{ name: "Hết lượt thử", text: `${q.dead_total} tác vụ`, bad: true }] : []),
+    ...(next ? [{ name: "Đọc nguồn tiếp", text: `${next.name}, ${nextRun(next.next_run!)}` }] : []),
+  ];
+  return (
+    <dl className="mt-4 space-y-1.5 text-[13px]">
+      {rows.map((r) => (
+        <div key={r.name} className="flex gap-3"><dt className="w-28 shrink-0 text-ink-3">{r.name}</dt><dd className={clsx("line-clamp-2 min-w-0", r.bad ? "font-medium text-bad" : "text-ink")}>{r.text}</dd></div>
+      ))}
+    </dl>
   );
 }
 

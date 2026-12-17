@@ -8,6 +8,7 @@ import { formatDateTime, timeAgo } from "@/lib/format";
 export type SourceHealth = {
   key: string; name: string; last_live: string | null; last_discovery: string | null;
   published_30d: number; interval_hours: number; overdue: boolean; blocked: boolean; failures: number;
+  next_run?: string | null;
   syncs?: { at: string; ok: boolean; new_urls: number; error: string | null }[];
 };
 
@@ -96,6 +97,8 @@ function Reads({ syncs }: { syncs: Sync[] }) {
 }
 
 /** Each automatic source in a row, the ones in trouble first. */
+export const nextRun = (at: string) => (Date.parse(at) <= Date.now() ? "ngay lượt tới" : `lúc ${formatDateTime(at)}`);
+
 export function SourceTable({ sources }: { sources: SourceHealth[] }) {
   const rows = [...sources].sort((a, b) => RANK[sourceState(a).tone] - RANK[sourceState(b).tone] || b.published_30d - a.published_30d);
   const reads = rows.some((s) => s.syncs);
@@ -124,7 +127,7 @@ export function SourceTable({ sources }: { sources: SourceHealth[] }) {
                 {reads && <td className="px-3 py-2.5 max-md:hidden">{s.syncs?.length ? <Reads syncs={s.syncs} /> : <span className="text-ink-3">Chưa có</span>}</td>}
                 <td className="whitespace-nowrap px-3 py-2.5 text-ink-2">
                   {s.last_live ? <time dateTime={s.last_live} title={formatDateTime(s.last_live)}>{timeAgo(s.last_live)}</time> : "Chưa có"}
-                  <span className="text-ink-3 max-sm:block"><span className="max-sm:hidden"> · </span>mỗi {s.interval_hours} giờ</span>
+                  <span className="text-ink-3 max-sm:block"><span className="max-sm:hidden"> · </span>{s.next_run && !s.blocked ? `đọc lại ${nextRun(s.next_run)}` : `mỗi ${s.interval_hours} giờ`}</span>
                 </td>
                 <td className="tabular py-2.5 pl-3 text-right text-ink-2">{s.published_30d}</td>
               </tr>
