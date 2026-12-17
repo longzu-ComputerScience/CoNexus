@@ -5,12 +5,12 @@ import "@xyflow/react/dist/style.css";
 import { BaseEdge, type Edge, type EdgeProps, getBezierPath, Handle, type Node, type NodeProps, Position, ReactFlow, ReactFlowProvider, useReactFlow } from "@xyflow/react";
 import clsx from "clsx";
 import { FileCode2, FolderGit2, Maximize, Minus, Plus, Search } from "lucide-react";
-import { type CSSProperties, type KeyboardEvent, memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type CSSProperties, type KeyboardEvent, memo, type Ref, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { domainLook } from "@/lib/domain";
 import { SUPPORT_LABEL } from "@/lib/format";
 import { useMedia } from "@/lib/use-media";
-import type { Evidence, GraphNode, SkillGraph as Graph } from "@/lib/types";
+import type { GraphNode, SkillGraph as Graph } from "@/lib/types";
 import { type Ask, askable } from "./assistant/ask";
 import { Detail, type DetailProps, HowToRead, reveal, SkillDot } from "./skill-graph";
 import { heightFor, hubId, INITIAL_SKILLS, type Placed, related, scene, type Tie, variantFor } from "./skill-graph-layout";
@@ -133,7 +133,9 @@ function says(n: GraphNode, graph: Graph): Ask | null {
  * panel at the bottom. Otherwise the graph sits in the page: the wheel and a finger scroll the page (zoom with the
  * buttons or a pinch), and the details open as a card over the free side of the canvas, so nothing on the page moves.
  */
-function Canvas({ graph, width, sheet = false, ...detail }: { graph: Graph; width: number; sheet?: boolean } & DetailProps) {
+type CanvasProps = { graph: Graph; sheet?: boolean; dismissDetail?: Ref<() => boolean> } & DetailProps;
+
+function Canvas({ graph, width, sheet = false, dismissDetail, ...detail }: CanvasProps & { width: number }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
   const [domain, setDomain] = useState<string | null>(null);
@@ -224,6 +226,13 @@ function Canvas({ graph, width, sheet = false, ...detail }: { graph: Graph; widt
     setHovered(null);
     setSelected(id === selected ? null : id);
   };
+  function closeDetail() {
+    if (!sel) return false;
+    setSelected(null);
+    box.current?.querySelector<HTMLElement>(`.react-flow__node[data-id="${CSS.escape(sel.id)}"]`)?.focus({ preventScroll: true });
+    return true;
+  }
+  useImperativeHandle(dismissDetail, () => closeDetail);
   function jump(q: string) {
     setQuery(q);
     const t = q.trim().toLowerCase();
@@ -233,7 +242,10 @@ function Canvas({ graph, width, sheet = false, ...detail }: { graph: Graph; widt
   }
   // Nodes take focus with Tab (React Flow); Enter or Space opens the details, as a click does.
   function onKeyDown(e: KeyboardEvent<HTMLDivElement>) {
-    if (e.key === "Escape" && selected && !sheet) return setSelected(null);
+    if (e.key === "Escape" && !sheet && closeDetail()) {
+      e.preventDefault();
+      return;
+    }
     if (e.key !== "Enter" && e.key !== " ") return;
     const id = (e.target as HTMLElement).closest<HTMLElement>(".react-flow__node")?.dataset.id;
     if (!id) return;
@@ -263,7 +275,7 @@ function Canvas({ graph, width, sheet = false, ...detail }: { graph: Graph; widt
     setDomain(d === domain ? null : d);
     setSelected(d === domain ? null : hubId(d));
   };
-  const body = sel && <Detail key={sel.id} node={sel.node} graph={graph} onClose={() => setSelected(null)} onSelect={(id) => at.has(id) && setSelected(id)} onlyDomain={domain} onOnly={only} {...detail} />;
+  const body = sel && <Detail key={sel.id} node={sel.node} graph={graph} onClose={closeDetail} onSelect={(id) => at.has(id) && setSelected(id)} onlyDomain={domain} onOnly={only} {...detail} />;
   const zoomButton = "grid size-9 place-items-center text-ink-2 hover:bg-surface-2 hover:text-ink";
   const zooms = (
     <>
@@ -290,11 +302,11 @@ function Canvas({ graph, width, sheet = false, ...detail }: { graph: Graph; widt
       minZoom={0.35} maxZoom={1.8} proOptions={{ hideAttribution: true }}
     />
   );
-  const figure = { role: "figure", "aria-label": "Đồ thị kỹ năng: hồ sơ, dự án và kỹ năng theo lĩnh vực", onKeyDown } as const;
+  const figure = { role: "figure", "aria-label": "Đồ thị kỹ năng: hồ sơ, dự án và kỹ năng theo lĩnh vực" } as const;
 
   if (sheet) {
     return (
-      <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex min-h-0 flex-1 flex-col" onKeyDown={onKeyDown}>
         <div className="bg-surface">{toolbar}</div>
         <div ref={box} className="relative min-h-0 flex-1" {...figure}>{canvas}</div>
         <div className="flex items-center gap-2 border-t border-line bg-surface px-3 py-1">
@@ -306,7 +318,7 @@ function Canvas({ graph, width, sheet = false, ...detail }: { graph: Graph; widt
     );
   }
   return (
-    <div className="overflow-hidden rounded-xl border border-line bg-surface">
+    <div className="overflow-hidden rounded-xl border border-line bg-surface" onKeyDown={onKeyDown}>
       {toolbar}
       <div className="relative">
         <div ref={box} style={{ height: heightFor(view) }} {...figure}>{canvas}</div>
@@ -323,7 +335,7 @@ function Canvas({ graph, width, sheet = false, ...detail }: { graph: Graph; widt
   );
 }
 
-export function GraphCanvas(props: { graph: Graph; evidence?: Record<number, Evidence[]>; sheet?: boolean } & DetailProps) {
+export function GraphCanvas(props: CanvasProps) {
   const host = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
   useLayoutEffect(() => {

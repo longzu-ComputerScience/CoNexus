@@ -38,16 +38,28 @@ test("signed-in pages fit a phone screen", async ({ page }) => {
 });
 
 test("on a phone the skill graph opens full screen and shows the chosen skill's evidence in view", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await login(page, "minhanh@example.com");
   await page.goto("/me/skills");
   const open = page.getByRole("region", { name: "Bản đồ kỹ năng" }).getByRole("button", { name: "Mở đồ thị" });
   await open.click();
   const sheet = page.getByRole("dialog", { name: "Đồ thị năng lực" });
   await expect(sheet).toBeVisible();
-  await sheet.locator(".react-flow__node-skill", { hasText: "Python" }).click();
+  const node = sheet.locator(".react-flow__node-skill", { hasText: "Python" });
+  await node.tap();
   // The evidence opens in the sheet's own panel, on screen, without scrolling anything.
   await expect(sheet.getByRole("heading", { name: "Python", level: 3 })).toBeInViewport();
   await noHorizontalOverflow(page);
+  const clear = sheet.getByRole("button", { name: "Bỏ chọn" });
+  await clear.focus();
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeVisible();
+  await expect(clear).toBeHidden();
+  await expect(node).toBeFocused();
+  await node.tap();
+  await clear.tap();
+  await expect(clear).toBeHidden();
+  await expect(node).toBeFocused();
   await sheet.getByRole("button", { name: "Đóng" }).click();
   await expect(sheet).toBeHidden();
   await expect(open).toBeFocused();

@@ -87,6 +87,55 @@ test("search with no results shows guidance", async ({ page }) => {
   await expect(page.getByText("Không có cuộc thi phù hợp")).toBeVisible();
 });
 
+for (const width of [1440, 390]) {
+  test(`team size filters distinguish unannounced rules at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const query = new URLSearchParams({ status: "all", q: "Cuộc thi kiểm thử" });
+    const unknown = "e2e-thi-chua-ro-quy-mo";
+    const solo = "e2e-thi-ca-nhan";
+    const flexible = "e2e-thi-ca-nhan-hoac-doi";
+    const team = "e2e-tim-dong-doi";
+    const labels = ["Mọi quy mô", "Thi cá nhân", "Đội 2 người", "Đội 3 người", "Đội 4 người", "Đội 5 người", "Chưa công bố"];
+    const selection = page.getByRole("combobox", { name: "Quy mô đội" });
+    const openFilters = async () => {
+      if (width === 390) await page.getByRole("button", { name: /^Bộ lọc/ }).click();
+    };
+
+    await page.goto(`/?${query}`);
+    const link = page.locator(`article h3 a[href="/competitions/${unknown}"]`);
+    await expect(link).toBeVisible();
+    await openFilters();
+    expect(await selection.locator("option").allTextContents()).toEqual(labels);
+
+    for (const [value, expected] of [
+      ["unknown", [unknown]], ["1", [solo, flexible]], ["2", [flexible, team]],
+      ["3", [flexible, team]], ["4", [flexible, team]], ["5", [flexible]], ["", [unknown, solo, flexible, team]],
+    ] as const) {
+      await selection.selectOption(value);
+      if (value) {
+        query.set("team_size", value);
+        await expect(page).toHaveURL(new RegExp(`team_size=${value}`));
+      } else {
+        query.delete("team_size");
+        await expect(page).not.toHaveURL(/team_size=/);
+      }
+      const result = await api<{ items: { slug: string }[] }>(page.request, "GET", `/api/competitions?${query}`);
+      expect(result.items.map((c) => c.slug).filter((slug) => [unknown, solo, flexible, team].includes(slug)).sort())
+        .toEqual([...expected].sort());
+      if (width === 390) {
+        await page.getByRole("button", { name: /^Xem.*cuộc thi|^Xem kết quả/ }).click();
+        if (value === "unknown") await expect(page.getByRole("button", { name: "Bỏ lọc: Chưa công bố" })).toBeVisible();
+        expect(await page.evaluate(() => document.scrollingElement!.scrollWidth)).toBeLessThanOrEqual(width);
+      }
+      await expect(link).toHaveCount(value === "unknown" || !value ? 1 : 0);
+      if (value) await openFilters();
+    }
+
+    await link.click();
+    await expect(page.getByRole("complementary", { name: "Thông tin chính" })).toContainText(/chưa rõ|chưa công bố/i);
+  });
+}
+
 test("filters update the result list", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Miễn phí" }).click();

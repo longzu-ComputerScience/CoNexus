@@ -110,7 +110,7 @@ def test_idor_on_projects_and_evidence(make_user):
     assert p["suggestions"] >= 1
     assert b.patch(f"/api/me/projects/{p['id']}", json={"title": "hijack"}).status_code == 404
     assert b.delete(f"/api/me/projects/{p['id']}").status_code == 404
-    ev = a.get("/api/me/skills").json()["skills"][0]["evidence"][0]
+    ev = a.get("/api/me/skills").json()["pending"][0]["evidence"]
     assert b.patch(f"/api/me/evidence/{ev['id']}", json={"status": "confirmed"}).status_code == 404
     assert a.patch(f"/api/me/evidence/{ev['id']}", json={"status": "confirmed"}).status_code == 200
 

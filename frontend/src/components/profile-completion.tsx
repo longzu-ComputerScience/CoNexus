@@ -6,6 +6,7 @@ import { useState } from "react";
 import useSWR, { useSWRConfig } from "swr";
 
 import { useAssistant } from "@/components/assistant/session";
+import { LoadFailed, useVisibleRead } from "@/components/load-failed";
 import { Dialog } from "@/components/overlay";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui";
@@ -50,7 +51,9 @@ export function ProfileCompletion({ userId, onAddSkill, onAddProject }: {
 }) {
   const toast = useToast();
   const { mutate: mutateKey } = useSWRConfig();
-  const { data, mutate } = useSWR<Data>("/api/me/profile/suggestions");
+  const query = useSWR<Data>("/api/me/profile/suggestions");
+  const { data, failed } = useVisibleRead(query);
+  const { error, mutate } = query;
   const [dismissed, setDismissed] = useState<string[]>(() => readDismissed(userId));
   const [busy, setBusy] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -82,6 +85,7 @@ export function ProfileCompletion({ userId, onAddSkill, onAddProject }: {
     }
   }
 
+  if (failed) return <LoadFailed error={error} retry={() => mutate()} />;
   if (!data || !available) return null;
   return (
     <>

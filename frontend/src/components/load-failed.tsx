@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { type ReactNode, useEffect, useState, useTransition } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useState, useTransition } from "react";
 import { useSWRConfig } from "swr";
 
 import { ApiError, isTransient } from "@/lib/api";
@@ -30,6 +30,22 @@ export function describeError(error: unknown): { title: string; detail?: string;
  */
 export function failureShown(error: unknown, hasData: boolean): boolean {
   return Boolean(error) && (!hasData || !isTransient(error));
+}
+
+// SWR retains the same response object through failed revalidations and client navigation.
+const revokedResponses = new WeakSet<object>();
+
+/** Keep a refused response hidden until a successful read, even across transient failures and remounts. */
+export function useVisibleRead<T extends object>({ data, error }: { data?: T; error?: unknown }) {
+  const denied = Boolean(error) && !isTransient(error);
+  const refused = denied || Boolean(error && data && revokedResponses.has(data));
+  useLayoutEffect(() => {
+    if (!data) return;
+    if (denied) revokedResponses.add(data);
+    else if (!error) revokedResponses.delete(data);
+  }, [data, denied, error]);
+  const failed = failureShown(error, !refused && data !== undefined);
+  return { data: failed ? undefined : data, failed, refused };
 }
 
 /**

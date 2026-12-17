@@ -8,6 +8,7 @@ import uuid
 from collections.abc import Collection
 from dataclasses import dataclass, field, replace
 from datetime import date
+from typing import Literal
 
 from sqlalchemy import and_, case, exists, func, literal, not_, or_, select
 from sqlalchemy.orm import Session
@@ -39,7 +40,7 @@ class Filters:
     cities: list[str] = field(default_factory=list)
     status: str = "active"  # active | all | open | closing_soon | upcoming | ended
     deadline_before: date | None = None
-    team_size: int | None = None
+    team_size: int | Literal["unknown"] | None = None
     cross_university: bool | None = None
     free: bool = False
     recruiting: bool = False
@@ -87,7 +88,11 @@ def _where(db: Session, f: Filters, today: date):
         conds.append(Competition.disciplines.overlap(f.disciplines))
     if f.deadline_before:
         conds.append(Competition.registration_deadline_on <= f.deadline_before)
-    if f.team_size:
+    unknown_size = and_(Competition.team_min.is_(None), Competition.team_max.is_(None))
+    if f.team_size == "unknown":
+        conds.append(unknown_size)
+    elif f.team_size is not None:
+        conds.append(not_(unknown_size))
         conds.append(or_(Competition.team_max.is_(None), Competition.team_max >= f.team_size))
         team_min_ok = or_(Competition.team_min.is_(None), Competition.team_min <= f.team_size)
         conds.append(or_(team_min_ok, Competition.solo_allowed.is_(True)) if f.team_size == 1 else team_min_ok)
@@ -305,8 +310,6 @@ def _unconfirmed(c: Competition, f: Filters) -> list[str]:
     out = []
     if (f.modes or f.cities) and c.participation_mode == "unknown" and not c.venue_city:
         out.append("location")
-    if f.team_size and c.team_max is None and c.team_min is None:
-        out.append("team_size")
     if f.free and c.fee_vnd is None:
         out.append("fee")
     if c.registration_deadline_on is None:

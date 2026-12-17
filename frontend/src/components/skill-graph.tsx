@@ -3,23 +3,56 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import clsx from "clsx";
 
-import { ArrowUpRight, Check, ChevronDown, FileCode2, FileText, FolderGit2, List, Network, X } from "lucide-react";
-import { type CSSProperties, lazy, type ReactNode, Suspense, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ArrowUpRight, ChevronDown, FileCode2, FileText, FolderGit2, List, Network, X } from "lucide-react";
+import { Component, type CSSProperties, lazy, type ReactNode, Suspense, useLayoutEffect, useMemo, useRef, useState } from "react";
 import useSWR from "swr";
 
 import { domainLook } from "@/lib/domain";
 import { SOURCE_LABEL, STRENGTH_TO_SUPPORT, SUPPORT_LABEL, SUPPORT_RANK } from "@/lib/format";
 import { useMedia } from "@/lib/use-media";
 import type { Evidence, GraphNode, SkillGraph as Graph, SkillSummary } from "@/lib/types";
+import { LoadFailed } from "./load-failed";
 import { SkillInfo } from "./skills/info";
 import { buttonClass } from "./button-class";
 import { hubId, initialCanvasHeight } from "./skill-graph-layout";
-import { Button, Select } from "./ui";
+import { Button, Note, Select } from "./ui";
 
 // The canvas (React Flow, about 90 KB compressed) loads only when the graph is shown: phones open on the list and
 // load it when the person opens the graph, and a profile with nothing to draw never needs it. Until it arrives, a
 // placeholder of the exact size the canvas will take (computed from the same layout), so nothing below it moves.
-const GraphCanvas = lazy(() => import("./skill-graph-canvas").then((m) => ({ default: m.GraphCanvas })));
+class CanvasLoadError extends Error {}
+
+const GraphCanvas = lazy(async () => {
+  try {
+    return { default: (await import("./skill-graph-canvas")).GraphCanvas };
+  } catch (cause) {
+    throw new CanvasLoadError("Could not load the skill graph canvas", { cause });
+  }
+});
+
+class CanvasBoundary extends Component<{ children: ReactNode }, { failed: boolean; reload: boolean }> {
+  state = { failed: false, reload: false };
+
+  static getDerivedStateFromError(error: unknown) {
+    return { failed: true, reload: error instanceof CanvasLoadError };
+  }
+
+  render() {
+    if (!this.state.failed) return this.props.children;
+    const { reload } = this.state;
+    return (
+      <Note tone="bad" title="Không mở được đồ thị" action={
+        <Button size="sm" variant="secondary" onClick={() => {
+          if (reload) window.location.reload();
+          else this.setState({ failed: false });
+        }}>{reload ? "Tải lại trang" : "Thử lại"}</Button>
+      }>
+        Bạn vẫn có thể xem kỹ năng trong danh sách.
+        {reload && " Nội dung chưa gửi sẽ bị mất khi tải lại trang."}
+      </Note>
+    );
+  }
+}
 
 /** Phones: the list is the page; the graph is a full-screen view opened on purpose, so its panning never takes over
  * the page's scrolling. */
@@ -36,7 +69,7 @@ function CanvasPlaceholder({ graph }: { graph: Graph }) {
   const box = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState(480);
   useLayoutEffect(() => setHeight(initialCanvasHeight(graph, box.current!.clientWidth) + 2), [graph]);
-  return <div ref={box} className="skeleton rounded-xl" style={{ height }} aria-hidden />;
+  return <div ref={box} className="skeleton rounded-xl" style={{ height }} role="status" aria-busy="true" aria-label="Đang tải đồ thị" />;
 }
 
 /**
@@ -69,9 +102,12 @@ type ProjectSummary = { id: string; description: string | null };
 /** What the details can show and do. The person's own page passes the actions; a public profile passes none. */
 export type DetailProps = {
   evidence?: Record<number, Evidence[]>;
+  evidenceError?: unknown;
+  retryEvidence?: () => unknown;
   handle?: string;
-  onDecide?: (id: string, status: "confirmed" | "rejected") => void;
+  onDecide?: (id: string, status: "confirmed" | "hidden") => void;
   deciding?: Set<string>;
+  writing?: Set<number>;
   onLevel?: (skillId: number, level: string) => void;
 };
 
@@ -88,7 +124,7 @@ export function SkillGraphView({ graph: raw, projects, actions, ...detail }: { g
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <h2 id="nang-luc" className="text-[20px] font-semibold tracking-tight text-ink">Bản đồ kỹ năng</h2>
+        <h2 id="nang-luc" tabIndex={-1} className="text-[20px] font-semibold tracking-tight text-ink">Bản đồ kỹ năng</h2>
         <div className="flex flex-wrap items-center gap-2">
           {actions}
           {phone ? (
@@ -105,9 +141,11 @@ export function SkillGraphView({ graph: raw, projects, actions, ...detail }: { g
         </div>
       </div>
       {view === "graph" ? (
-        <Suspense fallback={<CanvasPlaceholder graph={graph} />}>
-          <GraphCanvas graph={graph} {...detail} />
-        </Suspense>
+        <CanvasBoundary>
+          <Suspense fallback={<CanvasPlaceholder graph={graph} />}>
+            <GraphCanvas graph={graph} {...detail} />
+          </Suspense>
+        </CanvasBoundary>
       ) : (
         <SkillList graph={graph} {...detail} />
       )}
@@ -118,22 +156,26 @@ export function SkillGraphView({ graph: raw, projects, actions, ...detail }: { g
 /** The graph on a phone: a full-screen view over the page, where dragging pans the graph and nothing else. */
 function GraphSheet({ graph, ...detail }: { graph: Graph } & DetailProps) {
   const [open, setOpen] = useState(false);
+  const dismissDetail = useRef<(() => boolean) | null>(null);
   return (
     <DialogPrimitive.Root open={open} onOpenChange={setOpen}>
       <DialogPrimitive.Trigger className={buttonClass("secondary", "md")}>
         <Network className="size-4" aria-hidden /> Mở đồ thị
       </DialogPrimitive.Trigger>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Content aria-describedby={undefined} className="fixed inset-0 z-50 flex flex-col bg-surface">
+        <DialogPrimitive.Content aria-describedby={undefined} className="fixed inset-0 z-50 flex flex-col bg-surface"
+          onEscapeKeyDown={(event) => { if (dismissDetail.current?.()) event.preventDefault(); }}>
           <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line bg-surface px-4 py-2">
             <DialogPrimitive.Title className="text-[17px] font-semibold tracking-tight text-ink">Đồ thị năng lực</DialogPrimitive.Title>
             <DialogPrimitive.Close className={buttonClass("ghost", "md")}>
               <X className="size-4" aria-hidden /> Đóng
             </DialogPrimitive.Close>
           </div>
-          <Suspense fallback={<div className="skeleton h-full rounded-none" aria-hidden />}>
-            <GraphCanvas graph={graph} sheet {...detail} />
-          </Suspense>
+          <CanvasBoundary>
+            <Suspense fallback={<div className="skeleton h-full rounded-none" role="status" aria-busy="true" aria-label="Đang tải đồ thị" />}>
+              <GraphCanvas graph={graph} sheet dismissDetail={dismissDetail} {...detail} />
+            </Suspense>
+          </CanvasBoundary>
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
@@ -170,7 +212,7 @@ export function Marked({ text: raw, names }: { text: string; names: (string | nu
   return <>{text.slice(0, i)}<mark className="rounded-[3px] bg-accent-soft px-0.5 text-ink">{text.slice(i, i + key.length)}</mark>{text.slice(i + key.length)}</>;
 }
 
-function SkillEvidence({ skill, graph, evidence, handle, onDecide, deciding, onLevel, onSelect }: { skill: SkillSummary; graph: Graph; onSelect?: (id: string) => void } & DetailProps) {
+function SkillEvidence({ skill, graph, evidence, evidenceError, retryEvidence, handle, onDecide, deciding, writing, onLevel, onSelect }: { skill: SkillSummary; graph: Graph; onSelect?: (id: string) => void } & DetailProps) {
   const id = skill.skill.id;
   const local = evidence?.[id];
   const { data, error, mutate } = useSWR<{ evidence: Evidence[] }>(!local && handle ? `/api/users/${handle}/skills/${id}/evidence` : null);
@@ -182,18 +224,18 @@ function SkillEvidence({ skill, graph, evidence, handle, onDecide, deciding, onL
   return (
     <div className="space-y-4 text-sm [overflow-wrap:anywhere]">
       {onLevel ? (
-        <div className="flex items-center justify-between gap-3">
+        <div aria-busy={writing?.has(id) || undefined} className="flex items-center justify-between gap-3">
           <label htmlFor={`muc-${id}`} className="shrink-0 text-ink-2">Bạn tự đánh giá</label>
-          <Select id={`muc-${id}`} className="h-9 w-auto text-[13px]" value={skill.self_level ?? "unspecified"} onChange={(e) => onLevel(id, e.target.value)}>
+          <Select id={`muc-${id}`} aria-disabled={writing?.has(id) || undefined} className="h-9 w-auto text-[13px]" value={skill.self_level ?? "unspecified"} onChange={(e) => onLevel(id, e.target.value)}>
             <option value="unspecified">Chưa đánh giá</option>
             {Object.entries(SELF_LEVEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </Select>
         </div>
       ) : level && <p className="flex items-center justify-between gap-3 text-ink-2">Tự đánh giá <span className="font-medium text-ink">{level}</span></p>}
-      {error ? (
+      {evidenceError ? <LoadFailed error={evidenceError} retry={retryEvidence} /> : error ? (
         <button className="link" onClick={() => mutate()}>Tải lại minh chứng</button>
       ) : !items ? (
-        <p className="text-ink-3">{handle ? "Đang tải minh chứng…" : "Chưa tải được minh chứng."}</p>
+        handle ? <p className="text-ink-3">Đang tải minh chứng…</p> : <p className="text-ink-2">Chưa có minh chứng hiển thị.</p>
       ) : sources?.length ? (
         <div>
           <p className="text-[13px] font-medium text-ink-3">Thấy ở {sources.length > 1 ? `${sources.length} nơi` : "đâu"}</p>
@@ -208,7 +250,7 @@ function SkillEvidence({ skill, graph, evidence, handle, onDecide, deciding, onL
               const line = e.excerpt ? (passage(e.excerpt, names, [project?.label, project?.role]) ?? namedIn(names, project?.label, project?.role)) : null;
               const Icon = project ? (project.source === "github" ? FolderGit2 : FileCode2) : FileText;
               return (
-                <li key={e.id} className="flex gap-2.5">
+                <li key={e.id} aria-busy={deciding?.has(e.id) || undefined} className="flex gap-2.5">
                   <span aria-hidden className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg bg-surface-2 text-ink-2"><Icon className="size-4" /></span>
                   <div className="min-w-0 flex-1">
                     {project && onSelect ? (
@@ -224,12 +266,13 @@ function SkillEvidence({ skill, graph, evidence, handle, onDecide, deciding, onL
                         <p className="mt-1 whitespace-pre-wrap leading-relaxed text-ink-2">{e.excerpt}</p>
                       </details>
                     )}
-                    {e.status === "suggested" && (onDecide ? (
-                      <div className="mt-2 flex items-center gap-1.5">
-                        <Button size="sm" variant="secondary" disabled={deciding?.has(e.id)} onClick={() => onDecide(e.id, "confirmed")}><Check className="size-3.5" /> Đúng</Button>
-                        <Button size="sm" variant="ghost" disabled={deciding?.has(e.id)} onClick={() => onDecide(e.id, "rejected")}>Không phải</Button>
-                      </div>
-                    ) : <p className="text-[13px] text-ink-3">Chờ xác nhận</p>)}
+                    {onDecide && (e.status === "confirmed" || e.status === "hidden") && (
+                      <Button size="sm" variant="ghost" optimistic className="mt-2 max-w-full whitespace-normal text-left"
+                        aria-disabled={deciding?.has(e.id) || undefined}
+                        onClick={() => onDecide(e.id, e.status === "hidden" ? "confirmed" : "hidden")}>
+                        {e.status === "hidden" ? "Hiện trên hồ sơ công khai" : "Ẩn khỏi hồ sơ công khai"}
+                      </Button>
+                    )}
                   </div>
                 </li>
               );

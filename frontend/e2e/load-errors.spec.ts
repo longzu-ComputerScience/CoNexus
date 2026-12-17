@@ -39,6 +39,20 @@ async function refresh(page: Page, state: { calls: number }) {
   }).toPass({ timeout: 10_000 });
 }
 
+test("the personal map shows and retries a failed evidence read", async ({ page }) => {
+  await apiLogin(page.request, "minhanh@example.com");
+  const skills = await flaky(page, "**/api/me/skills");
+  await page.goto("/me/skills");
+  const map = page.getByRole("region", { name: "Bản đồ kỹ năng" });
+  await map.getByRole("button", { name: "Danh sách" }).click();
+  await map.getByRole("button", { name: /^FastAPI/ }).click();
+  await expect(map.getByText("Không tải được dữ liệu")).toBeVisible();
+  skills.on = false;
+  await map.getByRole("button", { name: "Thử lại" }).click();
+  await expect(map.getByText("Không tải được dữ liệu")).toBeHidden();
+  await expect(map.getByText(/Phân loại rác/).first()).toBeVisible();
+});
+
 test("a team that does not exist says so; a server failure offers a retry instead", async ({ page }) => {
   await apiLogin(page.request, "giabao@example.com");
   await page.goto("/teams/00000000-0000-4000-8000-000000000000");
