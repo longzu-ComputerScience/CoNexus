@@ -48,14 +48,14 @@ test("each row of My Teams opens one place: the team, or the competition's recru
     const more = page.getByRole("button", { name: /^Xem thêm \d+ cuộc thi$/ });
     if (await more.isVisible()) await more.click();
     const seeking = page.getByRole("region", { name: "Cuộc thi bạn đang tìm đội" }).getByRole("button").filter({ hasText: other.title });
-    const sheet = page.getByRole("dialog", { name: "Đội đang tuyển" });
+    // The teams show beside the list, which stays in view with the chosen competition marked.
+    const beside = page.getByRole("region", { name: `Đội đang tuyển cho ${other.title}` });
     await seeking.click({ position: { x: 20, y: 50 } });
-    await expect(sheet).toContainText(other.title);
+    await expect(seeking).toHaveAttribute("aria-pressed", "true");
+    await expect(beside).toContainText(other.title);
     await expect(page).toHaveURL(/\/me\/teams$/);
-    await page.keyboard.press("Escape");
-    await expect(seeking).toBeFocused();
-    await seeking.press("Enter");
-    await sheet.getByRole("link", { name: "Xem cuộc thi" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await beside.getByRole("link", { name: "Xem cuộc thi" }).click();
     await expect(page).toHaveURL(new RegExp(`/competitions/${other.slug}#teammates$`));
     await expect(page.getByRole("tab", { name: /Đội đang tuyển/ })).toHaveAttribute("aria-selected", "true");
     // A #teammates link on the same page also brings that tab back.
@@ -330,23 +330,35 @@ test("recruiting loads on demand and handles private, solo, closed, failed and e
     return route.fulfill({ json: { teams: [] } });
   });
   await page.goto("/me/teams");
+  // Wide screen: the first competition's teams are read and shown beside the list; choosing another swaps them.
   const region = page.getByRole("region", { name: "Cuộc thi bạn đang tìm đội" });
-  await expect(region).toBeVisible();
+  const beside = region.getByRole("region", { name: /^Đội đang tuyển cho/ });
+  await expect(beside).toContainText("đang ẩn");
   await expect(region).not.toContainText("có thể thấy");
-  const panel = page.getByRole("dialog");
+  await expect(beside.locator(".skeleton").first()).toBeVisible();
+  release();
+  await beside.getByRole("button", { name: "Thử lại" }).click();
+  await expect(beside).toContainText("Chưa có đội nào đang tuyển");
   for (const [title, text] of [["Cá nhân", "dành cho cá nhân"], ["Hết hạn", "đã hết hạn"]]) {
     const button = region.getByRole("button").filter({ hasText: title });
     await button.click();
-    await expect(panel).toContainText(text);
-    await page.keyboard.press("Escape");
+    await expect(beside).toContainText(text);
     await expect(button).toBeFocused();
   }
-  expect(reads).toEqual([]);
-  await region.getByRole("button", { name: /Đăng ký nhóm/ }).click();
-  await expect(panel).toContainText("đang ẩn");
-  await expect(panel.locator(".skeleton")).toBeVisible();
-  release();
-  await panel.getByRole("button", { name: "Thử lại" }).click();
-  await expect(panel).toContainText("Chưa có đội nào đang tuyển");
+  // Nothing is read for a competition that is over or entered alone.
   expect(reads).toEqual(["/api/competitions/test-0/teams", "/api/competitions/test-0/teams"]);
+
+  // Narrow screen: nothing is read until a competition is opened, in a dialog that gives focus back.
+  reads.length = 1; // past the failing first answer
+  await page.setViewportSize({ width: 800, height: 800 });
+  await page.reload();
+  await expect(region).toBeVisible();
+  await expect(beside).toHaveCount(0);
+  expect(reads).toHaveLength(1);
+  const open = region.getByRole("button", { name: /Đăng ký nhóm/ });
+  await open.click();
+  const panel = page.getByRole("dialog", { name: "Đội đang tuyển" });
+  await expect(panel).toContainText("Chưa có đội nào đang tuyển");
+  await page.keyboard.press("Escape");
+  await expect(open).toBeFocused();
 });

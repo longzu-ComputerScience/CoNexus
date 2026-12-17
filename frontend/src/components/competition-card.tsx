@@ -8,7 +8,7 @@ import { teammatesHref } from "@/lib/registration";
 import type { CompetitionCard as Card, CompetitionStatus } from "@/lib/types";
 import { posterMorphName } from "@/lib/motion";
 import { Mark } from "./brand";
-import { PosterBand } from "./cover-image";
+import { PosterBand, PosterThumb } from "./cover-image";
 import { IntentLink } from "./intent-link";
 import { LinkPending } from "./link-pending";
 
@@ -40,6 +40,16 @@ export function StatusLabel({ status, className }: { status: CompetitionStatus; 
       <span aria-hidden className={clsx("size-1.5 rounded-full", STATUS_DOT[status])} />
       {STATUS_LABEL[status]}
     </span>
+  );
+}
+
+/** A competition's poster as a small square beside its name: filled, since at this size it is recognised, not read. */
+export function CompetitionThumb({ c, className }: { c: Pick<Card, "image">; className?: string }) {
+  if (c.image) return <div aria-hidden className={clsx("shrink-0", className)}><PosterThumb image={c.image} className="size-full [&_img]:object-cover" /></div>;
+  return (
+    <div aria-hidden className={clsx("grid shrink-0 place-items-center rounded-md bg-gradient-to-br from-brand-soft to-surface-2", className)}>
+      <Mark title="" className="size-1/2 opacity-60" />
+    </div>
   );
 }
 

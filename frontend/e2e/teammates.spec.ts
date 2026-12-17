@@ -446,12 +446,11 @@ test("links to a competition's teammates follow what its page shows", async ({ p
     // The account is in more lists than the section shows at first, so open them all.
     await page.goto("/me/teams");
     const seeking = await allSeeking(page);
-    const sheet = page.getByRole("dialog");
+    const sheet = page.getByRole("region", { name: /^Đội đang tuyển cho/ });
     const go = sheet.getByRole("link", { name: "Xem cuộc thi" });
     await seeking.getByRole("button", { name: /Cuộc thi kiểm thử dành cho cá nhân/ }).click();
     await expect(sheet).toContainText("dành cho cá nhân.");
     await expect(go).toHaveAttribute("href", `/competitions/${SOLO}`);
-    await page.keyboard.press("Escape");
     await seeking.getByRole("button", { name: /nguồn ghi khác nhau/ }).click();
     await expect(sheet).toContainText("Các nguồn ghi khác nhau về quy mô đội");
     await expect(go).toHaveAttribute("href", `/competitions/${CONFLICT}#teammates`);
