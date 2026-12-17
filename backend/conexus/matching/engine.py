@@ -24,6 +24,8 @@ from __future__ import annotations
 
 import itertools
 import math
+import sys
+import threading
 import time
 import uuid
 from dataclasses import dataclass, field
@@ -297,6 +299,17 @@ def solve_exhaustive(prob: Problem, max_states: int = 2_000_000) -> Solution:
 
 
 SCALE = 10_000
+
+
+def warm() -> None:
+    """Load the solver ahead of its first use: importing it takes seconds, and opening the composer comes before asking
+    it for a plan. Runs in the background and does nothing once the solver is loaded or being loaded."""
+    if "ortools.sat.python.cp_model" not in sys.modules:
+        threading.Thread(target=_load_solver, name="solver-warm-up", daemon=True).start()
+
+
+def _load_solver() -> None:
+    from ortools.sat.python import cp_model  # noqa: F401
 
 
 def solve_cpsat(

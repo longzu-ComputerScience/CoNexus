@@ -800,6 +800,7 @@ def team_role_coverage(team_id: str, user: User = Depends(current_user), db: Ses
 def composer_state(team_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
     team = get_team(db, team_id)
     svc.require_member(db, team, user)
+    engine.warm()
     prob, pool, roles = team_problem(db, team)
     names = skill_names(db, set(prob.required))
     base = engine.evaluate(prob, [])
