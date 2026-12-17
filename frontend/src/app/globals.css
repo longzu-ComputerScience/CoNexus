@@ -545,6 +545,10 @@
   .graph-in {
     animation: graph-in 320ms var(--motion-ease-out) calc(var(--order, 0) * 14ms) both;
   }
+  /* Ties wait for the nodes they join, so no line ever runs into an empty spot. */
+  .react-flow__edges {
+    animation: fade-only 320ms var(--motion-ease-out) 260ms both;
+  }
   .graph-tie:not(.is-claims).is-lit {
     stroke-dasharray: 1;
     animation: graph-draw 420ms var(--motion-ease-move) both;
