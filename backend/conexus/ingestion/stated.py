@@ -14,9 +14,9 @@ from conexus.text import fold, squash_ws
 
 PRIZE_METHOD = "rules-prize-v2"
 REGISTRATION_METHOD = "rules-registration-v2"
-ROUNDS_METHOD = "rules-rounds-v2"
+ROUNDS_METHOD = "rules-rounds-v3"
 ORGANIZER_METHOD = "rules-organizer-v2"
-CATEGORIES_METHOD = "rules-categories-v2"
+CATEGORIES_METHOD = "rules-categories-v3"
 
 # ------------------------------------------------------------------------------------------------- prizes
 _CURRENCY = r"(?:eur|euro|usd|rmb|cny|hkd|gbp|jpy|aud|sgd|krw|nhân dân tệ|yên|won|vnđ|vnd|đồng|triệu|tỷ)"
@@ -121,6 +121,8 @@ _ROUND_NAME = (
 _ROUND_HEAD = re.compile(
     rf"^\s*(?:[-–•+*▪]|\d{{1,2}}[.)]|[a-z][.)])?\s*({_ROUND_NAME}\b[^\n:–-]{{0,50}}?)\s*(?:[:–-]\s*(.*))?$", re.I
 )
+# "Vòng 1 (28/08 - 29/09): Prima": the dates in brackets belong to the round, not to its name.
+_ROUND_DATED = re.compile(rf"^(\s*(?:[-–•+*▪]|\d{{1,2}}[.)])?\s*{_ROUND_NAME})\s*\(([^()\n]{{4,40}})\)", re.I)
 _WHEN = re.compile(r"^(?:thoi gian|ngay thi|ngay dien ra|time|date|dates|lich)\b")
 _HOW = re.compile(r"^(?:hinh thuc|format)\b")
 _WHERE = re.compile(r"^(?:dia diem|venue|location)\b")
@@ -141,6 +143,11 @@ def rounds(text: str, dates_in) -> list[dict]:
     them still tell an entrant what is ahead; they are returned undated, in the page's order.
     """
     lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    bracketed = {}
+    for i, ln in enumerate(lines):
+        if (b := _ROUND_DATED.match(ln)) and (days := dates_in(b[2])):
+            bracketed[i] = days
+            lines[i] = b[1] + ln[b.end() :]
     heads = [(i, m) for i, ln in enumerate(lines) if len(ln) <= 400 and (m := _ROUND_HEAD.match(ln))]
     found: dict[str, dict] = {}
     for n, (i, m) in enumerate(heads):
@@ -148,8 +155,8 @@ def rounds(text: str, dates_in) -> list[dict]:
         tail = squash_ws(m.group(2) or "")
         row = {
             "name": squash_ws(m.group(1)),
-            "starts_on": None,
-            "ends_on": None,
+            "starts_on": min(bracketed[i]) if i in bracketed else None,
+            "ends_on": max(bracketed[i]) if i in bracketed else None,
             "mode": _mode(m.group(0)),
             "instructions": None,
             "location": None,

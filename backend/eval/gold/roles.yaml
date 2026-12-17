@@ -1,0 +1,62 @@
+# Roles a team (or one entrant) would really need, judged from each competition's own page (title, overview,
+# deliverables, rounds), before looking at a changed rule's output. Labelled by one person, 2026-12-17.
+#   must  a plan without this role misses the work itself        ok  also reasonable       no roles: a quiz, a game, a show
+# Competitions whose page does not say what entrants do are left out.
+- {slug: 14th-phodar-biennial, must: [photographer]}
+- {slug: all-around-the-world-2026, must: []}
+- {slug: asia-pacific-youth-aigc, must: [content_creator], ok: [video_maker, graphic_designer, writer, ml_engineer, pitcher]}
+- {slug: cewe-photo, must: [photographer]}
+- {slug: chinh-thuc-mo-don-dang-ky-tham-gia-chung-ket-mien-bac-vsic, must: [strategist], ok: [product_manager, project_lead, finance_lead, pitcher, content_creator]}
+- {slug: co-hoi-nhan-2-000-000-vnd-tai-cuoc-thi-viet, must: [writer]}
+- {slug: co-hoi-nhan-2-000-000-vnd-tu-cuoc-thi-noi, must: [pitcher]}
+- {slug: co-hoi-nhan-2-000-000-vnd-tu-cuoc-thi-tim-hieu, must: []}
+- {slug: co-hoi-nhan-350-usd, must: [photographer]}
+- {slug: co-hoi-nhan-giay-chung-nhan-va-tham-gia-thi-toeic, must: []}
+- {slug: cung-lap-doi-thu-thach-chuyen-mon, must: [finance_lead], ok: [data_analyst, strategist, pitcher]}
+- {slug: cuoc-thi-ai-agents-in-action, must: [ml_engineer, backend_engineer], ok: [frontend_engineer, product_designer, pitcher, data_analyst, product_manager]}
+- {slug: cuoc-thi-am-thuc, must: []}
+- {slug: cuoc-thi-anh-22nd, must: [photographer]}
+- {slug: cuoc-thi-doi-moi-sang-tao-cong-nghe, must: [hardware_engineer, ml_engineer], ok: [engineer_mech, backend_engineer, product_manager, product_designer, project_lead, pitcher, strategist]}
+- {slug: cuoc-thi-du-an-khoi-nghiep, must: [product_manager, finance_lead], ok: [strategist, pitcher, marketer, project_lead, content_creator]}
+- {slug: cuoc-thi-du-an-tinh-nguyen, must: [project_lead], ok: [strategist, content_creator, pitcher]}
+- {slug: cuoc-thi-geoid, must: []}
+- {slug: cuoc-thi-giai-ma-lich-su, must: []}
+- {slug: cuoc-thi-global-essay, must: [writer], ok: [researcher]}
+- {slug: cuoc-thi-hoc-thuat-hanh-trinh, must: [marketer], ok: [content_creator, graphic_designer, strategist, pitcher, data_analyst]}
+- {slug: cuoc-thi-hung-bien-tieng-trung, must: [pitcher]}
+- {slug: cuoc-thi-khoi-nghiep-nganh-tra, must: [product_manager], ok: [strategist, finance_lead, marketer, pitcher, content_creator]}
+- {slug: cuoc-thi-khoi-nghiep-sinh-vien-van-hien, must: [product_manager, finance_lead], ok: [strategist, pitcher, business_analyst, marketer, project_lead]}
+- {slug: cuoc-thi-minh-hoa-huion, must: [graphic_designer]}
+- {slug: cuoc-thi-new-media-writing, must: [writer]}
+- {slug: cuoc-thi-phim-ngan-quoc-te, must: [video_maker], ok: [writer]}
+- {slug: cuoc-thi-phim-ngan-sang-tao-bang-ai, must: [video_maker], ok: [writer]}
+- {slug: cuoc-thi-sang-tac-video, must: [video_maker], ok: [writer, graphic_designer, content_creator]}
+- {slug: cuoc-thi-sang-tao-video-bang-tri-tue, must: [video_maker], ok: [writer]}
+- {slug: cuoc-thi-tai-nang-sinh-vien, must: []}
+- {slug: cuoc-thi-the-12th, must: [graphic_designer]}
+- {slug: cuoc-thi-thiet-ke-nhan-vat-3d, must: [graphic_designer], ok: [pitcher, video_maker, game_developer]}
+- {slug: cuoc-thi-thiet-ke-tranh, must: [graphic_designer]}
+- {slug: cuoc-thi-thiet-ke-vi-mach, must: [hardware_engineer], ok: [engineer_mech, pitcher]}
+- {slug: cuoc-thi-thi-nhan, must: [writer]}
+- {slug: cuoc-thi-tim-hieu-van-hoa, must: []}
+- {slug: cuoc-thi-tim-hieu-ve-vu-khi, must: []}
+- {slug: cuoc-thi-tim-kiem-tai-nang, must: []}
+- {slug: cuoc-thi-tim-kiem-y-tuong-khoi-nghiep, must: [product_manager], ok: [strategist, finance_lead, project_lead, pitcher, marketer, graphic_designer]}
+- {slug: cuoc-thi-truc-tuyen-tim-hieu-80, must: []}
+- {slug: cuoc-thi-truc-tuyen-tim-hieu-phap-luat, must: []}
+- {slug: cuoc-thi-video-chon-nghe, must: [video_maker], ok: [writer]}
+- {slug: dau-truong-esports, must: []}
+- {slug: ecomaker, must: [engineer_mech], ok: [hardware_engineer, project_lead, pitcher, product_designer]}
+- {slug: hsbc, must: [strategist, finance_lead], ok: [business_analyst, marketer, pitcher]}
+- {slug: ideas4wood, must: [graphic_designer], ok: [product_designer]}
+- {slug: kis-content, must: [content_creator], ok: [video_maker, writer, finance_lead, marketer]}
+- {slug: registration-for-the-asian-hackathon, must: [backend_engineer], ok: [frontend_engineer, product_designer, pitcher, ml_engineer, product_manager]}
+- {slug: sang-tao-video-ban-do, must: [video_maker], ok: [writer]}
+- {slug: seapp-2026, must: [frontend_engineer, backend_engineer, product_designer], ok: [pitcher, game_developer, mobile_engineer]}
+- {slug: startup-challenge-2027, must: [product_manager], ok: [strategist, finance_lead, business_analyst, pitcher, marketer]}
+- {slug: tai-nang-han-ngu, must: []}
+- {slug: tam-nhin-thuong-hieu, must: [marketer], ok: [strategist, content_creator, graphic_designer, pitcher]}
+- {slug: the-conqueror, must: []}
+- {slug: truong-dh-tay-do, must: [hardware_engineer], ok: [engineer_mech, backend_engineer]}
+- {slug: vietnamese-student-hackaithon, must: [ml_engineer, backend_engineer], ok: [frontend_engineer, product_designer, pitcher, data_analyst]}
+- {slug: women-biosphere, must: [photographer], ok: [video_maker]}

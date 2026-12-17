@@ -26,6 +26,7 @@ import conexus.tasks  # noqa: F401  (registers remaining job handlers)
 from conexus import jobs
 from conexus.config import get_settings
 from conexus.db import session_factory, utcnow
+from conexus.ingestion.reread import rules_version
 from conexus.models import Source, WorkerHeartbeat
 
 log = logging.getLogger("conexus.worker")
@@ -88,7 +89,8 @@ def schedule(db) -> int:
     n += jobs.enqueue_periodic(db, "reminders.deadlines", hour)
     n += jobs.enqueue_periodic(db, "housekeeping", hour)
     # Daily and model-free: values an older version of a field's rule produced are read again with the current rule.
-    n += jobs.enqueue_periodic(db, "catalog.reread", now.strftime("%Y%m%d"))
+    # New rules do not wait for tomorrow: their version is part of the key.
+    n += jobs.enqueue_periodic(db, "catalog.reread", f"{now:%Y%m%d}:{rules_version()}")
     if get_settings().semantic_reading == "on":
         # Daily, after the morning source syncs; bounded by its own limit and the reader's daily call budget.
         n += jobs.enqueue_periodic(db, "catalog.enrich", now.strftime("%Y%m%d"), {"limit": 10})

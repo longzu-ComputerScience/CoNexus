@@ -42,7 +42,10 @@ CATEGORY_ROLES = {
 }
 # Categories that say little about the work: what an entry must contain may then name the craft.
 BROAD = {"communication", "design", "other"}
-PRESENTING = ("thuyet trinh", "pitching", "pitch", "demo day", "trinh bay truoc", "bao ve truoc", "presentation")
+PRESENTING = (
+    "thuyet trinh", "pitching", "pitch", "demo day", "trinh bay truoc", "bao ve truoc", "presentation",
+    "trinh bay san pham", "trinh bay du an", "trinh bay y tuong", "trinh bay voi ban giam khao",
+)  # fmt: skip
 
 
 def words(text: str) -> str:
@@ -96,7 +99,10 @@ def crafts(c: Competition) -> list[Craft]:
         for u in k.unless:
             t, o, n, d, e = (x.replace(phrase(u), " ") for x in (t, o, n, d, e))
         in_title = any(has(t, w) for w in k.words)
-        named = in_title or any(has(n, w) or _as_contest(w).search(o) for w in k.words)
+        # A phrase that already says "cuộc thi ..." names the contest wherever the overview uses it.
+        named = in_title or any(
+            has(n, w) or _as_contest(w).search(o) or (w.startswith("cuoc thi ") and has(o, w)) for w in k.words
+        )
         if not k.whole:
             # Software is the work itself wherever the rules ask for it.
             named = (named or any(has(e, w) or has(d, w) for w in k.words)) and bool(k.only & set(c.categories or []))

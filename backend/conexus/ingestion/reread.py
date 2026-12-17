@@ -38,7 +38,8 @@ from conexus.models import AuditEvent, Competition, FieldValue, SourceDocument
 CURRENT_METHODS = READ_WITH
 # Fields derived from another: re-read together, or the two would disagree.
 DERIVED = {"categories": {"disciplines"}}
-PER_RUN = 40  # documents queued per daily run; the rest follow on later days
+PER_RUN = 40  # documents queued at a time; the next batch follows on its own until every page has been read
+NEXT_BATCH = timedelta(minutes=10)  # room for source syncs and submissions between two batches
 LIVE_STATES = ("published", "disputed", "review")
 RECENT = timedelta(days=60)  # editions that ended this long ago are history, not worth a re-read
 
@@ -68,10 +69,20 @@ def _recent(comp: Competition, today) -> bool:
     return end is None or end >= today - RECENT
 
 
-def plan(db: Session) -> dict:
+def rules_version() -> str:
+    """Changes whenever a rule does. The scheduler keys its run on it, so a worker started with new rules re-reads the
+    catalog at once, also when the older worker had already made that day's run."""
+    marks = ",".join(f"{k}={v}" for k, v in sorted(CURRENT_METHODS.items()))
+    return hashlib.sha256(marks.encode()).hexdigest()[:8]
+
+
+def plan(db: Session, after: str = "") -> dict:
+    """Queue the next batch. `after` is the last document of the batch before: a page that cannot be read (gone,
+    blocked) is passed once per pass, and never holds back the pages behind it."""
     queued = 0
     work = stale(db)
-    for doc_id, fields in sorted(work.items(), key=lambda kv: str(kv[0]))[:PER_RUN]:
+    rest = sorted((kv for kv in work.items() if str(kv[0]) > after), key=lambda kv: str(kv[0]))
+    for doc_id, fields in rest[:PER_RUN]:
         queued += jobs.enqueue(
             db,
             "document.reread",
@@ -79,8 +90,18 @@ def plan(db: Session) -> dict:
             dedupe_key=f"reread:{doc_id}:{','.join(CURRENT_METHODS[f] for f in sorted(fields))}",
             priority=80,
         )
+    left = len(rest) - PER_RUN
+    if left > 0:
+        last = str(rest[PER_RUN - 1][0])
+        jobs.enqueue(
+            db,
+            "catalog.reread",
+            {"after": last},
+            dedupe_key=f"catalog.reread:after:{last}",
+            run_after=utcnow() + NEXT_BATCH,
+        )
     db.commit()
-    return {"documents": len(work), "queued": queued, "per_run": PER_RUN, **refresh_derived(db)}
+    return {"documents": len(work), "queued": queued, "left": max(0, left), **refresh_derived(db)}
 
 
 def refresh_derived(db: Session) -> dict:
@@ -246,6 +267,7 @@ def reread(db: Session, doc_id: uuid.UUID, fields: set[str], f=None) -> dict:
         db.flush()
         jobs.enqueue(db, "notify.changes", {"change_ids": [str(c.id) for c in significant]})
     comp.summary = build_summary(comp)
+    roles.refresh(db, comp)  # the work a page describes may have been read differently
     changed = {n: {"from": before[n], "to": _value(comp, n)} for n in read if before[n] != _value(comp, n)}
     if rounds_changed:
         changed["rounds"] = {"to": [r["name"] for r in ex.rounds[:8]]}
@@ -282,4 +304,4 @@ def _job_reread(db: Session, payload: dict) -> dict:
 
 @jobs.handler("catalog.reread")
 def _job_plan(db: Session, payload: dict) -> dict:
-    return plan(db)
+    return plan(db, payload.get("after") or "")

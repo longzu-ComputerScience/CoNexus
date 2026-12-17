@@ -503,8 +503,8 @@ crafts:
   - key: writing
     vi: bài viết
     whole: true
-    words: [cuoc thi viet, thi viet, viet truyen, viet van, sang tac van hoc, thi nhan, writing, essay contest]
-    unless: [cuoc thi viet nam]
+    words: [cuoc thi viet, thi viet, viet truyen, viet van, sang tac van hoc, thi nhan, writing, essay]
+    unless: [cuoc thi viet nam, photo essay]
     roles: [writer]
   - key: visual_art
     vi: tác phẩm mỹ thuật
@@ -521,13 +521,39 @@ crafts:
   - key: knowledge
     vi: bài kiểm tra kiến thức
     whole: true
-    words: [trac nghiem, cuoc thi tim hieu, thi tim hieu, quiz]
+    words: [trac nghiem, cuoc thi tim hieu, thi tim hieu, quiz, olympic tieng, olympic mac lenin, english olympiad, hoi thi tieng]
     roles: []
   - key: esports
     vi: trận đấu thể thao điện tử
     whole: true
     words: [esports, e sports, the thao dien tu]
     roles: []
+  - key: performance
+    vi: tiết mục biểu diễn
+    whole: true
+    words: [tai nang am nhac, tai nang han ngu, giong hat, am nhac, nhay hien dai, nhom nhay, bieu dien]
+    roles: []
+  - key: volunteering
+    vi: dự án cộng đồng
+    whole: true
+    words: [du an tinh nguyen, du an cong dong]
+    roles: [project_lead, content_creator]
+  - key: ai_content
+    vi: nội dung làm bằng AI
+    whole: true
+    words: [aigc]
+    roles: [content_creator, video_maker, graphic_designer]
+  - key: chip
+    vi: thiết kế vi mạch
+    instead_of: [design, engineering, programming]
+    words: [vi mach, ban dan, integrated circuit, ic design, chip design]
+    roles: [hardware_engineer]
+  - key: ai_product
+    vi: sản phẩm AI
+    instead_of: [ai_data]
+    words: [ai agent, ai agents, tac nhan ai, ung dung ai, san pham ai, giai phap ai, chatbot, hackathon, hackaithon, ung dung tri tue nhan tao]
+    unless: [ung dung tri tue nhan tao de sang tac, video]
+    roles: [ml_engineer, backend_engineer, product_designer]
   - key: algorithms
     vi: bài toán thuật toán
     instead_of: [programming]
@@ -536,7 +562,7 @@ crafts:
   - key: software
     vi: sản phẩm phần mềm
     instead_of: [programming]
-    words: [san pham ung dung, ung dung di dong, mobile app, web app, desktop app, website, phan mem, software, mobile game, web game]
+    words: [san pham ung dung, san pham cong nghe, san pham so, phat trien ung dung, lap trinh ung dung, lap trinh web, ung dung di dong, mobile app, web app, desktop app, website, phan mem, software, mobile game, web game]
     roles: [frontend_engineer, backend_engineer, product_designer]
 
 # Topics a competition lists (eval/gold/topics.json) -> the expertise a team on that topic needs; read by

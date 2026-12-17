@@ -99,7 +99,7 @@ def sync_source(db: Session, source: Source, f: Fetcher | None = None) -> dict:
         return {"skipped": "no listing"}
     if getattr(f, "replay_dir", None) is not None:
         return {"skipped": "replay"}
-    run = SourceSyncRun(source_id=source.id, started_at=utcnow(), live=True)
+    run = SourceSyncRun(id=uuid.uuid4(), source_id=source.id, started_at=utcnow(), live=True)
     listing = _Listing(f or fetcher(), run)
     try:
         with policy.registry(db):
@@ -146,7 +146,7 @@ def sync_source(db: Session, source: Source, f: Fetcher | None = None) -> dict:
         if jobs.enqueue(
             db,
             "document.process",
-            {"document_id": str(doc.id), "origin": "source.sync"},
+            {"document_id": str(doc.id), "origin": "source.sync", "run_id": str(run.id)},
             dedupe_key=f"doc:{doc.id}",
             priority=50,
         ):

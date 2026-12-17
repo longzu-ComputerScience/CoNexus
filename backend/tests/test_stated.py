@@ -101,10 +101,28 @@ def test_a_range_in_the_round_name_is_one_round_in_one_year():
         ("Thí sinh dự thi theo hình thức cá nhân hoặc nhóm, tối đa 30 thành viên.", {"min": 1, "max": 30}),
         ("- Hình thức tham dự: Cá nhân hoặc nhóm", {"min": 1, "max": None}),
         ("- Hình thức tham dự: Cá nhân", {"min": 1, "max": 1}),
+        ("- Có thể đăng ký cá nhân hoặc theo nhóm.", {"min": 1, "max": None}),
+        ("A maximum of 3 submissions is allowed per artist or group.", {"min": 1, "max": None}),
+        ("- Đối tượng dự thi: Cá nhân.", {"min": 1, "max": 1}),
+        ("Each author can participate with only one collection.", {"min": 1, "max": None}),
     ],
 )
 def test_individual_or_group_is_never_read_as_individual_only(text, size):
     assert _read(f"Cuộc thi A\n{text}").fields["team_size"].value == size
+
+
+def test_dates_in_brackets_after_a_round_name_are_its_dates():
+    rows = _read("Cuộc thi A\nVòng 1 (28/08 - 29/09/2026): Prima\nVòng 2 (10/10/2026): Finale\n").rounds
+    assert [(r["name"], r["ends_on"]) for r in rows] == [
+        ("Vòng 1: Prima", date(2026, 9, 29)),
+        ("Vòng 2: Finale", date(2026, 10, 10)),
+    ]
+
+
+def test_building_a_plan_does_not_make_an_engineering_contest():
+    text = "Cuộc thi ý tưởng\n" + "Xây dựng kế hoạch, xây dựng đội nhóm, thư điện tử, nguồn năng lượng tích cực.\n" * 3
+    read = _read(text).fields.get("categories")
+    assert read is None or "engineering" not in read.value
 
 
 def test_institution_names_and_fine_print_do_not_set_the_kind_of_competition():

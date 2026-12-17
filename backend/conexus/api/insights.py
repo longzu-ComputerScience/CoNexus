@@ -13,7 +13,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import BaseModel, Field
-from sqlalchemy import func, or_, select
+from sqlalchemy import String, cast, func, or_, select
 from sqlalchemy.orm import Session
 
 from conexus import analytics, jobs
@@ -137,7 +137,19 @@ def queue_health(db: Session) -> dict:
             .limit(10)
         )
     ]
+    running = db.execute(
+        select(Job.kind, Job.started_at, SourceDocument.title, Source.name)
+        .outerjoin(SourceDocument, cast(SourceDocument.id, String) == Job.payload["document_id"].astext)
+        .outerjoin(Source, cast(Source.id, String) == Job.payload["source_id"].astext)
+        .where(Job.status == "running")
+        .order_by(Job.started_at)
+        .limit(3)
+    ).all()
+    waiting = dict(db.execute(select(Job.kind, func.count()).where(Job.status == "queued").group_by(Job.kind)).all())
     return {
+        "now": [{"kind": k, "since": since_, "about": title or name} for k, since_, title, name in running],
+        "waiting": waiting,
+        "retrying": db.scalar(select(func.count()).where(Job.status == "queued", Job.attempts > 0)),
         "due": db.scalar(select(func.count()).where(due)),
         "oldest_due_minutes": round((now - oldest_due).total_seconds() / 60) if oldest_due else None,
         "running": db.scalar(select(func.count()).where(Job.status == "running")),
@@ -191,6 +203,7 @@ def source_health(db: Session) -> list[dict]:
                 "last_discovery": discovery,
                 "published_30d": published.get(src.id, 0),
                 "interval_hours": src.effective_interval_hours,
+                "next_run": (src.last_run_at or now) + timedelta(hours=src.effective_interval_hours),
                 "overdue": now - (last or src.created_at) > timedelta(hours=2 * src.update_interval_hours),
                 "blocked": src.status == "blocked",
                 "failures": src.consecutive_failures,
@@ -406,6 +419,14 @@ def pulse(_: User = Depends(moderator), db: Session = Depends(get_db)):
         "sources": [{**s, "syncs": syncs.get(s["key"], [])} for s in source_health(db)],
         "completeness": completeness.summary(db),
     }
+
+
+@router.get("/activity")
+def activity_feed(_: User = Depends(moderator), db: Session = Depends(get_db)):
+    """What the worker and the staff did lately, each source round with what came of the pages it found."""
+    from conexus.ingestion import activity
+
+    return {"events": activity.recent(db, utcnow())}
 
 
 # ------------------------------------------------------------------------------------------------- analytics

@@ -21,7 +21,7 @@ from conexus.text import CueSet, fold, is_accented, keep_norm, nfc, squash_ws, s
 METHOD = "rules-v1"
 ACTUAL_FINAL_METHOD = "official-final-actual-v1"
 # v2 keeps "cá nhân hoặc nhóm 3–5" as a team range plus individual entry (v1 widened it to 1–5, admitting pairs).
-TEAM_SIZE_METHOD = "rules-team-size-v3"
+TEAM_SIZE_METHOD = "rules-team-size-v4"
 READ_WITH = {
     "team_size": TEAM_SIZE_METHOD,
     "topics": TOPICS_METHOD,
@@ -578,14 +578,20 @@ def extract_dates(doc: ParsedDocument, ex: Extraction, reference: date) -> None:
         } - {None}
         if len(resources) == 1:
             milestone["resource_url"] = resources.pop()
-    if not ex.rounds:
 
-        def days_in(line: str) -> list[date]:
-            found = find_dates(line)
-            infer_years(found, anchor)
-            return [d for x in found if (d := x.as_date())]
+    def days_in(line: str) -> list[date]:
+        found = find_dates(line)
+        infer_years(found, anchor)
+        return [d for x in found if (d := x.as_date())]
 
-        ex.rounds = stated.rounds(text, days_in)[:8]
+    listed = stated.rounds(text, days_in)[:8]
+    # A page that lists every round with its dates says more than the one round a sentence rule caught.
+    if not ex.rounds or (
+        len(listed) > len(ex.rounds)
+        and all(r["ends_on"] for r in listed)
+        and not any(r.get("resource_url") for r in ex.rounds)
+    ):
+        ex.rounds = listed
         for row in ex.rounds:
             if row["ends_on"]:
                 events += [(row["starts_on"], row["evidence"], 0.6), (row["ends_on"], row["evidence"], 0.6)]
@@ -631,6 +637,20 @@ def fold_punct(text: str) -> str:
 
 def _num(tok: str) -> int:
     return int(tok) if tok.isdigit() else _VI_NUM[tok]
+
+
+# Who may enter, when no size is stated: "đăng ký cá nhân hoặc theo nhóm", "2 posters per artist or group".
+_EITHER_ENTRY = re.compile(
+    r"\b(?:dang ky|du thi|tham gia|tham du|tu cach|huong den(?: cac)?|danh cho(?: cac)?)\b[^.;:]{0,25}\bca nhan"
+    r" (?:hoac|hay|va) (?:theo |cac )?(?:nhom|doi)\b"
+    r"|\b(?:per|each|by) (?:artist|individual|author|participant|entrant) or (?:group|team)\b"
+)
+# One person, one entry: "Đối tượng dự thi: Cá nhân.", "Each author can participate with only one collection".
+_ONE_PERSON_ENTRY = re.compile(
+    r"^\W*doi tuong (?:du thi|tham gia|tham du)\s*:\s*ca nhan\W*$"
+    r"|\bmoi ca nhan (?:chi )?(?:duoc|co the) (?:dang ky|tham gia|du thi|gui|nop)\b"
+    r"|\beach (?:author|participant|photographer|artist) (?:can|may) (?:participate|enter)\b"
+)
 
 
 def extract_team_size(doc: ParsedDocument, ex: Extraction) -> None:
@@ -680,6 +700,17 @@ def extract_team_size(doc: ParsedDocument, ex: Extraction) -> None:
             return
         if re.search(r"^\W*hinh thuc (?:tham du|tham gia|du thi|thi)\s*:\s*ca nhan\W*$", fold_punct(sent)):
             ex.set("team_size", {"min": 1, "max": 1}, sent, 0.7, TEAM_SIZE_METHOD)
+            return
+    for _, sent in sentences(doc.text):
+        f = fold_punct(sent)
+        if _EITHER_ENTRY.search(f) and not re.search(r"\b(khong|not)\b", f):
+            ex.set("team_size", {"min": 1, "max": None}, sent, 0.6, TEAM_SIZE_METHOD)
+            return
+    for _, sent in sentences(doc.text):
+        if m := _ONE_PERSON_ENTRY.search(fold_punct(sent)):
+            # "Each author" enters alone, but the page does not say a joint work is refused.
+            most = None if m[0].startswith("each") else 1
+            ex.set("team_size", {"min": 1, "max": most}, sent, 0.6, TEAM_SIZE_METHOD)
             return
     f = fold(doc.text)
     if re.search(
@@ -1327,11 +1358,19 @@ _CATEGORY_CUES = {
         "cơ khí",
         "=IoT",
         "=STEM",
-        "điện tử",
-        "xây dựng",
+        "kỹ thuật điện tử",
+        "mạch điện tử",
+        "vi mạch",
+        "bán dẫn",
+        "ngành xây dựng",
+        "công trình xây dựng",
+        "kỹ sư xây dựng",
+        "kết cấu",
         "hệ thống nhúng",
         "drone",
-        "năng lượng",
+        "năng lượng tái tạo",
+        "năng lượng sạch",
+        "năng lượng xanh",
         "tự động hóa",
     ],
     "communication": [

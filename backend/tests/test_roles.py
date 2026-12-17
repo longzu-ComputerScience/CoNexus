@@ -24,6 +24,9 @@ def _keys(c) -> list[str]:
     [
         ("Cuộc thi nhiếp ảnh Sắc màu", ["communication"], ["photographer"]),
         ("Cuộc thi viết truyện ngắn", ["communication", "social_impact"], ["writer"]),
+        ("PHODAR Photo Essay Awards", ["communication"], ["photographer"]),
+        ("Cuộc thi thiết kế vi mạch", ["engineering"], ["hardware_engineer"]),
+        ("Cuộc thi tài năng âm nhạc", ["communication"], []),
     ],
 )
 def test_a_contest_of_one_craft_asks_for_that_craft(title, categories, expected):
@@ -45,6 +48,11 @@ def test_software_tracks_name_builders_not_only_contest_programmers():
     )
     assert {"frontend_engineer", "backend_engineer"} <= set(keys)
     assert "competitive_programmer" not in keys
+
+
+def test_an_ai_product_needs_builders_beyond_the_model():
+    keys = _keys(_comp("Cuộc thi AI Agents", categories=["ai_data"], team_min=2, team_max=5))
+    assert {"ml_engineer", "backend_engineer", "product_designer"} <= set(keys)
 
 
 def test_the_number_of_roles_follows_the_contest():
