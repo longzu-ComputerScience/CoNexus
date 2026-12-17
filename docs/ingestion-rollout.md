@@ -203,3 +203,30 @@ WHERE c.slug IN ('ruc-ro-sac-mau-viet-2027', 'all-around-the-world-2026');
 **Quyết định lịch.** Ghi số slot dự kiến, lượt bắt đầu thật, độ trễ trung vị, phút tính phí, job lỗi và thử lại, tuổi job chờ lâu nhất, độ trễ từ nguồn đăng tới web. Nguồn chu kỳ 12 giờ hướng tới P50 ≤12 giờ và P95 ≤24 giờ. Mục tiêu ≥95% lần đến hạn có sync live thành công. Nếu dưới 50% slot trong 72 giờ hoặc trễ trung vị trên 30 phút, đánh giá tác động lên backlog, lỗi, độ trễ phát hiện và chi phí trước khi đổi nền tảng. Không suy uptime từ số ngày đã trôi qua. Không có nguyên mẫu Vercel Schedules, Redis, Celery, trình duyệt crawler hay dịch vụ trả phí mới. Nếu cần thử scheduler khác, phải duyệt riêng, có cơ chế khóa xuyên tiến trình và DB riêng.
 
 **Dừng và khôi phục.** Khi có nhập nhầm kỳ, lỗi quyền nguồn, side effect ngoài dự kiến hoặc job lỗi lặp, ngừng cấp lượt chạy mới, dừng an toàn tiến trình đang chạy và giữ nguyên hàng đợi để kiểm tra. Tắt delivery riêng không chặn worker đang chạy. Không tự phát thông báo tồn, không xóa lịch sử, không chạy reset. Nếu cần quay lui, sao lưu trạng thái mới, đối chiếu số bản mỗi URL và quyết định đang giữ. Chỉ hạ migration khi đã kiểm chứng không mất lịch sử hay trạng thái duyệt. Nếu không đáp ứng, ưu tiên sửa tiến hoặc khôi phục backup đã kiểm chứng theo phê duyệt của chủ dự án.
+
+## Đánh giá nguồn ngày 17/12/2026
+
+Khảo sát 66 trang (trường, khoa, trung tâm đổi mới sáng tạo, nền tảng, báo) bằng bộ tải có kiểm tra robots, sau đó chạy trọn luồng các ứng viên trên một bản sao của catalog.
+
+| Nguồn | Kết quả thử | Quyết định |
+|---|---|---|
+| Trung tâm KH&CN Trẻ TP.HCM | 3/3 tin là cuộc thi thật (Euréka, TDTU Vibe Coding, Thiết kế chế tạo ứng dụng) | Bật |
+| Đoàn Đại học Cần Thơ | 3 cuộc thi trong 10 tin, 1 còn mở | Bật |
+| PTIT IEC | 1 cuộc thi trong 10 tin (P-Innovation 2027) | Bật |
+| PTIT Viễn thông 1 | 1 cuộc thi trong 10 tin (WIC 2026), chờ duyệt | Bật |
+| Hội Sinh viên Việt Nam | 8 tin, phần lớn là buổi tập và sự kiện nội bộ | Giữ tạm dừng |
+| UIT hoạt động | Chỉ đăng tin kết quả. Thông báo mời đã có ở nguồn CTSV | Giữ tạm dừng |
+| ĐH Khoa học Tự nhiên | 50 tin trong 156 ngày, không có thông báo mời | Không đăng ký |
+| Opportunity Desk | 10/12 tin được đăng nhưng link đăng ký trỏ về bản tin, bỏ sót giới hạn quốc gia | Giữ tạm dừng |
+| DrivenData, Starfield Labs (lablab.ai) | Điều khoản cấm đọc tự động | Chỉ nhận theo liên kết |
+| Sinh Viên Việt Nam (Tiền Phong) | Cấm sao chép khi chưa có văn bản | Không đăng ký |
+
+### Facebook
+
+Không thu thập tự động. Các đường hợp lệ, theo thứ tự khả thi:
+
+1. **Người dùng gửi (đã có).** Dán liên kết Facebook ở trang Gửi cuộc thi thì form chuyển sang dán nội dung. Liên kết chỉ được giữ cho người duyệt mở, hệ thống không tải.
+2. **Dùng thông báo gốc ngoài Facebook (đã có một phần).** Link đăng ký trong nội dung dán được đọc như mọi tin khác. Nếu ban tổ chức có trang chính thức, gửi trang đó để hệ thống theo dõi thay đổi. Chưa có bước tự tìm trang gốc.
+3. **Ban tổ chức ủy quyền Page của họ (chưa làm).** Page admin cấp quyền qua Facebook Login, `pages_read_engagement` để đọc bài của chính Page đó và webhook trường `feed`, cần `pages_manage_metadata`. Cần tài khoản nhà phát triển Meta và có thể cần App Review. Nên làm khi có ít nhất vài CLB đồng ý.
+4. **Page Public Content Access (chưa làm).** Đọc được Page không ủy quyền, nhưng bắt buộc App Review và xác minh doanh nghiệp, có thể phải ký thêm hợp đồng. Tài liệu chỉ nêu mục đích "Analyze and/or display posts and engagement on Pages", chưa nói rõ việc lập danh mục, nên phải hỏi Meta trước.
+

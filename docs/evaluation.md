@@ -342,6 +342,38 @@ Limits: synthetic people and competitions, one annotator, a small corpus; this c
 says nothing about real-user benefit. `tests/test_recommendation.py` covers the ordering, place fit, cold start and
 "personalisation off".
 
+### 9.1 Looking back on the real catalogue (2026-12-17)
+
+`eval/recommendation_catalog.py` ranks every published competition (71) as if registration were open, for 12 invented
+people (5 development, 7 test) with hand-made labels. It asks whether the right past calls would have been found; no
+closed competition is ever shown as a recommendation. Three of the people are one student with a full profile, with
+only a major, and with interests and a follow history.
+
+| Method | Test nDCG@5 | Test P@5 | Test R@10 | Candidates found (test) | Dev nDCG@5 | Dev P@5 | Dev R@10 |
+|---|---|---|---|---|---|---|---|
+| Weighted score (2026-12-03) | 0.677 | 0.600 | 0.532 | 0.594 | 0.799 | 0.80 | 0.720 |
+| Before this change | 0.751 | 0.686 | 0.655 | 0.717 | 0.776 | 0.80 | 0.720 |
+| **Current** | **0.785** | **0.771** | **0.732** | **0.873** | **0.858** | 0.80 | **0.742** |
+| Without neighbouring fields | 0.751 | 0.686 | 0.655 | 0.717 | 0.846 | 0.76 | 0.670 |
+| Without main work first | 0.785 | 0.771 | 0.732 | 0.873 | 0.778 | 0.80 | 0.742 |
+
+On the synthetic benchmark above the same change moves test nDCG@5 from 0.915 to 0.934, recall@10 from 0.967 to 1.0,
+and development nDCG@5 from 0.767 to 0.786. No ineligible competition reached a top ten in any variant. Latency stays
+at about 30 to 50 ms p50 per call, with no language model and no new query.
+
+What changed: a field next to the person's own counts a little (0.35 against 0.7), the first role of a competition is
+its main work (others count 0.8), and a large prize or an open team is no longer a reason by itself.
+
+What it costs: the marketing profile drops from 0.969 to 0.679 (its content contest lists finance first), lists carry
+about four more weak entries at the end, and diversity of the first five falls slightly (0.62 to 0.51 on test).
+
+Tried and not kept: halving the topic score when no role fits (test nDCG@5 0.751 to 0.720 together with follows), and
+learning fields from followed competitions (no gain, one profile worse).
+
+Why a technology student still sees few calls: of the nine labelled for the full AI profile, three were open that day.
+The catalogue held 35 open competitions, most of them photography, writing and design. Ranking cannot fix that.
+One annotator, small sets: the comparison shows direction, not benefit for real students.
+
 ## 10. Poster candidates and team chat
 
 **Poster candidates** (`eval/images.py`, `eval/gold/image_candidates.yaml`). The 42 declared images collected by

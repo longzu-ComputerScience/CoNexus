@@ -7,7 +7,15 @@ from sqlalchemy import select
 
 from conexus.db import session_factory
 from conexus.matching.recommend import recommend_competitions
-from conexus.models import Competition, EligibilityRule, Institution, Profile
+from conexus.models import (
+    Competition,
+    CompetitionRequirement,
+    EligibilityRule,
+    Institution,
+    Profile,
+    Skill,
+    UserSkill,
+)
 
 
 def _comp(db, title: str, rules: list[dict], prize: int | None = None) -> uuid.UUID:
@@ -240,3 +248,44 @@ def test_a_glance_says_what_fits_this_student_and_names_no_one_else(make_user, a
     assert late["me"]["reasons"] == ["Thuộc lĩnh vực bạn quan tâm: " + late["me"]["reasons"][0].split(": ")[1]]
     assert anon.get(f"/api/competitions/{slugs[0]}/glance").json()["me"] is None
     assert anon.get("/api/competitions/khong-co/glance").status_code == 404
+
+
+def test_neighbouring_field_is_listed_last_and_a_prize_alone_is_no_reason(make_user):
+    api = make_user("Sinh viên AI")
+    uid = uuid.UUID(api.user["id"])
+    with session_factory()() as db:
+        prof = db.get(Profile, uid)
+        prof.disciplines, prof.goals = ["ai_data"], ["awards"]
+        field = _comp(db, "Trong ngành", [])
+        near = _comp(db, "Ngành gần", [])
+        prize = _comp(db, "Nấu ăn giải lớn", [], prize=900_000_000)
+        db.get(Competition, near).categories = ["research"]
+        db.get(Competition, prize).categories = []
+        db.commit()
+        recs = [r for r in recommend_competitions(db, uid, limit=500) if r["competition"].id in {field, near, prize}]
+        assert [r["competition"].id for r in recs] == [field, near]
+        assert recs[1]["reasons"] == ["Gần chuyên ngành của bạn (nghiên cứu)"]
+        # Asked about directly, the prize may still be mentioned: nothing is left out of an answer.
+        asked = recommend_competitions(db, uid, only=db.get(Competition, prize))
+        assert asked and any("Giải thưởng" in r for r in asked[0]["reasons"])
+
+
+def test_main_work_of_an_entry_outranks_its_supporting_role(make_user):
+    """Someone who writes: the essay contest comes before the film contest that also needs a script."""
+    api = make_user("Người viết")
+    uid = uuid.UUID(api.user["id"])
+    with session_factory()() as db:
+        prof = db.get(Profile, uid)
+        prof.interest_categories = ["ai_data"]
+        writing = db.scalar(select(Skill.id).where(Skill.slug == "writing"))
+        db.add(UserSkill(user_id=uid, skill_id=writing, self_level="advanced"))
+        ids = []
+        for title, roles in (("Phim ngắn", ["video_maker", "writer"]), ("Bài viết", ["writer"])):
+            cid = _comp(db, title, [])
+            for role in roles:
+                db.add(CompetitionRequirement(competition_id=cid, role_key=role, origin="inferred"))
+            ids.append(cid)
+        db.commit()
+        film, essay = ids
+        recs = [r["competition"].id for r in recommend_competitions(db, uid, limit=500) if r["competition"].id in ids]
+        assert recs == [essay, film]

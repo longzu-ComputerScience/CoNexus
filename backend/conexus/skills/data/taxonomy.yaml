@@ -562,7 +562,7 @@ crafts:
   - key: software
     vi: sản phẩm phần mềm
     instead_of: [programming]
-    words: [san pham ung dung, san pham cong nghe, san pham so, phat trien ung dung, lap trinh ung dung, lap trinh web, ung dung di dong, mobile app, web app, desktop app, website, phan mem, software, mobile game, web game]
+    words: [san pham ung dung, san pham cong nghe, san pham so, phat trien ung dung, lap trinh ung dung, lap trinh web, ung dung di dong, mobile app, web app, desktop app, website, phan mem, software, mobile game, web game, vibe coding]
     roles: [frontend_engineer, backend_engineer, product_designer]
 
 # Topics a competition lists (eval/gold/topics.json) -> the expertise a team on that topic needs; read by

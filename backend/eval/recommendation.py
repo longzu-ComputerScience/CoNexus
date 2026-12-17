@@ -127,6 +127,10 @@ def main() -> None:
         "proposed without major-derived fields": lambda db, uid: [
             r["competition"].id for r in recommend.recommend_competitions(db, uid, limit=500, ablate={"major"})
         ],
+        "proposed without neighbours, main work, grounds (2026-12-04)": lambda db, uid: [
+            r["competition"].id
+            for r in recommend.recommend_competitions(db, uid, limit=500, ablate={"neighbours", "main_work", "grounds"})
+        ],
         "proposed without cold-start candidates": lambda db, uid: [
             r["competition"].id for r in recommend.recommend_competitions(db, uid, limit=500, ablate={"cold_start"})
         ],
