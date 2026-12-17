@@ -2,7 +2,7 @@
 
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import clsx from "clsx";
-import { Maximize2, RotateCcw, X } from "lucide-react";
+import { Maximize2, RotateCcw, SquareDashedMousePointer, X } from "lucide-react";
 import Link from "next/link";
 
 import { AssistantView } from "./assistant";
@@ -16,7 +16,7 @@ import { useAssistant } from "./session";
  * on close.
  */
 export default function AssistantPanel({ returnFocus }: { returnFocus: () => void }) {
-  const { open, setOpen, reset, turns, pending } = useAssistant();
+  const { open, setOpen, reset, turns, pending, setPicking } = useAssistant();
   // Read when drawn: the panel only renders in the browser, after the person asked for it.
   const wide = window.matchMedia("(min-width: 768px)").matches;
   return (
@@ -46,6 +46,9 @@ export default function AssistantPanel({ returnFocus }: { returnFocus: () => voi
           <div className="flex items-center gap-1 border-b border-line py-2 pl-3 pr-2">
             <Buddy mood={pending ? "thinking" : "calm"} className="mr-1.5 size-9 shrink-0" />
             <DialogPrimitive.Title className="flex-1 text-[15px] font-semibold text-ink">Trợ lý CoNexus</DialogPrimitive.Title>
+            <button type="button" onClick={() => { setOpen(false); setPicking(true); }} className="rounded-md p-2 text-ink-3 hover:bg-surface-2 hover:text-ink" aria-label="Chỉ vào một mục trên trang để hỏi" title="Chỉ vào một mục trên trang để hỏi">
+              <SquareDashedMousePointer className="size-4" aria-hidden />
+            </button>
             {(turns.length > 0 || pending) && (
               <button type="button" onClick={reset} className="rounded-md p-2 text-ink-3 hover:bg-surface-2 hover:text-ink" aria-label="Cuộc trò chuyện mới" title="Cuộc trò chuyện mới">
                 <RotateCcw className="size-4" aria-hidden />

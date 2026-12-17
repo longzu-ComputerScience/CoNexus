@@ -11,12 +11,13 @@ import { domainLook } from "@/lib/domain";
 import { SUPPORT_LABEL } from "@/lib/format";
 import { useMedia } from "@/lib/use-media";
 import type { Evidence, GraphNode, SkillGraph as Graph } from "@/lib/types";
+import { type Ask, askable } from "./assistant/ask";
 import { Detail, type DetailProps, HowToRead, reveal, SkillDot } from "./skill-graph";
 import { heightFor, hubId, INITIAL_SKILLS, type Placed, related, scene, type Tie, variantFor } from "./skill-graph-layout";
 import { initials, tintOf } from "./ui";
 
 type State = "idle" | "chosen" | "near" | "far";
-type Data = { p: Placed; state: State; order: number };
+type Data = { p: Placed; state: State; order: number; ask: Ask | null };
 type N = Node<Data>;
 
 const SIDES = [["left", Position.Left], ["right", Position.Right], ["top", Position.Top], ["bottom", Position.Bottom]] as const;
@@ -46,7 +47,7 @@ const StudentNode = memo(function StudentNode({ data }: NodeProps<N>) {
 const ProjectNode = memo(function ProjectNode({ data }: NodeProps<N>) {
   const Icon = data.p.node.source === "github" ? FolderGit2 : FileCode2;
   return (
-    <div className={clsx("graph-in graph-project flex h-full items-center gap-2.5 rounded-[14px] pl-1.5 pr-3", data.state === "chosen" && "is-chosen")} style={enter(data.order)}>
+    <div {...(data.ask && askable(data.ask))} className={clsx("graph-in graph-project flex h-full items-center gap-2.5 rounded-[14px] pl-1.5 pr-3", data.state === "chosen" && "is-chosen")} style={enter(data.order)}>
       <span className="grid size-[34px] shrink-0 place-items-center rounded-[10px] bg-white/14"><Icon aria-hidden className="size-[17px]" /></span>
       <span className="line-clamp-2 min-w-0 break-words text-[12.5px] font-medium leading-[15px]">{data.p.node.label}</span>
       <Ports />
@@ -57,7 +58,7 @@ const ProjectNode = memo(function ProjectNode({ data }: NodeProps<N>) {
 const HubNode = memo(function HubNode({ data }: NodeProps<N>) {
   const { label, color, Icon } = domainLook(data.p.node.domain);
   return (
-    <div className="graph-in flex h-full flex-col items-center" style={{ ...enter(data.order), "--dom": color } as CSSProperties}>
+    <div {...(data.ask && askable(data.ask))} className="graph-in flex h-full flex-col items-center" style={{ ...enter(data.order), "--dom": color } as CSSProperties}>
       <span className={clsx("graph-hub grid size-11 shrink-0 place-items-center rounded-full", data.state === "chosen" && "is-chosen")}><Icon aria-hidden className="size-5" /></span>
       <span className="mt-1 whitespace-nowrap rounded bg-surface px-1 text-[12.5px] font-semibold leading-4 text-ink">{label}</span>
       <Ports hub />
@@ -69,7 +70,7 @@ const SkillNode = memo(function SkillNode({ data }: NodeProps<N>) {
   const { node, side } = data.p;
   const name = node.label_vi ?? node.label;
   return (
-    <div title={name} className={clsx("graph-in graph-skill flex h-full w-fit max-w-full items-center gap-2 rounded-full px-1.5", side === "left" && "ml-auto flex-row-reverse", data.state === "chosen" && "is-chosen")}
+    <div {...(data.ask && askable(data.ask))} title={name} className={clsx("graph-in graph-skill flex h-full w-fit max-w-full items-center gap-2 rounded-full px-1.5", side === "left" && "ml-auto flex-row-reverse", data.state === "chosen" && "is-chosen")}
       style={{ ...enter(data.order), "--dom": domainLook(node.domain).color } as CSSProperties}>
       <span className="grid size-4 shrink-0 place-items-center"><SkillDot support={node.support} count={node.evidence_count} /></span>
       <span className="truncate text-[13px] font-medium text-ink">{name}</span>
@@ -92,6 +93,39 @@ const PANEL = 340; // the detail card over the canvas, with its margin
 
 function nameOf(n: GraphNode) {
   return n.type === "skill_group" ? domainLook(n.domain).label : (n.label_vi ?? n.label);
+}
+
+/** What the assistant can say about a part of the map, from the map itself. */
+function says(n: GraphNode, graph: Graph): Ask | null {
+  const name = nameOf(n);
+  const list = (names: string[], most = 4) => names.slice(0, most).join(", ") + (names.length > most ? ` và ${names.length - most} mục khác` : "");
+  const other = (id: string) => graph.nodes.find((x) => x.id === id);
+  const linked = (type: GraphNode["type"]) => [...new Set(graph.edges.flatMap((e) => {
+    const x = e.source === n.id ? other(e.target) : e.target === n.id ? other(e.source) : undefined;
+    return x?.type === type ? [nameOf(x)] : [];
+  }))];
+  if (n.type === "skill") {
+    const projects = linked("project");
+    const weak = n.support === "self_reported" || n.support === "mentioned";
+    return {
+      kind: "note", title: name, question: `Tìm cuộc thi còn hạn cần kỹ năng ${name}`,
+      lines: [
+        [n.support && SUPPORT_LABEL[n.support], n.evidence_count ? `${n.evidence_count} bằng chứng` : ""].filter(Boolean).join(" · "),
+        projects.length ? `Dùng trong ${list(projects)}.` : "Chưa gắn với dự án nào.",
+        weak && !projects.length ? "Thêm một dự án có dùng kỹ năng này thì người khác dễ tin hơn." : "",
+      ].filter(Boolean),
+    };
+  }
+  if (n.type === "project") {
+    const skills = linked("skill");
+    return { kind: "note", title: name, question: "Hồ sơ của mình nên bổ sung gì?", about: "profile", lines: [n.description ?? "", skills.length ? `Cho thấy ${skills.length} kỹ năng: ${list(skills, 6)}.` : "Chưa ghi kỹ năng nào dùng trong dự án này."].filter(Boolean) };
+  }
+  if (n.type === "skill_group") {
+    const of = graph.nodes.filter((x) => x.type === "skill" && x.domain === n.domain);
+    const strong = of.filter((x) => x.support === "used" || x.support === "demonstrated").map(nameOf);
+    return { kind: "note", title: name, question: "Hồ sơ của mình nên bổ sung gì?", about: "profile", lines: [`${of.length} kỹ năng trong hồ sơ của bạn.`, strong.length ? `Có bằng chứng tốt nhất: ${list(strong)}.` : "Chưa kỹ năng nào có bằng chứng từ dự án bạn tự làm."] };
+  }
+  return null;
 }
 
 /**
@@ -132,13 +166,13 @@ function Canvas({ graph, width, sheet = false, ...detail }: { graph: Graph; widt
     const what = { project: "Dự án ", student: "Hồ sơ ", skill_group: "Lĩnh vực ", skill: "" }[p.kind];
     return {
       id: p.id, type: p.kind, position: { x: p.x, y: p.y }, width: p.w, height: p.h, style: { width: p.w, height: p.h },
-      data: { p, state, order },
+      data: { p, state, order, ask: says(p.node, graph) },
       className: state === "far" ? "opacity-35 hover:opacity-100 focus-visible:opacity-100" : undefined,
       ariaRole: "button", domAttributes: { "aria-pressed": p.id === selected },
       draggable: false, connectable: false, zIndex: p.kind === "student" ? 2 : 1,
       ariaLabel: `${what}${nameOf(p.node)}${p.kind === "skill" && p.node.support ? `, ${SUPPORT_LABEL[p.node.support]}` : ""}`,
     };
-  }), [view, focus, sel, selected]);
+  }), [view, focus, sel, selected, graph]);
   const edges = useMemo<E[]>(() => view.ties.map((tie) => ({
     id: tie.id, source: tie.source, target: tie.target, type: "tie", focusable: false, selectable: false,
     sourceHandle: `source-${tie.from}`, targetHandle: `target-${tie.to}`,

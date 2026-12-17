@@ -18,6 +18,7 @@ import { individualOnly, type RegistrationForm } from "@/lib/registration";
 import { rulesHref } from "@/lib/sources";
 import { track } from "@/lib/track";
 import type { CompetitionDetail } from "@/lib/types";
+import { cheer } from "@/components/assistant/ask";
 
 export function CompetitionActions({ competition: c, forms }: { competition: CompetitionDetail; forms: RegistrationForm[] }) {
   const { loggedIn } = useMe();
@@ -53,6 +54,7 @@ export function CompetitionActions({ competition: c, forms }: { competition: Com
       if (next) await apiSend("PUT", `/api/competitions/${c.slug}/watch`, { notify_deadline: true, notify_changes: true });
       else await apiSend("DELETE", `/api/competitions/${c.slug}/watch`);
       void mutate("/api/me/watchlist"); // the "Đang theo dõi" list, if it was read before
+      if (next) cheer();
       toast("good", next ? "Bạn sẽ nhận nhắc hạn và thông báo khi thông tin thay đổi." : "Đã bỏ theo dõi.");
     } catch (e) {
       setWatching(!next);

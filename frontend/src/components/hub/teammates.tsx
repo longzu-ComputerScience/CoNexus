@@ -199,7 +199,7 @@ function TeamList({ teams, competition: c }: { teams?: TeamItem[]; competition: 
   return (
     <div className="space-y-3">
       {open.length > 0 ? (
-        <TeamRows teams={open} />
+        <TeamRows teams={open} at={c} />
       ) : over ? (
         <EmptyState title="Không có đội nào đang tuyển" />
       ) : (
@@ -216,7 +216,7 @@ function TeamList({ teams, competition: c }: { teams?: TeamItem[]; competition: 
           <summary className="w-fit cursor-pointer text-[13px] font-medium text-ink-2 hover:text-ink">
             Đã đóng tuyển hoặc đủ người <span className="tabular font-normal text-ink-3">({closed.length})</span>
           </summary>
-          <div className="mt-2"><TeamRows teams={closed} /></div>
+          <div className="mt-2"><TeamRows teams={closed} at={c} /></div>
         </details>
       )}
     </div>

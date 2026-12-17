@@ -754,7 +754,29 @@
 .launcher-say[data-shown],
 .launcher:hover .launcher-say,
 .launcher:focus-visible .launcher-say { opacity: 1; }
-.launcher[data-dragging] .launcher-say { opacity: 0; }
+.launcher[data-dragging] .launcher-say:not([data-shown]),
+.launcher[data-perched] .launcher-say { opacity: 0; }
+.launcher[data-perched] { z-index: 41; }
+/* Put down on a part of the page (components/assistant/ask.ts): while it is carried, or a part is being chosen, what
+   it can be put down on has a quiet dashed edge; the one it is held over gets one solid frame. */
+:root[data-asking] [data-ask] { outline: 1.5px dashed color-mix(in oklab, var(--brand) 55%, transparent); outline-offset: 2px; }
+:root[data-asking] .react-flow__node [data-ask] { outline-offset: 4px; }
+.ask-ring {
+  position: fixed;
+  z-index: 29;
+  pointer-events: none;
+  border: 2.5px solid var(--brand);
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--brand) 7%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--brand) 18%, transparent);
+}
+.ask-hint { left: 0.75rem; right: 0.75rem; bottom: max(0.75rem, env(safe-area-inset-bottom)); max-height: 60dvh; overflow-y: auto; }
+@media (min-width: 640px) {
+  .ask-hint { right: auto; bottom: auto; max-height: calc(100dvh - 5.5rem); }
+}
+@media (max-width: 639px) {
+  .launcher[data-perched] { visibility: hidden; }
+}
 /* Thinking: three dots in a small bubble by its head, while an answer is on its way. */
 .launcher-dots {
   position: absolute;
@@ -789,6 +811,17 @@
   .launcher[data-do="arrive"] .launcher-figure { animation: buddy-arrive 620ms var(--motion-ease-out) 1 both; }
   .launcher[data-dragging] .launcher-figure { translate: 0 -5px; scale: 1.08; animation: buddy-dangle 420ms ease-in-out infinite alternate; }
   .launcher[data-dragging]::after { scale: 0.7; opacity: 0.5; }
+  .launcher[data-do="tilt"] .launcher-figure { animation: buddy-tilt 1.25s var(--motion-ease-move) 1; }
+  .launcher[data-do="stretch"] .launcher-figure { animation: buddy-stretch 1.1s var(--motion-ease-move) 1; }
+  .launcher[data-do="stretch"] .buddy-arm-left { animation: buddy-reach-left 1.1s var(--motion-ease-move) 1; }
+  .launcher[data-do="stretch"] .buddy-arm-right { animation: buddy-reach-right 1.1s var(--motion-ease-move) 1; }
+  .launcher[data-do="giggle"] .launcher-figure { animation: buddy-giggle 240ms ease-in-out 3; }
+  .launcher[data-do="nod"] .launcher-figure { animation: buddy-nod 600ms var(--motion-ease-out) 1; }
+  .buddy[data-mood="curious"] { rotate: 7deg; }
+  .buddy { transition: rotate 200ms var(--motion-ease-out); }
+  .ask-hint { animation: ask-in 200ms var(--motion-ease-out); }
+  .ask-more { animation: fade-in 180ms ease-out; }
+  .ask-ring { animation: ask-catch 220ms var(--motion-ease-out); }
   /* Only while an answer is being written: the node breathes and the dots take turns. */
   .buddy[data-mood="thinking"] .buddy-glow { animation: buddy-glow 1.1s ease-in-out infinite alternate; }
   .launcher-dots i { animation: buddy-dot 1.05s ease-in-out infinite; }
@@ -820,6 +853,20 @@
   60% { transform: translateY(-8px) scale(1.06); opacity: 1; }
   82% { transform: scale(1.05, 0.94); }
 }
+@keyframes buddy-tilt { 25%, 70% { transform: rotate(10deg); } }
+@keyframes buddy-stretch {
+  30%, 62% { transform: scale(0.93, 1.12); }
+  82% { transform: scale(1.05, 0.95); }
+}
+@keyframes buddy-reach-left { 30%, 62% { transform: rotate(125deg); } }
+@keyframes buddy-reach-right { 30%, 62% { transform: rotate(-125deg); } }
+@keyframes buddy-giggle { 25% { transform: rotate(-5deg) translateY(-2px); } 75% { transform: rotate(5deg) translateY(-2px); } }
+@keyframes buddy-nod {
+  30% { transform: translateY(4px) scale(1.08, 0.9); }
+  62% { transform: translateY(-5px) scale(0.97, 1.04); }
+}
+@keyframes ask-in { from { opacity: 0; transform: translateY(8px) scale(0.97); } }
+@keyframes ask-catch { from { opacity: 0; scale: 1.03; } }
 @keyframes buddy-dangle { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
 @keyframes buddy-glow { from { opacity: 0.2; transform: scale(0.85); } to { opacity: 0.75; transform: scale(1.35); } }
 @keyframes buddy-dot { 0%, 60%, 100% { transform: none; opacity: 0.45; } 30% { transform: translateY(-3px); opacity: 1; } }

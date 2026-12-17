@@ -7,6 +7,7 @@ import { CATEGORY_LABEL, daysUntil, formatDate, formatVND, MODE_LABEL, relativeD
 import { teammatesHref } from "@/lib/registration";
 import type { CompetitionCard as Card, CompetitionStatus } from "@/lib/types";
 import { posterMorphName } from "@/lib/motion";
+import { askable } from "./assistant/ask";
 import { Mark } from "./brand";
 import { PosterBand, PosterThumb } from "./cover-image";
 import { IntentLink } from "./intent-link";
@@ -162,6 +163,7 @@ export function CompetitionCard({ c, priority, morph, frame, children }: { c: Ca
 
   return (
     <article
+      {...askable({ kind: "competition", slug: c.slug, title: c.title, lines: [[STATUS_LABEL[c.status], c.deadline && (c.status === "open" || c.status === "closing_soon") && relativeDeadline(c.deadline), size].filter(Boolean).join(" · ")] })}
       className={clsx(
         "group relative flex h-full flex-col overflow-hidden rounded-lg border border-line bg-surface",
         "transition-[border-color,box-shadow,translate] duration-200 ease-(--motion-ease-out) hover:-translate-y-1 hover:border-line-strong hover:shadow-pop has-[[data-loading]]:border-brand",

@@ -108,7 +108,7 @@ function Recruiting({ c }: { c: SeekingItem }) {
           : solo ? <p className="text-ink-2">Cuộc thi dành cho cá nhân.</p>
           : error ? <LoadFailed error={error} retry={() => mutate()} />
           : !teams ? <div className="space-y-2"><Skeleton className="h-20 rounded-xl" /><Skeleton className="h-20 rounded-xl" /></div>
-          : teams.length ? <TeamCards teams={teams} />
+          : teams.length ? <TeamCards teams={teams} at={c} />
           : (
             <div className="rounded-xl bg-surface-2 px-5 py-7 text-center">
               <p className="font-medium text-ink">{data?.teams.length ? "Các đội đã đủ người hoặc đã đóng tuyển" : "Chưa có đội nào đang tuyển"}</p>

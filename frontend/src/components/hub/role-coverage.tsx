@@ -4,6 +4,7 @@ import { Crown } from "lucide-react";
 import { useState } from "react";
 import useSWR from "swr";
 
+import { askable } from "@/components/assistant/ask";
 import { openTeammates } from "@/components/hub/teammates";
 import { choiceQuery, effectiveChoice, planMatches, planSummary, TopicPicker, type TopicChoice } from "@/components/hub/topic-picker";
 import { ButtonLink, Note, Skeleton } from "@/components/ui";
@@ -44,7 +45,7 @@ export function RoleSection({ competition: c }: { competition: CompetitionDetail
       )}
       {team && !data && !error && <Skeleton className="h-64" />}
       {team && data && data.roles.length > 0 ? (
-        <TeamView data={data} recruit={!individualOnly(c)} />
+        <TeamView data={data} at={{ slug: c.slug, title: c.title }} plan={c.role_plan?.roles ?? []} recruit={!individualOnly(c)} />
       ) : (
         c.role_plan && (!team || data || error) && <PlanView c={c} failed={Boolean(team && error)} />
       )}
@@ -86,7 +87,7 @@ function PlanView({ c, failed }: { c: CompetitionDetail; failed: boolean }) {
             {plan.roles.map((r) => {
               const key = r.skills.filter((s) => s.importance !== "nice").map((s) => s.name);
               return (
-                <li key={r.key} className="text-sm">
+                <li key={r.key} className="text-sm" {...askable({ kind: "role", title: r.title, at: { slug: c.slug, title: c.title }, skills: r.skills.filter((s) => s.name).map((s) => ({ id: s.skill_id, name: s.name!, key: s.importance !== "nice" })) })}>
                   <p className="font-medium text-ink">
                     {r.title}
                     {r.slots > 1 && <span className="tabular ml-1.5 text-[12.5px] font-normal text-ink-3">× {r.slots}</span>}
@@ -118,7 +119,7 @@ function PlanView({ c, failed }: { c: CompetitionDetail; failed: boolean }) {
   );
 }
 
-function TeamView({ data, recruit }: { data: Coverage; recruit: boolean }) {
+function TeamView({ data, at, plan, recruit }: { data: Coverage; at: { slug: string; title: string }; plan: RolePlan["roles"]; recruit: boolean }) {
   const own = data.roles_source === "team";
   const axes: Axis[] = data.roles.map((r) => ({ key: r.key, label: r.role, value: r.coverage, crown: r.key === data.owner_role }));
   return (
@@ -132,7 +133,7 @@ function TeamView({ data, recruit }: { data: Coverage; recruit: boolean }) {
         {axes.length >= 3 && <Radar axes={axes} />}
         <ul className="space-y-3">
           {data.roles.map((r) => (
-            <li key={r.key} className="text-sm">
+            <li key={r.key} className="text-sm" {...askable({ kind: "role", title: r.role, at, gaps: r.gaps.slice(0, 4), skills: (plan.find((p) => p.title === r.role)?.skills ?? []).filter((s) => s.name).map((s) => ({ id: s.skill_id, name: s.name!, key: s.importance !== "nice" })) })}>
               <div className="flex items-baseline justify-between gap-3">
                 <span className="flex min-w-0 items-center gap-1.5 text-ink">
                   {r.key === data.owner_role && <Crown className="size-3.5 shrink-0 text-accent" aria-label={LEADER} role="img"><title>{LEADER}</title></Crown>}

@@ -219,3 +219,24 @@ def test_discover_suggestions_follow_the_real_recommender_and_the_profile(make_u
     assert user.patch("/api/me/profile", json={"personalization_enabled": False}).status_code == 200
     after = user.get("/api/competitions?page_size=50&suggest=true").json()
     assert after["suggestions"] == {"items": []} and after["total"] == r["total"] + len(shown)
+
+
+def test_a_glance_says_what_fits_this_student_and_names_no_one_else(make_user, anon):
+    api = make_user("Người xem nhanh")
+    with session_factory()() as db:
+        prof = db.get(Profile, uuid.UUID(api.user["id"]))
+        prof.study_year, prof.interest_categories = 2, ["ai_data"]
+        final_year = db.get(
+            Competition, _comp(db, "Chỉ năm cuối", [{"kind": "study_year_range", "params": {"min": 4, "max": 5}}])
+        )
+        unstated = db.get(Competition, _comp(db, "Không nêu điều kiện", []))
+        unstated.registration_deadline_on = date.today() - timedelta(days=3)
+        db.commit()
+        slugs = final_year.slug, unstated.slug
+    refused = api.get(f"/api/competitions/{slugs[0]}/glance").json()
+    assert refused["me"]["eligibility"] == "ineligible" and refused["me"]["why"]
+    late = api.get(f"/api/competitions/{slugs[1]}/glance").json()
+    assert late["status"] == "closed" and late["me"]["eligibility"] == "unknown"
+    assert late["me"]["reasons"] == ["Thuộc lĩnh vực bạn quan tâm: " + late["me"]["reasons"][0].split(": ")[1]]
+    assert anon.get(f"/api/competitions/{slugs[0]}/glance").json()["me"] is None
+    assert anon.get("/api/competitions/khong-co/glance").status_code == 404

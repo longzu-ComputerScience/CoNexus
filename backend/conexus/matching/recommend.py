@@ -80,9 +80,11 @@ def recommend_competitions(
     *,
     version: str = "proposed",
     ablate: frozenset[str] | set[str] = frozenset(),
+    only: Competition | None = None,
 ) -> list[dict]:
     """version="baseline" reproduces the 2026-12-03 scoring exactly (used by eval/recommendation.py); `ablate`
-    switches off single parts of the proposed version ("place", "cold_start", "major") for the ablation study."""
+    switches off single parts of the proposed version ("place", "cold_start", "major") for the ablation study.
+    `only` looks at one competition the person asked about, whatever its state: nothing is left out of the answer."""
     prof = db.get(Profile, user_id)
     if prof is None or not prof.personalization_enabled:
         return []
@@ -91,13 +93,13 @@ def recommend_competitions(
     use_major = proposed and "major" not in ablate
     today = local_now().date()
     comps = (
-        db.execute(
+        [only]
+        if only
+        else db.scalars(
             select(Competition).where(
                 Competition.publication_state.in_(("published", "disputed")), status_sql(today).in_(ACTIVE_STATUSES)
             )
-        )
-        .scalars()
-        .all()
+        ).all()
     )
     me = person(db, prof)
     facts = person_facts(db, prof)
@@ -121,14 +123,14 @@ def recommend_competitions(
     out = []
     for comp in comps:
         elig = check_person(rules_by_comp[comp.id], facts, disputed=comp.id in disputed)
-        if elig.status == "ineligible":
+        if elig.status == "ineligible" and not only:
             continue
         reasons, cautions = [], []
         topic, why = _topic_affinity(prof, comp, disciplines if proposed else None)
         if why:
             reasons.append(why)
         roles = roles_for_competition(db, comp, reqs_by_comp[comp.id])
-        fit, best_role, brought = 0.0, None, []
+        fit, best_role, brought, lacking = 0.0, None, [], []
         if roles and me.skills:
             need = {s for r in roles for s in r.skills}
             prob = Problem(roles=roles, members=[], candidates=[me], k=1, relations=relations(set(me.skills), need))
@@ -139,6 +141,7 @@ def recommend_competitions(
             if best_role and fit >= 0.25:
                 names = skill_names(db, set(best_role.skills))
                 brought = [names[s] for s in best_role.skills if prob.credit(me, s) >= 0.5][:3]
+                lacking = [names[s] for s in best_role.skills if prob.credit(me, s) < 0.25][:3]
                 if brought:
                     reasons.append(f"Kỹ năng của bạn phù hợp vai trò {best_role.title}: {', '.join(brought)}")
         goal = 0.0
@@ -173,7 +176,7 @@ def recommend_competitions(
             days = (comp.registration_deadline_on - today).days if comp.registration_deadline_on else None
             reasons.append(f"Đang mở đăng ký, còn {days} ngày" if days is not None else "Đang mở đăng ký")
             cautions.append("Hồ sơ chưa có lĩnh vực quan tâm nên gợi ý chưa được cá nhân hóa")
-        if not reasons:
+        if not reasons and not only:
             continue
         out.append(
             {
@@ -184,6 +187,8 @@ def recommend_competitions(
                 "eligibility": elig.status,
                 "tier": 0 if elig.status == "eligible" else 1,
                 "best_role": best_role.title if best_role else None,
+                "brought": brought,
+                "lacking": lacking if brought else [],
                 "status": status_of(comp),
             }
         )

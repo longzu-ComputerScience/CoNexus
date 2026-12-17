@@ -1,7 +1,7 @@
 import clsx from "clsx";
 import { useId } from "react";
 
-export type Mood = "calm" | "thinking" | "happy";
+export type Mood = "calm" | "thinking" | "happy" | "curious" | "wow" | "sleepy";
 
 /**
  * The assistant as a small character: a round teal body, a lit node on its antenna (the node of the CoNexus network),
@@ -51,11 +51,18 @@ export function Buddy({ mood = "calm", className }: { mood?: Mood; className?: s
           <path d="M26.6 43.4 H37.4 C37.4 47.6 35 49.8 32 49.8 C29 49.8 26.6 47.6 26.6 43.4 Z" fill="#06302c" />
           <path d="M28.8 48.1 C30.4 46.6 33.6 46.6 35.2 48.1 C34.3 49.2 33.2 49.8 32 49.8 C30.8 49.8 29.7 49.2 28.8 48.1 Z" fill="#ff8a73" />
         </>
+      ) : mood === "sleepy" ? (
+        <g fill="none" stroke="#06302c" strokeLinecap="round">
+          <path d="M19.4 36.4 C21.4 39.6 26.2 39.6 28.2 36.4 M35.8 36.4 C37.8 39.6 42.6 39.6 44.6 36.4" strokeWidth="2.8" />
+          <path d="M30 47.6 H34" strokeWidth="2.6" />
+          <path d="M51 16.5 H56.4 L51 22.6 H56.4 M58.5 8 H62.4 L58.5 12.4 H62.4" stroke="#149a8b" strokeWidth="1.9" strokeLinejoin="round" />
+        </g>
       ) : (
         <>
           <g className="buddy-eyes">
-            <ellipse cx="23.8" cy="36" rx="6" ry="7" fill="#fff" />
-            <ellipse cx="40.2" cy="36" rx="6" ry="7" fill="#fff" />
+            {/* Curious: one eye opens wider than the other. Surprised: both do. */}
+            <ellipse cx="23.8" cy="36" rx="6" ry={mood === "wow" ? 8 : 7} fill="#fff" />
+            <ellipse cx="40.2" cy={mood === "curious" ? 35.2 : 36} rx={mood === "curious" ? 6.6 : 6} ry={mood === "calm" || mood === "thinking" ? 7 : 8} fill="#fff" />
             <g className="buddy-pupils" fill="#06302c">
               <circle cx="24.4" cy="36.6" r="3.7" />
               <circle cx="39.6" cy="36.6" r="3.7" />
@@ -65,7 +72,10 @@ export function Buddy({ mood = "calm", className }: { mood?: Mood; className?: s
               </g>
             </g>
           </g>
-          {mood === "thinking"
+          {mood === "curious" && <path d="M35.4 25.2 C37.6 22.8 42 22.6 44.6 24.8 M20.4 27.2 C22.4 26 25 26 27 27" fill="none" stroke="#06302c" strokeWidth="2.2" strokeLinecap="round" />}
+          {mood === "wow" || mood === "curious"
+            ? <ellipse cx={mood === "wow" ? 32 : 33} cy="48.4" rx={mood === "wow" ? 3 : 2.3} ry={mood === "wow" ? 3.6 : 2.4} fill="#06302c" />
+            : mood === "thinking"
             ? <path d="M29.4 48.2 H34.6" fill="none" stroke="#06302c" strokeWidth="2.6" strokeLinecap="round" />
             : <path d="M27.4 46.4 C29.4 49.6 34.6 49.6 36.6 46.4" fill="none" stroke="#06302c" strokeWidth="2.6" strokeLinecap="round" />}
         </>
