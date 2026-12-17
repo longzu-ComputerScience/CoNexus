@@ -180,7 +180,9 @@ def reread(db: Session, doc_id: uuid.UUID, fields: set[str], f=None) -> dict:
         return {"skipped": "not_a_resolved_document_or_no_fields"}
     if ((doc.extraction or {}).get("catalog_match") or {}).get("verified_excerpt"):
         return {"skipped": "reviewed_excerpt"}
-    if doc.source and (doc.source.status != "active" or doc.source.permission in ("manual_only", "prohibited")):
+    if doc.source and (
+        doc.source.status != "active" or doc.source.permission in ("manual_only", "prohibited", "unverified")
+    ):
         return {"skipped": "source_policy"}
     comp = db.get(Competition, doc.competition_id)
     f = f or fetcher()
@@ -291,7 +293,7 @@ def reread(db: Session, doc_id: uuid.UUID, fields: set[str], f=None) -> dict:
                 FieldValue.source_document_id == doc.id,
                 FieldValue.field_name == name,
                 FieldValue.state == "accepted",
-                    FieldValue.origin == "extracted",
+                FieldValue.origin == "extracted",
             )
         ).all()
         if any(r.extraction_method == CURRENT_METHODS[name] for r in rows):

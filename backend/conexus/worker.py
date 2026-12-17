@@ -18,6 +18,7 @@ from sqlalchemy import select, text
 from sqlalchemy.dialects.postgresql import insert
 
 import conexus.competitions.posters  # noqa: F401  (registers the poster rendition job)
+import conexus.ingestion.discovery  # noqa: F401
 import conexus.ingestion.enrich  # noqa: F401  (registers the catalog enrichment job)
 import conexus.ingestion.pipeline  # noqa: F401  (registers ingestion job handlers)
 import conexus.ingestion.refresh  # noqa: F401
@@ -91,6 +92,8 @@ def schedule(db) -> int:
     # Daily and model-free: values an older version of a field's rule produced are read again with the current rule.
     # New rules do not wait for tomorrow: their version is part of the key.
     n += jobs.enqueue_periodic(db, "catalog.reread", f"{now:%Y%m%d}:{rules_version()}")
+    if get_settings().discovery_rss_sources:
+        n += jobs.enqueue_periodic(db, "source.discover", now.strftime("%Y%m%d"), priority=90)
     if get_settings().semantic_reading == "on":
         # Daily, after the morning source syncs; bounded by its own limit and the reader's daily call budget.
         n += jobs.enqueue_periodic(db, "catalog.enrich", now.strftime("%Y%m%d"), {"limit": 10})

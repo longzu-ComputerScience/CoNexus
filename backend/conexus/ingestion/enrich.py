@@ -163,7 +163,7 @@ def plan(db: Session, *, limit: int = 10, discover: bool = True) -> Plan:
             if why:
                 p.skipped.append({"slug": c.slug, "document_id": str(d.id), "reason": why})
                 continue
-            if d.source.status != "active" or d.source.permission in ("prohibited", "manual_only"):
+            if d.source.status != "active" or d.source.permission in ("prohibited", "manual_only", "unverified"):
                 reason = f"permission:{d.source.permission}"
                 p.skipped.append({"slug": c.slug, "document_id": str(d.id), "reason": reason})
                 continue
@@ -185,7 +185,7 @@ def plan(db: Session, *, limit: int = 10, discover: bool = True) -> Plan:
                 src is None
                 or src.status != "active"
                 or src.reliability != "official"
-                or src.permission in ("prohibited", "manual_only")
+                or src.permission in ("prohibited", "manual_only", "unverified")
             ):
                 continue
             if (

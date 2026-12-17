@@ -24,7 +24,7 @@ def refresh(db: Session, payload: dict) -> dict:
             Competition.publication_state == "published",
             status_sql().in_(ACTIVE_STATUSES),
             Source.status == "active",
-            Source.permission.not_in(("prohibited", "manual_only")),
+            Source.permission.not_in(("prohibited", "manual_only", "unverified")),
             SourceDocument.superseded_at.is_(None),
             SourceDocument.state == "resolved",
             SourceDocument.url.like("http%"),

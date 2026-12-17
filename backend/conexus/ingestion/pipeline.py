@@ -958,7 +958,7 @@ def process_document(
     if pdf and (
         not doc.source
         or doc.source.status != "active"
-        or doc.source.permission == "prohibited"
+        or doc.source.permission in ("prohibited", "unverified")
         or doc.submitted_by
         or not supplements.reviewed(doc.url, catalog_match)
     ):
