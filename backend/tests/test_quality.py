@@ -26,6 +26,33 @@ def test_draw_and_award_presentation_are_not_entry_requirements():
     assert ex.fields["participation_mode"].value == "offline"
 
 
+def test_round_labels_and_explicit_entry_instructions():
+    ex = _read(
+        "Hình thức: Vòng sơ kết trực tuyến, vòng chung kết trực tiếp tại TP.HCM. "
+        "Thí sinh ở xa có thể lựa chọn hình thức dự thi trực tuyến."
+    )
+    assert ex.rounds[1]["instructions"].startswith("Thí sinh ở xa")
+    assert [(r["mode"], r["ends_on"]) for r in ex.rounds] == [("online", None), ("offline", None)]
+    assert not _read("Vòng sơ kết trực tuyến, vòng chung kết chưa công bố.").rounds
+    final = _read("Đăng ký dự thi trước ngày 29/12/2026\n- Đêm Chung kết diễn ra vào ngày 26/02/2027 tại Hội trường.")
+    assert final.rounds[0]["ends_on"] == date(2027, 2, 26)
+    assert final.fields["registration_deadline"].value["date"] == "2026-12-29"
+    ex = _read("Bước 2: Nộp trọn bộ hồ sơ dự thi gồm 01 video và 01 bài thuyết trình PDF.")
+    assert ex.fields["deliverables"].value.startswith("Nộp trọn bộ")
+    assert _read("Hình thức tham gia cá nhân\nTheo dõi kết quả.").fields["team_size"].value["max"] == 1
+    assert "team_size" not in _read("Hình thức tham gia cá nhân\nCó thể tham gia theo đội.").fields
+
+
+def test_signup_pair_requires_both_actual_links():
+    body = (
+        "<p>Đăng ký dự thi trước ngày 29/12/2026</p>"
+        '<p>Thí sinh chưa có Đội: <a href="https://forms.gle/a">https://forms.gle/a</a></p>'
+        '<p>Thí sinh đã có Đội: <a href="https://forms.gle/b">https://forms.gle/b</a></p>'
+    )
+    assert len(_read_html(body).fields["entry_forms"].value) == 2
+    assert "entry_forms" not in _read_html(body.replace("gle/b", "gle/a")).fields
+
+
 def test_entry_material_and_rules_are_not_a_registration_form():
     ex = _read_html('<p>Thông tin chi tiết về thể lệ cuộc thi <a href="/rules">TẠI ĐÂY</a></p>')
     assert ex.fields["rules_url"].value.endswith("/rules")

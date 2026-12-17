@@ -242,6 +242,22 @@ def reread(db: Session, doc_id: uuid.UUID, fields: set[str], f=None) -> dict:
         for name in ("deliverables", "rules_url", "judging_criteria", "participation_mode"):
             if name in ex.fields and _value(comp, name) in (None, "unknown"):
                 read.add(name)
+        forms = ex.fields.get("entry_forms")
+        # Keep the published link, and never change how a moderator-selected destination is presented.
+        if (
+            forms
+            and not comp.entry_forms
+            and comp.registration_url in {v["url"] for v in forms.value}
+            and not db.scalar(
+                select(FieldValue.id).where(
+                    FieldValue.competition_id == comp.id,
+                    FieldValue.field_name.in_(("registration_url", "entry_forms")),
+                    FieldValue.state == "accepted",
+                    FieldValue.origin != "extracted",
+                )
+            )
+        ):
+            read.add("entry_forms")
         mode = ex.fields.get("participation_mode")
         if mode and mode.value == "online" and comp.participation_mode == "hybrid":
             previous = (doc.extraction or {}).get("fields", {}).get("participation_mode", {})
@@ -269,7 +285,7 @@ def reread(db: Session, doc_id: uuid.UUID, fields: set[str], f=None) -> dict:
     result = reconcile(db, comp, doc, ex, reliability=_reliability(doc), is_update_doc=False, fields=read)
     keep_rounds = bool(prev.get("result")) and not reused and bool(comp.rounds)
     rounds_changed = (
-        "rounds" in fields
+        ("rounds" in fields or ("dossier" in fields and not comp.rounds))
         and not keep_rounds
         and (not scope or scope.get("milestones"))
         and write_rounds(db, comp, ex.rounds, _reliability(doc), doc.extraction)

@@ -187,6 +187,28 @@ def rounds(text: str, dates_in) -> list[dict]:
     if dated:
         return rows if len(dated) == len(rows) else dated
     told = [r for r in rows if r["instructions"] or r["mode"] != "unknown"]
+    if not rows:
+        # A format line can name two rounds with different attendance modes and no dates.
+        line = re.search(
+            r"(?im)^[ \t•-]*hình thức:\s*(vòng sơ (?:khảo|loại|kết)) (trực tuyến|trực tiếp), "
+            r"(vòng chung kết) (trực tuyến|trực tiếp)(?: tại [^\n]{1,70}?)?(?:\. |\.?$)",
+            text,
+        )
+        if line:
+            alternative = re.match(
+                r"(?i)(thí sinh ở xa có thể lựa chọn (?:hình thức )?dự thi trực tuyến\.)", text[line.end() :]
+            )
+            return [
+                {
+                    "name": line[i].capitalize(),
+                    "starts_on": None,
+                    "ends_on": None,
+                    "mode": _mode(line[i + 1]),
+                    "instructions": alternative[1] if alternative and i == 3 else None,
+                    "evidence": line[0] + (alternative[1] if alternative and i == 3 else ""),
+                }
+                for i in (1, 3)
+            ]
     return told if len(told) >= 2 else []
 
 

@@ -605,6 +605,15 @@ def extract_dates(doc: ParsedDocument, ex: Extraction, reference: date) -> None:
         ex.set("event_ends_on", end.isoformat(), ev[1], max(e[2] for e in events))
         if start != end:
             ex.set("event_starts_on", start.isoformat(), min(events, key=lambda e: e[0])[1], 0.55)
+        # An explicitly dated final can also be the only round named in the article.
+        if not ex.rounds:
+            final = re.search(
+                r"(?im)^[ \t•-]*(đêm chung kết|vòng chung kết) diễn ra vào ngày (\d{1,2}/\d{1,2}/\d{4})\b", text
+            )
+            if final and days_in(final[2]) == [end]:
+                ex.rounds.append(
+                    {"name": final[1], "starts_on": end, "ends_on": end, "mode": "unknown", "evidence": final[0]}
+                )
 
 
 # --------------------------------------------------------------------------------------------- numbers
@@ -716,7 +725,8 @@ def extract_team_size(doc: ParsedDocument, ex: Extraction) -> None:
             most = None if m[0].startswith("each") else 1
             ex.set("team_size", {"min": 1, "max": most}, sent, 0.6, TEAM_SIZE_METHOD)
             return
-    f = fold(doc.text)
+    # "Theo dõi" (follow) is not "theo đội" (team entry).
+    f = fold(re.sub(r"(?i)\btheo dõi\b", "", doc.text))
     if re.search(
         r"thi ca nhan|du thi ca nhan|hinh thuc ca nhan|hinh thuc tham gia ca nhan|individual competition", f
     ) and not re.search(r"doi thi|theo doi|theo nhom|ca nhan (?:hoac|hay|va) (?:nhom|doi)|team|ghep thanh", f):
@@ -1508,6 +1518,16 @@ def extract_links(doc: ParsedDocument, ex: Extraction) -> None:
             forms[url] = {"url": url, "label": link.context.strip(" -•")}
     if len(forms) > 1 and len(forms) <= 8:
         ex.set("entry_forms", list(forms.values()), next(iter(forms.values()))["label"], 0.85)
+    elif not forms:
+        # A single signup heading can govern two labelled links. Require both labels and distinct destinations.
+        pair = re.search(
+            r"(?im)^[ \t•-]*đăng ký dự thi[^\n]{0,75}\n"
+            r"[ \t•-]*(thí sinh chưa có đội):[ \t]*(https://forms\.gle/[a-z0-9_-]+)[ \t]*\n"
+            r"[ \t•-]*(thí sinh đã có đội):[ \t]*(https://forms\.gle/[a-z0-9_-]+)[ \t]*$",
+            doc.text,
+        )
+        if pair and pair[2] != pair[4] and {pair[2], pair[4]} <= {link.url for link in doc.links}:
+            ex.set("entry_forms", [{"label": pair[i], "url": pair[i + 1]} for i in (1, 3)], pair[0], 0.85)
     explicit_submission = [
         link
         for link in doc.links
@@ -1600,6 +1620,8 @@ def extract_entry_requirements(doc: ParsedDocument, ex: Extraction) -> None:
             ex.set("deliverables", entry, entry, 0.72)
         if item := re.search(r"(?i)\bthí sinh gửi (hình ảnh và video clip dự thi) qua:", entry):
             ex.set("deliverables", item[1], item[0], 0.74)
+        if item := re.search(r"(?i)(?:^|: )(nộp trọn bộ hồ sơ dự thi gồm [^\n]{12,230})$", entry):
+            ex.set("deliverables", item[1], entry, 0.79)
     for _, statement in sentences(doc.text):
         if len(statement) > 330:
             continue
