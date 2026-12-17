@@ -918,7 +918,7 @@ def apply(
             }
             for m in rounds
         ]
-        ex.rounds.sort(key=lambda r: r["starts_on"] or r["ends_on"])
+        ex.rounds.sort(key=lambda r: r["starts_on"] or r["ends_on"] or date.max)
 
     had_link = "entry_forms" in ex.fields or "registration_url" in ex.fields
     if sem.registration and take("registration", had_link):

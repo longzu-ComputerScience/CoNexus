@@ -606,6 +606,39 @@ Automated: the panel keeps the page scroll, takes focus and returns it to the la
 (`e2e/assistant.spec.ts`, `e2e/session.spec.ts`, `e2e/mobile.spec.ts`); the server ignores a competition that is
 not visible and a team the asker is not in, and rejects descriptors carrying text (`tests/test_assistant.py`).
 
+## 20. Missing facts on open competitions (2026-12-17)
+
+Question: of the competitions a student can still act on, which facts does CoNexus lack, and does the source state them?
+72 live pages behind those competitions were fetched once and read. Most gaps were reading gaps: the sign-up link sat
+behind "Đăng ký tham dự TẠI ĐÂY" (only the anchor text was considered), prizes were in EUR, JPY or RMB or listed under
+a heading, the date of a round was on the line below its name. One value was wrong, not missing: "cá nhân hoặc nhóm,
+tối đa 30 thành viên" was read as individual entry only.
+
+The new rules (`conexus/ingestion/stated.py`) were run by the real worker on a copy of the local database
+(`document.reread`, no model call), so pages that had not changed were read again too.
+
+| Open competitions without | Before | After |
+|---|---|---|
+| Sign-up link | 12 of 34 | 3 |
+| Prize | 16 | 6 |
+| Poster | 15 | 8 |
+| Organizer | 5 | 2 |
+| Team size | 29 | 27 |
+| Rounds | 27 | 25 |
+| Category | 5 | 6 (two wrong ones removed) |
+
+- 81 of 82 pages re-read in 7 min 53 s; one page is gone (HTTP 404). A second plan queued nothing new, values entered
+  by moderators were identical before and after, and nobody was notified of a corrected reading.
+- Labelled sets: `eval.fields` registration links went from 6 to 9 of 12 found, precision stays 1.0. No other figure
+  of `eval.documents` (both sets), `eval.fields`, `eval.topics` or `eval.resolution` moved. No set was relabelled.
+- The rules were written while reading about 19 of the 72 pages. Each new value on the others was then checked against
+  its quoted sentence by the same person, so this is a check of precision, not an independent held-out measurement.
+- Team size and rounds stay missing mostly because the pages do not state them (photo and writing contests). Missing
+  stays missing: nothing is filled by assumption.
+- Posters: all 15 had a candidate image, 13 waiting for a moderator because the file name said nothing. Seven came from
+  one design file an editor keeps exporting ("...-16", "...-18"); all seven are the competitions' posters when looked
+  at. The rule needs three or more such files. The rest still wait for a person, one of them an AI illustration.
+
 ## 11. Functional tests
 
 ### Competition Intelligence, 06/12/2026

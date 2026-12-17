@@ -290,6 +290,44 @@ def decide_publication(
         comp.publication_state = "review"
 
 
+def write_rounds(db: Session, comp: Competition, rounds: list[dict], reliability: str, earlier: dict | None) -> bool:
+    """Store the rounds a page states. Rounds a person edited stay; rounds from elsewhere give way only to an
+    official page, or to a better reading of the very page they came from (`earlier`: its stored reading)."""
+    if not rounds or comp.rounds_edited:
+        return False
+    now = [_round_key(r.name, r.starts_on, r.ends_on) for r in comp.rounds]
+    if now == [_round_key(r["name"], r["starts_on"], r["ends_on"]) for r in rounds[:8]]:
+        return False
+    before = [_round_key(r["name"], r["starts_on"], r["ends_on"]) for r in (earlier or {}).get("rounds", [])[:8]]
+    if now and now != before and reliability not in ("official", "semi_official"):
+        return False
+    comp.rounds.clear()
+    db.flush()
+    for i, r in enumerate(rounds[:8]):
+        comp.rounds.append(
+            CompetitionRound(
+                position=i,
+                kind=r.get("kind", "round"),
+                resource_url=r.get("resource_url"),
+                instructions=r.get("instructions"),
+                name=r["name"][:200],
+                starts_on=r["starts_on"],
+                ends_on=r["ends_on"],
+                mode=r["mode"],
+                location=(r.get("location") or "")[:300] or None,
+                deliverables=r.get("deliverables") or None,
+                resources=r.get("resources") or None,
+                schedule_status=r.get("schedule_status"),
+                time_text=" ".join(filter(None, [r.get("time"), r.get("timezone")]))[:40] or None,
+            )
+        )
+    return True
+
+
+def _round_key(name: str, starts_on, ends_on) -> tuple[str, str, str]:
+    return name[:200], str(starts_on), str(ends_on)
+
+
 def ingest_parsed(
     db: Session,
     doc: SourceDocument,
@@ -546,27 +584,7 @@ def ingest_parsed(
         and (not current_rules or current_rules == earlier_rules or reliability in ("official", "semi_official"))
     ):
         replace_eligibility(db, comp, ex.eligibility)
-    if ex.rounds and not comp.rounds_edited and (not comp.rounds or reliability in ("official", "semi_official")):
-        comp.rounds.clear()
-        db.flush()
-        for i, r in enumerate(ex.rounds[:8]):
-            comp.rounds.append(
-                CompetitionRound(
-                    position=i,
-                    kind=r.get("kind", "round"),
-                    resource_url=r.get("resource_url"),
-                    instructions=r.get("instructions"),
-                    name=r["name"][:200],
-                    starts_on=r["starts_on"],
-                    ends_on=r["ends_on"],
-                    mode=r["mode"],
-                    location=(r.get("location") or "")[:300] or None,
-                    deliverables=r.get("deliverables") or None,
-                    resources=r.get("resources") or None,
-                    schedule_status=r.get("schedule_status"),
-                    time_text=" ".join(filter(None, [r.get("time"), r.get("timezone")]))[:40] or None,
-                )
-            )
+    write_rounds(db, comp, ex.rounds, reliability, previous_extraction)
     rebuild_requirements(db, comp, ex.skill_mentions)
     for note in ex.notes:
         kind, _, proposed = note.partition(":")

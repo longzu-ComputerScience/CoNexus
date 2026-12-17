@@ -468,6 +468,10 @@ def admin_competition(comp_id: uuid.UUID, _: User = Depends(moderator), db: Sess
                 title=comp.title,
                 edition_year=comp.edition_year,
                 shared_by=db.scalar(select(func.count()).where(Competition.image_url == comp.image_url)) or 1,
+                series=image_relevance.series_size(
+                    comp.image_url,
+                    list(db.scalars(select(Competition.image_url).where(Competition.image_url.is_not(None)))),
+                ),
             ).as_dict(),
         }
         if comp.image_url

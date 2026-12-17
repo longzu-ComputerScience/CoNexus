@@ -34,7 +34,7 @@ from sqlalchemy.orm import Session
 from conexus import jobs
 from conexus.competitions import image_relevance
 from conexus.db import utcnow
-from conexus.models import Competition, PosterRendition, Source
+from conexus.models import Competition, Job, PosterRendition, Source
 from conexus.models.competitions import DISPLAYABLE_IMAGE_RIGHTS
 
 log = logging.getLogger(__name__)
@@ -108,6 +108,27 @@ def source_for(db: Session, page_url: str | None) -> Source | None:
     return None
 
 
+def _image_urls(db: Session) -> list[str]:
+    return list(db.scalars(select(Competition.image_url).where(Competition.image_url.is_not(None))))
+
+
+def recheck_waiting(db: Session) -> int:
+    """Queue waiting candidates that pass the check now and were never tried: what is known about an image can grow
+    after it was collected (more covers from the same design file). Each address is tried once."""
+    queued = 0
+    for comp in db.scalars(select(Competition).where(Competition.image_rights == "unreviewed")).all():
+        tried = select(Job.id).where(
+            Job.kind == "posters.render",
+            Job.payload["competition_id"].astext == str(comp.id),
+            Job.payload["url"].astext == comp.image_url,
+        )
+        if preview_check(db, comp) is None and db.scalar(tried.limit(1)) is None:
+            schedule(db, comp)
+            queued += 1
+    db.commit()
+    return queued
+
+
 def preview_check(db: Session, comp: Competition) -> str | None:
     """Why this candidate cannot become a source preview, or None when it may (before its bytes are checked)."""
     if comp.image_rights != "unreviewed" or comp.image_origin != "source" or not comp.image_url:
@@ -127,6 +148,7 @@ def preview_check(db: Session, comp: Competition) -> str | None:
         edition_year=year or comp.edition_year,
         shared_by=shared or 1,
         page_reliability=src.reliability if src else None,
+        series=image_relevance.series_size(comp.image_url, _image_urls(db)),
     )
     if a.kind not in PREVIEW_KINDS:
         return f"relevance {a.kind}"

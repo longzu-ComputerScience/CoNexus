@@ -142,6 +142,53 @@ def _source(**kw):
     return Source(**{**base, **kw})
 
 
+def test_numbered_exports_of_one_design_file_are_covers():
+    from conexus.competitions.image_relevance import assess, series_size
+
+    covers = [f"https://static.ybox.vn/2026/12/1/17971773938{n}-master-of-science-{n}.jpg" for n in (16, 18, 19)]
+    assert series_size(covers[0], covers) == 3
+    assert series_size(covers[0], [*covers, "https://other.vn/a/master-of-science-20.jpg"]) == 3  # another site
+    assert series_size(covers[0], [covers[0]] * 4) == 1  # one image reused is not a series
+    assert assess(covers[0], series=3).kind == "possible_poster"
+    assert assess(covers[0], series=2).kind == "unknown"  # two equal names happen by chance
+    assert assess("https://x.vn/geminigeneratedimage-2.jpg", series=5).kind == "ai_generated"
+
+
+def test_waiting_candidates_are_tried_once_when_the_check_starts_to_pass(db):
+    import uuid as _uuid
+
+    from conexus.competitions import posters
+    from conexus.models import Competition, Job
+
+    tag = _uuid.uuid4().hex[:8]
+    comps = []
+    for n in (1, 2, 3):
+        comps.append(
+            Competition(
+                slug=f"se-{tag}-{n}",
+                title=f"Cuộc thi {n}",
+                series_key=f"se {tag} {n}",
+                image_url=f"https://{tag}.example.com/{tag}x-{n}.jpg",
+                image_source_url=f"https://{tag}.example.com/p{n}",
+                image_origin="source",
+                image_rights="unreviewed" if n < 3 else "rejected",
+            )
+        )
+    db.add_all(comps)
+    db.commit()
+    posters.recheck_waiting(db)
+    ids = {str(c.id) for c in comps}
+    queued = [j for j in db.query(Job).filter(Job.kind == "posters.render") if j.payload["competition_id"] in ids]
+    assert {j.payload["competition_id"] for j in queued} == {str(c.id) for c in comps[:2]}  # never a declined one
+    for j in queued:
+        j.status = "succeeded"
+    db.commit()
+    posters.recheck_waiting(db)
+    assert (
+        db.query(Job).filter(Job.kind == "posters.render", Job.payload["competition_id"].astext.in_(ids)).count() == 2
+    )
+
+
 def test_source_permission_applies_only_within_its_scope():
     from conexus.ingestion.pipeline import note_image_candidate
     from conexus.models import Competition

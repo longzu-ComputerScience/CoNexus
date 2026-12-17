@@ -12,6 +12,8 @@ Signals, each from the real candidates in the corpus (see docs/evaluation.md):
 * "Gemini generated image" and the like are illustrations made with AI, never the organiser's poster;
 * Canva's default name ("Thiết kế chưa có tên", "Untitled design") marks a designed graphic, usually the poster or
   a cover the listing site made for it ("anh-ybox" is the latter);
+* a name repeated with a running number across competitions ("<design>-16", "-18", "-19") is one design file an editor
+  keeps exporting covers from, the same evidence as Canva's default name (7 of 7 seen on 2026-12-17 were posters);
 * an image path dated years before the competition's edition is probably a previous edition's poster.
 """
 
@@ -35,6 +37,9 @@ _POSTER = re.compile(
 _GENERATED = re.compile(r"geminigenerated|chatgptimage|dalle|midjourney|aigenerated")
 _DESIGNED = re.compile(r"thietkechuacoten|untitleddesign|canva")
 _AGGREGATOR_MADE = re.compile(r"anhybox")
+_UPLOAD_STAMP = re.compile(r"^(?:\d{10,}-)+")
+_RUNNING_NUMBER = re.compile(r"[-_ ]?\(?\d{1,3}\)?$")
+SERIES_MIN = 3  # two equal names happen by chance ("ybox-anh-tieu-chuan" was once a poster, once an AI illustration)
 _YEAR_PATH = re.compile(r"/(20\d\d)/(\d{1,2})/")
 
 
@@ -52,6 +57,19 @@ def _fold(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", "".join(ch for ch in text if not unicodedata.combining(ch)).lower()).strip("-")
 
 
+def design_series(image_url: str) -> str:
+    """Host and file name without the upload stamp and running number: equal for exports of one design file."""
+    at = urlparse(image_url)
+    name = unquote(at.path).rsplit("/", 1)[-1].rsplit(".", 1)[0]
+    return f"{at.hostname}/{_RUNNING_NUMBER.sub('', _UPLOAD_STAMP.sub('', name))}"
+
+
+def series_size(image_url: str, others: list[str]) -> int:
+    """How many different images, this one included, come from the same design file."""
+    mine = design_series(image_url)
+    return len({u for u in (*others, image_url) if design_series(u) == mine})
+
+
 def assess(
     image_url: str,
     *,
@@ -59,6 +77,7 @@ def assess(
     edition_year: int | None = None,
     shared_by: int = 1,
     page_reliability: str | None = None,
+    series: int = 1,
 ) -> Assessment:
     path = unquote(urlparse(image_url).path)
     name = path.rsplit("/", 1)[-1]
@@ -85,6 +104,8 @@ def assess(
         reasons.append("tên tệp có dấu hiệu poster")
     if _DESIGNED.search(compact):
         reasons.append("ảnh thiết kế (Canva), thường là poster hoặc ảnh bìa")
+    elif series >= SERIES_MIN:
+        reasons.append(f"một trong {series} ảnh xuất từ cùng một tệp thiết kế, thường là poster hoặc ảnh bìa")
     if _AGGREGATOR_MADE.search(compact):
         reasons.append("ảnh do trang tổng hợp tự làm, không phải của ban tổ chức")
     if hits:

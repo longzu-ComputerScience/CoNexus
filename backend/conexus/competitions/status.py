@@ -26,6 +26,7 @@ def compute_status(
     deadline_on: date | None,
     deadline_time: time | None,
     event_ends_on: date | None,
+    edition_year: int | None = None,
     now: datetime | None = None,
 ) -> str:
     now = now or local_now()
@@ -47,6 +48,8 @@ def compute_status(
         return "ended"
     if opens_on is not None and today < opens_on:
         return "upcoming"
+    if opens_on is None and event_ends_on is None and edition_year is not None and edition_year < today.year - 1:
+        return "ended"  # no date on the page, but the edition itself ("... Tết 2018") is years old
     return "unknown"
 
 
@@ -57,6 +60,7 @@ def status_of(c: Competition, now: datetime | None = None) -> str:
         deadline_on=c.registration_deadline_on,
         deadline_time=c.registration_deadline_time,
         event_ends_on=c.event_ends_on,
+        edition_year=c.edition_year,
         now=now,
     )
 
@@ -109,6 +113,10 @@ def status_sql(today: date | None = None):
         (c.registration_deadline_on.is_not(None), literal("closed")),
         (and_(c.event_ends_on.is_not(None), t > c.event_ends_on), literal("ended")),
         (and_(c.registration_opens_on.is_not(None), t < c.registration_opens_on), literal("upcoming")),
+        (
+            and_(c.registration_opens_on.is_(None), c.event_ends_on.is_(None), c.edition_year < today.year - 1),
+            literal("ended"),
+        ),
         else_=literal("unknown"),
     )
 

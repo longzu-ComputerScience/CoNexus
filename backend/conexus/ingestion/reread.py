@@ -1,10 +1,10 @@
 """Re-read chosen fields of resolved documents after the rule that reads them was corrected or added.
 
 A changed rule otherwise reaches the catalog only when a page changes. Here a daily, model-free job finds, on
-competitions still worth showing, the accepted values that an older version of a field's rule produced, and the
-pages read before a field's rule existed (their stored reading has no `read_with` mark for it), and sends each such
-document back through extraction and `reconcile`, limited to those fields. Everything else on the page is
-left to the normal processing, so a page that changed meanwhile cannot move a deadline through this path.
+competitions still worth showing, the pages whose stored reading carries no `read_with` mark of a field's current
+rule (read by an older version of it, or before it existed), and sends each such document back through extraction and
+`reconcile`, limited to those fields. Everything else on the page is left to the normal processing, so a page that
+changed meanwhile cannot move a deadline through this path.
 
 Organizer and moderator values stay (reconcile keeps them and opens a review item when the source now disagrees).
 A new value from an unchanged page is a correction of our own reading, not news: it is logged and audited, never
@@ -17,67 +17,49 @@ import hashlib
 import uuid
 from datetime import UTC, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from conexus import jobs
+from conexus.competitions import posters, roles
 from conexus.competitions.service import FIELD_NAMES, build_summary
 from conexus.competitions.status import local_now
 from conexus.db import utcnow
 from conexus.ingestion import editions, policy, semantic
-from conexus.ingestion.extract import READ_WITH, extract_all
+from conexus.ingestion.extract import READ_WITH, extract_all, tidy_title
 from conexus.ingestion.fetch import BlockedByPolicy, FetchError
 from conexus.ingestion.parse import parse
 from conexus.ingestion.reconcile import reconcile
 from conexus.ingestion.resolve import check_edition
 from conexus.models import AuditEvent, Competition, FieldValue, SourceDocument
 
-# Field -> the method its current rule records. A field appears here when its rule changes meaning or is new.
+# Field -> the method its current rule records. A field appears here when its rule changes meaning or is new; raising
+# the method sends every page whose stored reading carries an older mark (or none) through the rule once.
 CURRENT_METHODS = READ_WITH
-# Fields older readings never looked for: a page without a mark for them is read once for them.
-NEW_FIELDS = {"topics"}
+# Fields derived from another: re-read together, or the two would disagree.
+DERIVED = {"categories": {"disciplines"}}
 PER_RUN = 40  # documents queued per daily run; the rest follow on later days
 LIVE_STATES = ("published", "disputed", "review")
 RECENT = timedelta(days=60)  # editions that ended this long ago are history, not worth a re-read
 
 
 def stale(db: Session) -> dict[uuid.UUID, set[str]]:
-    """Documents whose accepted value of a listed field came from an older rule, on live or recent competitions."""
+    """Documents not yet read by the current version of a listed field's rule, on live or recent competitions."""
     today = local_now().date()
     out: dict[uuid.UUID, set[str]] = {}
-    for name, method in CURRENT_METHODS.items():
-        rows = db.execute(
-            select(FieldValue.source_document_id, Competition)
-            .join(Competition, Competition.id == FieldValue.competition_id)
-            .join(SourceDocument, SourceDocument.id == FieldValue.source_document_id)
-            .where(
-                SourceDocument.superseded_at.is_(None),
-                SourceDocument.competition_id == Competition.id,
-                FieldValue.field_name == name,
-                FieldValue.state == "accepted",
-                FieldValue.origin == "extracted",
-                FieldValue.source_document_id.is_not(None),
-                FieldValue.extraction_method != method,
-                Competition.publication_state.in_(LIVE_STATES),
-            )
-        ).all()
-        for doc_id, comp in rows:
-            if _recent(comp, today):
-                out.setdefault(doc_id, set()).add(name)
-    for name in NEW_FIELDS & CURRENT_METHODS.keys():
-        rows = db.execute(
-            select(SourceDocument.id, Competition)
-            .join(Competition, Competition.id == SourceDocument.competition_id)
-            .where(
-                SourceDocument.state == "resolved",
-                SourceDocument.superseded_at.is_(None),
-                func.coalesce(SourceDocument.extraction["read_with"][name].astext, "") != CURRENT_METHODS[name],
-                Competition.publication_state.in_(LIVE_STATES),
-            )
-        ).all()
-        for doc_id, comp in rows:
-            if _recent(comp, today):
-                out.setdefault(doc_id, set()).add(name)
+    rows = db.execute(
+        select(SourceDocument.id, SourceDocument.extraction["read_with"], Competition)
+        .join(Competition, Competition.id == SourceDocument.competition_id)
+        .where(
+            SourceDocument.state == "resolved",
+            SourceDocument.superseded_at.is_(None),
+            Competition.publication_state.in_(LIVE_STATES),
+        )
+    ).all()
+    for doc_id, marks, comp in rows:
+        old = {name for name, method in CURRENT_METHODS.items() if (marks or {}).get(name) != method}
+        if old and _recent(comp, today):
+            out[doc_id] = old
     return out
 
 
@@ -98,7 +80,61 @@ def plan(db: Session) -> dict:
             priority=80,
         )
     db.commit()
-    return {"documents": len(work), "queued": queued, "per_run": PER_RUN}
+    return {"documents": len(work), "queued": queued, "per_run": PER_RUN, **refresh_derived(db)}
+
+
+def refresh_derived(db: Session) -> dict:
+    """What the current rules derive from stored values, without reading any page again."""
+    return {
+        "roles_updated": refresh_roles(db),
+        "titles_updated": refresh_titles(db),
+        "posters_queued": posters.recheck_waiting(db),
+    }
+
+
+def refresh_titles(db: Session) -> int:
+    """Announcement wording the current rules strip ("Cơ hội nhận ... từ cuộc thi ...") leaves titles read earlier.
+
+    Only titles taken from a page change; the earlier wording stays as an alias, so the next visit still matches.
+    """
+    today, changed = local_now().date(), 0
+    for comp in db.scalars(select(Competition).where(Competition.publication_state.in_(LIVE_STATES))).all():
+        old = comp.title
+        new = tidy_title(old)[:300]
+        if new == old or not _recent(comp, today):
+            continue
+        rows = db.scalars(
+            select(FieldValue).where(
+                FieldValue.competition_id == comp.id, FieldValue.field_name == "title", FieldValue.state == "accepted"
+            )
+        ).all()
+        if not rows or any(r.origin != "extracted" for r in rows):
+            continue
+        for r in rows:
+            if r.value == old:
+                r.value = new
+        comp.title = new
+        comp.aliases = [*(comp.aliases or []), *([old] if old not in (comp.aliases or []) else [])][:10]
+        db.add(
+            AuditEvent(
+                action="competition.title_tidied",
+                target_type="competition",
+                target_id=str(comp.id),
+                data={"from": old, "to": new},
+            )
+        )
+        changed += 1
+    db.commit()
+    return changed
+
+
+def refresh_roles(db: Session) -> int:
+    """Suggested roles follow the current rules (conexus/competitions/roles.py) without reading any page again."""
+    today = local_now().date()
+    comps = db.scalars(select(Competition).where(Competition.publication_state.in_(LIVE_STATES))).all()
+    changed = sum(roles.refresh(db, c) for c in comps if _recent(c, today))
+    db.commit()
+    return changed
 
 
 def reread(db: Session, doc_id: uuid.UUID, fields: set[str], f=None) -> dict:
@@ -110,10 +146,11 @@ def reread(db: Session, doc_id: uuid.UUID, fields: set[str], f=None) -> dict:
         _reliability,
         fetcher,
         semantic_reading,
+        write_rounds,
     )
 
     doc = db.get(SourceDocument, doc_id, with_for_update=True, populate_existing=True)
-    fields = fields & FIELD_NAMES
+    fields = fields & (FIELD_NAMES | CURRENT_METHODS.keys())
     if doc and doc.superseded_at:
         return {"skipped": "superseded_document"}
     if doc is None or doc.state != "resolved" or doc.competition_id is None or not fields:
@@ -148,13 +185,34 @@ def reread(db: Session, doc_id: uuid.UUID, fields: set[str], f=None) -> dict:
         db.commit()
         return {"skipped": "edition_check", "queued": queued}
     prev = (doc.extraction or {}).get("semantic") or {}
-    if prev.get("key") == f"{semantic.VERSION}:{digest.hex()}" and prev.get("result"):
+    reused = prev.get("key") == f"{semantic.VERSION}:{digest.hex()}" and bool(prev.get("result"))
+    if reused:
         semantic_reading(db, doc, parsed, ref, ex, institutions, doc.extraction)  # reuse only: same bytes, no call
-    before = {n: _value(comp, n) for n in fields}
-    result = reconcile(db, comp, doc, ex, reliability=_reliability(doc), is_update_doc=False, fields=fields)
+    read = set().union(fields, *(DERIVED.get(n, ()) for n in fields)) & FIELD_NAMES
+    if not reused:
+        # A value the semantic reading established, when that reading cannot be applied again here (other text, or an
+        # older version of it): a rule alone must not replace it or take it away. Full processing decides.
+        read -= set(
+            db.scalars(
+                select(FieldValue.field_name).where(
+                    FieldValue.competition_id == comp.id,
+                    FieldValue.source_document_id == doc.id,
+                    FieldValue.state == "accepted",
+                    FieldValue.extraction_method == semantic.METHOD,
+                )
+            )
+        )
+    before = {n: _value(comp, n) for n in read}
+    result = reconcile(db, comp, doc, ex, reliability=_reliability(doc), is_update_doc=False, fields=read)
+    keep_rounds = bool(prev.get("result")) and not reused and bool(comp.rounds)
+    rounds_changed = (
+        "rounds" in fields and not keep_rounds and write_rounds(db, comp, ex.rounds, _reliability(doc), doc.extraction)
+    )
     for ch in result.changes:
-        if unchanged:
-            ch.is_significant = False  # the page said the same thing; only our reading of it changed
+        if unchanged or ch.field_name in CURRENT_METHODS:
+            # The page said the same thing; only our reading of it changed. Many pages differ in a few bytes at every
+            # visit, so for a field whose rule changed the bytes do not show that the organizer announced anything.
+            ch.is_significant = False
     db.flush()
     for name in fields & CURRENT_METHODS.keys():
         # The current rule's reading of this page replaces the older rule's, also when both say the same.
@@ -172,6 +230,8 @@ def reread(db: Session, doc_id: uuid.UUID, fields: set[str], f=None) -> dict:
                     r.state = "superseded"
     # This page has now been read for these fields by their current rules, whether or not it states them.
     stored = dict(doc.extraction or {})
+    if rounds_changed:
+        stored["rounds"] = ex.as_json()["rounds"]
     stored["read_with"] = {
         **stored.get("read_with", {}),
         **{n: CURRENT_METHODS[n] for n in fields & CURRENT_METHODS.keys()},
@@ -186,7 +246,9 @@ def reread(db: Session, doc_id: uuid.UUID, fields: set[str], f=None) -> dict:
         db.flush()
         jobs.enqueue(db, "notify.changes", {"change_ids": [str(c.id) for c in significant]})
     comp.summary = build_summary(comp)
-    changed = {n: {"from": before[n], "to": _value(comp, n)} for n in fields if before[n] != _value(comp, n)}
+    changed = {n: {"from": before[n], "to": _value(comp, n)} for n in read if before[n] != _value(comp, n)}
+    if rounds_changed:
+        changed["rounds"] = {"to": [r["name"] for r in ex.rounds[:8]]}
     db.add(
         AuditEvent(
             action="competition.reread",

@@ -15,7 +15,7 @@ import re
 
 from conexus.text import fold
 
-METHOD = "rules-topics-v2"
+METHOD = "rules-topics-v3"
 
 _CUE = re.compile(
     r"\b(linh vuc|bang thi|cac bang|bang noi dung|hang muc|tuyen noi dung|nhom chu de|nhom thach thuc|chu de du thi"
@@ -48,6 +48,9 @@ _SPLIT_SYLLABLE = re.compile(
     r"(?=[ăâêôơưàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ])"
 )
 _SENTENCE = re.compile(r"[.!?]\s+[A-ZĐ]")
+_ABOUT_ENTRANTS = re.compile(
+    r"^(thi sinh|khong la|khong phai|moi (thi sinh|doi|nguoi)|nguoi (tham gia|du thi)|sinh vien)\b"
+)
 _OTHER = re.compile(r"^(khac|khác|other)\b", re.I)
 _MAX_WORDS = 24  # PDF text splits words ("ngh ệ"), so names are also capped by length
 # Where an item's name ends and its description begins when there is no colon or bracket.
@@ -108,6 +111,8 @@ def _finish(heading: str, items: list[tuple[str, str | None]], after: str) -> di
             continue
         if _OPEN.search(fold(name)):
             open_list = True
+        if fold(name).startswith(("ngoai ra", "luu y")) or (detail and detail.endswith(":")):
+            continue  # a lead-in ("Cuộc thi gồm 6 hạng mục ảnh đơn:") that shares the items' marker
         kept.append({"key": topic_key(name), "name": name, "detail": detail[:300] if detail else None})
     if "open track" in fold(after) and not any("open track" in fold(i["name"]) for i in kept):
         kept.append({"key": "open-track", "name": "Open Track", "detail": None})
@@ -117,6 +122,8 @@ def _finish(heading: str, items: list[tuple[str, str | None]], after: str) -> di
         return None
     if sum(n.startswith("giai ") for n in names) * 2 >= len(names):
         return None
+    if any(_ABOUT_ENTRANTS.match(n) for n in names):
+        return None  # conditions on who may enter, listed under "Đối tượng ... các lĩnh vực"
     return {"kind": "suggested" if _SUGGESTED.search(ctx) else "tracks", "open": open_list, "items": kept}
 
 

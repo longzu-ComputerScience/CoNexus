@@ -65,6 +65,7 @@ export function formatVND(v: number | null | undefined): string | null {
 export function teamSize(min: number | null, max: number | null, solo = false): string | null {
   if (min === null && max === null) return null;
   if (max === 1) return "Cá nhân";
+  if (min === 1 && !max) return "Cá nhân hoặc nhóm";
   const range = min && max && min !== max ? `${min}–${max} người` : min && max ? `${max} người` : max ? `tối đa ${max} người` : `tối thiểu ${min} người`;
   if (solo && min && min > 1) return `Cá nhân hoặc ${range}`;
   return range.charAt(0).toUpperCase() + range.slice(1);

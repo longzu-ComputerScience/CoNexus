@@ -182,7 +182,7 @@ def test_plan_counts_the_leader_and_adds_topic_expertise():
 def test_individual_entry_keeps_one_role_whatever_the_topic():
     slug = _competition(team_max=1, categories=("design",))
     plan = _plan(slug, topic="Môi trường")
-    assert len(plan.roles) == 1 and plan.roles[0].role.role_key == "product_designer"
+    assert len(plan.roles) == 1 and plan.roles[0].role.role_key == "graphic_designer"
     assert not plan.roles[0].from_topic
 
 
@@ -366,7 +366,8 @@ def test_pages_read_before_the_topic_rule_get_topics_through_the_worker():
         ):
             db.delete(fv)
         comp.topics, comp.publication_state = None, "published"
-        doc.extraction = {k: v for k, v in doc.extraction.items() if k != "read_with"}
+        marks = {k: v for k, v in doc.extraction["read_with"].items() if k != "topics"}
+        doc.extraction = {**doc.extraction, "read_with": marks}
         db.commit()
         assert stale(db)[doc.id] == {"topics"}
         out = reread(db, doc.id, {"topics"}, f=PageFetcher(text))

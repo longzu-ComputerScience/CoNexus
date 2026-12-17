@@ -258,6 +258,7 @@ UNKNOWN_VALUE = {
     "geographic_scope": "unknown",
     "cross_university": "unknown",
     "categories": [],
+    "disciplines": [],
 }
 
 
