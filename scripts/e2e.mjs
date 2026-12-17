@@ -157,7 +157,7 @@ if (!noBuild) {
 }
 start("api", python[0], ["-m", "uvicorn", "conexus.main:app", "--host", "127.0.0.1", "--port", API_PORT, "--no-proxy-headers"], { cwd: backendDir, env: e2eEnv });
 start("worker", python[0], ["-m", "conexus.worker"], { cwd: backendDir, env: e2eEnv });
-start("web", `npx next start -p ${WEB_PORT}`, [], { cwd: frontendDir, env: webEnv, shell: true });
+start("web", `npx next start -p ${WEB_PORT} --hostname 127.0.0.1`, [], { cwd: frontendDir, env: webEnv, shell: true });
 
 const until = Date.now() + 120_000;
 for (const url of [`http://127.0.0.1:${API_PORT}/readyz`, `http://127.0.0.1:${WEB_PORT}/`]) {

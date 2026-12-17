@@ -52,32 +52,40 @@ class SkillSummary:
         return min(w, 1.0)
 
 
-def summarize(db: Session, user_id: uuid.UUID, *, include_hidden: bool) -> list[SkillSummary]:
+def summarize(
+    db: Session, user_id: uuid.UUID, *, include_hidden: bool, include_suggested: bool = True
+) -> list[SkillSummary]:
     us = {
         u.skill_id: u
         for u in db.scalars(select(UserSkill).where(UserSkill.user_id == user_id).options(joinedload(UserSkill.skill)))
     }
+    statuses = ["confirmed"]
+    if include_hidden:
+        statuses.append("hidden")
+    if include_suggested:
+        statuses.append("suggested")
     evs = db.scalars(
         select(SkillEvidence)
-        .where(SkillEvidence.user_id == user_id, SkillEvidence.status != "rejected")
+        .where(SkillEvidence.user_id == user_id, SkillEvidence.status.in_(statuses))
         .options(joinedload(SkillEvidence.skill))
-    ).all()
+    )
     by_skill: dict[int, list[SkillEvidence]] = defaultdict(list)
     for e in evs:
-        if e.status == "hidden" and not include_hidden:
-            continue
         by_skill[e.skill_id].append(e)
     out = []
     for sid in set(by_skill) | set(us):
         stance = us.get(sid)
+        items = by_skill.get(sid, [])
         if stance and stance.is_rejected:
-            continue
+            if include_suggested:
+                continue
+            # Confirming new evidence privately does not restore a removed self-report.
+            stance = None
         if stance and stance.is_hidden and not include_hidden:
             continue
-        items = by_skill.get(sid, [])
-        skill = stance.skill if stance else items[0].skill
-        if not items and stance is None:
+        if not items and (stance is None or (not include_suggested and stance.self_level == "unspecified")):
             continue
+        skill = stance.skill if stance else items[0].skill
         strongest = max((e.strength for e in items), key=STRENGTH_RANK.get, default="claimed")
         out.append(
             SkillSummary(
@@ -86,7 +94,8 @@ def summarize(db: Session, user_id: uuid.UUID, *, include_hidden: bool) -> list[
                 strongest=strongest,
                 support=SUPPORT_LABEL[strongest],
                 evidence=items,
-                confirmed=any(e.status == "confirmed" for e in items) or stance is not None,
+                confirmed=stance is not None
+                or any(e.status == "confirmed" or (not include_suggested and e.status == "hidden") for e in items),
                 hidden=bool(stance and stance.is_hidden),
                 projects={e.project_id for e in items if e.project_id},
             )
@@ -153,7 +162,7 @@ def evidence_payload(e: SkillEvidence) -> dict:
 def build_graph(db: Session, user_id: uuid.UUID, display_name: str, *, include_hidden: bool) -> dict:
     """Student -> Project -> Skill (with evidence), plus direct claims and the taxonomy parents that tie skills
     together. Only relationships backed by stored evidence or explicit user statements are emitted."""
-    summaries = summarize(db, user_id, include_hidden=include_hidden)
+    summaries = summarize(db, user_id, include_hidden=include_hidden, include_suggested=False)
     projects = {
         p.id: p
         for p in db.scalars(select(Project).where(Project.user_id == user_id))

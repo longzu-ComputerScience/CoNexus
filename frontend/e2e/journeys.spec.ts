@@ -58,7 +58,8 @@ test("the skills page starts an empty profile from the map and settles found ski
   await page.reload();
   const pending = page.getByRole("button", { name: /đang chờ bạn xác nhận/ });
   const height = () => page.evaluate(() => document.documentElement.scrollHeight);
-  await expect(page.locator(".react-flow__node-project")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Dự án", exact: true }).getByText("Dự báo nhu cầu xe đạp công cộng", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Vẽ bản đồ kỹ năng của bạn" })).toBeVisible();
   const before = await height();
   await pending.click();
   const review = page.getByRole("dialog", { name: /kỹ năng chờ bạn xác nhận/ });
@@ -68,12 +69,16 @@ test("the skills page starts an empty profile from the map and settles found ski
   const sql = review.getByRole("listitem").filter({ has: page.getByText("SQL", { exact: true }) }).first();
   await expect(sql).toContainText("Thu thập dữ liệu bằng SQL.");
   await expect(sql).not.toContainText("Power BI");
+  const showEvidence = page.getByRole("button", { name: "Hiển thị trên hồ sơ công khai", exact: true });
   await sql.getByRole("button", { name: /^Đúng/ }).click();
+  await showEvidence.click();
   await expect(review.getByRole("listitem")).toHaveCount(suggestions - 1);
   await review.getByRole("button", { name: /^Đúng cả \d+$/ }).click();
+  await showEvidence.click();
   await expect(page.getByRole("dialog", { name: "Đã xác nhận hết" })).toBeVisible();
   await page.getByRole("button", { name: "Xong" }).click();
   await expect(pending).toHaveCount(0);
+  await expect(page.locator(".react-flow__node-project")).toBeVisible();
   const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).exclude(".react-flow").analyze();
   expect(axe.violations.filter((v) => v.impact === "critical").map((v) => v.id)).toEqual([]);
 });

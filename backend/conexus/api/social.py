@@ -48,7 +48,9 @@ def public_profile(handle: str, db: Session = Depends(get_db), viewer: User | No
     prof = _viewable(db, handle, viewer)
     out = profile_payload(db, prof, full=False)
     out["contact_info"] = prof.contact_info if can_view_contact(db, viewer, prof.user_id) else None
-    out["skills"] = [skill_payload(s) for s in summarize(db, prof.user_id, include_hidden=False)]
+    out["skills"] = [
+        skill_payload(s) for s in summarize(db, prof.user_id, include_hidden=False, include_suggested=False)
+    ]
     out["projects"] = [
         {
             "id": str(p.id),
@@ -79,9 +81,7 @@ def public_profile(handle: str, db: Session = Depends(get_db), viewer: User | No
 @router.get("/users/{handle}/graph")
 def public_graph(handle: str, db: Session = Depends(get_db), viewer: User | None = Depends(optional_user)):
     prof = _viewable(db, handle, viewer)
-    return build_graph(
-        db, prof.user_id, prof.display_name, include_hidden=viewer is not None and viewer.id == prof.user_id
-    )
+    return build_graph(db, prof.user_id, prof.display_name, include_hidden=False)
 
 
 @router.get("/users/{handle}/skills/{skill_id}/evidence")
@@ -89,8 +89,7 @@ def skill_evidence(
     handle: str, skill_id: int, db: Session = Depends(get_db), viewer: User | None = Depends(optional_user)
 ):
     prof = _viewable(db, handle, viewer)
-    own = viewer is not None and viewer.id == prof.user_id
-    for s in summarize(db, prof.user_id, include_hidden=own):
+    for s in summarize(db, prof.user_id, include_hidden=False, include_suggested=False):
         if s.skill.id == skill_id:
             return {**skill_payload(s), "evidence": [evidence_payload(e) for e in s.evidence]}
     raise not_found("Không có bằng chứng cho kỹ năng này")
