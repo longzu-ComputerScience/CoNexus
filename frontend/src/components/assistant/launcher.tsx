@@ -1,12 +1,11 @@
 "use client";
 
-import clsx from "clsx";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { flushSync } from "react-dom";
 
-import { LoaderMark, Mark } from "../brand";
-import { useAssistant } from "./session";
+import { Buddy } from "./buddy";
+import { type Subject, useAssistant } from "./session";
 
 // The panel, the conversation view and the answer renderers load on first use (or when the pointer or focus rests
 // on the launcher), so pages that never open the assistant do not carry them. Not React.lazy: a lazy panel behind
@@ -29,14 +28,17 @@ const HIDDEN = ["/assistant", "/login", "/register", "/forgot-password", "/reset
 
 /*
  * The launcher can be moved on every screen: press it and move. Where it was left is kept in this browser as the edge
- * (left or right) and a height between 0 (the highest it may go, under the header) and 1 (the lowest, the default).
- * The page works out the pixels from those (.launcher in globals.css), so the place still holds after a resize, a
- * turn of the phone or a change across 768 px. A saved value that does not read as a place, or storage that refuses,
- * leaves the default: bottom right.
+ * (left or right) and a height between 0 (the highest it may rest, in the lower part of the screen) and 1 (the lowest,
+ * the default). The page works out the pixels from those (.launcher in globals.css), so the place still holds after a
+ * resize, a turn of the phone or a change across 640 px. A saved value that does not read as a place, or storage that
+ * refuses, leaves the default: bottom right.
  */
 type Place = { side: "left" | "right"; y: number };
 const DEFAULT_PLACE: Place = { side: "right", y: 1 };
-const PLACE = "conexus-launcher-place";
+const PLACE = "conexus-launcher-rest";
+// Up to this version it could be left right under the header, where a slip of the hand put it over the page's top
+// corner for good. Those places are dropped, not converted.
+const OLD_PLACE = "conexus-launcher-place";
 const SLOP = 6; // a press that moves less than this is still a press (a hand that shakes a little)
 const TAP_WAIT = 60; // a touch let go in place with no click after it (a long press): open it anyway after this
 
@@ -127,16 +129,25 @@ const noNativeDrag = (e: Event) => e.preventDefault();
 
 type Gesture = { id: number; x0: number; y0: number; x: number; y: number; lifted: boolean; dx: number; dy: number; box: DOMRect | null };
 
+/** What it says on arriving, once per browser session. */
+function greeting(subject: Subject | null): string {
+  if (subject?.kind === "competition") return "Cần hỏi gì về cuộc thi này không?";
+  if (subject?.kind === "team") return "Để mình xem đội còn thiếu gì nhé?";
+  return "Chào bạn, mình giúp tìm cuộc thi nhé?";
+}
+const GREETS_FOR = 4600;
+
+type Act = "arrive" | "wave" | "blink" | "look" | "hop";
+const ACT_MS: Record<Act, number> = { arrive: 640, wave: 1200, blink: 240, look: 1850, hop: 920 };
+
 /**
- * An always-available way to ask about the page being viewed: a deep, slightly see-through teal pill at the bottom
- * right with the CoNexus mark and name, on every screen. Under the pointer or keyboard focus a tooltip says what it
- * does ("Hỏi trợ lý", or "Hỏi trợ lý về …" when the page is about something), and the accessible name says the same
- * with the name in it. A ring carries the state, so it reads without motion too: under the pointer or focus, and amber
- * while an answer is being written. While it is on screen (the panel closed), two translucent rings spread from it and
- * fade a beat apart every 3 s, paused while the tab is hidden; once per session a pass of light also runs along the
- * mark's nodes. With reduced motion it is simply there. A dot marks an answer that arrived with the panel closed.
- * Pressed and moved, it follows the pointer or finger to either edge, at any height, and stays there (see Place above).
- * Styles: .launcher in globals.css.
+ * An always-available way to ask about the page being viewed: the assistant's character, standing at the bottom right
+ * of every screen. Once per session it arrives, waves and says hello; under the pointer or keyboard focus it waves and
+ * says what it does ("Hỏi trợ lý về …"), which the accessible name says too. Now and then it blinks or looks around,
+ * and with a mouse its eyes follow the pointer; between those short moves nothing runs. It thinks while an answer is
+ * being written, and hops with a smile and says so when one has arrived with the panel closed. With reduced motion it
+ * changes face and speaks, but does not move. Pressed and moved, it follows the pointer or finger and rests on the
+ * nearer edge (see Place above). Styles: .launcher and .buddy in globals.css.
  */
 export function AssistantLauncher() {
   const pathname = usePathname();
@@ -146,6 +157,8 @@ export function AssistantLauncher() {
   const [wanted, setWanted] = useState(false);
   if (open && !wanted) setWanted(true);
   const button = useRef<HTMLButtonElement>(null);
+  const actTimer = useRef(0);
+  const [greets, setGreets] = useState(false);
   const hidden = HIDDEN.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   const tip = subject ? `Hỏi trợ lý về ${subject.label}` : "Hỏi trợ lý";
   const label = subject ? `Hỏi trợ lý CoNexus về ${subject.label}` : "Hỏi trợ lý CoNexus";
@@ -167,43 +180,83 @@ export function AssistantLauncher() {
       live = false;
     };
   }, [open, Panel, setOpen]);
-  // One greeting per browser session, so the button is noticed on arrival and then stays still.
-  useEffect(() => {
+  const act = useCallback((what: Act) => {
     const el = button.current;
-    if (!el) return;
+    if (!el || el.dataset.dragging !== undefined) return;
+    clearTimeout(actTimer.current);
+    el.dataset.do = what;
+    actTimer.current = window.setTimeout(() => delete el.dataset.do, ACT_MS[what]);
+  }, []);
+  // One greeting per browser session: it arrives, waves and speaks, then stands still.
+  useEffect(() => {
+    if (hidden || !button.current) return;
     try {
       if (sessionStorage.getItem(HELLO)) return;
     } catch {
       return;
     }
-    // Marked as done only once it has played, so an effect that is undone at once (Strict Mode, leaving the page
-    // within the second) neither leaves the greeting stuck on nor uses up the session's one greeting.
-    el.dataset.hello = "";
-    const t = setTimeout(() => {
-      delete el.dataset.hello;
-      try {
-        sessionStorage.setItem(HELLO, "1");
-      } catch {
-        /* storage unavailable: it may greet again on the next page */
-      }
-    }, 1000);
+    // Marked as done only once it has begun, so an effect undone at once (Strict Mode, leaving the page) does not use
+    // up the session's one greeting. The wait lets the page itself come first.
+    const timers = [
+      setTimeout(() => {
+        setGreets(true);
+        act("wave");
+        try {
+          sessionStorage.setItem(HELLO, "1");
+        } catch {
+          /* storage unavailable: it may greet again on the next page */
+        }
+      }, 900),
+      setTimeout(() => setGreets(false), 900 + GREETS_FOR),
+    ];
+    act("arrive");
     return () => {
-      clearTimeout(t);
-      delete el.dataset.hello;
+      timers.forEach(clearTimeout);
+      setGreets(false);
     };
-  }, [hidden]);
-  // The rings pause while the tab is hidden, and pick up where they were when it is shown again.
+  }, [hidden, act]);
+  // A sign of life every few seconds, never two alike in a row, and none while the tab is hidden or it is busy.
+  const resting = !hidden && !open && !pending && !unseen;
   useEffect(() => {
-    const el = button.current;
-    if (!el) return;
-    const sync = () => {
-      if (document.hidden) el.dataset.paused = "";
-      else delete el.dataset.paused;
+    if (!resting || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let n = 0;
+    let t = 0;
+    const next = () => {
+      t = window.setTimeout(() => {
+        if (!document.hidden && button.current?.dataset.do === undefined) act(++n % 4 === 0 ? "look" : "blink");
+        next();
+      }, 3200 + Math.random() * 3600);
     };
-    sync();
-    document.addEventListener("visibilitychange", sync);
-    return () => document.removeEventListener("visibilitychange", sync);
-  }, [hidden, open]);
+    next();
+    return () => clearTimeout(t);
+  }, [resting, act]);
+  useEffect(() => {
+    if (unseen) act("hop");
+  }, [unseen, act]);
+  // With a mouse, its eyes follow the pointer: one style change per frame at most, only while the pointer moves.
+  useEffect(() => {
+    if (!resting || !window.matchMedia("(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)").matches) return;
+    let frame = 0;
+    const follow = (e: PointerEvent) => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const el = button.current;
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        const dx = e.clientX - (r.left + r.width / 2);
+        const dy = e.clientY - (r.top + r.height / 2);
+        const far = Math.max(Math.hypot(dx, dy), 60);
+        el.style.setProperty("--look-x", (dx / far).toFixed(2));
+        el.style.setProperty("--look-y", (dy / far).toFixed(2));
+      });
+    };
+    window.addEventListener("pointermove", follow, { passive: true });
+    return () => {
+      window.removeEventListener("pointermove", follow);
+      cancelAnimationFrame(frame);
+    };
+  }, [resting]);
   const returnFocus = useCallback(() => setTimeout(() => button.current?.focus(), 0), []);
 
   // Moving it. Pressed and let go in place, it opens the assistant. Pressed and moved past a few pixels, it follows the
@@ -217,13 +270,15 @@ export function AssistantLauncher() {
   const follow = (el: HTMLElement, g: Gesture) => {
     const box = g.box!;
     el.style.left = `${clamp(g.x - g.dx, box.left, box.right - el.offsetWidth)}px`;
-    el.style.top = `${clamp(g.y - g.dy, box.top, box.bottom - el.offsetHeight)}px`;
+    // Carried anywhere below the header; let go above where it may rest, it glides down to the top of its box.
+    el.style.top = `${clamp(g.y - g.dy, 64, box.bottom - el.offsetHeight)}px`;
     el.style.right = el.style.bottom = "auto";
   };
   const lift = (el: HTMLElement, g: Gesture) => {
     const r = el.getBoundingClientRect();
     // Held by the same point it was pressed at, so it does not jump to the pointer when the move begins.
     Object.assign(g, { lifted: true, box: bounds(), dx: g.x0 - r.left, dy: g.y0 - r.top });
+    delete el.dataset.do;
     el.dataset.dragging = "";
     document.addEventListener("dragstart", noNativeDrag, true);
     follow(el, g);
@@ -248,7 +303,8 @@ export function AssistantLauncher() {
   const onPointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
     swallowClick.current = false;
     clearTimeout(tapTimer.current);
-    if (!e.isPrimary || e.button !== 0) return;
+    // A second pointer (a finger while the mouse carries it) does not take over a move in progress.
+    if (!e.isPrimary || e.button !== 0 || gesture.current?.lifted) return;
     gesture.current = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, lifted: false, dx: 0, dy: 0, box: null };
     // Every move of this pointer comes here, even one fast enough to leave the button before the first event.
     try {
@@ -260,6 +316,8 @@ export function AssistantLauncher() {
   const onPointerMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
     const g = gesture.current;
     if (!g || e.pointerId !== g.id) return;
+    // A mouse that comes back with no button held let go where we could not see it: that is not a move.
+    if (e.pointerType === "mouse" && e.buttons === 0) return release(e.currentTarget, false);
     g.x = e.clientX;
     g.y = e.clientY;
     if (g.lifted) follow(e.currentTarget, g);
@@ -287,7 +345,7 @@ export function AssistantLauncher() {
     const update = () => {
       if (hidden) return root.style.removeProperty("--launcher-reach");
       const box = bounds();
-      const reach = window.innerHeight - (box.top + Math.max(0, box.height - 48) * place.y);
+      const reach = window.innerHeight - (box.top + Math.max(0, box.height - (button.current?.offsetHeight ?? 64)) * place.y);
       const inTheWay = (place.side === "left" || window.innerWidth < 1024) && reach <= 220;
       root.style.setProperty("--launcher-reach", inTheWay ? `${Math.ceil(reach + 8)}px` : "0px");
     };
@@ -295,9 +353,17 @@ export function AssistantLauncher() {
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
   }, [hidden, place.side, place.y]);
+  useEffect(() => {
+    try {
+      localStorage.removeItem(OLD_PLACE);
+    } catch {
+      /* storage refuses: nothing was kept there either */
+    }
+  }, []);
   useEffect(
     () => () => {
       clearTimeout(tapTimer.current);
+      clearTimeout(actTimer.current);
       gesture.current = null;
       document.removeEventListener("dragstart", noNativeDrag, true);
     },
@@ -334,19 +400,13 @@ export function AssistantLauncher() {
           aria-busy={loading || undefined}
           aria-label={loading ? `${label}, đang mở` : pending ? `${label}, đang trả lời` : unseen ? `${label} (có câu trả lời mới)` : label}
           data-pending={busy || undefined}
-          className={clsx(
-            "launcher group fixed z-30 flex h-12 items-center gap-2 rounded-full pl-3 pr-4",
-            "whitespace-nowrap text-[15px] font-semibold",
-            "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[color:var(--focus)]",
-          )}
+          className="launcher fixed z-30 rounded-[40%] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[color:var(--focus)]"
         >
-          <span aria-hidden className="launcher-mark grid">{busy ? <LoaderMark className="size-6" /> : <Mark className="size-6" />}</span>
-          {/* Read out through aria-label, which contains this same word (label in name). */}
-          <span aria-hidden>CoNexus</span>
-          {unseen && !loading && <span aria-hidden className="animate-in absolute right-0 top-0 size-3 rounded-full bg-accent ring-2 ring-surface" />}
-          {/* The tooltip repeats the accessible name, so it is hidden from assistive technology. */}
-          <span aria-hidden data-launcher-tip className="pointer-events-none absolute bottom-full right-0 mb-3 max-w-64 truncate rounded-md border border-line bg-surface px-2.5 py-1 text-[13px] font-medium text-ink opacity-0 shadow-pop transition-opacity duration-(--motion-reveal) group-hover:opacity-100 group-focus-visible:opacity-100">
-            {tip}
+          <span aria-hidden className="launcher-figure"><Buddy mood={busy ? "thinking" : unseen ? "happy" : "calm"} className="size-full" /></span>
+          {busy && <span aria-hidden className="launcher-dots"><i /><i /><i /></span>}
+          {/* Said in the accessible name too, so the bubble is hidden from assistive technology. */}
+          <span aria-hidden data-launcher-tip data-shown={(unseen || greets) && !busy ? "" : undefined} className="launcher-say">
+            {busy ? "Để mình tìm nhé" : unseen ? "Mình có câu trả lời rồi!" : greets ? greeting(subject) : tip}
           </span>
         </button>
       )}

@@ -6,6 +6,7 @@ import { Maximize2, RotateCcw, X } from "lucide-react";
 import Link from "next/link";
 
 import { AssistantView } from "./assistant";
+import { Buddy } from "./buddy";
 import { useAssistant } from "./session";
 
 /**
@@ -42,7 +43,8 @@ export default function AssistantPanel({ returnFocus }: { returnFocus: () => voi
               : "sheet inset-x-0 bottom-0 h-[85dvh] rounded-t-xl border-t",
           )}
         >
-          <div className="flex items-center gap-1 border-b border-line py-2 pl-4 pr-2">
+          <div className="flex items-center gap-1 border-b border-line py-2 pl-3 pr-2">
+            <Buddy mood={pending ? "thinking" : "calm"} className="mr-1.5 size-9 shrink-0" />
             <DialogPrimitive.Title className="flex-1 text-[15px] font-semibold text-ink">Trợ lý CoNexus</DialogPrimitive.Title>
             {(turns.length > 0 || pending) && (
               <button type="button" onClick={reset} className="rounded-md p-2 text-ink-3 hover:bg-surface-2 hover:text-ink" aria-label="Cuộc trò chuyện mới" title="Cuộc trò chuyện mới">

@@ -8,9 +8,9 @@ import useSWR from "swr";
 
 import { fetcher } from "@/lib/api";
 import { useMe } from "@/lib/auth";
-import { LoaderMark } from "../brand";
 import { Button, Note } from "../ui";
 import { Blocks } from "./blocks";
+import { Buddy } from "./buddy";
 import { type Subject, useAssistant } from "./session";
 
 const TOOL_LABEL: Record<string, string> = {
@@ -111,9 +111,8 @@ export function AssistantView({ variant }: { variant: "page" | "panel" }) {
         })}
         {pending && (
           <li className="flex items-center gap-3">
-            {/* The long wait of the app (a model call): the mark's nodes, as for a slow page, not a generic spinner. */}
             <span role="status" className="inline-flex items-center gap-2 text-sm text-ink-3">
-              <LoaderMark className="size-5" /> Đang tra cứu dữ liệu
+              <Buddy mood="thinking" className="size-8" /> Đang tra cứu dữ liệu
             </span>
             <Button variant="ghost" size="sm" onClick={stop}>
               <Square className="size-3.5" aria-hidden /> Dừng
@@ -182,7 +181,7 @@ export function AssistantView({ variant }: { variant: "page" | "panel" }) {
             submit(input);
           }
         }}
-        placeholder={subject ? `Hỏi về ${subject.kind === "profile" ? "hồ sơ của bạn" : subject.kind === "team" ? "đội này" : "cuộc thi này"}` : "Bạn đang tìm cuộc thi hay đồng đội thế nào?"}
+        placeholder={subject ? `Hỏi về ${subject.kind === "profile" ? "hồ sơ của bạn" : subject.kind === "team" ? "đội này" : "cuộc thi này"}` : "Hỏi về cuộc thi hoặc đồng đội"}
         className="max-h-40 min-h-9 flex-1 resize-none bg-transparent px-2 py-1.5 text-[15px] text-ink outline-none placeholder:text-ink-3"
       />
       <Button type="submit" size="sm" disabled={pending || !input.trim()} aria-label="Gửi" className="shrink-0">

@@ -63,69 +63,30 @@ test("the full assistant page still opens with a competition from a link", async
   await expect(page.getByRole("button", { name: "Cuộc thi này yêu cầu những gì?" })).toBeVisible();
 });
 
-// What moves on the launcher: the button itself, its two greeting rings and each node of the mark.
-const motion = (launcher: Locator) =>
-  launcher.evaluate((el) => {
-    const name = (e: Element, pseudo?: string) => getComputedStyle(e, pseudo).animationName;
-    return {
-      button: name(el),
-      rings: [name(el, "::before"), name(el, "::after")],
-      nodes: [...el.querySelectorAll(".launcher-mark circle")].map((c) => name(c)),
-    };
-  });
-const still = { button: "none", rings: ["none", "none"], nodes: ["none", "none", "none", "none", "none"] };
-// At rest with motion allowed: only the two rings move; the pill itself never pulses.
-const looping = { ...still, rings: ["launcher-ring", "launcher-ring"] };
+// Every animation running on the launcher or inside it.
+const moving = (launcher: Locator) =>
+  launcher.evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a instanceof CSSAnimation && a.playState === "running").map((a) => (a as CSSAnimation).animationName));
 
-test("the launcher shows the CoNexus name, says what it does on hover and focus, keeps two rings going, and shows answering and a new answer", async ({ page, browser }) => {
+test("the assistant's character says hello once, names what it does, rests between short moves, thinks, and says when an answer is ready", async ({ page, browser }) => {
   await page.goto("/");
   const launcher = page.getByRole("button", { name: "Hỏi trợ lý CoNexus" });
   const tip = launcher.locator("[data-launcher-tip]");
-  // At rest: the mark and the name, and no tooltip.
-  await expect(launcher.locator(".launcher-mark svg")).toBeVisible();
-  await expect(launcher.getByText("CoNexus", { exact: true })).toBeVisible();
-  await expect(tip).toHaveCSS("opacity", "0");
-  // While it is on screen two rings spread every 3 s, the second a second behind, and never take a click. Once per
-  // session a pass of light runs along the nodes, over within a second; not again on the next page.
-  await expect(launcher).toHaveAttribute("data-hello", "");
-  const hello = await launcher.evaluate((el) => {
-    const s = (pseudo: string) => getComputedStyle(el, pseudo);
-    return {
-      rings: [s("::before"), s("::after")].map((r) => [r.animationName, r.animationDuration, r.animationDelay, r.animationIterationCount, r.pointerEvents]),
-      nodes: [...el.querySelectorAll(".launcher-mark circle")].map((c) => getComputedStyle(c).animationName),
-      nodesEnd: Math.max(
-        ...el
-          .getAnimations({ subtree: true })
-          .filter((a) => (a as CSSAnimation).animationName === "launcher-node")
-          .map((a) => Number(a.effect!.getComputedTiming().endTime)),
-      ),
-    };
-  });
-  expect(hello.rings).toEqual([
-    ["launcher-ring", "3s", "0s", "infinite", "none"],
-    ["launcher-ring", "3s", "1s", "infinite", "none"],
-  ]);
-  expect(hello.nodes).toEqual(Array(5).fill("launcher-node"));
-  expect(hello.nodesEnd).toBeLessThanOrEqual(1000);
-  await expect(launcher).not.toHaveAttribute("data-hello", { timeout: 1500 });
-  expect(await motion(launcher)).toEqual(looping);
-  // A hidden tab pauses the rings where they are; shown again, they go on.
-  const visibility = (hidden: boolean) =>
-    page.evaluate((h) => {
-      Object.defineProperty(document, "hidden", { configurable: true, get: () => h });
-      document.dispatchEvent(new Event("visibilitychange"));
-    }, hidden);
-  const playState = () => launcher.evaluate((el) => [getComputedStyle(el, "::before").animationPlayState, getComputedStyle(el, "::after").animationPlayState]);
-  await visibility(true);
-  await expect(launcher).toHaveAttribute("data-paused", "");
-  expect(await playState()).toEqual(["paused", "paused"]);
-  await visibility(false);
-  await expect(launcher).not.toHaveAttribute("data-paused");
-  expect(await playState()).toEqual(["running", "running"]);
+  const figure = launcher.locator(".buddy");
+  await expect(figure).toBeVisible();
+  // Once per session it waves and says hello, then is quiet; not again on the next page.
+  await expect(tip).toHaveText("Chào bạn, mình giúp tìm cuộc thi nhé?");
+  await expect(tip).toHaveCSS("opacity", "1");
+  await expect(launcher).toHaveAttribute("data-do", "wave");
+  await expect(tip).toHaveCSS("opacity", "0", { timeout: 8000 });
+  // At rest nothing runs on and on: whatever plays is a short one-off that ends.
+  await expect.poll(() => moving(launcher), { timeout: 5000 }).toEqual([]);
+  expect(await launcher.evaluate((el) => el.getAnimations({ subtree: true }).some((a) => a.effect!.getComputedTiming().iterations === Infinity))).toBe(false);
+  // A sign of life comes by itself within a few seconds.
+  await page.waitForFunction(() => /blink|look/.test(document.querySelector<HTMLElement>("button.launcher")?.dataset.do ?? ""), undefined, { polling: "raf", timeout: 10_000 });
   await page.goto("/watching");
   await expect(launcher).toBeVisible();
-  await page.waitForTimeout(300);
-  await expect(launcher).not.toHaveAttribute("data-hello");
+  await page.waitForTimeout(1200);
+  await expect(tip).toHaveCSS("opacity", "0");
 
   // The tooltip says what it does, under the pointer and under keyboard focus; on a competition it names it.
   await launcher.hover();
@@ -146,23 +107,22 @@ test("the launcher shows the CoNexus name, says what it does on hover and focus,
   await expect(beside).toBeHidden();
   await expect(about).toBeFocused();
 
-  // With reduced motion nothing on it moves, in the greeting or under the pointer: not the button, not either ring,
-  // not any node of the mark. The focus ring still shows.
+  // With reduced motion it speaks and shows its focus ring, but nothing on it moves, in the greeting or later.
   const calm = await browser.newContext({ reducedMotion: "reduce", baseURL: new URL(page.url()).origin });
   const quiet = await calm.newPage();
   await quiet.goto("/");
   const q = quiet.getByRole("button", { name: "Hỏi trợ lý CoNexus" });
-  await expect(q).toHaveAttribute("data-hello", "");
-  expect(await motion(q)).toEqual(still);
+  await expect(q.locator("[data-launcher-tip]")).toHaveText(/^Chào bạn/);
+  expect(await moving(q)).toEqual([]);
   await q.hover();
-  expect(await motion(q)).toEqual(still);
+  expect(await moving(q)).toEqual([]);
   await expect(q.locator("[data-launcher-tip]")).toHaveCSS("opacity", "1");
   await q.focus();
   await quiet.keyboard.press("Shift+Tab");
   await quiet.keyboard.press("Tab");
   await expect(q).toBeFocused();
   await expect(q).toHaveCSS("outline-style", "solid");
-  expect(await motion(q)).toEqual(still);
+  expect(await moving(q)).toEqual([]);
   await calm.close();
 
   // An answer that takes a while: the closed launcher says it is being written, then that it has arrived.
@@ -177,7 +137,10 @@ test("the launcher shows the CoNexus name, says what it does on hover and focus,
   await page.keyboard.press("Escape");
   await expect(panel).toBeHidden();
   await expect(page.getByRole("button", { name: "Hỏi trợ lý CoNexus, đang trả lời" })).toBeFocused();
+  await expect(page.locator("button.launcher .buddy")).toHaveAttribute("data-mood", "thinking");
   await expect(page.getByRole("button", { name: "Hỏi trợ lý CoNexus (có câu trả lời mới)" })).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator("button.launcher .buddy")).toHaveAttribute("data-mood", "happy");
+  await expect(page.locator("[data-launcher-tip]")).toHaveText("Mình có câu trả lời rồi!");
   await page.keyboard.press("Enter");
   await expect(panel.locator(".assistant-turn")).toHaveCount(1);
   await page.keyboard.press("Escape");
@@ -232,13 +195,31 @@ test("on a wide screen the launcher is dragged with the mouse right after the pr
   await page.reload();
   const kept = await box();
   expect(Math.abs(kept.x - left.x) + Math.abs(kept.y - left.y)).toBeLessThanOrEqual(1.5);
-  const share = (b: { y: number; height: number }, h: number) => (b.y - 64) / (h - 64 - 16 - b.height);
+  const share = (b: { y: number; height: number }, h: number) => (b.y - Math.max(64, h * 0.4)) / (h - Math.max(64, h * 0.4) - 16 - b.height);
   for (const size of [{ width: 600, height: 800 }, { width: 1440, height: 900 }]) {
     await page.setViewportSize(size);
     const b = await box();
     expect(Math.round(b.x)).toBe(16);
     expect(Math.abs(share(b, size.height) - share(left, 900))).toBeLessThan(0.01);
   }
+});
+
+test("the launcher never comes to rest by the header: dropped there it glides down, and a place an earlier version kept there is forgotten", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.addInitScript(() => localStorage.setItem("conexus-launcher-place", '{"side":"left","y":0}'));
+  await page.goto("/");
+  const launcher = page.locator("button.launcher");
+  // The earlier version's top left corner: back at the bottom right.
+  await expect(launcher).toHaveAttribute("data-side", "right");
+  const b = (await launcher.boundingBox())!;
+  expect(Math.round(900 - b.y - b.height)).toBe(16);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("conexus-launcher-place"))).toBeNull();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(20, 20, { steps: 12 });
+  await page.mouse.up();
+  await expect(launcher).toHaveAttribute("data-side", "left");
+  await expect.poll(async () => Math.round((await launcher.boundingBox())!.y)).toBe(360);
 });
 
 test("on a wide screen a toast stays where it is when the moved launcher is beside it, not under it", async ({ page }) => {
