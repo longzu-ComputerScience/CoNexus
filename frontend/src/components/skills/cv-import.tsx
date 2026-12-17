@@ -3,7 +3,7 @@
 import clsx from "clsx";
 import { FileUp } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useSWRConfig } from "swr";
 
 import { LoaderMark } from "@/components/brand";
@@ -85,6 +85,9 @@ export function CvImport({ onChanged, onFound }: { onChanged: () => Promise<unkn
   const [foundSkills, setFoundSkills] = useState(0);
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
+  const [fileError, setFileError] = useState<string | null>(null);
+  const errorId = useId();
+  const importing = useRef(false);
   const file = useRef<HTMLInputElement>(null);
   async function done(r: { suggestions: number; profile_suggestions?: FieldSuggestion[] }) {
     const found = r.profile_suggestions ?? [];
@@ -95,6 +98,9 @@ export function CvImport({ onChanged, onFound }: { onChanged: () => Promise<unkn
     else if (!r.suggestions && !found.length) toast("bad", "Chưa nhận ra kỹ năng nào. Thử phần mô tả dự án hoặc kinh nghiệm trong CV.");
   }
   async function submitText() {
+    if (importing.current || text.trim().length < 20) return;
+    importing.current = true;
+    setFileError(null);
     setBusy(true);
     try {
       const r = await apiSend<{ suggestions: number; profile_suggestions?: FieldSuggestion[] }>("POST", "/api/me/skills/extract", { text, source: "cv" });
@@ -103,19 +109,32 @@ export function CvImport({ onChanged, onFound }: { onChanged: () => Promise<unkn
     } catch (e) {
       toast("bad", (e as Error).message);
     } finally {
+      importing.current = false;
       setBusy(false);
     }
   }
   async function upload(f: File) {
+    if (importing.current) return;
+    importing.current = true;
     setBusy(true);
-    const fd = new FormData();
-    fd.append("file", f);
+    setFileError(null);
     try {
+      if (f.size > 2_000_000) {
+        setFileError("Tệp tối đa 2 MB.");
+        return;
+      }
+      if (await f.slice(0, 5).text() !== "%PDF-") {
+        setFileError("Chỉ hỗ trợ tệp PDF.");
+        return;
+      }
+      const fd = new FormData();
+      fd.append("file", f);
       const r = await apiSend<{ suggestions: number; profile_suggestions?: FieldSuggestion[] }>("POST", "/api/me/skills/extract-file", fd);
       await done(r);
     } catch (e) {
       toast("bad", (e as Error).message);
     } finally {
+      importing.current = false;
       setBusy(false);
       if (file.current) file.current.value = "";
     }
@@ -125,7 +144,10 @@ export function CvImport({ onChanged, onFound }: { onChanged: () => Promise<unkn
   }
   return (
     <div className="space-y-4">
-      <input ref={file} type="file" disabled={busy} accept="application/pdf" className="peer sr-only" id="cv-file" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
+      <input ref={file} type="file" aria-disabled={busy || undefined} aria-invalid={fileError ? true : undefined} aria-describedby={fileError ? errorId : undefined}
+        accept="application/pdf" className="peer sr-only" id="cv-file"
+        onClick={(e) => { if (importing.current) e.preventDefault(); }}
+        onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
       <label
         htmlFor="cv-file"
         onDragOver={(e) => { e.preventDefault(); setOver(true); }}
@@ -134,7 +156,7 @@ export function CvImport({ onChanged, onFound }: { onChanged: () => Promise<unkn
           e.preventDefault();
           setOver(false);
           const f = e.dataTransfer.files[0];
-          if (f && !busy) upload(f);
+          if (f) upload(f);
         }}
         className={clsx("flex cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-dashed px-4 py-7 text-center transition-colors peer-focus-visible:outline-2 peer-focus-visible:outline-brand", over ? "border-brand bg-brand-soft" : "border-line-strong hover:border-brand hover:bg-surface-2")}
       >
@@ -142,9 +164,11 @@ export function CvImport({ onChanged, onFound }: { onChanged: () => Promise<unkn
         <span className="mt-1 font-medium text-ink">{busy ? "Đang đọc…" : "Chọn tệp PDF"}</span>
         <span className="text-[13px] text-ink-3">{busy ? "Việc này thường mất vài giây" : "hoặc kéo thả vào đây, tối đa 2 MB"}</span>
       </label>
+      {fileError && <p id={errorId} role="alert" className="text-sm text-bad">{fileError}</p>}
       <div className="space-y-2">
         <Textarea rows={4} placeholder="Hoặc dán nội dung CV, portfolio" aria-label="Nội dung CV" value={text} onChange={(e) => setText(e.target.value)} maxLength={30000} />
-        {text.trim() && <Button size="sm" loading={busy} disabled={text.trim().length < 20} onClick={submitText}>Tìm kỹ năng</Button>}
+        {text.trim() && <Button size="sm" optimistic aria-disabled={busy || undefined} aria-busy={busy || undefined}
+          disabled={text.trim().length < 20} onClick={submitText}>Tìm kỹ năng</Button>}
       </div>
       <div className="flex items-center justify-between gap-2 text-[13px] text-ink-3">
         <p>CoNexus không lưu tệp của bạn.</p>

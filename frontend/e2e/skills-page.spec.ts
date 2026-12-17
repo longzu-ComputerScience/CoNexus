@@ -1,0 +1,284 @@
+import { expect, test, type Page, type Request } from "@playwright/test";
+import { api, apiLogin } from "./helpers";
+
+const map = (page: Page) => page.getByRole("region", { name: "Bản đồ kỹ năng" });
+const python = (page: Page) => page.locator(".react-flow__node-skill", { hasText: "Python" });
+const failure = (status: number) => ({ status, json: { error: { code: "test_error", message: "Lỗi thử nghiệm" } } });
+
+async function openSkills(page: Page) {
+  await apiLogin(page.request, "minhanh@example.com");
+  await page.goto("/me/skills");
+  await expect(page.getByRole("heading", { name: "Hồ sơ năng lực" })).toBeVisible();
+}
+
+async function newProfile(page: Page) {
+  const suffix = crypto.randomUUID();
+  await api(page.request, "POST", "/api/auth/register", {
+    email: `skills-${suffix}@example.com`,
+    password: "e2e-password-2026",
+    display_name: `Hồ sơ kiểm thử ${suffix.slice(0, 8)}`,
+  });
+}
+
+for (const [resource, current] of [
+  ["skills", (p: Page) => p.getByRole("heading", { name: "Bạn tự đánh giá" })],
+  ["graph", (p: Page) => python(p)],
+  ["projects", (p: Page) => p.getByRole("region", { name: "Dự án", exact: true }).locator("ul")],
+  ["profile", (p: Page) => p.getByText("Ngành kiểm thử tái tải", { exact: false })],
+] as const) {
+  for (const status of [0, 401, 403, 404, 503] as const) {
+    test(`${resource} refresh with status ${status} handles cached data`, async ({ page }) => {
+      let fail = false;
+      await page.route(`**/api/me/${resource}`, async (route) => {
+        if (fail) return status === 0 ? route.abort() : route.fulfill(failure(status));
+        if (resource !== "profile") return route.continue();
+        const response = await route.fetch();
+        await route.fulfill({ response, json: { ...await response.json(), major: "Ngành kiểm thử tái tải" } });
+      });
+      await openSkills(page);
+      await expect(current(page)).toBeVisible();
+      fail = true;
+      const options = {
+        predicate: (r: Request) => r.url().endsWith(`/api/me/${resource}`),
+        timeout: 15_000,
+      };
+      const request = status === 0 ? page.waitForEvent("requestfailed", options) : page.waitForEvent("requestfinished", options);
+      // The app revalidates on reconnect after the initial deduplication window.
+      const timer = setInterval(() => void page.evaluate(() => window.dispatchEvent(new Event("online"))).catch(() => {}), 1000);
+      try {
+        await request;
+      } finally {
+        clearInterval(timer);
+      }
+      if (status === 0 || status === 503) {
+        await expect(current(page)).toBeVisible();
+        await expect(page.getByRole("button", { name: "Thử lại" })).toHaveCount(0);
+      } else {
+        const title = { 401: "Phiên đăng nhập đã hết hạn", 403: "Bạn không có quyền xem phần này", 404: "Không tìm thấy nội dung" }[status];
+        await expect(page.getByText(title, { exact: true }).first()).toBeVisible();
+        await expect(current(page)).toBeHidden();
+      }
+    });
+  }
+}
+
+test("a waiting overview is labelled and a failed suggestions read releases it", async ({ page }) => {
+  let release!: () => void;
+  const hold = new Promise<void>((resolve) => { release = resolve; });
+  await apiLogin(page.request, "minhanh@example.com");
+  await page.route("**/api/me/profile/suggestions", async (route) => {
+    await hold;
+    await route.fulfill(failure(403));
+  });
+  await page.goto("/me/skills");
+  try {
+    await expect(page.locator('[aria-busy="true"][aria-label="Đang tải hồ sơ năng lực"]')).toBeVisible();
+  } finally {
+    release();
+  }
+  await expect(page.getByRole("heading", { name: "Hồ sơ năng lực" })).toBeVisible();
+  await expect(page.getByText("Bạn không có quyền xem phần này")).toBeVisible();
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`graph keyboard focus in ${colorScheme}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    await openSkills(page);
+    await map(page).getByRole("textbox", { name: "Tìm trong đồ thị" }).focus();
+    for (let i = 0; i < 30 && !await python(page).evaluate((el) => el === document.activeElement); i++) {
+      await page.keyboard.press("Tab");
+    }
+    await expect(python(page)).toBeFocused();
+    await expect(python(page)).toHaveCSS("outline-width", "2px");
+    await page.keyboard.press("Space");
+    const close = map(page).getByRole("button", { name: "Bỏ chọn" });
+    await close.focus();
+    await page.keyboard.press("Escape");
+    await expect(close).toBeHidden();
+    await expect(python(page)).toBeFocused();
+  });
+}
+
+for (const [name, status] of [
+  [/^Đúng\s*, Python/, "confirmed"],
+  [/^Bỏ qua Python$/, "rejected"],
+  [/^Ẩn Python khỏi hồ sơ công khai$/, "hidden"],
+] as const) {
+  test(`closing completed review after ${status} focuses the map heading and writes once`, async ({ page }) => {
+    await newProfile(page);
+    await api(page.request, "POST", "/api/me/skills/extract", { source: "cv", text: "Tôi dùng Python trong một bài thực hành thử nghiệm." });
+    const writes: string[] = [];
+    await page.route("**/api/me/evidence/*", async (route) => {
+      if (route.request().method() === "PATCH") writes.push(route.request().postDataJSON().status);
+      await route.continue();
+    });
+    await page.goto("/me/skills");
+    await page.getByRole("button", { name: /đang chờ bạn xác nhận/ }).click();
+    const review = page.getByRole("dialog");
+    await review.getByRole("button", { name }).evaluate((el: HTMLButtonElement) => { el.click(); el.click(); });
+    await expect(review.getByRole("heading", { name: "Đã xác nhận hết" })).toBeVisible();
+    expect(writes).toEqual([status]);
+    await review.getByRole("button", { name: "Xong" }).click();
+    await expect(page.locator("h2#nang-luc")).toBeFocused();
+  });
+}
+
+test("self-reported skill removal confirms and restores focus", async ({ page }) => {
+  await newProfile(page);
+  const { items } = await api<{ items: { id: number }[] }>(page.request, "GET", "/api/skills?q=python");
+  const id = items[0].id;
+  await api(page.request, "POST", "/api/me/skills", { skill_id: id });
+  let writes = 0;
+  await page.route(`**/api/me/skills/${id}`, async (route) => {
+    if (route.request().method() === "PATCH" && route.request().postDataJSON().rejected) writes++;
+    await route.continue();
+  });
+  await page.goto("/me/skills");
+  const remove = page.getByRole("button", { name: "Xóa Python", exact: true });
+  await remove.click();
+  const confirm = page.getByRole("dialog", { name: "Xóa kỹ năng" });
+  await expect(confirm.getByText(/Python/)).toBeVisible();
+  await confirm.getByRole("button", { name: "Hủy" }).click();
+  await expect(remove).toBeFocused();
+  expect(writes).toBe(0);
+  await remove.click();
+  await confirm.getByRole("button", { name: "Xóa kỹ năng" }).click();
+  await expect(remove).toBeHidden();
+  await expect(page.getByRole("combobox", { name: "Tìm kỹ năng" })).toBeFocused();
+  expect(writes).toBe(1);
+});
+
+test("CV file validation blocks incorrect signatures and oversize files before upload", async ({ page }) => {
+  await newProfile(page);
+  let uploads = 0;
+  await page.route("**/api/me/skills/extract-file", (route) => {
+    uploads++;
+    return route.fulfill({ json: { suggestions: 0 } });
+  });
+  await page.goto("/me/skills");
+  await expect(map(page).getByRole("heading", { name: "Vẽ bản đồ kỹ năng của bạn" })).toBeVisible();
+  await map(page).getByRole("button", { name: "Nhập CV" }).click();
+  const dialog = page.getByRole("dialog", { name: "Nhập CV hoặc portfolio" });
+  const file = dialog.locator('input[type="file"]');
+  const alert = dialog.getByRole("alert");
+  await file.setInputFiles({ name: "invalid.pdf", mimeType: "application/pdf", buffer: Buffer.from("text") });
+  await expect(alert).toHaveText(/PDF/);
+  expect(await file.getAttribute("aria-describedby")).toBe(await alert.getAttribute("id"));
+  await file.setInputFiles({ name: "large.pdf", mimeType: "application/pdf", buffer: Buffer.concat([Buffer.from("%PDF-"), Buffer.alloc(1_999_996)]) });
+  await expect(alert).toHaveText(/2 MB/);
+  expect(uploads).toBe(0);
+  await file.setInputFiles({ name: "valid.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7\n%%EOF") });
+  await expect.poll(() => uploads).toBe(1);
+  await expect(alert).toBeHidden();
+});
+
+test("a failed canvas chunk in the mobile sheet leaves the list available and recovers on reload", async ({ page, browser }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openSkills(page);
+  const open = (p: Page) => map(p).getByRole("button", { name: "Mở đồ thị" });
+  const chunks = new Set<string>();
+  page.on("request", (r) => {
+    if (r.resourceType() === "script" && r.url().includes("/_next/static/chunks/")) chunks.add(r.url());
+  });
+  await open(page).click();
+  await expect(python(page)).toBeVisible();
+  expect(chunks.size).toBeGreaterThan(0);
+  const context = await browser.newContext({
+    baseURL: new URL(page.url()).origin,
+    viewport: { width: 390, height: 844 },
+    storageState: await page.context().storageState(),
+  });
+  try {
+    const broken = await context.newPage();
+    await broken.goto("/me/skills");
+    await broken.route((url) => chunks.has(url.href), (route) => route.abort());
+    await open(broken).click();
+    const sheet = broken.getByRole("dialog", { name: "Đồ thị năng lực" });
+    await expect(sheet.getByText("Không mở được đồ thị")).toBeVisible();
+    await broken.keyboard.press("Escape");
+    await expect(open(broken)).toBeFocused();
+    await expect(map(broken).getByRole("button", { name: /^Python/ })).toBeVisible();
+    await open(broken).click();
+    await broken.unrouteAll();
+    await sheet.getByRole("button", { name: "Tải lại trang" }).click();
+    await open(broken).click();
+    await expect(python(broken)).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
+
+test("rapid skill addition, skill updates, project saves and PDF drops write once each", async ({ page }) => {
+  await newProfile(page);
+  const writes: string[] = [];
+  await page.route(/\/api\/me\/(skills(?:\/[^/?]+)?|projects)$/, async (route) => {
+    if (route.request().method() !== "GET") {
+      writes.push(`${route.request().method()} ${new URL(route.request().url()).pathname}`);
+    }
+    if (route.request().url().endsWith("/extract-file")) return route.fulfill({ json: { suggestions: 0 } });
+    await route.continue();
+  });
+  await page.goto("/me/skills");
+  await page.getByRole("combobox", { name: "Tìm kỹ năng" }).fill("Python");
+  await page.getByRole("option", { name: /^Python/ }).first().evaluate((el) => {
+    for (let i = 0; i < 2; i++) el.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+  });
+  const hide = page.getByRole("button", { name: "Ẩn Python khỏi hồ sơ công khai" });
+  await hide.evaluate((el: HTMLButtonElement) => { el.click(); el.click(); });
+  await expect(page.getByRole("button", { name: "Hiện Python trên hồ sơ công khai" })).toBeVisible();
+  await page.getByRole("region", { name: "Dự án", exact: true }).getByRole("button", { name: "Thêm dự án" }).click();
+  const project = page.getByRole("dialog", { name: "Thêm dự án" });
+  await project.getByLabel("Tên dự án").fill("Mùa thu bên hồ");
+  await project.getByRole("button", { name: "Lưu", exact: true }).evaluate((el: HTMLButtonElement) => { el.click(); el.click(); });
+  await expect(page.getByRole("region", { name: "Dự án", exact: true }).getByText("Mùa thu bên hồ", { exact: true })).toHaveCount(1);
+  await page.getByRole("button", { name: /CV hoặc portfolio/ }).click();
+  await page.locator('label[for="cv-file"]').evaluate((el) => {
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(new File(["%PDF-1.7\n%%EOF"], "sample.pdf", { type: "application/pdf" }));
+    for (let i = 0; i < 2; i++) el.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer }));
+  });
+  await expect(page.getByText(/Chưa nhận ra kỹ năng nào/)).toBeVisible();
+  expect(writes).toEqual([
+    "POST /api/me/skills",
+    expect.stringMatching(/^PATCH \/api\/me\/skills\/\d+$/),
+    "POST /api/me/projects",
+    "POST /api/me/skills/extract-file",
+  ]);
+});
+
+test("a canvas mount error is isolated and can be retried", async ({ page }) => {
+  await page.addInitScript(() => {
+    const observe = ResizeObserver.prototype.observe;
+    let failed = false;
+    ResizeObserver.prototype.observe = function (target, options) {
+      if (!failed && target.className === "min-w-0" && target.closest('[aria-label="Bản đồ kỹ năng"]')) {
+        failed = true;
+        throw new Error("Simulated canvas mount failure");
+      }
+      observe.call(this, target, options);
+    };
+  });
+  await openSkills(page);
+  await expect(map(page).getByText("Không mở được đồ thị")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Dự án", exact: true })).toBeVisible();
+  await map(page).getByRole("button", { name: "Thử lại" }).click();
+  await expect(python(page)).toBeVisible();
+});
+
+for (const width of [1440, 390]) {
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`skills evidence screenshot ${width} ${colorScheme}`, async ({ page }) => {
+      const directory = process.env.CONEXUS_ARTIFACTS;
+      const stage = process.env.CONEXUS_SCREENSHOT_STAGE;
+      test.skip(!directory || !stage, "Screenshot output is enabled for before/after verification");
+      await page.setViewportSize({ width, height: 900 });
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await openSkills(page);
+      await expect(page.getByRole("region", { name: "Dự án", exact: true }).locator("ul")).toBeVisible();
+      if (width === 1440) await expect(python(page)).toBeVisible();
+      else await expect(map(page).getByRole("button", { name: "Mở đồ thị" })).toBeVisible();
+      await page.screenshot({ path: `${directory}/${stage}-${width}-${colorScheme}.png`, fullPage: true, animations: "disabled" });
+    });
+  }
+}

@@ -53,7 +53,8 @@ export function Review({ open, onOpenChange, items, projects, deciding, decide }
             <section key={g.title} aria-label={g.title}>
               <div className="flex items-center justify-between gap-3">
                 <h3 className="min-w-0 text-[15px] font-semibold text-ink">{g.title}{g.title !== g.source && <span className="ml-2 text-[13px] font-normal text-ink-3">{g.source}</span>}</h3>
-                {g.list.length > 1 && <Button size="sm" variant="ghost" disabled={g.list.some(({ e }) => deciding.has(e.id))} onClick={() => decide(g.list.map(({ e }) => e.id), "confirmed")}>Đúng cả {g.list.length}</Button>}
+                {g.list.length > 1 && <Button size="sm" variant="ghost" optimistic aria-disabled={g.list.some(({ e }) => deciding.has(e.id)) || undefined}
+                  onClick={() => { if (!g.list.some(({ e }) => deciding.has(e.id))) decide(g.list.map(({ e }) => e.id), "confirmed"); }}>Đúng cả {g.list.length}</Button>}
               </div>
               <ul className="mt-1 divide-y divide-line">
                 {g.list.map(({ s, e }) => {
@@ -62,17 +63,17 @@ export function Review({ open, onOpenChange, items, projects, deciding, decide }
                   const project = projects.find((p) => p.id === e.project_id);
                   const line = e.excerpt && (passage(e.excerpt, names, [project?.title, project?.user_role]) ?? (project ? namedIn(names, project.title, project.user_role) : e.excerpt.slice(0, 200)));
                   const wait = deciding.has(e.id);
-                  const icon = "grid size-9 place-items-center rounded-md text-ink-3 disabled:opacity-50";
+                  const icon = "grid size-9 place-items-center rounded-md text-ink-3 aria-disabled:opacity-50";
                   return (
-                    <li key={e.id} className="flex items-start gap-3 py-3">
+                    <li key={e.id} aria-busy={wait || undefined} className="flex items-start gap-3 py-3">
                       <div className="min-w-0 flex-1 text-sm">
                         <p className="font-medium text-ink">{name}</p>
                         {line && <p className="mt-0.5 break-words leading-relaxed text-ink-3"><Marked text={line} names={names} /></p>}
                       </div>
                       <div className="flex shrink-0 items-center gap-0.5">
-                        <Button size="sm" variant="secondary" disabled={wait} onClick={() => decide([e.id], "confirmed")}><Check className="size-4 text-good" /> Đúng<span className="sr-only">, {name}</span></Button>
-                        <Tip content="Giữ riêng, không hiện trên hồ sơ công khai"><button type="button" disabled={wait} aria-label={`Ẩn ${name} khỏi hồ sơ công khai`} onClick={() => decide([e.id], "hidden")} className={`${icon} ml-1 hover:bg-surface-2 hover:text-ink`}><EyeOff className="size-4" /></button></Tip>
-                        <Tip content="Không phải kỹ năng của mình"><button type="button" disabled={wait} aria-label={`Bỏ qua ${name}`} onClick={() => decide([e.id], "rejected")} className={`${icon} hover:bg-bad-soft hover:text-bad`}><X className="size-4" /></button></Tip>
+                        <Button size="sm" variant="secondary" optimistic aria-disabled={wait || undefined} onClick={() => decide([e.id], "confirmed")}><Check className="size-4 text-good" /> Đúng<span className="sr-only">, {name}</span></Button>
+                        <Tip content="Giữ riêng, không hiện trên hồ sơ công khai"><button type="button" aria-disabled={wait || undefined} aria-label={`Ẩn ${name} khỏi hồ sơ công khai`} onClick={() => decide([e.id], "hidden")} className={`${icon} ml-1 hover:bg-surface-2 hover:text-ink`}><EyeOff className="size-4" /></button></Tip>
+                        <Tip content="Không phải kỹ năng của mình"><button type="button" aria-disabled={wait || undefined} aria-label={`Bỏ qua ${name}`} onClick={() => decide([e.id], "rejected")} className={`${icon} hover:bg-bad-soft hover:text-bad`}><X className="size-4" /></button></Tip>
                       </div>
                     </li>
                   );

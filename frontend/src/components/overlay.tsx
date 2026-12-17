@@ -37,7 +37,7 @@ export function Dialog({
   /** Side panel on desktop, bottom sheet on phones. Both keep the actions visible. */
   drawer?: boolean;
   /** When acting on an item removes the button that opened this dialog. */
-  fallbackFocus?: string;
+  fallbackFocus?: string | (() => HTMLElement | null);
 }) {
   // Radix sends focus back to a Dialog.Trigger on close; these dialogs are opened from ordinary buttons (and often
   // unmounted on close), so without this the keyboard lands on the page body. Return it to whatever opened the dialog.
@@ -47,10 +47,15 @@ export function Dialog({
       opener.current = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
     },
     onCloseAutoFocus: (e: Event) => {
-      const el = opener.current?.isConnected ? opener.current : fallbackFocus ? document.getElementById(fallbackFocus) : null;
-      if (el?.isConnected) {
-        e.preventDefault();
+      const fallback = () => typeof fallbackFocus === "function" ? fallbackFocus() : fallbackFocus ? document.getElementById(fallbackFocus) : null;
+      for (const find of [() => opener.current, fallback]) {
+        const el = find();
+        if (!el?.isConnected) continue;
         el.focus({ preventScroll: true });
+        if (document.activeElement === el) {
+          e.preventDefault();
+          break;
+        }
       }
     },
   };
@@ -133,6 +138,7 @@ export function Confirm({
   confirmLabel,
   danger,
   onConfirm,
+  fallbackFocus,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -141,10 +147,13 @@ export function Confirm({
   confirmLabel?: string;
   danger?: boolean;
   onConfirm?: () => Promise<unknown>;
+  fallbackFocus?: () => HTMLElement | null;
 }) {
   const [busy, setBusy] = useState(false);
+  const running = useRef(false);
   async function run() {
-    if (!onConfirm || busy) return;
+    if (!onConfirm || running.current) return;
+    running.current = true;
     setBusy(true);
     try {
       await onConfirm();
@@ -152,6 +161,7 @@ export function Confirm({
     } catch {
       // The action has told the person what failed; keep the dialog for another try.
     } finally {
+      running.current = false;
       setBusy(false);
     }
   }
@@ -161,6 +171,7 @@ export function Confirm({
       onOpenChange={(o) => !busy && onOpenChange(o)}
       title={title}
       description={description}
+      fallbackFocus={fallbackFocus}
       footer={
         onConfirm ? (
           <>

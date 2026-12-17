@@ -1,7 +1,7 @@
 "use client";
 
-import { ArrowUpRight, FileCode2, FolderGit2, Pencil, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { ArrowUpRight, FileCode2, FolderGit2, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import { useRef, useState } from "react";
 
 import { LoadFailed } from "@/components/load-failed";
 import { Confirm, Dialog } from "@/components/overlay";
@@ -16,9 +16,16 @@ export const EMPTY: Omit<Project, "id" | "source"> = { title: "", description: "
 export function Projects({ projects, error, retry, editing, setEditing, onChanged, onFound }: { projects?: Project[]; error?: unknown; retry: () => unknown; editing: Partial<Project> | null; setEditing: (p: Partial<Project> | null) => void; onChanged: () => Promise<unknown>; onFound: () => void }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
+  const saving = useRef<{ dismissed: boolean } | null>(null);
   const [removing, setRemoving] = useState<Project | null>(null);
+  function closeEditor() {
+    if (saving.current) saving.current.dismissed = true;
+    setEditing(null);
+  }
   async function save() {
-    if (!editing) return;
+    if (!editing?.title || editing.title.length < 2 || saving.current) return;
+    const attempt = { dismissed: false };
+    saving.current = attempt;
     setBusy(true);
     const body = { ...EMPTY, ...editing, url: editing.url || null, description: editing.description || null, user_role: editing.user_role || null };
     delete (body as Partial<Project>).id;
@@ -28,13 +35,14 @@ export function Projects({ projects, error, retry, editing, setEditing, onChange
         ? await apiSend<Project>("PATCH", `/api/me/projects/${editing.id}`, body)
         : await apiSend<Project & { suggestions: number }>("POST", "/api/me/projects", body);
       toast("good", "Đã lưu dự án.");
-      setEditing(null);
+      if (!attempt.dismissed) setEditing(null);
       await onChanged();
       // The skills its description names are decided right away, while the project is fresh in mind.
-      if ("suggestions" in r && r.suggestions) onFound();
+      if (!attempt.dismissed && "suggestions" in r && r.suggestions) onFound();
     } catch (e) {
       toast("bad", (e as Error).message);
     } finally {
+      saving.current = null;
       setBusy(false);
     }
   }
@@ -44,7 +52,9 @@ export function Projects({ projects, error, retry, editing, setEditing, onChange
         <h2 id="projects" className="text-[20px] font-semibold tracking-tight text-ink">Dự án</h2>
         <Button size="sm" variant="secondary" onClick={() => setEditing({ ...EMPTY })}><Plus className="size-4" /> Thêm dự án</Button>
       </div>
-      {!projects && (error ? <LoadFailed error={error} retry={retry} /> : <Skeleton className="h-40 rounded-xl" />)}
+      {!projects && (error ? <LoadFailed error={error} retry={retry} /> : (
+        <div role="status" aria-busy="true" aria-label="Đang tải dự án"><Skeleton className="h-40 rounded-xl" /></div>
+      ))}
       {projects?.length === 0 && (
         <button type="button" onClick={() => setEditing({ ...EMPTY })} className="w-full rounded-xl border-2 border-dashed border-line-strong px-5 py-8 text-center transition-colors hover:border-brand hover:bg-surface">
           <span className="block font-medium text-ink">Kể về một dự án bạn đã làm</span>
@@ -76,8 +86,9 @@ export function Projects({ projects, error, retry, editing, setEditing, onChange
       )}
       <Confirm open={Boolean(removing)} onOpenChange={(o) => !o && setRemoving(null)} title={`Xóa “${removing?.title ?? ""}”?`} description="Kỹ năng chỉ thấy trong dự án này cũng sẽ biến mất khỏi bản đồ." confirmLabel="Xóa dự án" danger
         onConfirm={() => apiSend("DELETE", `/api/me/projects/${removing!.id}`).then(onChanged, (e) => { toast("bad", (e as Error).message); throw e; })} />
-      <Dialog open={Boolean(editing)} onOpenChange={(o) => !o && setEditing(null)} title={editing?.id ? "Sửa dự án" : "Thêm dự án"} wide
-        footer={<><Button variant="ghost" onClick={() => setEditing(null)}>Hủy</Button><Button loading={busy} disabled={!editing?.title || editing.title.length < 2} onClick={save}>Lưu</Button></>}>
+      <Dialog open={Boolean(editing)} onOpenChange={(o) => !o && closeEditor()} title={editing?.id ? "Sửa dự án" : "Thêm dự án"} wide
+        footer={<><Button variant="ghost" onClick={closeEditor}>Hủy</Button><Button optimistic aria-disabled={busy || undefined} aria-busy={busy || undefined}
+          disabled={!busy && (!editing?.title || editing.title.length < 2)} onClick={save}>{busy && <Loader2 aria-hidden className="size-4 animate-spin" />}Lưu</Button></>}>
         {editing && (
           <div className="space-y-4">
             <Field label="Tên dự án" htmlFor="p-title"><Input id="p-title" maxLength={200} value={editing.title ?? ""} onChange={(e) => setEditing({ ...editing, title: e.target.value })} /></Field>
