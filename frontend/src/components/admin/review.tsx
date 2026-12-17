@@ -119,6 +119,7 @@ function ReviewCard({ item, onDone }: { item: ReviewItem; onDone: () => void }) 
           </p>
           <p className="text-[13px] text-ink-3">
             {item.document?.source ?? "Đóng góp"}
+            {item.payload.url?.includes("#https://") && item.payload.url.startsWith("submission:") && <> · <a href={item.payload.url.slice(item.payload.url.indexOf("#") + 1)} target="_blank" rel="noopener noreferrer" className="link">mở bài đăng gốc <ArrowUpRight className="inline size-3" aria-hidden /></a></>}
             {item.payload.url && !item.payload.url.startsWith("submission:") && <> · <a href={item.payload.url} target="_blank" rel="noopener noreferrer" className="link">mở nguồn <ArrowUpRight className="inline size-3" aria-hidden /></a></>}
             {item.competition && <> · <Link className="link" href={`/admin/competitions?open=${item.competition.id}`}>{item.competition.title}</Link></>}
           </p>

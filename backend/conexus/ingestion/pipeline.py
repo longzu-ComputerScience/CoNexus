@@ -1195,9 +1195,11 @@ def submit_url(db: Session, url: str, user_id: uuid.UUID | None) -> SourceDocume
     return doc
 
 
-def submit_text(db: Session, text_body: str, title: str | None, user_id: uuid.UUID) -> SourceDocument:
+def submit_text(
+    db: Session, text_body: str, title: str | None, user_id: uuid.UUID, *, posted_at: str | None = None
+) -> SourceDocument:
     doc = SourceDocument(
-        url=f"submission:{uuid.uuid4()}",
+        url=f"submission:{uuid.uuid4()}" + (f"#{posted_at}" if posted_at else ""),
         title=title,
         text=text_body,
         text_retained=True,

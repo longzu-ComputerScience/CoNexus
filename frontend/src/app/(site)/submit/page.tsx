@@ -13,6 +13,9 @@ import { verificationPending } from "@/lib/auth";
 import { timeAgo } from "@/lib/format";
 import type { Me } from "@/lib/types";
 
+/** Meta does not allow reading posts automatically: the sender pastes the text, the link stays for the moderator. */
+const FACEBOOK = /^https?:\/\/(?:[a-z0-9-]+\.)*(?:facebook\.com|fb\.com|fb\.me|fb\.watch)\/\S+$/i;
+
 type Sub = { id: string; url: string | null; title: string | null; state: string; classification: string; error: string | null; competition: { slug: string; title: string; publication_state: string } | null; submitted_at: string };
 
 const STATE: Record<string, string> = {
@@ -25,15 +28,16 @@ function Submit({ me }: { me: Me }) {
   const [url, setUrl] = useState("");
   const [text, setText] = useState("");
   const [title, setTitle] = useState("");
+  const [post, setPost] = useState("");
   const [busy, setBusy] = useState(false);
   const { data, mutate } = useSWR<{ items: Sub[] }>("/api/me/submissions", { refreshInterval: 5000 });
 
   async function submit() {
     setBusy(true);
     try {
-      await apiSend("POST", "/api/submissions", mode === "url" ? { url } : { text, title: title || null });
+      await apiSend("POST", "/api/submissions", mode === "url" ? { url } : { text, title: title || null, posted_at: post || null });
       toast("good", "Đã nhận. Trạng thái xử lý hiện ở danh sách bên dưới sau ít phút.");
-      setUrl(""); setText(""); setTitle("");
+      setUrl(""); setText(""); setTitle(""); setPost("");
       mutate();
     } catch (e) {
       toast("bad", (e as Error).message);
@@ -53,12 +57,22 @@ function Submit({ me }: { me: Me }) {
       <Panel className="mt-6 p-5">
         <Tabs value={mode} onValueChange={setMode} items={[{ value: "url", label: "Liên kết" }, { value: "text", label: "Dán nội dung" }]}>
           <TabPanel value="url">
-            <Field label="Liên kết tới thông báo" htmlFor="url" hint="Trang của trường, CLB, ban tổ chức hoặc nền tảng cuộc thi. Bài đăng Facebook hãy dùng tab “Dán nội dung”.">
-              <Input id="url" type="url" placeholder="https://" value={url} onChange={(e) => setUrl(e.target.value)} />
+            <Field label="Liên kết tới thông báo" htmlFor="url" hint="Trang của trường, CLB, ban tổ chức hoặc nền tảng cuộc thi. Với bài đăng Facebook, dán liên kết rồi chép nội dung bài sang.">
+              <Input id="url" type="url" placeholder="https://" value={url} onChange={(e) => {
+                const v = e.target.value.trim();
+                if (!FACEBOOK.test(v)) return setUrl(e.target.value);
+                setPost(v); setUrl(""); setMode("text");
+              }} />
             </Field>
           </TabPanel>
           <TabPanel value="text">
             <div className="space-y-4">
+              {post && (
+                <Note>
+                  CoNexus không tự đọc Facebook, vì vậy bạn chép nội dung bài đăng vào ô bên dưới. Liên kết được giữ lại để người duyệt đối chiếu.{" "}
+                  <button type="button" className="link" onClick={() => setPost("")}>Bỏ liên kết</button>
+                </Note>
+              )}
               <Field label="Tên cuộc thi" htmlFor="t" optional><Input id="t" maxLength={300} value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
               <Field label="Nội dung thông báo" htmlFor="body" hint="Tối thiểu 80 ký tự. Nên có thời hạn, đối tượng và cách đăng ký."><Textarea id="body" rows={8} maxLength={20000} value={text} onChange={(e) => setText(e.target.value)} /></Field>
             </div>

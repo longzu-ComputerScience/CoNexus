@@ -588,6 +588,12 @@ class SubmissionIn(BaseModel):
     url: str | None = Field(default=None, max_length=1000, pattern=r"^https?://")
     text: str | None = Field(default=None, min_length=80, max_length=20_000)
     title: str | None = Field(default=None, max_length=300)
+    # Where the pasted text was posted, on a site CoNexus may not read itself. Kept for the moderator, never fetched.
+    posted_at: str | None = Field(
+        default=None,
+        max_length=700,
+        pattern=r"^https?://(?:[a-z0-9-]+\.)*(?:facebook\.com|fb\.com|fb\.me|fb\.watch)/\S+$",
+    )
 
 
 @router.post("/submissions", status_code=202)
@@ -611,7 +617,7 @@ def submit(body: SubmissionIn, user: User = Depends(verified_user), db: Session 
         except FetchError as exc:
             raise AppError(422, "url_unreachable", "Không truy cập được liên kết.") from exc
     else:
-        doc = pipeline.submit_text(db, body.text, body.title, user.id)
+        doc = pipeline.submit_text(db, body.text, body.title, user.id, posted_at=body.posted_at)
     db.commit()
     return {"id": str(doc.id), "state": doc.state}
 

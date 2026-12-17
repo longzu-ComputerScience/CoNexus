@@ -33,15 +33,20 @@ def _rss(fetcher: Fetcher, source: Source) -> list[Entry]:
     res = fetcher.get(source.config["feed_url"], delay=source.crawl_delay_s)
     feed = feedparser.parse(BytesIO(res.body))
     pattern = re.compile(source.config.get("link_pattern", "."))
+    # A whole university's news feed: only the titles that name a contest are worth asking its server for.
+    title_pattern = re.compile(source.config["title_pattern"], re.I) if "title_pattern" in source.config else None
     out = []
     for e in feed.entries[: source.config.get("max_entries", 50)]:
         link = e.get("link")
         if not link or not pattern.search(link):
             continue
+        title = nfc(squash_ws(html.unescape(e.get("title", "")))) or None
+        if title_pattern and not title_pattern.search(title or ""):
+            continue
         published = None
         if e.get("published_parsed"):
             published = datetime(*e.published_parsed[:6], tzinfo=UTC)
-        out.append(Entry(normalize_url(link), nfc(squash_ws(html.unescape(e.get("title", "")))) or None, published))
+        out.append(Entry(normalize_url(link), title, published))
     return out
 
 

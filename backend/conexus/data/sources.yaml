@@ -232,7 +232,7 @@
   access_method: html_list
   reliability: official
   permission: robots_allowed
-  permission_note: "2026-12-14 robots.txt returned 404. Public activities only, facts and short evidence."
+  permission_note: "2026-12-14 robots.txt returned 404. Paused after a trial on 2026-12-17: 8 posts, mostly rehearsals and campus-only events."
   status: paused
   categories: [arts, communication]
   crawl_delay_s: 6
@@ -253,7 +253,7 @@
   access_method: html_list
   reliability: official
   permission: robots_allowed
-  permission_note: "2026-12-14 robots.txt allows the activity listing and articles. Facts and short evidence only."
+  permission_note: "2026-12-14 robots.txt allows the activity listing and articles. Paused after a trial on 2026-12-17: the listing reports results, not calls; calls reach the active CTSV feed."
   status: paused
   categories: [programming, ai_data]
   crawl_delay_s: 10
@@ -274,7 +274,6 @@
   reliability: official
   permission: robots_allowed
   permission_note: "2026-12-14 robots.txt allows public RSS and announcements. Facts and short evidence only."
-  status: paused
   categories: [engineering]
   crawl_delay_s: 6
   update_interval_hours: 24
@@ -291,7 +290,6 @@
   reliability: official
   permission: robots_allowed
   permission_note: "2026-12-14 robots.txt allows public RSS and announcements. Facts and short evidence only."
-  status: paused
   categories: [startup]
   crawl_delay_s: 6
   update_interval_hours: 24
@@ -309,7 +307,6 @@
   reliability: official
   permission: robots_allowed
   permission_note: "2026-12-14 robots.txt allows public RSS and announcements. Facts and short evidence only."
-  status: paused
   categories: [arts, communication]
   crawl_delay_s: 6
   update_interval_hours: 24
@@ -317,3 +314,43 @@
     feed_url: 'https://yu.ctu.edu.vn/thong-bao.feed?type=rss'
     link_pattern: '^https://yu\.ctu\.edu\.vn/thong-bao/[a-z0-9-]+\.html$'
     max_entries: 10
+
+- key: khoahoctre
+  name: Trung tâm Phát triển KH&CN Trẻ TP.HCM
+  homepage: https://khoahoctre.com.vn/
+  organization_name: Trung tâm Phát triển Khoa học và Công nghệ Trẻ TP.HCM
+  source_type: innovation_hub
+  access_method: rss
+  reliability: official
+  permission: robots_allowed
+  permission_note: "2026-12-17 robots.txt allows the public RSS feed. Organizer of Euréka and other city contests. Facts and short evidence only."
+  categories: [science, programming]
+  crawl_delay_s: 6
+  update_interval_hours: 24
+  config:
+    feed_url: https://khoahoctre.com.vn/feed/
+    title_pattern: '\b(?:cuộc thi|hội thi|contest|competition|challenge|hackathon|olympic|giải thưởng|euréka)\b'
+    max_entries: 20
+
+- key: opportunity-desk-contests
+  name: Opportunity Desk - Contests
+  homepage: https://opportunitydesk.org/
+  organization_name: Opportunity Desk
+  source_type: aggregator
+  access_method: html_list
+  reliability: aggregator
+  permission: robots_allowed
+  permission_note: "2026-12-17 robots.txt allows the listing; no rule on automated reading found. Paused after a trial: 10 of 12 calls published, but registration links pointed to its newsletter and limits such as US or SADC students were missed."
+  status: paused
+  categories: [startup, science, writing]
+  crawl_delay_s: 6
+  update_interval_hours: 24
+  config:
+    list_urls: [https://opportunitydesk.org/category/search-by-type/contests/]
+    link_pattern: '^https://opportunitydesk\.org/20\d\d/\d\d/\d\d/[a-z0-9-]+/?$'
+    title_pattern: '\b(?:contest|competition|challenge|hackathon|olympiad|prize|case)\b'
+    max_entries: 20
+
+# Read on 2026-12-17 and kept manual because their own terms say no to automated reading.
+- {key: drivendata, name: DrivenData, homepage: https://www.drivendata.org/competitions/, organization_name: DrivenData, source_type: platform, access_method: manual, reliability: official, permission: manual_only, permission_note: "Terms of Use (read 2026-12-17) forbid any robot, spider or automatic device. Add single competitions by link.", status: paused, categories: [ai_data], config: {}}
+- {key: starfield-labs, name: Starfield Labs (lablab.ai), homepage: https://starfieldlabs.ai/ai-hackathons, organization_name: Starfield Labs, source_type: platform, access_method: manual, reliability: official, permission: manual_only, permission_note: "Terms (read 2026-12-17) allow automated means only through its own MCP server. Add single hackathons by link.", status: paused, categories: [hackathon, ai_data], config: {}}

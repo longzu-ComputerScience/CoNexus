@@ -1150,6 +1150,13 @@ _ANNOUNCE_LEAD = re.compile(
 _OPPORTUNITY_LEAD = re.compile(
     r"^\s*cơ hội\s.{0,160}?\s+(?:tại|từ|cùng|với)\s+(?=(?:cuộc thi|hội thi|giải thưởng|chương trình)\b)", re.I
 )
+# How schools headline their own calls: "Thông báo phát động Cuộc thi ...", "X 2027 chính thức khởi động - ...".
+_NOTICE_LEAD = re.compile(
+    r"^\s*(?:thông báo\s+(?:v/v\s+|về việc\s+)?)?(?:chính thức\s+)?(?:khởi động|phát động|tổ chức|tiếp nhận đăng ký)\s+"
+    r"(?=(?:cuộc thi|hội thi|giải thưởng)\b)",
+    re.I,
+)
+_LAUNCH_TAIL = re.compile(r"^(.{8,}?\b20\d\d)\s+chính thức (?:khởi động|phát động|bắt đầu|trở lại)\b.*$", re.I)
 _INNER_PAREN = re.compile(r"\s*\((?:miễn phí[^)]*|free[^)]*)\)", re.I)
 _WRAPPED = re.compile(r'^(["“‘\']{1,2})(.+?)(["”’\']{1,2})$')
 _ABBREVIATION_END = re.compile(r"(?:^|\s)(?:[A-Z][a-z]{0,3}|[A-Z](?:\.[A-Z])+)\.$")
@@ -1157,7 +1164,8 @@ _ABBREVIATION_END = re.compile(r"(?:^|\s)(?:[A-Z][a-z]{0,3}|[A-Z](?:\.[A-Z])+)\.
 
 def tidy_title(t: str) -> str:
     """Display clean-up that keeps the name: announcement leads, doubled quotes, wrapping quotes, final full stop."""
-    for lead in (_OPPORTUNITY_LEAD, _ANNOUNCE_LEAD):
+    t = _LAUNCH_TAIL.sub(r"\1", t)
+    for lead in (_OPPORTUNITY_LEAD, _ANNOUNCE_LEAD, _NOTICE_LEAD):
         rest = lead.sub("", t, count=1)
         if rest != t and len(rest) >= 8:
             t = rest[0].upper() + rest[1:]
@@ -1272,6 +1280,7 @@ def clean_title(raw: str | None, site_name: str | None = None) -> str | None:
             if (
                 fold(core) in ACRONYMS
                 or re.search(r"\d", w)
+                or re.fullmatch(r"[IVXL]{2,}", re.sub(r"[^\w.]", "", w))
                 or (len(core) <= 4 and fold(core) == core and core.isalpha() and fold(core) in ACRONYMS)
             ):
                 words.append(w)
