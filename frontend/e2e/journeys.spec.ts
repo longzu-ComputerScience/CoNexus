@@ -38,37 +38,42 @@ test("new student registers, completes onboarding without GitHub and adds a skil
   expect(axe.violations.filter((v) => v.impact === "critical").map((v) => v.id)).toEqual([]);
 });
 
-test("the skills page starts an empty profile from its skills section and folds a long list of suggestions", async ({ page }) => {
+test("the skills page starts an empty profile from the map and settles found skills in a dialog that names their place", async ({ page }) => {
   const H = { "X-Requested-With": "conexus" };
   const reg = await page.request.post("/api/auth/register", { headers: H, data: { email: `e2e-skills${Date.now()}@example.com`, password: "e2e-password-2026", display_name: "Hồ Sơ Thử" } });
   expect(reg.ok()).toBeTruthy();
   await page.goto("/me/skills");
   await expect(page.getByText("Hồ Sơ Thử")).toBeVisible();
   // An empty profile: the way in sits where the skills will be, and leads to the skill search.
-  await page.getByRole("region", { name: "Năng lực và bằng chứng" }).getByRole("button", { name: "Thêm kỹ năng" }).click();
+  await page.getByRole("region", { name: "Bản đồ kỹ năng" }).getByRole("button", { name: "Thêm kỹ năng" }).click();
   await expect(page.getByRole("combobox", { name: "Tìm kỹ năng" })).toBeFocused();
 
-  // A project brings suggestions: three at first, the rest on request, each source readable before deciding.
+  // A project brings suggestions, settled in a dialog: each with the sentence that names it, not the whole text.
   const project = await page.request.post("/api/me/projects", { headers: H, data: {
     title: "Dự báo nhu cầu xe đạp công cộng", user_role: "Phân tích dữ liệu",
-    description: "Thu thập dữ liệu bằng SQL, làm sạch bằng pandas, xây dựng mô hình hồi quy với scikit-learn và dựng dashboard Power BI.",
+    description: "Thu thập dữ liệu bằng SQL. Làm sạch bằng pandas và xây dựng mô hình hồi quy với scikit-learn. Dựng dashboard Power BI.",
   } });
-  expect(((await project.json()) as { suggestions: number }).suggestions).toBeGreaterThan(3);
+  const { suggestions } = (await project.json()) as { suggestions: number };
+  expect(suggestions).toBeGreaterThan(3);
   await page.reload();
-  await page.getByRole("link", { name: /gợi ý chờ xác nhận/ }).click();
-  await expect(page.getByRole("heading", { name: /Cần bạn xác nhận/ })).toBeFocused();
-  const confirm = page.getByRole("region", { name: /Cần bạn xác nhận/ });
-  await expect(confirm.getByRole("listitem")).toHaveCount(3);
-  await confirm.getByRole("button", { name: /Xem tất cả \d+ gợi ý/ }).click();
-  const total = await confirm.getByRole("listitem").count();
-  expect(total).toBeGreaterThan(3);
-  const first = confirm.getByRole("listitem").first();
-  await first.getByRole("button", { name: "Xem đoạn nguồn" }).click();
-  await expect(first.getByRole("button", { name: "Thu gọn đoạn nguồn" })).toHaveAttribute("aria-expanded", "true");
-  await expect(first.getByText("Power BI", { exact: false }).first()).toBeVisible();
-  // Deciding works as before.
-  await first.getByRole("button", { name: "Đúng" }).click();
-  await expect(confirm.getByRole("listitem")).toHaveCount(total - 1);
+  const pending = page.getByRole("button", { name: /đang chờ bạn xác nhận/ });
+  const height = () => page.evaluate(() => document.documentElement.scrollHeight);
+  await expect(page.locator(".react-flow__node-project")).toBeVisible();
+  const before = await height();
+  await pending.click();
+  const review = page.getByRole("dialog", { name: /kỹ năng chờ bạn xác nhận/ });
+  await expect(review.getByRole("heading", { name: /Dự báo nhu cầu xe đạp công cộng/ })).toBeVisible();
+  await expect(review.getByRole("listitem")).toHaveCount(suggestions);
+  expect(await height()).toBe(before); // the page under the dialog does not move
+  const sql = review.getByRole("listitem").filter({ has: page.getByText("SQL", { exact: true }) }).first();
+  await expect(sql).toContainText("Thu thập dữ liệu bằng SQL.");
+  await expect(sql).not.toContainText("Power BI");
+  await sql.getByRole("button", { name: /^Đúng/ }).click();
+  await expect(review.getByRole("listitem")).toHaveCount(suggestions - 1);
+  await review.getByRole("button", { name: /^Đúng cả \d+$/ }).click();
+  await expect(page.getByRole("dialog", { name: "Đã xác nhận hết" })).toBeVisible();
+  await page.getByRole("button", { name: "Xong" }).click();
+  await expect(pending).toHaveCount(0);
   const axe = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).exclude(".react-flow").analyze();
   expect(axe.violations.filter((v) => v.impact === "critical").map((v) => v.id)).toEqual([]);
 });
@@ -88,16 +93,18 @@ test("the skill graph opens a skill's evidence by click or keyboard and leaves t
   await expect(node).toHaveCSS("opacity", "0.35");
   await expect(panel).toContainText("Mới bắt đầu");
   await expect(panel).toContainText("Phân loại rác");
-  await expect(panel.getByText(/Huấn luyện mô hình/)).toBeHidden();
-  await panel.getByText("Xem đoạn trích").click();
-  await expect(panel.getByText(/Huấn luyện mô hình/)).toBeVisible();
+  // The sentence that names the skill is quoted; the role belongs to the project's own detail.
+  await expect(panel.getByText(/Huấn luyện mô hình/)).toContainText("FastAPI");
+  await expect(panel).not.toContainText("Phụ trách mô hình học máy");
   await project.click();
   await expect(panel).toContainText("Phụ trách mô hình học máy");
   await expect(panel.getByText(/Huấn luyện mô hình/)).toBeVisible();
   await expect(panel).toContainText("FastAPI");
   await expect(panel).not.toContainText("Tự đánh giá");
+  // The detail card lies over one side of the map; putting it away gives the whole map back.
+  await panel.getByRole("button", { name: "Bỏ chọn" }).click();
   await figure.locator(".react-flow__node-skill_group").first().click();
-  await expect(panel).toContainText("Kỹ năng liên quan");
+  await expect(panel).toContainText("2 kỹ năng");
   await figure.locator(".react-flow__node-student").click();
   await expect(panel).toContainText("Hồ sơ");
   await panel.getByRole("button", { name: "Bỏ chọn" }).click();
@@ -125,9 +132,9 @@ test("only missing profile fields change the banner action, and optional sources
   await page.goto("/me/skills");
   const complete = page.getByRole("button", { name: "Hoàn thiện hồ sơ" });
   await complete.click();
-  await page.locator("#hoan-thien").getByRole("button", { name: "Kỹ năng" }).click();
+  await page.getByRole("dialog", { name: "Hoàn thiện hồ sơ" }).getByRole("button", { name: "Kỹ năng" }).click();
   await expect(page.getByRole("combobox", { name: "Tìm kỹ năng" })).toBeFocused();
-  await expect(page.getByRole("link", { name: /Hồ sơ công khai của/ })).toHaveAttribute("href", /^\/u\//);
+  await expect(page.getByRole("link", { name: "Xem hồ sơ", exact: true })).toHaveAttribute("href", /^\/u\//);
   missing = false;
   await page.reload();
   await expect(page.getByRole("link", { name: "Xem hồ sơ", exact: true })).toBeVisible();
@@ -135,13 +142,16 @@ test("only missing profile fields change the banner action, and optional sources
   await expect(page.getByRole("link", { name: "Chỉnh sửa hồ sơ" })).toHaveAttribute("href", "/settings");
   await page.getByRole("button", { name: "1 đề xuất cho hồ sơ" }).click();
   await expect(page.getByRole("button", { name: "Thêm vào hồ sơ" })).toBeVisible();
-  for (const [id, label] of [["github", "Cách phân tích GitHub"], ["cv", "Quyền riêng tư khi nhập CV"]]) {
-    await page.locator(`#${id}-title button`).click();
+  await page.keyboard.press("Escape");
+  for (const [source, label] of [["GitHub", "Cách phân tích GitHub"], ["CV hoặc portfolio", "Quyền riêng tư khi nhập CV"]]) {
+    await page.getByRole("region", { name: "Nhập từ nơi khác" }).getByRole("button", { name: new RegExp(`^${source}`) }).click();
     const info = page.getByRole("button", { name: label });
     await info.press("Enter");
     await expect(page.getByRole("dialog", { name: label })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(info).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
   }
 });
 

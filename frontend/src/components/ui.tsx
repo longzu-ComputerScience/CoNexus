@@ -234,16 +234,30 @@ export function Panel({ className, children, as: As = "section" }: { className?:
   return <As className={clsx("rounded-lg border border-line bg-surface", className)}>{children}</As>;
 }
 
-export function Avatar({ name, size = 32 }: { name: string; size?: number }) {
+const TINTS = ["software", "ai-data", "design", "business", "marketing", "research", "communication", "science", "management"];
+
+export function initials(name: string) {
   const parts = name.trim().split(/\s+/);
-  const letters = ((parts.length > 1 ? parts[0][0] : "") + (parts[parts.length - 1]?.[0] ?? "")).toUpperCase();
+  return ((parts.length > 1 ? parts[0][0] : "") + (parts[parts.length - 1]?.[0] ?? "")).toUpperCase() || "?";
+}
+
+/** The colour that always belongs to this name. */
+export function tintOf(name: string) {
+  let hash = 0;
+  for (const c of name.trim()) hash = (hash * 31 + c.codePointAt(0)!) >>> 0;
+  return `var(--dom-${TINTS[hash % TINTS.length]})`;
+}
+
+/** Initials on a colour that always belongs to the same name, so people are told apart at a glance. */
+export function Avatar({ name, size = 32 }: { name: string; size?: number }) {
+  const tint = tintOf(name);
   return (
     <span
       aria-hidden
-      className="inline-grid shrink-0 place-items-center rounded-full bg-surface-3 font-semibold text-ink-2"
-      style={{ width: size, height: size, fontSize: Math.max(11, size * 0.38) }}
+      className="inline-grid shrink-0 place-items-center rounded-full font-semibold"
+      style={{ width: size, height: size, fontSize: Math.max(11, size * 0.36), color: tint, background: `color-mix(in srgb, ${tint} 15%, var(--surface))` }}
     >
-      {letters || "?"}
+      {initials(name)}
     </span>
   );
 }

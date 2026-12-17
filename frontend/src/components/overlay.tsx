@@ -58,14 +58,14 @@ export function Dialog({
     return (
       <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
         <DialogPrimitive.Portal>
-          <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-[var(--overlay)] animate-in" />
+          <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-[var(--overlay)] dialog-overlay" />
           <DialogPrimitive.Content
             {...focusProps}
             className={clsx(
-              "fixed z-50 flex flex-col border border-line bg-surface shadow-pop animate-in",
+              "fixed z-50 flex flex-col border border-line bg-surface shadow-pop dialog-in",
               drawer
                 ? "inset-x-0 bottom-0 max-h-[90dvh] rounded-t-xl pb-[env(safe-area-inset-bottom)] sm:inset-y-0 sm:left-auto sm:max-h-none sm:w-[28rem] sm:rounded-none"
-                : ["left-1/2 top-1/2 max-h-[min(88vh,calc(100dvh-24px))] w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 rounded-lg", wide ? "max-w-2xl" : "max-w-md"],
+                : ["left-1/2 top-1/2 max-h-[min(88vh,calc(100dvh-24px))] w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 rounded-xl", wide ? "max-w-2xl" : "max-w-md"],
             )}
           >
             <div className="shrink-0 px-5 pt-5">
@@ -92,12 +92,12 @@ export function Dialog({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-[var(--overlay)] animate-in" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-[var(--overlay)] dialog-overlay" />
         <DialogPrimitive.Content
           {...focusProps}
           className={clsx(
             "fixed left-1/2 top-1/2 z-50 max-h-[88vh] w-[calc(100vw-32px)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto",
-            "rounded-lg border border-line bg-surface p-5 shadow-pop animate-in",
+            "rounded-xl border border-line bg-surface p-5 shadow-pop dialog-in",
             wide ? "max-w-2xl" : "max-w-md",
           )}
         >
@@ -192,7 +192,7 @@ export function Sheet({
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-[var(--overlay)] animate-in" />
+        <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-[var(--overlay)] dialog-overlay" />
         <DialogPrimitive.Content className="sheet fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] flex-col rounded-t-xl border-t border-line bg-surface shadow-pop">
           <div className="flex items-center justify-between border-b border-line px-4 py-3">
             <DialogPrimitive.Title className="text-[16px] font-semibold text-ink">{title}</DialogPrimitive.Title>
