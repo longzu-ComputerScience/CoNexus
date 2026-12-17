@@ -14,7 +14,7 @@ _UNSUITABLE = re.compile(
     r"google\.com|forms\.gle|jotform\.com|bit\.ly|tinyurl\.com|zalo\.me|tiktok\.com|x\.com)$"
 )
 _EVIDENCE = re.compile(
-    r"\b(?:the le|quy che|thong tin chi tiet|chi tiet cuoc thi|official|faq|rules|guidelines|"
+    r"\b(?:the le|quy che|thong tin chi tiet|xem chi tiet|chi tiet cuoc thi|official|faq|rules|guidelines|"
     r"website|ban to chuc|trang chu|thong bao|cuoc thi|contest|challenge|hackathon|competition)\b"
 )
 

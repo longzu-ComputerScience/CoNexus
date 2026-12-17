@@ -102,7 +102,9 @@ def advertised(response, host):
             out[url] = "rss"
         elif path.endswith(("/rss", "/rss.html", "/rss.htm")):
             out[url] = "directory"
-        elif path.endswith(("/thong-bao", "/cuoc-thi", "/competitions", "/hackathons")):
+        elif path.endswith(("/thong-bao", "/cuoc-thi", "/competitions", "/hackathons")) or (
+            "/category/" in path and _CALL.search(fold(path.rsplit("/", 1)[-1]))
+        ):
             out[url] = "section"
     return out
 
@@ -111,6 +113,10 @@ def priority(url, coverage):
     path = urlsplit(url).path.lower().rstrip("/").removesuffix("/feed").rsplit("/", 1)[-1].split(".")[0]
     if "/video/" in url:
         return 100
+    if "/category/" in url and _CALL.search(fold(path)):
+        return 0
+    if path in {"competitions", "hackathons"}:
+        return 0
     return min(
         (coverage.get(k, 0) if k != "student" else 5 for k, words in _TOPICS.items() if path in words), default=100
     )
@@ -199,6 +205,13 @@ def discover(db, payload):
                 directory = next((url for url, v in found.items() if v == "directory"), None)
                 if directory:
                     found.update(advertised(f.get(directory, delay=src.crawl_delay_s), host))
+                else:
+                    # Campus sites often advertise a category feed only on that section itself.
+                    # Use the same one-hop allowance as the RSS directory. Never guess a feed path.
+                    sections = [u for u, k in found.items() if k == "section" and priority(u, coverage) < 100]
+                    if sections:
+                        url = min(sections, key=lambda u: (priority(u, coverage), u))
+                        found.update(advertised(f.get(url, delay=src.crawl_delay_s), host))
                 for url, kind in found.items():
                     if (
                         url not in known_feeds

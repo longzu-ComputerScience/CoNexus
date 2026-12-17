@@ -54,6 +54,7 @@ def stale(db: Session) -> dict[uuid.UUID, set[str]]:
         .join(Competition, Competition.id == SourceDocument.competition_id)
         .where(
             SourceDocument.state == "resolved",
+            SourceDocument.extraction["catalog_match"]["kind"].astext.is_distinct_from("details"),
             SourceDocument.superseded_at.is_(None),
             Competition.publication_state.in_(LIVE_STATES),
         )
@@ -178,6 +179,8 @@ def reread(db: Session, doc_id: uuid.UUID, fields: set[str], f=None) -> dict:
         return {"skipped": "superseded_document"}
     if doc is None or doc.state != "resolved" or doc.competition_id is None or not fields:
         return {"skipped": "not_a_resolved_document_or_no_fields"}
+    if ((doc.extraction or {}).get("catalog_match") or {}).get("kind") == "details":
+        return {"skipped": "scoped_details"}
     if ((doc.extraction or {}).get("catalog_match") or {}).get("verified_excerpt"):
         return {"skipped": "reviewed_excerpt"}
     if doc.source and (

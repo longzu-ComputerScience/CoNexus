@@ -30,6 +30,7 @@ def refresh(db: Session, payload: dict) -> dict:
             SourceDocument.url.like("http%"),
             SourceDocument.submitted_by.is_(None),
             SourceDocument.extraction["catalog_match"]["verified_excerpt"].astext.is_(None),
+            SourceDocument.extraction["catalog_match"]["kind"].astext.is_distinct_from("details"),
         )
         .order_by(
             watched.desc(),

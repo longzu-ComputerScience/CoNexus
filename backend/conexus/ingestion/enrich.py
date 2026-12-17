@@ -156,7 +156,13 @@ def plan(db: Session, *, limit: int = 10, discover: bool = True) -> Plan:
             .where(SourceDocument.competition_id == c.id, ~SourceDocument.url.startswith("submission:"))
             .where(or_(SourceDocument.state == "resolved", SourceDocument.state == "needs_review"))
         ).all()
-        trusted = [d for d in docs if d.source and d.source.reliability in TRUSTED]
+        trusted = [
+            d
+            for d in docs
+            if d.source
+            and d.source.reliability in TRUSTED
+            and ((d.extraction or {}).get("catalog_match") or {}).get("kind") != "details"
+        ]
         candidates = trusted or [d for d in docs if d.source]
         for d in candidates:
             why = _read_state(d, now)

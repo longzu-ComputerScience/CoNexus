@@ -59,6 +59,8 @@ class Settings(BaseSettings):
     fetch_cache_dir: str | None = None
     # Operator-reviewed seed keys. Only same-origin public RSS directories and the articles they syndicate.
     discovery_rss_sources: str = ""
+    # Opt in only reviewed publishers. Supplementary reads cannot trigger a publication or a notification.
+    detail_sources: str = ""
 
     # Optional providers. Each feature degrades to a deterministic path when unset.
     github_token: str | None = Field(default=None, description="Server token for public GitHub API reads")

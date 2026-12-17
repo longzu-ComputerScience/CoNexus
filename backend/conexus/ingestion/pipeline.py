@@ -413,6 +413,8 @@ def ingest_parsed(
         ),
     )
     doc.extraction = {**ex.as_json(), **({"semantic": reading} if reading else {})}
+    if (previous_extraction or {}).get("details"):
+        doc.extraction["details"] = previous_extraction["details"]
     if not doc.submitted_by and source and source.status == "active":
         from conexus.ingestion.prospects import evidence_links
 
@@ -516,6 +518,7 @@ def ingest_parsed(
     # review, without interfering with fresh rule evidence for a deadline or other independent field.
     protected = set()
     if res.decision == "existing":
+        from conexus.ingestion.details import METHOD as DETAIL_METHOD
         from conexus.models import FieldValue
 
         protected = {
@@ -525,7 +528,7 @@ def ingest_parsed(
                     FieldValue.competition_id == comp.id,
                     FieldValue.source_document_id == doc.id,
                     FieldValue.state == "accepted",
-                    FieldValue.extraction_method == semantic.METHOD,
+                    FieldValue.extraction_method.in_((semantic.METHOD, DETAIL_METHOD)),
                 )
             )
             if name not in ex.fields or ex.fields[name].method != semantic.METHOD
@@ -838,8 +841,9 @@ def ingest_catalog_evidence(
 def _semantic_calls_today(db: Session, today: date) -> int:
     n = db.scalar(
         text(
-            "SELECT coalesce(sum((extraction->'semantic'->>'calls')::int), 0) FROM source_documents "
-            "WHERE extraction->'semantic'->>'read_on' = :d"
+            "SELECT coalesce(sum((reading->>'calls')::int), 0) FROM source_documents "
+            "CROSS JOIN LATERAL (VALUES (extraction->'semantic'), (extraction->'details'->'semantic')) r(reading) "
+            "WHERE reading->>'read_on' = :d"
         ),
         {"d": today.isoformat()},
     )
@@ -856,16 +860,21 @@ def semantic_reading(
     previous: dict | None,
     *,
     allow_call: bool = False,
+    descriptions_only: bool = False,
 ) -> dict | None:
     """Merge an evidence-checked LLM reading of the page into `ex` (see ingestion/semantic.py) and return the record
     kept on the document. The reading of an unchanged page is reused, never paid for twice; with no provider, over
     the daily budget or on provider failure the rules extraction stands alone and the record says why."""
     settings = get_settings()
-    content = doc.content_hash or hashlib.sha256(parsed.text.encode()).digest()
+    content = doc.content_hash
+    if not content or descriptions_only:
+        content = hashlib.sha256(parsed.text.encode()).digest()
     key = f"{semantic.VERSION}:{content.hex()}"
     today = local_now().date()
     prev = (previous or {}).get("semantic") or {}
     can_call = allow_call and settings.semantic_reading == "on" and not settings.notify_changes_hold
+    if descriptions_only and prev.get("key") != key and not can_call:
+        return prev or None
     if prev.get("result") and (prev.get("key") == key or not can_call):
         # The model's answer is kept; the current validator is re-run on it, so a stricter or corrected check applies
         # to pages read earlier without asking the model again.
@@ -930,7 +939,12 @@ def semantic_reading(
             "usage": sem.usage,
             "result": sem.as_json(),
         }
-    semantic.apply(sem, ex, institutions)
+    if descriptions_only:
+        from conexus.ingestion.details import add_reading
+
+        add_reading(ex, sem)
+    else:
+        semantic.apply(sem, ex, institutions)
     return record
 
 
@@ -953,6 +967,8 @@ def process_document(
     if doc.match_method == "reused_url:review" and not force:
         return {"skipped": "awaiting_edition_review"}
     previous_match = (doc.extraction or {}).get("catalog_match")
+    if (previous_match or {}).get("kind") == "details":
+        return {"skipped": "scoped_details"}
     catalog_match = catalog_match or previous_match
     pdf = (catalog_match or {}).get("kind") == "reviewed_pdf"
     if pdf and (
