@@ -47,6 +47,22 @@ def gaps(c: Competition) -> list[str]:
         out.append("deadline")
     if not (c.prize_breakdown or c.prize_text):
         out.append("prizes")
+    if not c.image_cached_at:
+        out.append("poster")
+    if c.team_min is None and c.team_max is None:
+        out.append("team_size")
+    if c.participation_mode in (None, "unknown"):
+        out.append("participation_mode")
+    if not c.organizer_name:
+        out.append("organizer")
+    if not c.categories:
+        out.append("categories")
+    if not c.deliverables:
+        out.append("deliverables")
+    if not c.judging_criteria:
+        out.append("judging_criteria")
+    if not c.rules_url:
+        out.append("rules_url")
     return out
 
 
@@ -131,7 +147,8 @@ def plan(db: Session, *, limit: int = 10, discover: bool = True) -> Plan:
         if not _live(c, today):
             continue
         missing = gaps(c)
-        if not missing:
+        # A missing poster or a field outside the semantic schema cannot justify a model call.
+        if not set(missing).intersection({"overview", "eligibility", "rounds", "registration", "deadline", "prizes"}):
             continue
         docs = db.scalars(
             select(SourceDocument)

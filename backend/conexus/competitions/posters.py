@@ -32,7 +32,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from conexus import jobs
-from conexus.competitions import image_relevance
+from conexus.competitions import image_relevance, preview_ocr
 from conexus.db import utcnow
 from conexus.models import Competition, Job, PosterRendition, Source
 from conexus.models.competitions import DISPLAYABLE_IMAGE_RIGHTS
@@ -157,6 +157,32 @@ def preview_check(db: Session, comp: Competition) -> str | None:
     return None
 
 
+def _ocr_allowed(db: Session, comp: Competition) -> bool:
+    if not preview_ocr.available() or not comp.image_source_url or not comp.image_url:
+        return False
+    src = source_for(db, comp.image_source_url)
+    return bool(
+        src
+        and src.status == "active"
+        and src.permission in ("robots_allowed", "terms_allowed", "permission_granted")
+        and src.image_policy != "no_preview"
+        and comp.edition_year
+        and comp.image_url.startswith("https://")
+        and source_for(db, comp.image_url) == src
+        and preview_check(db, comp) == "relevance unknown"
+    )
+
+
+def check_declared_preview(db: Session, comp: Competition, page: str, image: str | None) -> bool:
+    """Only a live page still declaring this very image can request the optical check."""
+    if not image or (page, image) != (comp.image_source_url, comp.image_url) or not _ocr_allowed(db, comp):
+        return False
+    payload = {"competition_id": str(comp.id), "url": image, "ocr_page": page}
+    if db.scalar(select(Job.id).where(Job.kind == "posters.render", Job.payload == payload).limit(1)):
+        return False
+    return jobs.enqueue(db, "posters.render", payload, dedupe_key=f"poster:{comp.id}")
+
+
 def schedule(db: Session, comp: Competition) -> None:
     """Called whenever the image fields change: drop old copies; queue new ones for a displayable image, or the
     check that may turn a candidate into a source preview. When the picture itself is unchanged and still
@@ -234,15 +260,24 @@ def render_job(db: Session, payload: dict) -> dict:
     if comp is None or not comp.image_url:
         return {"skipped": "no image"}
     preview = comp.image_rights == "unreviewed"
-    if preview and (why := preview_check(db, comp)):
+    optical = bool(
+        preview
+        and payload.get("ocr_page")
+        and payload["ocr_page"] == comp.image_source_url
+        and payload.get("url") == comp.image_url
+        and _ocr_allowed(db, comp)
+    )
+    if preview and not optical and (why := preview_check(db, comp)):
         return {"skipped": why}
     if not preview and comp.image_rights not in DISPLAYABLE_IMAGE_RIGHTS:
         return {"skipped": "no displayable image"}
     url = comp.image_url
     try:
+        from contextlib import nullcontext
+
         from conexus.ingestion import policy
 
-        with policy.registry(db):
+        with policy.registry(db), policy.same_origin(policy.hostname(url)) if optical else nullcontext():
             status, ctype, body = fetch(url)
     except FetchError as exc:
         db.commit()  # persist any host cooldown before the job rolls back
@@ -265,9 +300,27 @@ def render_job(db: Session, payload: dict) -> dict:
             return {"skipped": "reviewed meanwhile"}
         if problem := _preview_size_problem(*original):
             return {"failed": problem}
+        if optical:
+            import hashlib
+
+            text = preview_ocr.read(body)
+            db.refresh(comp, with_for_update=True)
+            if (
+                comp.image_url != url
+                or comp.image_source_url != payload["ocr_page"]
+                or not _ocr_allowed(db, comp)
+                or not preview_ocr.matches(comp, text)
+            ):
+                return {"skipped": "poster identity not confirmed"}
+            proof = {"ocr": "title_and_edition", "sha256": hashlib.sha256(body).hexdigest()}
         store(db, comp, url, rendered)
         comp.image_rights, comp.image_rights_basis = "source_preview", "source_preview:auto"
         comp.image_alt = comp.image_alt or f"Poster {comp.title}"[:300]
-        return {"stored": {k: len(v[0]) for k, v in rendered.items()}, "original": len(body), "preview": True}
+        return {
+            "stored": {k: len(v[0]) for k, v in rendered.items()},
+            "original": len(body),
+            "preview": True,
+            **(proof if optical else {}),
+        }
     store(db, comp, url, rendered)
     return {"stored": {k: len(v[0]) for k, v in rendered.items()}, "original": len(body)}

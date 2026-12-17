@@ -21,8 +21,9 @@ from conexus.text import CueSet, fold, is_accented, keep_norm, nfc, squash_ws, s
 METHOD = "rules-v1"
 ACTUAL_FINAL_METHOD = "official-final-actual-v1"
 # v2 keeps "cá nhân hoặc nhóm 3–5" as a team range plus individual entry (v1 widened it to 1–5, admitting pairs).
-TEAM_SIZE_METHOD = "rules-team-size-v4"
+TEAM_SIZE_METHOD = "rules-team-size-v5"
 READ_WITH = {
+    "dossier": "stated-dossier-v1",
     "team_size": TEAM_SIZE_METHOD,
     "topics": TOPICS_METHOD,
     "prize_text": stated.PRIZE_METHOD,
@@ -659,6 +660,9 @@ def extract_team_size(doc: ParsedDocument, ex: Extraction) -> None:
         f = fold_punct(sent)
         ctx = fold_punct(prev[-80:] + " " + sent)
         prev = sent
+        # A draw among qualifiers is not a restriction on the teams that may register.
+        if re.search(r"\b(?:boc tham|chia ngau nhien|ghep ngau nhien|randomly assigned)\b", f):
+            continue
         lo = hi = None
         conf = 0.8
         m = re.search(rf"(?:tu\s+)?{_NUM}\s*(?:-|–|—|den|toi|to)\s*{_NUM}\s*{_MEMBER}", f)
@@ -844,7 +848,8 @@ _MODE_NOISE = re.compile(
     r"(dang ky|dang ki|nop ho so|nop bai|register|registration|form|xac nhan|lien he)\s+(online|truc tuyen|truc tiep)"
     r"|(online|truc tuyen)\s+(qua|tai)\s+(link|form|website)"
     r"|truc tiep\s+(tren|qua|voi|cho|vao|den|tu|boi|ve)\b"
-    r"|tap trung\s+(vao|nghien cuu|phat trien)"
+    r"|loai truc tiep\b"
+    r"|tap trung\s+(vao|nghien cuu|phat trien|danh gia|khai thac|tim kiem|giai quyet)"
 )
 
 
@@ -859,7 +864,11 @@ def extract_mode_location(doc: ParsedDocument, ex: Extraction) -> None:
     online_hits, offline_hits, ev_online, ev_offline = 0, 0, None, None
     for _, sent in sentences(doc.text):
         f = fold(sent)
-        if not _MODE_CONTEXT.search(f):
+        if not _MODE_CONTEXT.search(f) or re.search(
+            r"^(?:giai thuong|phan thuong|quyen loi|nguoi chien thang|prizes?|winners?)\b"
+            r"|^trinh bay truc tiep tai hoi thao\b",
+            f,
+        ):
             continue
         f_clean = _MODE_NOISE.sub(" ", f)
         has_on = re.search(r"\b(online|truc tuyen|virtual|remote|qua zoom|google meet)\b", f_clean)
@@ -1517,6 +1526,11 @@ def extract_links(doc: ParsedDocument, ex: Extraction) -> None:
     if rules:
         url, first = rules[0]
         ex.set("rules_url", url, first.context or f"Liên kết “{first.text or url}”", 0.6)
+    for link in doc.links:
+        if re.search(r"\b(?:the le cuoc thi|official rules|competition regulations)\b", fold(link.context)):
+            dest = clean_link(link.url)
+            if dest and dest.startswith("https://") and not re.search(r"\b(?:dang ky|register)\b", fold(link.context)):
+                ex.set("rules_url", dest, link.context, 0.59)
 
 
 _REDIRECTORS = {
@@ -1571,6 +1585,21 @@ def extract_skills(doc: ParsedDocument, ex: Extraction) -> None:
 
 def extract_entry_requirements(doc: ParsedDocument, ex: Extraction) -> None:
     """Read short, explicitly labelled criteria and submission instructions."""
+    for line in doc.text.splitlines():
+        entry = line.strip(" \t-•")
+        if (
+            len(entry) <= 270
+            and re.match(
+                r"(?i)^(?:tất cả (?:các )?tác phẩm (?:đều )?phải |đề án dự thi định dạng |"
+                r"(?:bài|sản phẩm|tác phẩm) dự thi (?:phải |là |bao gồm |được trình bày )|"
+                r"thí sinh (?:phải |cần )?(?:gửi|nộp) (?:hình ảnh|video clip|bản thuyết minh))",
+                entry,
+            )
+            and not re.search(r"(?i)\b(?:bản quyền|vi phạm|chưa từng|không được|sở hữu)\b", entry)
+        ):
+            ex.set("deliverables", entry, entry, 0.72)
+        if item := re.search(r"(?i)\bthí sinh gửi (hình ảnh và video clip dự thi) qua:", entry):
+            ex.set("deliverables", item[1], item[0], 0.74)
     for _, statement in sentences(doc.text):
         if len(statement) > 330:
             continue

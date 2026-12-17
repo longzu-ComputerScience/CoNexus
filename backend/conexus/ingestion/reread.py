@@ -29,6 +29,7 @@ from conexus.ingestion import editions, policy, semantic
 from conexus.ingestion.extract import READ_WITH, extract_all, tidy_title
 from conexus.ingestion.fetch import BlockedByPolicy, FetchError
 from conexus.ingestion.parse import parse
+from conexus.ingestion.prospects import evidence_links
 from conexus.ingestion.reconcile import reconcile
 from conexus.ingestion.resolve import check_edition
 from conexus.models import AuditEvent, Competition, FieldValue, SourceDocument
@@ -165,6 +166,7 @@ def reread(db: Session, doc_id: uuid.UUID, fields: set[str], f=None) -> dict:
         _hold_invalid_dates,
         _institutions,
         _reliability,
+        _review,
         fetcher,
         semantic_reading,
         write_rounds,
@@ -176,6 +178,10 @@ def reread(db: Session, doc_id: uuid.UUID, fields: set[str], f=None) -> dict:
         return {"skipped": "superseded_document"}
     if doc is None or doc.state != "resolved" or doc.competition_id is None or not fields:
         return {"skipped": "not_a_resolved_document_or_no_fields"}
+    if ((doc.extraction or {}).get("catalog_match") or {}).get("verified_excerpt"):
+        return {"skipped": "reviewed_excerpt"}
+    if doc.source and (doc.source.status != "active" or doc.source.permission in ("manual_only", "prohibited")):
+        return {"skipped": "source_policy"}
     comp = db.get(Competition, doc.competition_id)
     f = f or fetcher()
     try:
@@ -210,6 +216,38 @@ def reread(db: Session, doc_id: uuid.UUID, fields: set[str], f=None) -> dict:
     if reused:
         semantic_reading(db, doc, parsed, ref, ex, institutions, doc.extraction)  # reuse only: same bytes, no call
     read = set().union(fields, *(DERIVED.get(n, ()) for n in fields)) & FIELD_NAMES
+    if "dossier" in fields:
+        info = (doc.extraction or {}).get("fields", {}).get("registration_url") or {}
+        if (
+            info.get("method") == semantic.METHOD
+            and comp.registration_url
+            and comp.registration_url == info.get("value")
+            and "registration_url" not in ex.fields
+            and semantic.information_only(info.get("evidence") or "")
+        ):
+            _review(
+                db,
+                "low_confidence",
+                doc,
+                "Cần xác minh liên kết đăng ký",
+                {
+                    "reason": "registration_evidence",
+                    "fields": ["registration_url"],
+                    "competition_id": str(comp.id),
+                },
+            )
+        # Add evidence, never retract a field merely because this pass did not find it.
+        for name in ("deliverables", "rules_url", "judging_criteria", "participation_mode"):
+            if name in ex.fields and _value(comp, name) in (None, "unknown"):
+                read.add(name)
+        mode = ex.fields.get("participation_mode")
+        if mode and mode.value == "online" and comp.participation_mode == "hybrid":
+            previous = (doc.extraction or {}).get("fields", {}).get("participation_mode", {})
+            if "Giải thưởng:" in (previous.get("evidence") or "") and "trực tuyến" in (mode.evidence or "").lower():
+                read.add("participation_mode")
+    scope = (doc.extraction or {}).get("catalog_match")
+    if scope:
+        read &= set(scope["fields"])
     if not reused:
         # A value the semantic reading established, when that reading cannot be applied again here (other text, or an
         # older version of it): a rule alone must not replace it or take it away. Full processing decides.
@@ -224,18 +262,28 @@ def reread(db: Session, doc_id: uuid.UUID, fields: set[str], f=None) -> dict:
             )
         )
     before = {n: _value(comp, n) for n in read}
+    if not doc.submitted_by and not scope and "dossier" in fields:
+        posters.check_declared_preview(db, comp, doc.url, parsed.image_url)
     result = reconcile(db, comp, doc, ex, reliability=_reliability(doc), is_update_doc=False, fields=read)
     keep_rounds = bool(prev.get("result")) and not reused and bool(comp.rounds)
     rounds_changed = (
-        "rounds" in fields and not keep_rounds and write_rounds(db, comp, ex.rounds, _reliability(doc), doc.extraction)
+        "rounds" in fields
+        and not keep_rounds
+        and (not scope or scope.get("milestones"))
+        and write_rounds(db, comp, ex.rounds, _reliability(doc), doc.extraction)
     )
     for ch in result.changes:
-        if unchanged or ch.field_name in CURRENT_METHODS:
+        if (
+            unchanged
+            or ch.field_name in CURRENT_METHODS
+            or "dossier" in fields
+            and ch.field_name == "participation_mode"
+        ):
             # The page said the same thing; only our reading of it changed. Many pages differ in a few bytes at every
             # visit, so for a field whose rule changed the bytes do not show that the organizer announced anything.
             ch.is_significant = False
     db.flush()
-    for name in fields & CURRENT_METHODS.keys():
+    for name in read & CURRENT_METHODS.keys():
         # The current rule's reading of this page replaces the older rule's, also when both say the same.
         rows = db.scalars(
             select(FieldValue).where(
@@ -243,6 +291,7 @@ def reread(db: Session, doc_id: uuid.UUID, fields: set[str], f=None) -> dict:
                 FieldValue.source_document_id == doc.id,
                 FieldValue.field_name == name,
                 FieldValue.state == "accepted",
+                    FieldValue.origin == "extracted",
             )
         ).all()
         if any(r.extraction_method == CURRENT_METHODS[name] for r in rows):
@@ -251,6 +300,8 @@ def reread(db: Session, doc_id: uuid.UUID, fields: set[str], f=None) -> dict:
                     r.state = "superseded"
     # This page has now been read for these fields by their current rules, whether or not it states them.
     stored = dict(doc.extraction or {})
+    if "dossier" in fields and not doc.submitted_by and not scope:
+        stored["evidence_links"] = evidence_links(parsed)
     if rounds_changed:
         stored["rounds"] = ex.as_json()["rounds"]
     stored["read_with"] = {

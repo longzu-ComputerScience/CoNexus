@@ -412,6 +412,10 @@ def ingest_parsed(
         ),
     )
     doc.extraction = {**ex.as_json(), **({"semantic": reading} if reading else {})}
+    if not doc.submitted_by and source and source.status == "active":
+        from conexus.ingestion.prospects import evidence_links
+
+        doc.extraction["evidence_links"] = evidence_links(parsed)
     title_item = ex.fields.get("title")
     if title_item is not None and is_letterhead(doc.title):
         # Official PDFs carry the issuing body as their title; list the source under the competition's name.
@@ -570,6 +574,8 @@ def ingest_parsed(
     note_image_candidate(comp, parsed.image_url, doc.url, reliability, source=source)
     if (comp.image_url, comp.image_rights) != before:
         posters.schedule(db, comp)  # copies, or the preview check, for the new image; old copies dropped
+    if response and not response.from_cache and not doc.submitted_by and not get_settings().notify_changes_hold:
+        posters.check_declared_preview(db, comp, doc.url, parsed.image_url)
     earlier_rules = (previous_extraction or {}).get("eligibility", [])
     current_rules = [
         {"kind": r.kind, "params": r.params, "raw_text": r.raw_text, "origin": r.origin} for r in comp.eligibility_rules
@@ -1010,6 +1016,10 @@ def _review(db: Session, kind: str, doc: SourceDocument, summary: str, payload: 
     key = f"{kind}:{doc.id}"
     if payload.get("reason") == "previous_evidence_unconfirmed":
         key += ":evidence"
+    elif payload.get("reason") == "registration_evidence":
+        key += ":registration_evidence"
+        if db.scalar(select(ReviewItem.id).where(ReviewItem.dedupe_key == key)):
+            return
     elif payload.get("reason") == "date_order":
         key += f":date_order:{payload['competition_id']}"
     item = db.scalar(select(ReviewItem).where(ReviewItem.dedupe_key == key))
