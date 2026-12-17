@@ -4,7 +4,9 @@ import io
 import os
 import re
 import subprocess
+import sys
 import tempfile
+from importlib.util import find_spec
 from pathlib import Path
 
 from PIL import Image
@@ -16,7 +18,16 @@ _SCRIPT = Path(__file__).with_suffix(".ps1")
 _SHELL = Path(os.environ.get("SYSTEMROOT", r"C:\Windows")) / "System32/WindowsPowerShell/v1.0/powershell.exe"
 
 
+def _tessdata() -> Path | None:
+    if os.name != "posix" or find_spec("tesserocr") is None:
+        return None
+    directory = Path(os.environ.get("TESSDATA_PREFIX") or "/usr/share/tesseract-ocr/5/tessdata")
+    return directory if directory.is_absolute() and (directory / "eng.traineddata").is_file() else None
+
+
 def available() -> bool:
+    if os.name == "posix":
+        return _tessdata() is not None
     return os.name == "nt" and _SHELL.is_file() and _SCRIPT.is_file()
 
 
@@ -30,6 +41,24 @@ def read(data: bytes) -> str:
             with Image.open(io.BytesIO(data)) as im:
                 im.thumbnail((700, 1200) if im.height > im.width else (1600, 1600))
                 im.convert("RGB").save(path)
+            if os.name == "posix":
+                result = subprocess.run(  # noqa: S603 - static program, data passed only as file arguments
+                    [
+                        sys.executable,
+                        "-B",
+                        "-c",
+                        "import sys, tesserocr; from PIL import Image; "
+                        "print(tesserocr.image_to_text(Image.open(sys.argv[1]), path=sys.argv[2], lang='eng')[:4096])",
+                        str(path),
+                        str(_tessdata()),
+                    ],
+                    cwd=tmp,
+                    env={k: os.environ[k] for k in ("PATH", "PYTHONPATH", "LANG") if k in os.environ},
+                    capture_output=True,
+                    timeout=12,
+                    check=True,
+                )
+                return result.stdout.decode("utf8", errors="replace")[:4096]
             result = subprocess.run(  # noqa: S603 - fixed executable and script, generated absolute filename
                 [str(_SHELL), "-NoProfile", "-NonInteractive", "-File", str(_SCRIPT), str(path)],
                 capture_output=True,
@@ -39,7 +68,7 @@ def read(data: bytes) -> str:
                 env={"SystemRoot": str(_SHELL.parents[3]), "TEMP": tmp, "TMP": tmp},
             )
             return result.stdout.decode("utf8", errors="replace")[:4096]
-    except (OSError, subprocess.SubprocessError):
+    except (ImportError, RuntimeError, OSError, subprocess.SubprocessError):
         return ""
 
 
