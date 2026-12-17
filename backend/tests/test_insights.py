@@ -236,3 +236,23 @@ def test_pulse_counts_finished_jobs_per_day_and_failures_apart(make_user):
     assert after[-1]["succeeded"] - before[-1]["succeeded"] == 1
     assert after[-1]["failed"] - before[-1]["failed"] == 2
     assert after[:-1] == before[:-1]
+
+
+def test_the_review_queue_sends_the_facts_to_judge_not_the_whole_stored_reading(make_user):
+    from conexus.models import ReviewItem, SourceDocument
+
+    tag = uuid.uuid4().hex[:8]
+    fact = {"value": f"X {tag}", "evidence": "câu gốc", "confidence": 0.7}
+    with session_factory()() as s:
+        doc = SourceDocument(
+            url=f"https://{tag}.example.com/p",
+            extraction={"fields": {"title": fact}, "semantic": {"result": {"raw": "x" * 5000}}, "skill_mentions": [1]},
+        )
+        s.add(doc)
+        s.flush()
+        s.add(ReviewItem(kind="low_confidence", document_id=doc.id, summary=tag, dedupe_key=tag, payload={}))
+        s.commit()
+    mod = make_user(role="moderator")
+    items = mod.get("/api/admin/review?priority=low&limit=200").json()["items"]
+    mine = next(i for i in items if i["summary"] == tag)
+    assert mine["document"]["extraction"] == {"fields": {"title": fact}}

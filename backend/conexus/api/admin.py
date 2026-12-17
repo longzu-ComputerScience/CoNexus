@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy import case, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from conexus import jobs
 from conexus.api.deps import audit, require_role
@@ -270,7 +270,8 @@ def _review_payload(db: Session, r: ReviewItem) -> dict:
             "url": doc.url,
             "title": doc.title,
             "classification": doc.classification,
-            "extraction": doc.extraction,
+            # What the queue shows; the stored reading also holds the model's raw answer, many times this size.
+            "extraction": {"fields": (doc.extraction or {}).get("fields", {})},
             "source": doc.source.name if doc.source else None,
             "published_at": doc.published_at.isoformat() if doc.published_at else None,
         }
@@ -318,8 +319,19 @@ def review_queue(
     if priority:
         q = q.where(prio == {v: k for k, v in PRIORITY_NAME.items()}[priority])
     rows = db.execute(q.order_by(prio, ReviewItem.created_at.asc()).offset(offset).limit(limit)).all()
+    # Loaded together: _review_payload then finds them in the session instead of asking for each one.
+    doc_ids = {r.document_id for r, _ in rows if r.document_id}
+    comp_ids = {r.competition_id for r, _ in rows if r.competition_id}
+    loaded = (
+        db.scalars(
+            select(SourceDocument).options(selectinload(SourceDocument.source)).where(SourceDocument.id.in_(doc_ids))
+        ).all(),
+        db.scalars(select(Competition).where(Competition.id.in_(comp_ids))).all(),
+    )
+    items = [{**_review_payload(db, r), "priority": PRIORITY_NAME[p]} for r, p in rows]
+    del loaded  # the session only keeps what something still refers to
     return {
-        "items": [{**_review_payload(db, r), "priority": PRIORITY_NAME[p]} for r, p in rows],
+        "items": items,
         "counts": counts,
         "total": sum(counts.values()) if not priority else counts.get(priority, 0),
     }
