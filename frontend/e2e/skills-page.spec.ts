@@ -103,6 +103,11 @@ test("a transient failure after a refusal cannot restore the revoked graph", asy
   await reconnect(503);
   await expect(map(page).getByText("Không tải được dữ liệu")).toBeVisible();
   await expect(python(page)).toBeHidden();
+  await page.getByRole("link", { name: "Chỉnh sửa hồ sơ" }).click();
+  await expect(page).toHaveURL(/\/settings$/);
+  await page.getByRole("navigation", { name: "Điều hướng chính" }).getByRole("link", { name: "Hồ sơ năng lực" }).click();
+  await expect(map(page).getByText("Không tải được dữ liệu")).toBeVisible();
+  await expect(python(page)).toBeHidden();
   status = 200;
   await map(page).getByRole("button", { name: "Thử lại" }).click();
   await expect(python(page)).toBeVisible();
