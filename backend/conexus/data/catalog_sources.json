@@ -1,5 +1,25 @@
 [
   {
+    "slug": "cuoc-thi-global-essay-cua-uncitral-uncitral-global-essay-competition-2026",
+    "url": "https://uncitral.un.org/sites/default/files/2026-03/call_for_submission_-_uncitral_60_-_global_essay_competition.pdf",
+    "source": "uncitral",
+    "identity": "Global Essay Competition From Foundations to Frontiers",
+    "kind": "reviewed_pdf",
+    "sha256": "f8ebc37de7dd425d80aa73242b9bafcdab7c39228a55e43a8babfed71d20fc1a",
+    "year": 2026,
+    "fields": ["rules_url", "deliverables", "organizer_name"]
+  },
+  {
+    "slug": "cuoc-thi-global-essay-cua-uncitral-uncitral-global-essay-competition-2026",
+    "url": "https://uncitral.un.org/sites/default/files/2026-04/uncitral_60_global_essay_competition_faq_flyer_24_april_2026.pdf",
+    "source": "uncitral",
+    "identity": "Global Essay Competition From Foundations to Frontiers",
+    "kind": "reviewed_pdf",
+    "sha256": "7d74fe6de5a895114ef927706e28ebcdc39c42763254dd6b3b8d003c1fb32f31",
+    "year": 2026,
+    "fields": ["target_participants", "team_size"]
+  },
+  {
     "slug": "cuoc-thi-du-an-khoi-nghiep-tiem-nang-dai-hoc-can-tho-nam-2026-ctu-startup-2026",
     "url": "https://www.ctu.edu.vn/webctu_test/tin-tuc-su-kien/ctu-startup-2026-tu-y-tuong-tiem-nang-den-hanh-trinh-khoi-nghiep-trong-sinh-vien.html",
     "source": "ctu-news",

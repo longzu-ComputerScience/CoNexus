@@ -351,6 +351,17 @@
     title_pattern: '\b(?:contest|competition|challenge|hackathon|olympiad|prize|case)\b'
     max_entries: 20
 
+- key: uncitral
+  name: UNCITRAL
+  homepage: https://uncitral.un.org/
+  source_type: government
+  access_method: manual
+  permission: manual_only
+  reliability: official
+  permission_note: "Individual reviewed PDFs for local research only. No directory crawling, redistribution or image reuse."
+  crawl_delay_s: 8
+  config: {}
+
 # Read on 2026-12-17 and kept manual because their own terms say no to automated reading.
 - {key: drivendata, name: DrivenData, homepage: https://www.drivendata.org/competitions/, organization_name: DrivenData, source_type: platform, access_method: manual, reliability: official, permission: manual_only, permission_note: "Terms of Use (read 2026-12-17) forbid any robot, spider or automatic device. Add single competitions by link.", status: paused, categories: [ai_data], config: {}}
 - {key: starfield-labs, name: Starfield Labs (lablab.ai), homepage: https://starfieldlabs.ai/ai-hackathons, organization_name: Starfield Labs, source_type: platform, access_method: manual, reliability: official, permission: manual_only, permission_note: "Terms (read 2026-12-17) allow automated means only through its own MCP server. Add single hackathons by link.", status: paused, categories: [hackathon, ai_data], config: {}}

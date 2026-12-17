@@ -7,6 +7,7 @@ import hashlib
 import logging
 import re
 import uuid
+from contextlib import nullcontext
 from datetime import UTC, date, timedelta
 from urllib.parse import urlparse
 
@@ -28,7 +29,7 @@ from conexus.competitions.service import (
 from conexus.competitions.status import local_now
 from conexus.config import get_settings
 from conexus.db import utcnow
-from conexus.ingestion import editions, policy, semantic
+from conexus.ingestion import editions, policy, semantic, supplements
 from conexus.ingestion.adapters import list_entries
 from conexus.ingestion.classify import classify
 from conexus.ingestion.extract import Extraction, actual_final, extract_all, is_letterhead
@@ -711,6 +712,24 @@ def ingest_catalog_evidence(
     ex = extract_all(parsed, reference=ref, institutions=_institutions(db), site_name=parsed.site_name)
     # A curated link may still mention last year's competition on a page now dedicated to the next edition.
     candidate = editions.identity(ex)
+    reviewed_pdf = match.get("kind") == "reviewed_pdf"
+    if reviewed_pdf:
+        # The reviewed bytes, year, publisher and title bind an FAQ to its edition. A changed PDF must wait.
+        if not supplements.verify(doc, comp, match, parsed, response):
+            _review(db, "low_confidence", doc, "Cần kiểm tra lại tài liệu thể lệ", {"reason": "pdf_changed"})
+            if not doc.competition_id:
+                doc.state = "needs_review"
+            return {"state": doc.state, "reason": "pdf_changed"}
+        candidate["title"] = comp.title
+        ex = supplements.read(parsed.text, parsed.url)
+        if "target_participants" in fields and comp.eligibility_edited:
+            fields.remove("target_participants")
+            _review(db, "low_confidence", doc, "Cần đối chiếu điều kiện đã duyệt", {"reason": "edited_eligibility"})
+        if not fields <= ex.fields.keys():
+            _review(db, "low_confidence", doc, "Chưa xác minh đủ thông tin trong tài liệu", {"reason": "pdf_fields"})
+            if not doc.competition_id:
+                doc.state = "needs_review"
+            return {"state": doc.state, "reason": "pdf_fields"}
     # Supplement titles like "FAQs" describe the page rather than the contest. The unchanged
     # reviewed title and exact identity phrase together supply the name, never override a changed one.
     prior_title = (doc.extraction or {}).get("fields", {}).get("title", {}).get("value")
@@ -772,7 +791,7 @@ def ingest_catalog_evidence(
         and comp.target_participants == audience.value
         and ex.eligibility
         and not comp.eligibility_edited
-        and not comp.eligibility_rules
+        and (not comp.eligibility_rules or (reviewed_pdf and "target_participants" in result.accepted))
     ):
         replace_eligibility(db, comp, ex.eligibility)
     if ex.rounds and not comp.rounds and not comp.rounds_edited and match.get("milestones"):
@@ -935,6 +954,15 @@ def process_document(
         return {"skipped": "awaiting_edition_review"}
     previous_match = (doc.extraction or {}).get("catalog_match")
     catalog_match = catalog_match or previous_match
+    pdf = (catalog_match or {}).get("kind") == "reviewed_pdf"
+    if pdf and (
+        not doc.source
+        or doc.source.status != "active"
+        or doc.source.permission == "prohibited"
+        or doc.submitted_by
+        or not supplements.reviewed(doc.url, catalog_match)
+    ):
+        raise jobs.PermanentError("unreviewed PDF or inactive source")
     if catalog_match and (excerpt := catalog_match.get("verified_excerpt")):
         if catalog_match.get("kind") != "final_report" or len(excerpt) > 280:
             raise jobs.PermanentError("manual evidence must be a short final report excerpt")
@@ -955,8 +983,11 @@ def process_document(
         return {"skipped": "replay"}
     delay = doc.source.crawl_delay_s if doc.source else 2.0
     try:
-        with policy.registry(
-            db, manual=bool(doc.submitted_by or (doc.source and doc.source.permission == "manual_only"))
+        with (
+            policy.registry(
+                db, manual=bool(doc.submitted_by or (doc.source and doc.source.permission == "manual_only"))
+            ),
+            policy.same_origin(policy.hostname(doc.url)) if pdf else nullcontext(),
         ):
             res = f.get(doc.url, delay=delay, use_cache=not (catalog_match or fresh))
     except BlockedByPolicy as exc:
