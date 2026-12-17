@@ -1,4 +1,9 @@
+import uuid
+
 import pytest
+from sqlalchemy import select
+
+from conexus.models import SkillEvidence
 
 
 @pytest.mark.parametrize("visibility", ["public", "members"])
@@ -82,8 +87,96 @@ def test_private_self_report_without_a_level_does_not_create_a_public_claim(make
     assert owner.post("/api/me/skills", json={"skill_id": sid}).status_code == 201
     evidence = owner.get("/api/me/skills").json()["skills"][0]["evidence"][0]
     assert owner.patch(f"/api/me/evidence/{evidence['id']}", json={"status": "hidden"}).status_code == 200
+    assert owner.post("/api/me/skills", json={"skill_id": sid}).status_code == 201
+    assert owner.get("/api/me/skills").json()["skills"][0]["evidence"][0]["status"] == "hidden"
     assert not anon.get(public).json()["skills"]
     assert anon.get(f"{public}/skills/{sid}/evidence").status_code == 404
+
+
+@pytest.mark.parametrize("hidden", [False, True])
+def test_readding_removed_self_report_without_a_level(make_user, anon, hidden):
+    owner = make_user()
+    assert owner.patch("/api/me/profile", json={"visibility": "public"}).status_code == 200
+    public = f"/api/users/{owner.user['handle']}"
+    sid = owner.get("/api/skills?q=python").json()["items"][0]["id"]
+    stance = f"/api/me/skills/{sid}"
+    public_evidence = f"{public}/skills/{sid}/evidence"
+    assert owner.post("/api/me/skills", json={"skill_id": sid}).status_code == 201
+    original = owner.get("/api/me/skills").json()["skills"][0]["evidence"][0]
+    assert owner.patch(stance, json={"rejected": True, "hidden": hidden}).status_code == 200
+    assert not owner.get("/api/me/skills").json()["skills"]
+    assert not owner.get("/api/me/graph").json()["skills"]
+    assert not anon.get(public).json()["skills"]
+    assert not anon.get(f"{public}/graph").json()["skills"]
+    assert anon.get(public_evidence).status_code == 404
+
+    for _ in range(2):
+        assert owner.post("/api/me/skills", json={"skill_id": sid}).status_code == 201
+        (skill,) = owner.get("/api/me/skills").json()["skills"]
+        assert skill["skill"]["id"] == sid
+        assert skill["self_level"] == "unspecified"
+        assert skill["hidden"] is hidden
+        assert skill["evidence_count"] == 1
+        (evidence,) = skill["evidence"]
+        assert evidence["id"] == original["id"]
+        assert evidence["source_type"] == "self_reported"
+        assert evidence["status"] == "confirmed"
+        assert [item["skill"]["id"] for item in owner.get("/api/me/graph").json()["skills"]] == [sid]
+        for endpoint in (public, f"{public}/graph"):
+            assert [item["skill"]["id"] for item in anon.get(endpoint).json()["skills"]] == ([] if hidden else [sid])
+        response = anon.get(public_evidence)
+        if hidden:
+            assert response.status_code == 404
+        else:
+            assert [item["id"] for item in response.json()["evidence"]] == [original["id"]]
+
+
+def test_readding_self_report_preserves_other_evidence(make_user, anon, db):
+    owner, other = make_user(), make_user()
+    assert owner.patch("/api/me/profile", json={"visibility": "public"}).status_code == 200
+    sid = owner.get("/api/skills?q=python").json()["items"][0]["id"]
+    body = {"skill_id": sid}
+    for client in (owner, other):
+        assert client.post("/api/me/skills", json=body).status_code == 201
+        assert client.patch(f"/api/me/skills/{sid}", json={"rejected": True}).status_code == 200
+
+    owner_id, other_id = uuid.UUID(owner.user["id"]), uuid.UUID(other.user["id"])
+    expected = {
+        "cv": "rejected",
+        "project_description": "rejected",
+        "github_code": "rejected",
+        "github_manifest": "hidden",
+        "portfolio": "suggested",
+    }
+    rows = {
+        source: SkillEvidence(
+            user_id=owner_id,
+            skill_id=sid,
+            source_type=source,
+            locator=f"test:{source}",
+            strength="mentioned",
+            status=status,
+            extraction_method="test",
+        )
+        for source, status in expected.items()
+    }
+    db.add_all(rows.values())
+    db.commit()
+    evidence_ids = {source: str(row.id) for source, row in rows.items()}
+    assert other.patch(f"/api/me/evidence/{evidence_ids['portfolio']}", json={"status": "confirmed"}).status_code == 404
+    assert anon.post("/api/me/skills", json=body).status_code == 401
+    assert owner.post("/api/me/skills", json=body).status_code == 201
+
+    db.expire_all()
+    assert {source: row.status for source, row in rows.items()} == expected
+    (other_evidence,) = db.scalars(select(SkillEvidence).where(SkillEvidence.user_id == other_id))
+    assert other_evidence.status == "rejected"
+    mine = owner.get("/api/me/skills").json()
+    assert [item["evidence"]["id"] for item in mine["pending"]] == [evidence_ids["portfolio"]]
+    assert {item["source_type"] for item in mine["skills"][0]["evidence"]} == {"self_reported", "github_manifest"}
+    public = f"/api/users/{owner.user['handle']}"
+    evidence = anon.get(f"{public}/skills/{sid}/evidence").json()["evidence"]
+    assert [(item["source_type"], item["status"]) for item in evidence] == [("self_reported", "confirmed")]
 
 
 def test_mixed_skill_counts_and_project_edges_follow_evidence_visibility(make_user, anon):

@@ -217,7 +217,11 @@ def add_self_skill(body: SelfSkillIn, user: User = Depends(current_user), db: Se
             extraction_method="self-report",
             detail={},
         )
-        .on_conflict_do_nothing()
+        .on_conflict_do_update(
+            index_elements=["user_id", "skill_id", "source_type", "locator"],
+            set_={"status": "confirmed", "updated_at": utcnow()},
+            where=SkillEvidence.status == "rejected",
+        )
     )
     db.commit()
     return {"ok": True}
